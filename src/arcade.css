@@ -1,0 +1,112 @@
+/* Neon Rush — arcade surfaces */
+:root{--line:#11203c;--rim:2px solid var(--line);--paper:#f0f8ff;--shadow:0 3px 0 var(--line);--text:white}
+body{background:#101f39;font-family:system-ui,'Malgun Gothic',sans-serif}
+main{background:#316cba;box-shadow:0 0 60px #02081999}
+section{background:#0d2046ad;backdrop-filter:blur(3px)}
+section article,.base article,.skillpick article,.deploy article,.guide article,dialog{
+ border:3px solid var(--line);border-radius:20px;background:#e6f3ff;color:var(--line);
+ padding:3.4cqw;box-shadow:inset 0 4px white,inset 0 -5px #b0cce7,0 5px var(--line);scrollbar-width:thin;scrollbar-color:#789abc transparent
+}
+section h2,.deploy h2,.guide h2{font-size:max(21px,6cqw);font-weight:1000;letter-spacing:-.06em;margin:0 0 2cqw}
+section small,section strong,section em,section p,.note{color:#315075;letter-spacing:0;line-height:1.5}
+section b,section h3,dialog h3{color:#142b50}
+section button,dialog button,aside button,.pauseBtn,.base select{
+ border:var(--rim);background:linear-gradient(#fff 0 50%,#eff6ff 51%);border-radius:12px;
+ font-weight:850;color:var(--line);box-shadow:inset 0 -3px #bfd7ee,var(--shadow);margin-top:7px;transition:transform .1s
+}
+section button:hover,section button:focus-visible{background:#dbf6ff;border-color:var(--line);transform:none}
+section button.primary,.home .launch,section button.selected{
+ background:linear-gradient(#caff69 0 48%,#a2ed42 49%);color:#183522;border:var(--rim);
+ box-shadow:inset 0 3px #f1ffa1,inset 0 -4px #69bc37,var(--shadow)
+}
+section button.primary:hover{background:#caff72}
+section button:active:not(:disabled),.pauseBtn:active{transform:translateY(2px);box-shadow:inset 0 -2px #0002}
+section button:disabled,.deploy button:disabled{background:#cfdef0;opacity:1;border-color:#829ab6;box-shadow:0 2px #91a9c2;color:#48617b}
+section button:disabled img{filter:saturate(.6)}
+section button:disabled small{color:#714034}
+section button.primary{font-size:max(16px,4.3cqw)}
+/* Lobby */
+.home{background:linear-gradient(#3888ec,#65d7ff 38%,#ffe7a1 61%,#4375b5 61%,#162f55);backdrop-filter:none}
+.home article{width:100cqw!important;height:100%;max-height:none;min-height:0;grid-template-rows:auto minmax(215px,1fr) auto auto;gap:0;overflow:auto;scrollbar-width:none}
+.home .lobby-top{padding:2cqw 3cqw;gap:2cqw;justify-content:flex-start;letter-spacing:0;background:#184a8e;border-bottom:3px solid #102950}
+.lobby-top b,.home .lobby-top button{display:flex;align-items:center;gap:1cqw;width:auto;font-size:max(12px,3.3cqw);padding:0 1.5cqw}
+.home .lobby-top b{margin-right:auto;color:white;background:#102e5c;border-radius:24px;min-height:34px;padding-right:3cqw}
+.lobby-top svg{width:7cqw;max-width:34px}
+.home .lobby-top span{width:auto;background:none;border:none;padding:0;color:inherit;font:inherit;white-space:nowrap}
+.home .lobby-top button:last-child{padding:0;justify-content:center;width:44px}
+.home .lobby-top button:last-child span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.scene{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#fff9c1,transparent 55%)}
+.skyline{position:absolute;bottom:12%;width:100%;height:83%;z-index:-2}
+.scene:before{content:'';position:absolute;bottom:0;width:100%;height:18%;background:repeating-linear-gradient(90deg,transparent 0 13cqw,#395c96 13cqw 13.7cqw),linear-gradient(#97cfff 6%,#6196d7 7%,#426ba6);border-top:3px solid #173561;z-index:-1}
+.home h1{position:absolute;top:5%;width:100%;font:bold min(15cqw,8dvh)/1.15 system-ui;color:white;letter-spacing:-.1em;text-align:center;transform:skew(-9deg) rotate(-4deg);-webkit-text-stroke:1.65cqw var(--line);paint-order:stroke fill;text-shadow:0 1.2cqw var(--line),0 2cqw #1e588cb0;font-weight:1000}
+.home mark{color:#ffdf39;background:none;paint-order:stroke fill}
+.pad{position:absolute;width:65%;height:17%;bottom:9%;left:17.5%;border-radius:50%;background:#255387;border:3px solid var(--line);box-shadow:inset 0 0 0 1.3cqw #a9faff,inset 0 0 0 2cqw #4590bc,0 1.5cqw var(--line),0 2cqw 1cqw #18396988}
+.runner{position:absolute;height:55%;max-width:58%;object-fit:contain;object-position:bottom;left:50%;bottom:12%;transform:translateX(-50%);filter:drop-shadow(0 4px #10203b55)}
+.nameplate{position:absolute;bottom:2%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--line);color:white;border-radius:24px;padding:.9cqw 4cqw;font-size:max(12px,3.6cqw)}
+.home .brief{border:3px solid var(--line);background:#eff8ff;border-radius:18px;box-shadow:inset 0 4px white,0 4px var(--line);margin:1cqw 4cqw 4cqw;padding:3cqw;text-align:center}
+.mission{display:flex;align-items:center;justify-content:space-between}
+.mission b{font-size:5cqw;font-weight:950}
+.mission small{font-weight:800}
+.home .brief p{margin:1cqw 0 2cqw;text-align:left;font-size:max(12px,3.5cqw)}
+.home .launch{font-size:max(19px,5.7cqw);min-height:max(48px,13cqw);text-align:center}
+.home .lobby-nav{display:grid;grid-template-columns:repeat(3,1fr);background:#112746;gap:2cqw;padding:2cqw 3cqw 3cqw}
+.home .lobby-nav button,.home .lobby-nav button:last-child:nth-child(odd){grid-column:auto;display:grid;justify-items:center;align-content:center;gap:.6cqw;background:linear-gradient(#3975bb,#25528c);box-shadow:inset 0 2px #69aff2,0 3px #091933;color:white;font-size:max(12px,3.45cqw);padding:1.6cqw 0}
+.lobby-nav svg{width:min(10cqw,5dvh)}
+/* Collection and upgrade panels */
+#heroes,#maps,.guide nav,.base .outfit,.entries{gap:6px;padding-bottom:4px}
+#heroes button,#maps button,.guide nav button,.base .outfit button{margin:0;padding:1.3cqw}
+#heroes .selected,#maps .selected{background:#dbffa0;box-shadow:0 3px #4ca339;border-color:#397127}
+#heroes img{width:10cqw}
+.deploy article{gap:1.5cqw}
+.deploy article>button{padding:1.3cqw}
+.base .top{background:#214979;padding:2cqw;border-radius:10px;color:white}
+.base .top strong,.base .top b{color:#fff5b2}
+.base nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:2cqw 0}
+.base nav button{flex:auto;margin:0;min-height:44px}
+.base .catalog,.base .detail,.entries div{border:1px solid #96b3d1;border-radius:10px;color:#24395a;background:#fff;padding:2cqw}
+.base .catalog>div,.base .detail>div{border-color:#c3d8ef;color:#263d5c;padding:1.4cqw 0}
+.base button{margin:3px 0 5px}
+.base select{background:white;color:var(--line)}
+.entries div{overflow-wrap:anywhere}
+.entries strong{font-size:inherit}
+.skillpick button,.loot button{padding:3cqw;text-align:left;line-height:1.6}
+.skillpick button:has(strong){background:#203e6b;color:white;box-shadow:inset 0 3px #44689d,var(--shadow)}
+.skillpick button em{color:#d0e6ff}
+.skillpick button strong,.loot button b{font-size:max(14px,3.7cqw)}
+/* Combat */
+.hud-clock,.hud-status,.hud-score,.hud-items{border:2px solid #0a172e;border-radius:12px;background:#203a60ee;box-shadow:inset 0 2px #55749a,0 2px #091830}
+.hud-clock b{font-weight:950;color:#fff}
+#hud progress{appearance:none;height:max(5px,1.5cqw);border-radius:12px;background:#081833}
+#hud progress::-webkit-progress-bar{background:#081833}
+#hud progress::-webkit-progress-value{background:#5deaff;border-radius:9px}
+#hud progress.health::-webkit-progress-value{background:#aff856}
+#hud .hud-boss progress::-webkit-progress-value{background:#ff6161}
+.hud-score b{color:#ffdc59}
+.pauseBtn{margin:0;background:#ffda52;box-shadow:inset 0 -4px #eda22e,var(--shadow)}
+.hud-items span{background:#132846;border:1px solid #5877a3;border-radius:5px}
+.hud-items div:first-child span{color:#ffdf70}
+.hud-items div:nth-child(2) span{color:#8df7ff}
+#hud h3{color:#ffed97;text-shadow:0 2px #07112b,1px 0 #07112b,-1px 0 #07112b}
+@media(max-height:670px){
+ .home .brief{padding:2cqw;margin-bottom:3cqw}
+ .home .lobby-nav svg{width:7cqw}
+ .home .lobby-top{padding-block:5px}
+ .home .brief p{margin:0 0 1.5cqw}
+}
+@media(max-width:350px){
+ .home .lobby-top button{font-size:11px}
+ .home .lobby-top b{font-size:11px}
+ .deploy p{font-size:11px}
+}
+
+.base span[style]{background:#1c3150;padding:2px 4px;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#heroes small,#heroes em,#maps em{word-break:keep-all;overflow-wrap:anywhere}
+#heroes small{letter-spacing:-.045em}
+.home article{border-radius:0}
+.home .lobby-top b{white-space:nowrap}
+.home .lobby-top button:last-child{flex-shrink:0}
+@media(max-height:610px){
+ .home article{grid-template-rows:auto minmax(188px,1fr) auto auto}
+ .home h1{font-size:6.9dvh}
+}
+#heroes{grid-auto-rows:max-content;align-content:start} #heroes button{overflow:visible}

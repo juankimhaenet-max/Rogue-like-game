@@ -1,3 +1,6 @@
+import {canEquipSkill} from './domain/traits'
+import {unpack} from './infrastructure/profileCodec'
+import {fresh,basePower,tier,rules,level} from './domain/campaign'
 import slots from './data/slots.json'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
@@ -15,17 +18,52 @@ export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
 export const grades=['일반','고급','희귀','영웅','전설','신화','초월']
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee']
-export function initial(){return {version:3,gold:0,up:[0,0,0,0,0,0],characters:['라온'],stages:['제7 발전지구'],best:0,wins:0,
- next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,wild:0,seen:[] as number[],known:[] as number[],autoFuse:false,
- crew:heroes.map(()=>({lv:1,star:1,frag:0,awake:0})),vault:relics.map(()=>({lv:0,rank:0,frag:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
+export function initial(){return {run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+ next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],autoFuse:false,
+ crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
  if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
- if(old.version>3)throw Error('신규 버전 저장')
- const s:Profile={...initial(),...old,version:3}
- s.up=initial().up.map((_,i)=>s.up[i]||0)
+ if(old.version>4)throw Error('신규 버전 저장')
+ if(old.packed){old.bag=unpack(old.bag);delete old.packed}
+ // Keep the alloy and core storage keys for existing local and cloud saves.
+ const take=(record:Record<string,number>,key:string)=>{
+  const amount=record[key]??0
+  if(!Number.isSafeInteger(amount)||amount<0)throw Error('재화 데이터 손상')
+  delete record[key]
+  return amount
+ }
+ let diamonds=take(old,'alloy')+take(old,'wild')
+ for(const entry of [...(old.crew??[]),...(old.vault??[])])diamonds+=take(entry,'frag')
+ if(!Number.isSafeInteger(diamonds))throw Error('다이아 수량 초과')
+ old.alloy=diamonds
+ old.core=take(old,'core')
+ const defaults=initial()
+ const s:Profile={...defaults,...old,version:4}
+ if(!Number.isInteger(s.focusRelic)||!relics[s.focusRelic])s.focusRelic=0
+ const former=['라온','세라','노크']
+ if(!Array.isArray(s.characters)||!Array.isArray(s.crew))throw Error('대원 데이터 손상')
+ const owned=s.characters.map(name=>heroes[former.indexOf(name)]?.name??name)
+ s.reserve=[...new Set([...s.reserve,...owned.filter(name=>!heroes.some(h=>h.name===name))])]
+ s.characters=heroes.filter(h=>!h.id||owned.includes(h.name)).map(h=>h.name)
+ defaults.crew.forEach((d,i)=>s.crew[i]={...d,...s.crew[i]})
+ if(!Array.isArray(s.vault)||!Array.isArray(s.up)||!Array.isArray(s.active)||!Array.isArray(s.load))throw Error('보유 기록 손상')
+ s.vault=defaults.vault.map((v,i)=>({...v,...s.vault[i]}))
+ s.load=defaults.load.map((_,i)=>s.load[i]??0)
+ s.active=[...new Set(s.active)].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
+ if(!Number.isFinite(s.gold)||s.gold<0)throw Error('골드 기록 손상')
+ s.run={...fresh(),...old.run}
+ if(!Array.isArray(s.run.research)||s.run.research.length!==skills.length||!Array.isArray(s.run.skills)||s.run.skills.some(i=>!Number.isInteger(i)||!skills[i]))throw Error('연구 기록 손상')
+ if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
+ s.up=defaults.up.map((_,i)=>s.up[i]||0)
  if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')
+ const ids=new Set<number>()
+ for(const g of s.bag){
+  if(!Number.isSafeInteger(g.uid)||g.uid<=0||ids.has(g.uid)||!Number.isInteger(g.id)||!gear[g.id]||!Number.isInteger(g.rank)||!balance.gearCaps[g.rank]||!Number.isInteger(g.lv)||g.lv<0)throw Error('장비 기록 손상')
+  ids.add(g.uid)
+ }
+ if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
 }
@@ -34,7 +72,7 @@ export function add(dst:Stats,src:object,f=1){
  return dst
 }
 export const statNames:Record<string,string>=Object.fromEntries(skills.map(s=>[s.stat,s.name]))
-Object.assign(statNames,{attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'드론 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'파편 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'드론 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동'})
+Object.assign(statNames,{attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동'})
 export const fmt=(v:object)=>Object.entries(v).filter(([,n])=>n).map(([k,n])=>(statNames[k]||k)+' '+(n>0?'+':'')+Number(n.toFixed(2))).join(' · ')
 export function itemStats(x:Gear){
  const d=gear[x.id],v:Stats={}
@@ -47,7 +85,7 @@ export function itemStats(x:Gear){
 export function setsOn(s:Profile){return sets.map((_,i)=>s.bag.filter(g=>s.load.includes(g.uid)&&gear[g.id].set===i).length)}
 export function calc(s:Profile,h:number){
  const v:Stats={},c=s.crew[h],d=heroes[h]
- add(v,{hp:d.hp+c.lv-1+3*(c.star-1),attack:(c.lv-1)*.65+(c.star-1)*1.5+s.crew.filter(x=>x.lv>=10).length,crit:c.lv>=5?3:0,evade:c.lv>=15?3:0,shield:c.star>=4?1:0})
+ add(v,{hp:d.hp+c.lv-1+3*(c.star-1),attack:(c.lv-1)*.65+(c.star-1)*1.5+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length,crit:c.lv>=5?3:0,evade:c.lv>=15?3:0,shield:c.star>=4?1:0})
  add(v,d.pass)
  if(c.awake)add(v,d.awake,c.awake)
  s.bag.forEach(g=>{if(s.load.includes(g.uid))add(v,itemStats(g))})
@@ -82,9 +120,9 @@ export function upgrade(s:Profile,g:Gear,lv:number){
 }
 export function materials(s:Profile,g:Gear){
  if(g.rank>=6||!spare(s,g))return []
- const high=g.rank>=4
- const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&(high?gear[x.id].slot===gear[g.id].slot:x.id===g.id))
- return list.length>=(high?1:2)?[g,...list.slice(0,high?1:2)]:[]
+ const needed=rules.fusion[g.rank]-1
+ const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&x.id<48&&gear[x.id].slot===gear[g.id].slot)
+ return list.length>=needed?[g,...list.slice(0,needed)]:[]
 }
 export function parts(s:Profile,i:number){return craft[i].input.map(id=>s.bag.find(x=>x.id===id&&spare(s,x)))}
 export function consume(s:Profile,arr:Gear[],recipe=-1){
@@ -92,7 +130,7 @@ export function consume(s:Profile,arr:Gear[],recipe=-1){
  const g=arr[0],spec=craft[recipe]
  const check=spec?parts(s,recipe):recipe===-1?materials(s,g):recipe===-2?[g]:[]
  if(!check.length||arr.length!==check.length||check.some((x,i)=>x!==arr[i]))return false
- if(!pay(s,0,0,spec?2:recipe===-1&&g.rank>=4?g.rank-2:0))return false
+ if(!pay(s,0,0,spec?2:recipe===-1?rules.cores[g.rank]:0))return false
  for(const x of arr)upgrade(s,x,0)
  s.bag=s.bag.filter(x=>!arr.includes(x))
  if(recipe===-2){s.alloy+=3*(1+g.rank);if(g.rank>=3)s.core++}
@@ -103,10 +141,10 @@ export function bulk(s:Profile){
  let n=0
  for(let r=0;r<3;r++){
  const bins=new Map<number,Gear[]>()
- for(const x of s.bag)if(x.rank===r&&spare(s,x)){const a=bins.get(x.id)||[];a.push(x);bins.set(x.id,a)}
+ for(const x of s.bag)if(x.rank===r&&x.id<48&&spare(s,x)){const key=gear[x.id].slot,a=bins.get(key)||[];a.push(x);bins.set(key,a)}
  const used=new Set<Gear>()
- for(const a of bins.values())while(a.length>=3){
- const g=a.splice(0,3);for(const x of g){upgrade(s,x,0);used.add(x)}
+ for(const a of bins.values())while(a.length>=rules.fusion[r]){
+ const g=a.splice(0,rules.fusion[r]);for(const x of g){upgrade(s,x,0);used.add(x)}
  give(s,g[0].id,r+1);n++
  }
  s.bag=s.bag.filter(x=>!used.has(x))
@@ -114,13 +152,13 @@ export function bulk(s:Profile){
  return n
 }
 export function train(s:Profile,i:number,action:string){
+ if(!heroes[i])return false
  const c=s.crew[i],d=heroes[i],owned=s.characters.includes(d.name)
  if(action==='lv'&&owned&&c.lv<balance.maxHero&&pay(s,15*c.lv,2*c.lv)){c.lv++;return true}
  if(action==='awake'&&owned&&c.awake<2&&c.lv>=10*(c.awake+1)&&c.star>=4+c.awake*3&&pay(s,250,20,3)){c.awake++;return true}
  if(action!=='star'||(owned?c.star>=7:i<3))return false
- const cost=owned?c.star*3:balance.shardCost,n=Math.min(cost,c.frag)
- if(cost-n>s.wild)return false
- c.frag-=n;s.wild-=cost-n
+ const cost=owned?c.star*3:balance.shardCost
+ if(!pay(s,0,cost))return false
  if(owned)c.star++;else s.characters.push(d.name)
  return true
 }
@@ -130,10 +168,10 @@ export function relic(s:Profile,i:number,action:string){
  if(s.active.includes(i))s.active=s.active.filter(j=>j!==i)
  else if(s.active.length<3)s.active.push(i);else return false
  }else if(action==='lv'&&v.lv<5){
- if(!v.lv){if(v.frag<3)return false;v.frag-=3}
+ if(!v.lv){if(!pay(s,0,3))return false}
  else if(!pay(s,v.lv*30,v.lv*4))return false
  v.lv++
- }else if(action==='rank'&&v.lv&&v.rank<4&&v.frag>=4&&pay(s,50,0,1)){v.rank++;v.frag-=4}
+ }else if(action==='rank'&&v.lv&&v.rank<4&&pay(s,50,4,1)){v.rank++}
  else return false
  return true
 }
@@ -142,58 +180,82 @@ export function talent(s:Profile,i:number){
  if(s.tree[i]>=talents[i].max||i%2&&!s.tree[i-1]||!pay(s,100*(s.tree[i]+1)))return false
  s.tree[i]++;return true
 }
-export function loot(s:Profile,n:number,h=0){
+export function rating(s:Profile,h=s.run.pilot){
+ const p=basePower(s.run,calc(s,h),s.up)
+ s.run.peak=Math.max(s.run.peak,p)
+ return p
+}
+export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
+ const rank=tier(s.run.peak),rare=manual&&rand()<dropTable.manualUpgrade
+ const drop=give(s,Math.floor(rand()*48),rare?rank+1:manual?rank:Math.max(0,rank-Number(rand()<dropTable.idleLower)))
+ if(rare)drop.lock=true
+ return rare?grades[drop.rank]+' '+gear[drop.id].name:''
+}
+export function loot(s:Profile,n:number,h=0,manual=false){
+ rating(s,h)
+ const special:string[]=[]
  const v=calc(s,h),rand=Math.random
  let count=0,cores=0,frags=0
  for(let j=0;j<n;j++){
  const amount=1+Number(rand()<dropTable.bonus+(v.loot||0)/100)
  for(let k=0;k<amount;k++){
- let a=rand(),rank=0
- while(rank<5&&(a-=dropTable.grades[rank])>0)rank++
- give(s,Math.floor(rand()*48),rank);count++
+ const rare=gearDrop(s,manual,rand);if(rare)special.push(rare);count++
  }
- const id=Math.floor(rand()*8)
- s.crew[id].frag+=s.characters.includes(heroes[id].name)?3:2
+ const id=Math.floor(rand()*heroes.length)
+ frags+=s.characters.includes(heroes[id].name)?3:2
  const qty=rand()<.3+(v.shards||0)/100?4:2
- s.vault[Math.floor(rand()*30)].frag+=qty;frags+=qty
+ frags+=qty
  if(rand()<.28)cores++
  }
- s.core+=cores;s.wild+=n;s.alloy+=n*rewards.alloy
+ s.core+=cores;s.alloy+=n*(rewards.alloy+1)+frags
  const fused=s.autoFuse?bulk(s):0
- return '장비 '+count+' · 합금 '+n*rewards.alloy+' · 코어 '+cores+' · 범용 조각 '+n+' · 유물 조각 '+frags+(fused?' · 합성 '+fused:'')
+ return (special.length?'★ '+special.join(', ')+' 획득 · 자동 잠금 / ':'')+'장비 '+count+' · 다이아 '+(n*(rewards.alloy+1)+frags)+' · 레드다이아 '+cores+(fused?' · 합성 '+fused:'')
 }
 export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number){
  const minutes=t/60,old=Math.floor(s.seconds/60/rewards.milestone)
  s.seconds+=t;s.runs++
  let n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
  ;[kills>=100,kills>=5000,minutes>=2,won].forEach((ok,i)=>{if(ok&&!s.ach.includes(i)){s.ach.push(i);n+=3;s.core++}})
- return n?loot(s,n,h):'3분 생존 또는 강적 처치로 보급 획득'
+ const xp=Math.floor(Math.min(t,300)*10)+Number(won)*2000
+ s.run.xp+=xp
+ if(won)s.core++
+ const extra=Math.min(10,Math.floor(kills/250))
+ const drops='계정 EXP +'+xp+(won?' · 레드다이아 +1':'')+' · '+(n+extra?loot(s,n+extra,h,true):'30초 생존 또는 강적 처치로 보급 획득')
+ const bonus=Number(t>=120)+Number(won)
+ if(!bonus)return drops
+ s.alloy+=bonus
+ return drops+' · 보너스 다이아 +'+bonus
 }
 export function freeBox(s:Profile){
  const date=new Date().toDateString()
  if(s.free===date)return ''
- s.free=date;s.core+=2;s.wild+=3;s.vault[0].frag+=3
- return loot(s,rewards.free)+' · 첫 유물 조각 3 · 코어 2 · 범용 3'
+ s.free=date;s.core+=2;s.alloy+=6
+ return loot(s,rewards.free)+' · 추가 다이아 6 · 레드다이아 2'
+}
+export function skillGain(id:number,rank:number){
+ return skills[id].amount*(id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5])[rank]
 }
 export class Build{
  v:Stats;rank=skills.map(()=>0);evo=new Set<number>();rolls=1
  constructor(public profile:Profile,public hero:number){
  this.v=calc(profile,hero)
+ const growth=level(profile.run)-1
+ if(growth)add(this.v,{attack:growth*.6,hp:growth})
  this.rolls+=Math.floor(this.v.reroll||0)
  if(this.v.start)this.take(0)
  }
- take(id:number){
+ take(id:number,researched=false){
  const d=skills[id]
- if(!this.allowed(id))return false
+ if(!canEquipSkill(this.hero,id))return false
+ if(researched?this.rank[id]>=d.max:!this.allowed(id))return false
  this.rank[id]++
- const gains=id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5]
- add(this.v,{[d.stat]:d.amount*gains[this.rank[id]-1]})
+ add(this.v,{[d.stat]:skillGain(id,this.rank[id]-1)})
  combos.forEach((c,i)=>{if(this.rank[c.a]>=skills[c.a].max&&this.rank[c.b])this.evo.add(i)})
  return true
  }
  allowed(i:number){
  const d=skills[i]
- return this.rank[i]<d.max&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
+ return canEquipSkill(this.hero,i)&&this.rank[i]<d.max&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
  }
  recommend(i:number){
  return !!this.v[skills[i].stat]||combos.some(c=>c.a===i&&this.rank[c.b]||c.b===i&&this.rank[c.a])||[0,5,18,16,17,2,24,29][this.hero]===i

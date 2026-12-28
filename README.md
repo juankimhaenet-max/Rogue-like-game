@@ -43,3 +43,9 @@ Firebase 프로젝트에 웹 앱을 등록한 뒤 공개 웹 앱 설정에서 ap
 Google 계정 연결은 Vite 또는 배포된 웹 게임에서 사용합니다. 단일 HTML을 직접 열면 게스트로 플레이합니다. 계정 저장에는 영구 진행도만 포함합니다. 게스트와 테스트 저장은 그대로 기기에 남습니다. 같은 계정의 저장이 충돌하면 메인 화면의 계정 · 진행도에서 두 기록을 비교해 선택합니다. 오프라인으로 저장된 변경은 연결 후 동기화 확인을 눌러 재시도할 수 있습니다.
 
 node cloud.test.mjs는 Firebase를 모의 처리해 계정 분리, 재시도와 저장 충돌을 검증합니다. 실제 로그인과 Firestore 배포 검증에는 활성화된 Firebase 프로젝트가 필요합니다.
+
+## Vercel 자동 배포
+
+GitHub의 `juankimhaenet-max/Rogue-like-game` 저장소에서 `main` 브랜치에 푸시하면 Vercel의 `neon-rush` 프로젝트가 [공개 사이트](https://neon-rush-nu-nine.vercel.app/)를 갱신합니다. 다른 브랜치는 미리보기용입니다.
+
+저장소 루트에서 `pnpm install --frozen-lockfile`과 `pnpm run build`를 실행해 검증합니다. 배포에는 Vercel이 해당 커밋에서 빌드한 `dist`를 사용합니다. `dist`에서 CLI로 직접 배포할 필요가 없습니다. Vercel 프로젝트의 Deployments에서 최신 커밋과 배포 상태를 확인할 수 있습니다.

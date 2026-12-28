@@ -1,8 +1,8 @@
 [
-{"name":"적열","bonus":[{"fire":1},{"ember":1},{"spread":1}]},
-{"name":"설야","bonus":[{"cold":1},{"slow":1},{"shatter":1}]},
-{"name":"매복","bonus":[{"crit":5},{"power":25},{"assassin":1}]},
-{"name":"수혈","bonus":[{"leech":1},{"heal":20},{"overflow":1}]},
-{"name":"군체","bonus":[{"pet":1},{"petRate":25},{"pet":1,"petBolt":1}]},
-{"name":"성벽","bonus":[{"armor":1},{"hp":20},{"barrier":1}]}
+{"name":"치킨 원정대","bonus":[{"fire":1},{"ember":1},{"spread":1}]},
+{"name":"여름 물놀이","bonus":[{"cold":1},{"slow":1},{"shatter":1}]},
+{"name":"새벽 냥이","bonus":[{"crit":5},{"power":25},{"assassin":1}]},
+{"name":"딸기 소풍","bonus":[{"leech":1},{"heal":20},{"overflow":1}]},
+{"name":"개굴 운동회","bonus":[{"pet":1},{"petRate":25},{"pet":1,"petBolt":1}]},
+{"name":"동네 빵집","bonus":[{"armor":1},{"hp":20},{"barrier":1}]}
 ]

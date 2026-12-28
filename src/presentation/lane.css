@@ -1,0 +1,36 @@
+.city-run .battle-layer,.mobs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.city-run .battle-layer{z-index:3}
+.city-run header,.city-run .route{z-index:4}
+.mobs{z-index:1}
+.unit{position:absolute;bottom:21%;aspect-ratio:1;transform:translateX(-50%);filter:drop-shadow(0 4px 2px #0a133988)}
+.unit svg{width:100%;height:100%;animation:jog .38s alternate infinite}
+.unit[data-state=flash] svg{filter:brightness(1.8)}
+.unit[data-state=cold] svg{filter:drop-shadow(0 0 6px cyan)}
+.unit[data-state=burn] svg{filter:drop-shadow(0 0 6px orange)}
+.unit[data-state=toxic] svg{filter:drop-shadow(0 0 6px lime)}
+.unit b{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#101b39da;color:#fff1b9;border-radius:12px;padding:2px 6px;font-size:max(10px,2.8cqw)}
+.unit b:empty{display:none}
+.mob-hp,.pilot-life{height:6px;border:1px solid #0c1939;background:#111b34;border-radius:6px;overflow:hidden;position:absolute;width:78%;top:-5px;left:11%}
+.mob-hp div,.life-fill{height:100%;background:#ff5674}
+.pilot-life{top:100%;width:72%;left:14%}
+.life-fill{background:#96ff81}
+.city-run .pilot-unit{z-index:2}
+.city-run .nameplate{top:12%}
+.city-run .route{z-index:5}
+.story-detail .weapon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:6px 0}
+.story-detail .weapon-grid button{font-size:13px;padding:6px}
+.story-detail .log svg{width:45px;height:45px;margin-right:4px}
+@media(prefers-reduced-motion:reduce){.unit svg{animation:none}}
+
+.city-run .unit{max-width:24%}
+.city-run.boss .unit{max-width:32%}
+.city-run .unit svg{object-fit:contain}
+.city-run .unit b{max-width:34cqw}
+.city-run .nameplate{top:0}
+.city-run .route{min-height:0}
+.city-run .pilot-unit.animated img,.pilot-unit:not(.animated) .runner{display:none}
+.city-run .pilot-unit .runner{position:absolute;width:auto;height:188%;aspect-ratio:1.5;inset:auto auto -67.68% 50%;max-width:none;max-height:none;transform:translateX(-50%);pointer-events:none}
+.home .city-run .pilot-unit{z-index:2;overflow:visible}
+.home .city-run .horizon{overflow:visible;will-change:transform}
+.home .city-run .horizon:before,.home .city-run .horizon:after{content:"";position:absolute;inset:0 auto 0 100%;width:100%;background:inherit;transform:scaleX(-1)}
+.home .city-run .horizon:after{left:200%;transform:none}

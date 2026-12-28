@@ -1,3 +1,4 @@
+import {encode} from './infrastructure/profileCodec'
 import {migrate, type Profile} from './meta'
 
 type Config = {apiKey:string; authDomain:string; projectId:string; appId:string}
@@ -83,7 +84,7 @@ export class AccountSave {
  return JSON.parse(localStorage.getItem(this.journalKey)||'null')
  }
  stage(profile:Profile, revision:number){
- const payload=JSON.stringify(profile)
+ const payload=encode(profile)
  if(new Blob([payload]).size>850000)throw Error('클라우드 저장 크기 한도에 도달했습니다.')
  localStorage.setItem(this.journalKey,JSON.stringify({base:revision,payload}))
  this.waiting=true

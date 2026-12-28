@@ -1,44 +1,8 @@
 [
-  {
-    "name": "태양 관통포",
-    "weapon": 0,
-    "passive": 0,
-    "minute": 10,
-    "desc": "다섯 갈래 무제한 관통"
-  },
-  {
-    "name": "식각 고리",
-    "weapon": 1,
-    "passive": 4,
-    "minute": 10,
-    "desc": "반대로 회전하는 외곽 고리 추가"
-  },
-  {
-    "name": "폭풍 네트워크",
-    "weapon": 2,
-    "passive": 1,
-    "minute": 10,
-    "desc": "연쇄 대상과 전격 빈도 2배"
-  },
-  {
-    "name": "특이점 생성기",
-    "weapon": 3,
-    "passive": 3,
-    "minute": 10,
-    "desc": "지속 피해를 주는 블랙홀"
-  },
-  {
-    "name": "광자 연쇄망",
-    "weapon": 4,
-    "passive": 2,
-    "minute": 10,
-    "desc": "한 번에 지뢰 3개, 폭발 반경 확대"
-  },
-  {
-    "name": "새벽 일제사격",
-    "weapon": 5,
-    "passive": 5,
-    "minute": 10,
-    "desc": "세 지점을 동시에 포격"
-  }
+{"name":"만루홈런","weapon":0,"passive":0,"minute":10,"desc":"다섯 방향으로 무한 관통구를 쏴요"},
+{"name":"원반축제","weapon":1,"passive":4,"minute":10,"desc":"반대로 도는 원반 고리를 추가해요"},
+{"name":"천둥콘서트","weapon":2,"passive":1,"minute":10,"desc":"더 자주 더 많은 적을 감전시켜요"},
+{"name":"통돌이태풍","weapon":3,"passive":3,"minute":10,"desc":"거센 물살로 계속 피해를 줘요"},
+{"name":"뽁뽁카펫","weapon":4,"passive":2,"minute":10,"desc":"넓게 터지는 함정을 세 개씩 깔아요"},
+{"name":"급식대잔치","weapon":5,"passive":5,"minute":10,"desc":"세 곳에 동시에 도시락을 투하해요"}
 ]

@@ -1,0 +1,20 @@
+@font-face {
+  font-family: 'Black Han Sans';
+  src: url('./BlackHanSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+body, main *, dialog, dialog * {
+  font-family: 'Black Han Sans', 'Malgun Gothic', sans-serif !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
+}
+.home h1 { letter-spacing: -.055em }
+.pick-info, .pick-info em { line-height: 1.55 }
+
+.deploy #heroes{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.3cqw}
+.deploy #heroes button{display:flex;align-items:center;flex-direction:column;text-align:center;padding:1.2cqw}
+.deploy #heroes img{float:none;width:100%;height:min(22cqw,14dvh);object-fit:contain}
+.deploy #heroes h3{font-size:4.5cqw}
+.deploy #heroes small{font-size:max(10px,2.65cqw)}
+.deploy #heroes em{font-size:max(11px,2.8cqw)}

@@ -1,0 +1,77 @@
+/* All districts use the same sidewalk baseline in the lane and the chapter preview. */
+.keepsake{background-image:url('./keepsakes.webp');background-repeat:no-repeat;border-radius:24%;aspect-ratio:1}
+.landscape{background-image:url('./town.webp')!important;background-size:cover!important;background-position:center!important}
+.home .city-run:not([data-area="0"]) .horizon,.stage-map .landscape:not([data-area="0"]){background-image:url('./districts.webp')!important;background-size:304% 305%!important;background-position:var(--tile-x,0.8%) var(--tile-y,1.2%)!important}
+[data-area="2"],[data-area="5"],[data-area="8"]{--tile-x:50%}
+[data-area="3"],[data-area="6"],[data-area="9"]{--tile-x:99.2%}
+[data-area="4"],[data-area="5"],[data-area="6"]{--tile-y:50%}
+[data-area="7"],[data-area="8"],[data-area="9"]{--tile-y:98.8%}
+.home .city-run .rack{display:none}
+.stage-map .map-summary.landscape{display:grid;place-items:center;min-height:clamp(60px,12dvh,116px);border:2px solid var(--cocoa)}
+.stage-map .map-summary span{font:inherit;display:block;width:auto;height:auto;border:0;border-radius:18px;padding:5px 12px;color:#fff8dd;background:#351f28ed}
+.stage-map .map-boss svg:first-child{width:30px}
+.story-detail button .skill-caption{display:block;font-size:12px;color:#724631}
+body{background:radial-gradient(ellipse at top,#734f47,#301c28)}
+main{background:#523638}
+main>section:not(.home):not(.gear-screen){background:#3d242cdb}
+main>section:not(.home):not(.gear-screen) article,body dialog:not(.stage-map){
+ color:#3d2329;background:#fff1ce;border:3px solid #3d2329;box-shadow:inset 0 4px #fffdf0,inset 0 -5px #e2ad69,0 5px #341c23;scrollbar-color:#ba7455 #ffefce
+}
+main section:not(.home):not(.gear-screen) :is(h2,h3,b),body dialog :is(h2,h3,b){color:#3c2129}
+main section:not(.home):not(.gear-screen) :is(em,p,strong,small,.note),body dialog:not(.stage-map) :is(p,small){color:#71412f}
+main section:not(.home):not(.gear-screen) button:not(.pick):not(.selected):not(.primary),body dialog:not(.stage-map) button:not(.primary){
+ color:#38202b;background:linear-gradient(#fffdf4,#ffe2a7);box-shadow:inset 0 -3px #e5ab60,0 2px #462530;border-color:#492833
+}
+main section:not(.home):not(.gear-screen) button.selected,body dialog:not(.stage-map) button.primary{
+ background:#c5ef79;color:#372329;border-color:#41252d;box-shadow:inset 0 -3px #88ba46,0 2px #40232c
+}
+main section:not(.home):not(.gear-screen) button.primary{background:linear-gradient(#ffe472 48%,#ffc342 49%);color:#40232c;border-color:#4d2a2c;box-shadow:inset 0 -4px #e58d31,0 2px #41252a}
+section.base:not(.gear-screen) .top,section.vault .track{background:#613936;color:#ffedbd}
+main section.base:not(.gear-screen) .top :is(b,strong),main section.vault .track small{color:#ffedbd}
+main section.base:not(.gear-screen) :is(.catalog,.detail),main .vault .record,main .guide .entries>div{background:#fffaf0;border:1px solid #ba815b;color:#472833}
+main section.base:not(.gear-screen) nav button{min-height:38px;font-size:clamp(11px,3.2cqw,16px)}
+main section.base:not(.gear-screen) article{line-height:1.55;font-size:clamp(12px,3.35cqw,17px)}
+main section.vault .collection button{border-color:var(--tier,#b38268)!important}
+main section.vault .collection button.selected{outline:2px solid #5f8831;outline-offset:-4px}
+main section:not(.home) .pick{background:#fffbec;box-shadow:inset 0 -4px #f3d19a,0 3px #482832}
+main .pick .pick-art{background:#633c39}
+main section.rewards .pick-art small{color:#fff6d4}
+main section:not(.home) .pick-info strong{color:#8d371f}
+main section:not(.home) .ticks small{color:#432329}
+main section:not(.home) .ticks i.earned{background:#ffb92d}
+main section:not(.home) .ticks i.next{background:#b0e15e}
+main section:not(.home) button:disabled{opacity:.68}
+main :is(.collection,.catalog,.detail,.entries,#heroes,#maps),dialog{overscroll-behavior:contain;scrollbar-color:#ba7455 #ffefce}
+button:focus-visible{outline:3px solid #ff9046;outline-offset:-3px}
+@media(max-height:690px){
+ main section.vault .collection{max-height:25dvh}
+ main section:not(.home) .entries{max-height:40dvh}
+ main section.base:not(.gear-screen) :is(.catalog,.detail){max-height:21dvh}
+}
+
+main section.vault:not(.home):not(.gear-screen) .track small,main section.rewards:not(.home):not(.gear-screen) .pick-art small{color:#ffedbd}
+main section.vault .record .group{background:#faebce}
+main section.vault .record .funds{color:#654330}
+body dialog.stage-map .map-summary{user-select:none}
+main section.base:not(.gear-screen) .detail{scrollbar-width:auto}
+main section:not(.home) button:disabled{cursor:default}
+main section.base:not(.gear-screen) .catalog:empty,main section.base:not(.gear-screen) .detail:empty{display:none}
+main section:not(.home) :is(.pick-info,.entries,.record,.catalog,.detail){overflow-wrap:anywhere}
+@media(max-width:360px){main section.vault .collection{grid-template-columns:repeat(4,1fr)}}
+.ability,.evolved-mark{aspect-ratio:1;border-radius:20%;background-repeat:no-repeat}
+.kit-art{background-image:url('./kit.webp')}
+.talent-art{background-image:url('./talents.webp')}
+main .guide .entries .evolved-mark{float:right;width:9cqw;margin:0;border:2px solid #ec9e23}
+main .guide .entries>div{display:flow-root;background:#fff9ed;border:1px solid #cb9967}
+main section:not(.home) .pick .pick-art{background:#513236}
+
+.home .city-run .map-open span{user-select:none}
+
+main .guide .entries{grid-template-columns:1fr;gap:7px}
+main .guide .entries>div{text-align:left;line-height:1.55;font-size:clamp(12px,3.4cqw,17px);padding:2.3cqw}
+main .guide .entries .ability,main .guide .entries .evolved-mark{width:11cqw;margin:0 2cqw 0 0}
+main .guide .entries .evolved-mark{margin:0 0 0 2cqw}
+main section.guide article>small{display:block;line-height:1.5;word-break:keep-all}
+main .vault .collection button{line-height:1.34}
+body dialog.menu-detail{overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){.home .horizon{will-change:auto}}

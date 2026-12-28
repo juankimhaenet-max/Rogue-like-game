@@ -1,3 +1,7 @@
 node_modules/
 dependencies-win.tar.gz
 .firebase/
+.vercel/
+.env
+.env.*
+!.env.example

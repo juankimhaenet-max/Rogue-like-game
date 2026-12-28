@@ -1,10 +1,41 @@
 [
-{"name":"라온","id":0,"weapon":0,"color":"#40f8ff","story":"재가동 열쇠를 지닌 교대장","hp":100,"pass":{},"skill":"추가 사격","awake":{"burst":1}},
-{"name":"세라","id":1,"weapon":1,"color":"#75ffa7","story":"폐선 사이를 달리던 회수원","hp":96,"pass":{},"skill":"회수 칼날","awake":{"orbit":1}},
-{"name":"노크","id":2,"weapon":2,"color":"#d09cff","story":"신호를 소리로 듣는 통신병","hp":94,"pass":{},"skill":"연쇄 방전","awake":{"chain":1}},
-{"name":"하린","id":3,"weapon":0,"color":"#ff8147","story":"용광로의 마지막 불씨를 지킨다","hp":96,"pass":{"fire":1,"spread":1},"skill":"열풍","awake":{"ember":1}},
-{"name":"루메","id":4,"weapon":2,"color":"#7abaff","story":"해구 냉각수의 흐름을 읽는다","hp":104,"pass":{"cold":1,"slow":1},"skill":"냉각파","awake":{"shatter":1}},
-{"name":"시온","id":5,"weapon":1,"color":"#ff649b","story":"정전 구역을 순찰하던 잠행병","hp":90,"pass":{"crit":12,"fury":1},"skill":"기습","awake":{"assassin":1}},
-{"name":"테오","id":6,"weapon":0,"color":"#ffcd62","story":"붕괴한 방벽을 다시 세우는 기사","hp":125,"pass":{"shield":2,"armor":1},"skill":"방호장","awake":{"barrier":1}},
-{"name":"모아","id":7,"weapon":2,"color":"#6dffe2","story":"고철에서 동료를 복원하는 정비사","hp":95,"pass":{"pet":2,"luck":1},"skill":"협공","awake":{"petBolt":1}}
+  {
+    "name": "민수",
+    "id": 0,
+    "weapon": 0,
+    "color": "#40f8ff",
+    "story": "AI에게 서류 심사를 300번 거절당한 취준생",
+    "hp": 100,
+    "pass": {},
+    "skill": "연속 홈런",
+    "awake": {
+      "burst": 1
+    }
+  },
+  {
+    "name": "지우",
+    "id": 1,
+    "weapon": 1,
+    "color": "#75ffa7",
+    "story": "그림을 되찾으러 대형 붓을 든 일러스트레이터",
+    "hp": 96,
+    "pass": {},
+    "skill": "돌아오는 원반",
+    "awake": {
+      "orbit": 1
+    }
+  },
+  {
+    "name": "소미",
+    "id": 2,
+    "weapon": 2,
+    "color": "#d09cff",
+    "story": "AI 작곡에 맞서는 록 기타리스트",
+    "hp": 94,
+    "pass": {},
+    "skill": "앰프 대폭발",
+    "awake": {
+      "chain": 1
+    }
+  }
 ]

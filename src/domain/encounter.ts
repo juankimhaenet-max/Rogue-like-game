@@ -1,0 +1,156 @@
+import {canEquipWeapon} from './traits'
+import {Bot,Game,gridKey} from '../game'
+import {calc,heroes,type Profile} from '../meta'
+import {level,sector,endStage,rules} from './campaign'
+
+export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
+export const loadoutKey=(s:Profile)=>[s.run.cleared,s.run.cycles,s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
+function equipmentKey(s:Profile){
+ const gun=s.bag.find(x=>x.uid===s.load[0])
+ return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>s.run.research[i]),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
+}
+export class Encounter{
+ readonly equipment:string
+ readonly g:Game
+ readonly stage:ReturnType<typeof sector>
+ readonly key:string
+ readonly goal:number
+ readonly gun:number
+ readonly motion=new WeakMap<Bot,{walking:boolean,charging:boolean,attack:number,hit:number}>()
+ readonly numbers:{x:number,value:number,life:number}[]=[]
+ running=false
+ windup=0
+ struck=-10
+ readonly reach:number
+ spawned=0
+ nextSpawn=0
+ retry=0
+ bank=0
+ constructor(s:Profile){
+  const r=s.run
+  this.key=loadoutKey(s)
+  this.equipment=equipmentKey(s)
+  this.stage=sector(r)
+  this.goal=this.stage.boss?1:6+this.stage.chapter
+  const g=this.g=new Game(s.up,()=>{},r.pilot,0,s)
+  const weapon=s.bag.find(x=>x.uid===s.load[0])
+  this.gun=weapon?.id??-1
+  this.reach=g.hero===0?105:g.hero===1?178:203
+  g.levels.fill(0)
+  g.levels[weaponOf(s)]=1
+  if(weapon){
+   g.levels[0]=Math.min(5,1+Math.floor(weapon.rank/2)+Math.floor(weapon.lv/15))
+   if(weapon.id===48)g.levels[2]=1
+   if(weapon.id===56)g.levels[5]=1
+  }
+  for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)g.circuit.take(i,true)
+  g.weaponScale=(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
+  g.hp=g.max=g.circuit.hp
+  r.attempt=r.progress=0;r.stuck=false
+  this.spawn()
+ }
+ spawn(){
+  const {boss,chapter,part,n}=this.stage
+  const e=new Bot(boss?(part===30?10:9):(this.spawned+chapter)%3,0)
+  e.x=this.g.x+(this.spawned?365:388);e.y=0
+  const late=Math.max(0,n-rules.lateGrowth.after)/(endStage-rules.lateGrowth.after)
+  const scale=1+rules.lateGrowth.extra*late*late
+  e.max=e.hp=Math.round(scale*(boss?(part===30?590:400):28+e.id*4)*Math.pow(1.009,n-1))
+  this.motion.set(e,{walking:true,charging:false,attack:-1,hit:-1})
+  e.dash=1.5
+  this.g.enemies.push(e);this.spawned++
+  this.nextSpawn=this.g.t+1.1
+ }
+ tick(dt:number){
+  const g=this.g,r=g.circuit.profile.run
+  g.t+=dt;g.inv=Math.max(0,g.inv-dt)
+  if(this.stage.boss)r.attempt=g.t
+  if(g.t>=this.nextSpawn&&this.spawned<this.goal)this.spawn()
+  const nearest=g.enemies.reduce((x,e)=>Math.min(x,e.x),Infinity)
+  const step=Number.isFinite(nearest)?Math.min(235*dt,Math.max(0,nearest-g.x-this.reach)):0
+  g.x+=step
+  this.running=step>0
+  g.grid.clear()
+  const before=g.enemies.map(e=>e.hp)
+  let first:Bot|undefined
+  for(const e of g.enemies){
+   const speed=g.circuit.status(e,dt)
+   if(e.hp<=0)continue
+   const stop=g.x+(g.levels[4]?42:g.levels[1]&&g.hero!==1?Math.min(this.reach,85*g.range):this.reach)
+   const pose=this.motion.get(e)!
+   pose.walking=e.x>stop&&speed>0
+   pose.charging=!pose.walking&&speed>0&&e.dash<=(this.stage.boss?.48:.26)
+   e.x=Math.max(stop,e.x-dt*speed*(this.stage.boss?62:80+15*e.id))
+   const k=gridKey(e.x,0),bucket=g.grid.get(k)||[]
+   bucket.push(e);g.grid.set(k,bucket)
+   if(!first||first.x>e.x)first=e
+   if(e.hp>0&&e.x<=stop&&speed>0&&(e.dash-=dt)<=0){
+    pose.attack=g.t;pose.charging=false
+    e.dash=this.stage.boss?1.65:2.1
+    if(e.x-g.x>48&&(this.stage.boss||e.id===1||g.hero!==0||g.levels[1]))g.hostile.push({x:e.x,y:0,vx:-145,vy:0,ttl:3})
+    else g.circuit.hurt(this.stage.boss?10+this.stage.chapter:5+this.stage.chapter)
+   }
+  }
+  g.hostile=g.hostile.filter(p=>{
+   p.x+=p.vx*dt
+   if(p.x>g.x+10)return true
+   g.circuit.hurt((this.stage.boss?9:4)+this.stage.chapter);return false
+  })
+  const close=first&&first.x-g.x<=this.reach+.01
+  if(!close)this.windup=0
+  else if(this.windup<.14)this.windup+=dt
+  const ready=!!close&&this.windup>=.14
+  g.circuit.update(dt,ready?first:undefined)
+  if(first){
+   const id=weaponOf(g.circuit.profile),prev=g.cd[id],blade=g.boomerang
+   g.attack(dt,first,ready)
+   if(ready&&(g.cd[id]>prev||(!blade&&g.boomerang)||id===1&&g.hero!==1&&g.t-this.struck>.48))this.struck=g.t
+  }
+  g.fx=g.fx.filter(f=>(f.life-=dt)>0)
+  g.upgradeRings=g.upgradeRings.filter(f=>f.until>g.t)
+  for(let i=this.numbers.length-1;i>=0;i--)if((this.numbers[i].life-=dt)<=0)this.numbers.splice(i,1)
+  for(let i=g.enemies.length-1;i>=0;i--){
+   const e=g.enemies[i],loss=before[i]-e.hp
+   if(loss>=1)this.motion.get(e)!.hit=g.t
+   if(loss>=1)this.numbers.push({x:e.x,value:Math.round(loss),life:.52})
+   if(e.hp<=0){g.kills++;g.circuit.death(e);g.enemies.splice(i,1)}
+  }
+  r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
+  if(g.hp>0&&g.kills===this.goal)return true
+  if(g.hp<=0||this.stage.boss&&g.t>=30){this.retry=3;r.stuck=true}
+  return false
+ }
+}
+const fights=new WeakMap<Profile,Encounter>()
+export function refreshEquipment(s:Profile){
+ const f=fights.get(s)
+ if(f&&f.equipment!==equipmentKey(s))fights.delete(s)
+}
+export function resetFight(s:Profile){fights.delete(s)}
+export function encounter(s:Profile){
+ if(s.run.cleared>=endStage)return
+ let f=fights.get(s)
+ if(!f||f.key!==loadoutKey(s)){
+  f=new Encounter(s);fights.set(s,f)
+ }
+ return f
+}
+export function simulate(s:Profile,dt:number){
+ const f=encounter(s),r=s.run
+ if(!f)return false
+ if(f.retry>0){
+  f.retry-=dt
+  if(f.retry<=0)resetFight(s)
+  return false
+ }
+ f.bank+=dt*(r.cleared<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)
+ while(f.bank>=1/60){
+  f.bank-=1/60
+  if(f.tick(1/60)){
+   r.cleared++;r.best=Math.max(r.best,r.cleared);r.progress=r.attempt=0
+   resetFight(s);return true
+  }
+  if(f.retry)break
+ }
+ return false
+}

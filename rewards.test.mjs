@@ -1,0 +1,36 @@
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome'})
+try{
+const p=await b.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true})
+p.setDefaultTimeout(3000)
+const errors=[]
+p.on('pageerror',e=>errors.push(e.message))
+await p.goto(pathToFileURL('Afterglow.html').href)
+const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+const art=async()=>p.locator('.catalog .ability,.entries .ability').evaluateAll(a=>a.map(e=>e.getBBox().width>5?e.outerHTML:''))
+await p.screenshot({path:'reports/new-lobby.png'})
+await tap('전투 도감')
+const icons=await art()
+await tap('패시브')
+icons.push(...await art())
+await tap('돌아가기')
+await tap('보급 · 기지 · 성장')
+await tap('스킬')
+icons.push(...await art())
+assert.equal(new Set(icons).size,52)
+assert(!icons.includes(''))
+await tap('복귀 ×')
+await tap('설정');await tap('테스트 모드')
+await p.locator('.launch').tap()
+await tap('테스트 시작')
+for(const name of ['picks','circuits']){
+ await tap('레벨업')
+ await p.locator('.pick').first().waitFor()
+ await p.screenshot({path:'reports/'+name+'.png'})
+ assert(await p.locator('.pick .ability').count()>=3)
+ await p.locator('.pick').first().tap()
+}
+assert.deepEqual(errors,[])
+}finally{await b.close()}

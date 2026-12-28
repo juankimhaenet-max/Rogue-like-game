@@ -1,3 +1,5 @@
+import {damageFactor,canUse,type AttackKind} from './domain/traits'
+import {multiplier} from './domain/campaign'
 import type {Game,Bot} from './game'
 import {Build,Profile,balance as cap} from './meta'
 import {draw} from './render'
@@ -26,19 +28,21 @@ export class Circuit extends Build{
  const dmg=Math.max(1,n-Math.min(cap.armor,(g.upgrades[5]||0)+(v.armor||0)+(v.drone||0)))
  const absorb=Math.min(this.shield,dmg);this.shield-=absorb;g.hp-=dmg-absorb
  g.inv=.5+Math.min(.6,(v.phase||0)*.18);g.sound(95)
- if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766)
- if(this.evo.has(7))this.blast(g,320,90,0xffe7ad)
+ if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
+ if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12)}
- if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,this.rank[26]));g.inv=3;g.msg('재기 · 동력 복구')}
+ if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,this.rank[26]));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
  }
  flash(a:P,b:P,c:number){
  if(this.g.fx.length<220)this.g.fx.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x),life:.13,w:Math.hypot(b.x-a.x,b.y-a.y),c})
  }
- blast(p:P,r:number,d:number,c:number,spread=0){
+ blast(p:P,r:number,d:number,c:number,spread=0,kind:AttackKind='area'){
+ if(!canUse(this.hero,kind))return
+ d*=damageFactor(this.hero,kind)
  if(this.quota++>=10)return
  let n=0
  for(const e of this.g.enemies)if(e.hp>0&&near(p,e,r)){
- e.hp-=d
+ e.hp-=multiplier(this.profile.run)*d
  if(spread===1)e.burn=this.g.t+2
  if(spread===2)e.venom=this.g.t+3
  if(n<5)this.flash(p,e,c)
@@ -46,7 +50,9 @@ export class Circuit extends Build{
  }
  for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
  }
- hit(e:Bot,d:number){
+ hit(e:Bot,d:number,kind:AttackKind='ranged'){
+ if(!canUse(this.hero,kind))return
+ const factor=damageFactor(this.hero,kind)
  if(e.hp<=0)return
  const g=this.g,v=this.v,t=g.t,z=this.evo,crit=Math.random()*100<Math.min(cap.crit,v.crit||0),element=1+Math.min(1,(v.element||0)/100)
  if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)
@@ -54,7 +60,7 @@ export class Circuit extends Build{
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
  if(e.cold>t&&v.shatter)d*=1.18
  if(e.curse>t)d*=1+Math.min(.35,.12*(v.curse||1))
- e.direct=true;e.hp-=d;e.flash=t+.06
+ e.direct=true;e.hp-=multiplier(this.profile.run)*factor*d;e.flash=t+.06
  if(v.fire){e.burn=t+2+(v.ember||0);e.heat=Math.min(4,e.heat+1)}
  if(v.cold){e.cold=t+1.6;if(++e.frost>=3){e.stop=t+Math.min(1.2,.48+.17*v.cold);e.frost=0}}
  if(v.bleed)e.cut=t+2
@@ -66,8 +72,8 @@ export class Circuit extends Build{
  this.skillGlowAt=t+.28
  g.ring(e,effectRank,e.cold>t?0x7deeff:e.burn>t?0xff9050:0xda9bff)
  }
- if(++this.shots%5===0&&v.burst){e.hp-=d*Math.min(1.35,.55*v.burst);this.flash(g,e,0xffcc74)}
- if(v.extra&&this.shots%4===0){e.hp-=d*Math.min(1.2,.36*v.extra);this.flash(g,e,0x88ffaa)}
+ if(++this.shots%5===0&&v.burst){e.hp-=multiplier(this.profile.run)*factor*d*Math.min(1.35,.55*v.burst);this.flash(g,e,0xffcc74)}
+ if(v.extra&&this.shots%4===0){e.hp-=multiplier(this.profile.run)*factor*d*Math.min(1.2,.36*v.extra);this.flash(g,e,0x88ffaa)}
  if(crit){
  if(v.critBolt)this.blast(e,120,20*element,0x66baff)
  if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*Math.min(1,.48*v.assassin),0xff59cb)
@@ -99,8 +105,9 @@ export class Circuit extends Build{
  let dot=0
  if(e.burn>t)dot+=5*(v.fire||1)*Math.max(1,e.heat);else e.heat=0
  if(e.venom>t)dot+=7*(v.poison||1)
+ dot*=damageFactor(this.hero,'magic')
  if(e.cut>t)dot+=6*(v.bleed||1)
- if(dot)e.hp-=dot*dt*(1+Math.min(1,(v.element||0)/100))
+ if(dot)e.hp-=multiplier(this.profile.run)*dot*dt*(1+Math.min(1,(v.element||0)/100))
  return e.id>=8?1:e.stop>t?0:e.cold>t?(v.slow?.5:.7):v.slow?.93:1
  }
  point(i:number){const a=this.g.t*2+i*6.28/Math.max(1,this.count);return {x:this.g.x+65*Math.cos(a),y:this.g.y+65*Math.sin(a)}}
@@ -119,9 +126,9 @@ export class Circuit extends Build{
  if(v.elemental)e.burn=g.t+2
  if(v.petBolt||z.has(5))this.blast(e,140,21,0x42ceff)
  }
- if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)));if(z.has(13)||v.chain)this.blast(first,z.has(13)?235:110,18,0xdab6ff)}
- if(v.orbit)this.blast(g,94,22*v.orbit,0x6dffe3)
- if(z.has(11))this.blast(g,220,33,0xaaffaf)
+ if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)),v.chain?'magic':'ranged');if(z.has(13)||v.chain)this.blast(first,z.has(13)?235:110,18,0xdab6ff)}
+ if(v.orbit)this.blast(g,94,22*v.orbit,0x6dffe3,0,'melee')
+ if(z.has(11))this.blast(g,220,33,0xaaffaf,0,'melee')
  for(const f of this.fog)if(f.end>g.t)this.blast(f,125,22,0x55ff86)
  this.fog=this.fog.filter(f=>f.end>g.t)
  }
@@ -147,11 +154,11 @@ export class Circuit extends Build{
  const g=this.g
  for(let i=0;i<this.count;i++){const p=this.point(i);draw(12,p.x,p.y,18,24,0x73ffb2,g.t)}
  for(const f of this.fog)draw(16,f.x,f.y,250,250,0x66ff77,g.t,.6)
- for(let j=0;j<Math.min(4,(this.v.orbit||0)+(this.evo.has(11)?2:0));j++){
+ for(let j=0;canUse(this.hero,'melee')&&j<Math.min(4,(this.v.orbit||0)+(this.evo.has(11)?2:0));j++){
  const a=g.t*5+j*Math.PI,r=j>=(this.v.orbit||0)?194:84
  draw(12,g.x+r*Math.cos(a),g.y+r*Math.sin(a),14,28,0xc7f673,a)
  }
- if(this.shield)draw(16,g.x,g.y,73,73,0x62dfff,g.t,.8)
+
  if(this.c.star>=5||this.c.awake)draw(16,g.x,g.y,86,86,this.c.awake?0xffb657:0xc984ff,-g.t,.65)
  }
 }

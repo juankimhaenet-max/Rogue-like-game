@@ -19,14 +19,25 @@ assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal
 for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
 for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
 console.log('3-1..3 pass')
-for(let i=0;i<8;i++){
+assert.deepEqual(m.heroes.map(h=>h.name),['민수','지우','소미'])
+const previous=m.initial()
+previous.characters=['라온','세라','노크','하린']
+previous.crew.push({lv:15,star:4,frag:21,awake:1})
+previous.run.pilot=3
+const migrated=m.migrate(JSON.stringify(previous))
+assert.equal(migrated.run.pilot,0)
+assert.deepEqual(migrated.reserve,['하린'])
+assert.equal(migrated.crew[3].frag,undefined);assert(migrated.alloy>=21)
+m.loot(migrated,100)
+assert.equal(migrated.crew[3].frag,undefined);assert(migrated.alloy>=21)
+for(let i=0;i<m.heroes.length;i++){
  const p=m.initial();p.wild=p.gold=p.alloy=p.core=1e5
  if(i>=3)assert(m.train(p,i,'star'));else p.characters.push(m.heroes[i].name)
  while(m.train(p,i,'lv')){}while(m.train(p,i,'star')){}
  assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
 }
 for(let i=0;i<30;i++){
- const p=m.initial();p.vault[i].frag=10;p.gold=50;p.core=1
+ const p=m.initial();p.alloy=10;p.gold=50;p.core=1
  assert(m.relic(p,i,'lv'));const before=m.calc(p,0);assert(m.relic(p,i,'equip'));assert.notDeepEqual(m.calc(p,0),before);assert(m.relic(p,i,'rank'))
 }
 for(const [i,c] of m.combos.entries()){
@@ -87,12 +98,12 @@ for(let i=0;i<m.relics.length;i++){
  assert(g.kills>0&&Number.isFinite(g.max))
 }
 {
- const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);p.core=1
+ const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);for(let i=2;i<6;i++)m.give(p,i,4);p.core=1
  const before=JSON.stringify(p)
- assert(!m.consume(p,[a,b]));assert.equal(JSON.stringify(p),before)
- p.core=5;p.presets[0]=[a.uid];assert(!m.consume(p,[a,b]))
- p.presets[0]=[];assert(m.consume(p,[a,b]));assert.equal(p.bag[0].rank,5)
- assert(!m.consume(p,[a,b]))
+ assert(!m.consume(p,[a,b,...p.bag.slice(2)]));assert.equal(JSON.stringify(p),before)
+ p.core=5;p.presets[0]=[a.uid];assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
+ p.presets[0]=[];assert(m.consume(p,m.materials(p,a)));assert.equal(p.bag[0].rank,5)
+ assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
 }
 console.log('relic combat and atomic merge pass')
 {
@@ -184,3 +195,13 @@ console.log('weapon and skill rank caps and effects pass')
  assert.equal(g.drops.length,350)
 }
 console.log('XP preserved when the drop list is full of chests')
+
+{
+ const p=m.migrate('{"focusRelic":29}')
+ const run=(time,won)=>m.settle(p,time,0,0,won,0,0)
+ assert(!run(119,false).includes('목표 보상'))
+ assert(run(120,false).includes('보너스 다이아 +1'))
+ assert(run(310,true).includes('보너스 다이아 +2'))
+ assert(p.alloy>=3)
+ assert.equal(m.migrate('{}').focusRelic,0)
+}

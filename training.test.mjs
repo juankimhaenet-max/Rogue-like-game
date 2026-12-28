@@ -1,0 +1,30 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {pathToFileURL} from 'node:url'
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ const p=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
+ p.setDefaultTimeout(12000)
+ await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+ const rows=p.locator('.training-row button')
+ await rows.first().waitFor()
+ assert.equal(await rows.count(),6)
+ assert(await rows.first().isDisabled())
+ await p.evaluate(()=>localStorage.ag1=JSON.stringify({gold:4500,up:[0,0,0,0,0,0]}))
+ await p.reload()
+ for(let i=0;i<6;i++){
+  const btn=rows.nth(i)
+  for(let j=1;j<=5;j++){
+   assert.equal(await btn.innerText(),50*j+' G')
+   await btn.tap()
+  }
+  assert(await btn.isDisabled())
+ }
+ const state=await p.evaluate(()=>JSON.parse(localStorage.ag1))
+ assert.deepEqual(state.up,[5,5,5,5,5,5])
+ assert.equal(state.gold,0)
+ await p.reload()
+ await rows.first().waitFor()
+ assert.equal(await p.locator('.training-row button:disabled').count(),6)
+ assert.equal(await rows.last().innerText(),'최대 달성')
+}finally{await browser.close()}

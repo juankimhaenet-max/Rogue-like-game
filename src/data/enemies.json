@@ -1,66 +1,66 @@
 [
   {
-    "name": "고철충",
+    "name": "데이터 버그",
     "hp": 10,
     "speed": 39,
     "size": 10
   },
   {
-    "name": "추적 드론",
+    "name": "추적 패킷",
     "hp": 14,
     "speed": 66,
     "size": 11
   },
   {
-    "name": "절단기",
+    "name": "디스크 커터",
     "hp": 22,
     "speed": 53,
     "size": 13
   },
   {
-    "name": "장갑 기체",
+    "name": "장갑 CPU",
     "hp": 60,
     "speed": 30,
     "size": 16
   },
   {
-    "name": "돌진기",
+    "name": "오버클럭 칩",
     "hp": 32,
     "speed": 55,
     "size": 12
   },
   {
-    "name": "자폭 기체",
+    "name": "오류 폭탄",
     "hp": 15,
     "speed": 74,
     "size": 12
   },
   {
-    "name": "군집 드론",
+    "name": "복제 비트",
     "hp": 19,
     "speed": 85,
     "size": 9
   },
   {
-    "name": "폭주 기체",
+    "name": "폭주 GPU",
     "hp": 50,
     "speed": 75,
     "size": 14
   },
   {
-    "name": "감시관",
+    "name": "방화벽 감시자",
     "hp": 240,
     "speed": 70,
     "size": 24
   },
   {
-    "name": "파쇄 군주",
+    "name": "서버 파쇄자",
     "hp": 650,
     "speed": 62,
     "size": 33
   },
   {
-    "name": "종말 관리체",
+    "name": "지배 AI",
     "hp": 39000,
     "speed": 91,
     "size": 48

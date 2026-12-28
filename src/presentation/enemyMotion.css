@@ -1,0 +1,39 @@
+.pilot-unit[data-shield]:after{content:"🛡 " attr(data-shield);position:absolute;top:calc(100% - 6px);left:76%;font-size:clamp(9px,2.6cqw,13px);padding:1px 4px;border-radius:6px;background:#24374c;color:#a7f6ff;border:1px solid #8bdbf3;white-space:nowrap}
+.foe .foe-body,.foe .foe-shell{width:100%;height:100%;transform-origin:50% 83%}
+.foe .foe-shell svg{animation:none;display:block;overflow:visible}
+.foe svg path{transform-box:fill-box;transform-origin:center}
+.foe:before{content:"";position:absolute;background:#41192555;bottom:-2%;height:12%;left:12%;width:76%;border-radius:50%}
+.foe[data-motion=charge] .foe-body{animation:wind .26s ease-in both;filter:drop-shadow(0 0 4px #ff431b)}
+.foe[data-motion=charge][data-size=boss] .foe-body{animation-duration:.48s}
+.foe[data-motion=charge] svg>path:last-of-type{animation:power .13s alternate infinite}
+.foe[data-motion=charge]:after{content:"!";position:absolute;left:-14%;top:2%;background:#ff4747;color:white;border:2px solid #3d1822;width:18px;line-height:18px;text-align:center;font-size:16px;border-radius:50%}
+.foe[data-motion=attack] .foe-body:after{content:"";position:absolute;inset:0;border-radius:50%;border-left:5px solid #ff5541;box-shadow:-3px 0 #fff6b5;animation:slash .22s ease-out both}
+.foe[data-motion=death] :is(.mob-hp,b),.foe[data-motion=death]:before{display:none}
+.foe[data-motion=death] i{position:absolute;left:45%;top:40%;width:13%;aspect-ratio:1;background:#ffe352;border:1px solid #442431;border-radius:2px}
+.foe[data-motion=death] i:nth-child(3n){background:#ff6955}
+.foe[data-motion=death] i:nth-child(3n+1){background:#fffcef}
+@media(prefers-reduced-motion:no-preference){
+.foe[data-motion=idle] svg{animation:float-foe .65s ease-in-out alternate infinite}
+.foe[data-motion=move][data-step=scuttle] svg{animation:scuttle .14s alternate infinite}
+.foe[data-motion=move][data-step=flutter] svg{animation:float-foe .29s ease-in-out alternate infinite}
+.foe[data-motion=move][data-step=flutter] path:first-child{animation:flap .13s alternate infinite}
+.foe[data-motion=move][data-step=hover] svg{animation:float-foe .43s alternate infinite}
+.foe[data-motion=move][data-step=heavy] svg{animation:stomp .55s infinite}
+.foe[data-size=boss] svg>path:last-of-type{animation:power .46s ease-in-out alternate infinite}
+.foe[data-motion=death] .foe-body{animation:vanish .37s ease-out both}
+.foe[data-motion=death][data-size=boss] .foe-body{animation:overload .69s both}
+.foe[data-motion=death] svg path:first-child{animation:shatter .4s both}
+}
+@keyframes scuttle{from{transform:rotate(-8deg) translateY(-7%)}to{transform:rotate(6deg) scale(1.06,.95)}}
+@keyframes flap{to{transform:scale(.78,.66) rotate(-9deg)}}
+@keyframes float-foe{from{transform:translateY(-17%) rotate(-5deg)}to{transform:translateY(1%) rotate(4deg)}}
+@keyframes stomp{0%,100%{transform:scale(1.09,.9)}45%{transform:translateY(-14%) rotate(-6deg)}84%{transform:translateY(-4%) rotate(4deg)}}
+@keyframes power{to{transform:scale(1.22);filter:brightness(2) drop-shadow(0 0 4px #ffe040)}}
+@keyframes wind{to{transform:translateX(16%) scale(1.11,.78) rotate(10deg)}}
+@keyframes slash{from{transform:rotate(-60deg) scale(.5)}to{transform:rotate(40deg) scale(1.38);opacity:0}}
+@keyframes vanish{0%{filter:brightness(4)}40%{transform:translate(21%,-30%) rotate(23deg)}100%{transform:translate(45%,12%) rotate(75deg) scale(0)}}
+@keyframes shatter{to{transform:scale(1.6);opacity:0}}
+@keyframes overload{0%,30%,55%{transform:translateX(5%) rotate(5deg);filter:brightness(3)}15%,45%{transform:translateX(-6%) rotate(-5deg);filter:brightness(.7)}68%{transform:scale(1.2);filter:brightness(5)}100%{transform:translateY(18%) scale(.1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.foe *,.foe .foe-body:after{animation:none!important}}
+.foe[data-motion=charge]:after{left:auto;right:-13%;top:-24%;z-index:2}.pilot-unit[data-shield]:after{left:auto;right:78%}
+@media(prefers-reduced-motion:no-preference){.foe{transition:bottom .16s ease-out}}

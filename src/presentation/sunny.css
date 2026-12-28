@@ -1,0 +1,86 @@
+:root{--cocoa:#39232a;--vanilla:#fff3d9;--line:var(--cocoa);--rim:2px solid var(--cocoa)}
+.home:has(.city-run),.gear-screen{background:#553c3a}
+.home article:has(.city-run){background:#fff2cc;grid-template-rows:auto auto minmax(225px,1fr) auto auto auto;color:var(--cocoa)}
+.home:has(.city-run) .lobby-top{background:#503435;border:0;padding:1.4cqw 3cqw 0}
+.home:has(.city-run) .lobby-top b{order:0;background:#2e1e28;color:#ffdf74;min-height:32px;margin:0 0 0 auto;font-size:4cqw}
+.home:has(.city-run) .lobby-top button,.home:has(.city-run) .lobby-top button:last-child{background:#79514b;color:var(--vanilla);box-shadow:inset 0 2px #a27c5e,0 2px var(--cocoa);border:2px solid #341d23}
+.home:has(.city-run) .lobby-top button.face{padding-right:3cqw;font-size:4.4cqw;gap:2cqw}
+.face img{width:10cqw;max-width:48px}
+.home .operation{background:#503435;padding:2cqw 4cqw;border-bottom:3px solid var(--cocoa)}
+.home .identity b,.home .identity small{color:#ffedc1}
+.home .meter{background:#2b1a22;height:1.8cqw}
+.home .operation .meter div{background:linear-gradient(#cbff72,#66d354)}
+.home .city-run{background:#9adeff;border:0}
+.home .city-run:before,.home .trackway{display:none}
+.home .horizon{inset:0;width:100%;height:100%;background:url('./town.webp') center/100% 100% no-repeat;filter:none;animation:stroll 25s linear infinite alternate;transform-origin:bottom}
+@keyframes stroll{from{transform:scale(1.08) translateX(3.6%)}to{transform:scale(1.08) translateX(-3.6%)}}
+.home .city-run header{text-align:center;background:none;padding:2cqw 1cqw;text-shadow:none;filter:none}
+.home .city-run header small{display:inline-block;color:white;background:#442c34;border-radius:20px;padding:.5cqw 3cqw;letter-spacing:.05em}
+.home .city-run header h2{color:white;-webkit-text-stroke:1.35cqw #442631;paint-order:stroke fill;letter-spacing:-.04em;font-size:min(7.2cqw,4dvh);text-shadow:0 .8cqw #442631;margin:1cqw}
+.home .city-run header p{display:inline-block;background:#fff8e8eb;border-radius:12px;color:#442631;max-width:92%;padding:.7cqw 2cqw;font-size:3.3cqw}
+.home .city-run .pilot-unit,.home .unit{bottom:15%;filter:drop-shadow(0 4px 2px #33152150)}
+.home .city-run .pilot-unit{width:32%;left:6%;height:35%}
+.home .city-run .battle-layer{top:4%}
+.home .city-run .route{background:#3b2531ee;border:2px solid #291820;left:8%;width:84%;color:white;text-align:center;padding:.7cqw 3cqw;bottom:.8cqw}
+.home .route>div:first-child{justify-content:center;margin:0 0 .5cqw}
+.home .route .meter div{background:#ffcb39}
+.home .city-run .nameplate,.home .unit b{background:#45272ddd;color:#fff2ce}
+.home .city-run .rack{opacity:.75}
+.home .command{padding:2cqw 3cqw;gap:2cqw;border-top:3px solid var(--cocoa)}
+.home .command button,.gear-screen button,.options button,.swap-hero button{border:var(--rim);border-radius:12px;background:linear-gradient(#fff9eb 50%,#ffe5ac 51%);box-shadow:inset 0 -3px #f1b964,0 2px var(--cocoa);color:var(--cocoa);text-align:center}
+.home .command button:nth-child(2){background:linear-gradient(#c6edff,#7bcbff);box-shadow:inset 0 -3px #529deb,0 2px var(--cocoa)}
+.home .command button:last-child{background:linear-gradient(#ecdbff,#d0aaff);box-shadow:inset 0 -3px #a275e7,0 2px var(--cocoa)}
+.home:has(.city-run) .brief{padding:0 4cqw 3cqw;background:none;border:none;margin:0}
+.home:has(.city-run) .mission b,.home:has(.city-run) .mission small,.home:has(.city-run) .brief p{color:#623a2e}
+.home:has(.city-run) .mission b{font-size:4.3cqw}
+.home:has(.city-run) .brief p{text-align:center;margin:0 0 1.5cqw;min-height:1.5em}
+.home:has(.city-run) .launch{background:linear-gradient(#ffe564 0 47%,#ffc334 48%);box-shadow:inset 0 3px #fff3a6,inset 0 -4px #ef8b22,0 3px var(--cocoa);border:3px solid var(--cocoa);color:#45242c;border-radius:16px}
+.home:has(.city-run) .lobby-nav{background:#503435;border-top:3px solid var(--cocoa);padding:1.6cqw 2cqw 2.4cqw}
+.home:has(.city-run) .lobby-nav button,.home:has(.city-run) .lobby-nav button:last-child:nth-child(odd){background:#785148;box-shadow:inset 0 2px #a9795b,0 2px #2a1923;border:2px solid #382029;color:#ffedc2;font-size:3cqw}
+.home:has(.city-run) .lobby-nav button:nth-child(2){background:#f79540;color:#351f28;box-shadow:inset 0 3px #ffd07c,0 2px #291526}
+.options article,.swap-hero{background:#fff3d9}
+.options button{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;font-size:16px}
+.options span{background:none;display:inline;width:auto;font:inherit;color:inherit;border:0}
+.options svg{width:30px}
+section.gear-screen article{width:100cqw!important;height:100%;max-height:none;border:none;border-radius:0;padding:2cqw 3cqw;background:linear-gradient(#573732 0%,#906048 47%,#ffe9ba 47%);box-shadow:none;display:flex;flex-direction:column;gap:1.5cqw}
+.gear-screen .top{background:#3a2528;border:0;min-height:44px;color:white;padding:1cqw 19cqw 1cqw 1.5cqw}
+.gear-screen .top b{color:#ffdf8c;font-size:3.2cqw}
+.gear-screen nav{top:1.3cqw}
+.gear-screen .outfit{display:grid;grid-template-columns:17cqw 1fr 17cqw;grid-template-rows:repeat(4,min(15.8cqw,8.1dvh));gap:1cqw;background:radial-gradient(ellipse,#ffdd8766,transparent 68%)}
+.gear-screen .outfit button{padding:0;margin:0;display:grid;place-items:center;position:relative;border-radius:10px;background:#402b31;color:#fff3d9;font-size:max(10px,2.7cqw);overflow:hidden;min-height:0;line-height:1}
+.gear-screen .outfit .gear-hero{grid-column:2;grid-row:1/5;box-shadow:none;background:none;border:none;display:flex;flex-direction:column;font-size:4cqw;gap:1cqw}
+.gear-screen .gear-hero img{width:100%;height:73%;object-fit:contain;filter:drop-shadow(0 5px 1px #31141d55)}
+.gear-screen .gear-hero b{color:#fff3c6;font-size:5cqw}
+.gear-screen .gear-hero small{background:#f88a3c;color:#341a1e;border:2px solid #45272d;padding:1cqw 3cqw}
+.gear-screen .outfit .gear-pic,.gear-screen .outfit .vacant{margin:0;width:100%;height:100%;display:grid;place-items:center;padding:0}
+.gear-screen .outfit .gear-pic{position:absolute;inset:0;background:color-mix(in srgb,var(--grade) 75%,white)}
+.gear-screen .outfit .vacant{height:8cqw;opacity:.5}
+.gear-screen .outfit .vacant svg{width:8cqw;height:8cqw}
+.gear-screen .outfit .gear-pic small{right:0;bottom:0}
+.gear-screen .gear-bar{background:#422730;color:white;padding:0 2cqw;border-radius:12px;justify-content:space-between}
+.gear-screen .gear-bar b{color:#ffe7a5;line-height:1.15}
+.gear-screen .columns{min-height:110px;flex:1;margin:0;background:#ffefce;border-radius:12px}
+.gear-screen .columns .catalog{height:100%;max-height:none;margin:0;border:2px solid #452734;background:#ffefce;padding:1.5cqw;overscroll-behavior:contain}
+.gear-screen .catalog .gear-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.gear-screen .filters{background:#ffefce;top:-1.5cqw}
+.gear-screen .filters select{background:#fff8e7;border-color:#4f2d2a;box-shadow:none;min-height:38px}
+.gear-screen .catalog .gear-grid button{background:none;border:none;box-shadow:none;line-height:1.2;padding:0;font-size:max(10px,2.7cqw);overflow-wrap:anywhere}
+.gear-screen .gear-grid .gear-pic{background:color-mix(in srgb,var(--grade) 70%,white);border:2px solid var(--cocoa);width:100%;display:grid;place-items:center}
+.gear-screen .gear-grid .gear-pic small{right:0;bottom:0}
+.gear-screen .gear-grid em{background:#973731}
+.gear-screen .bag-tools{display:flex;gap:2cqw}
+.gear-screen .bag-tools button{font-size:3.5cqw;margin:0}
+.gear-screen .note{font-size:3cqw;color:#5a3429}
+.gear-screen .columns .detail{position:absolute;bottom:0;left:0;width:100%;height:auto;max-height:77%;z-index:10;background:#fff8e7;box-shadow:0 0 0 120dvh #271829aa;border:3px solid var(--cocoa);border-radius:20px 20px 0 0;padding:2cqw 3cqw}
+.gear-screen .detail .close-gear{margin-left:auto;position:sticky;top:0;z-index:1;width:20%;display:block}
+@media(max-height:680px){
+ .home article:has(.city-run){grid-template-rows:auto auto minmax(190px,1fr) auto auto auto}
+ .home .city-run header p{display:none}
+ .home .city-run .route{bottom:0;padding:0 1cqw;font-size:11px}
+ .home .city-run .nameplate{display:none}
+ .home .city-run .pilot-unit,.home .unit{bottom:18%}
+ .gear-screen .gear-bar button{min-height:38px}
+ .gear-screen .outfit .gear-hero img{height:65%}
+}
+@media(prefers-reduced-motion:reduce){.home .horizon{animation:none}}
+.gear-screen .gear-cover{position:absolute;inset:0;z-index:9;touch-action:none}

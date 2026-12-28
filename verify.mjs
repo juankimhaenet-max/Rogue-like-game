@@ -7,7 +7,7 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.setDefaultTimeout(5000)
  const click=async name=>page.getByRole('button',{name}).first().click()
- await page.goto('http://localhost:5173/')
+ await page.goto(process.env.URL||'http://localhost:5173/')
  await page.waitForFunction(()=>window.Game)
  let status=await page.evaluate(()=>{
  const g=new Game([0,0],()=>{})
@@ -21,18 +21,18 @@ try{
  console.log(status);assert(status.hp<=0&&status.frozen&&[3,4].includes(status.count))
  await page.keyboard.press('F2');await click('출격 준비');await click('테스트 시작')
  await click('레벨업')
- await page.getByText('장비 선택').waitFor()
+ await page.getByText('무기 · 패시브 선택').waitFor()
  await page.keyboard.press('1')
  await click('무적');await click('자동 선택');await click('자동 이동');await click('×30')
  const start=Date.now()
- await page.getByText('발전소 재가동 성공').waitFor({timeout:140000})
+ await page.getByText('서버 방어망 파괴 성공').waitFor({timeout:140000})
  console.log('30x seconds',(Date.now()-start)/1000)
- await click('메인 화면');await click('영구 강화');await click('공격력')
- await page.reload();await click('테스트 모드')
- await click('영구 강화')
- await page.getByText(/공격력.*Lv.1/).waitFor()
+ await click('메인 화면');await click('공격력')
+ await page.reload();await click('설정');await click('테스트 모드')
+ 
+ await page.getByRole("button",{name:/공격력.*Lv.1/}).waitFor()
  const state=await page.evaluate(()=>[localStorage.getItem('ag1'),JSON.parse(localStorage.agTest)])
- console.log(state);assert.equal(state[0],null);assert.equal(state[1].up[0],1);assert.deepEqual(errors,[])
+ console.log(state);assert(!state[0]||JSON.parse(state[0]).up[0]===0);assert.equal(state[1].up[0],1);assert.deepEqual(errors,[])
 }finally{await browser.close()}
 
 

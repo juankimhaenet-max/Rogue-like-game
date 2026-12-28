@@ -1,0 +1,41 @@
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chrome'})
+try{
+ const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:360,height:640}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('response',r=>{if(r.status()>=400&&r.url().includes('/assets/'))errors.push(r.url())})
+ p.setDefaultTimeout(9000)
+ await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+ const positions=new Set()
+ for(let i=0;i<10;i++){
+  await p.evaluate(i=>localStorage.ag1=JSON.stringify({run:{cleared:30*i+29,best:30*i+29}}),i)
+  await p.reload()
+  await p.locator('.city-run[data-area="'+i+'"] .foe[data-size=boss]').waitFor()
+  const data=await p.locator('.horizon').evaluate(e=>[getComputedStyle(e).backgroundPosition,getComputedStyle(e).backgroundImage.slice(-64)])
+  positions.add(data.join())
+  await p.locator('.map-open').tap()
+  assert.deepEqual(await p.locator('.map-summary').evaluate(e=>[getComputedStyle(e).backgroundPosition,getComputedStyle(e).backgroundImage.slice(-64)]),data)
+  assert.equal(await p.locator('.map-boss svg').count(),2)
+  assert.equal(await p.locator('.trail [data-state=현재]').count(),1)
+  await p.locator('.stage-map>button').tap()
+  if(i===9)await p.locator('.city-run').screenshot({path:'reports/final-district.png'})
+ }
+ assert.equal(positions.size,10)
+ for(const [width,height] of [[320,568],[390,844],[430,932]]){
+  await p.setViewportSize({width,height})
+  for(const i of [0,1,2,5,6,3]){
+   await p.locator('.town-dock button').nth(i).tap()
+   const bad=await p.locator('section article,.collection,.entries,.catalog,.detail,.town-dock').evaluateAll(a=>a.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
+   assert.deepEqual(bad,[],width+' tab '+i+' '+bad)
+   if(i===6){
+    assert.equal(await p.locator('.evolved-mark').count(),6)
+    if(width===390)await p.screenshot({path:'reports/town-guide.png'})
+   }
+  }
+ }
+ assert.deepEqual(errors,[])
+ console.log('10 districts, map alignment, 3 portrait widths passed')
+}finally{await browser.close()}
