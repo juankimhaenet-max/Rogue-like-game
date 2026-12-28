@@ -41,8 +41,9 @@ export function study(s:Profile,ranks:number[],evo:number[]){
  ranks.forEach((n,i)=>{
   if(!n)return
   const gain=10+(n>=3?20:0)+(n>=5?40:0)+(evo.includes(i)?80:0)
+  const locked=r.research[i]<50
   total+=Math.min(250-r.research[i],gain);r.research[i]=Math.min(250,r.research[i]+gain)
-  if(canEquipSkill(r.pilot,i)&&r.research[i]>=50&&r.skills.length<3&&!r.skills.includes(i))r.skills.push(i)
+  if(locked&&canEquipSkill(r.pilot,i)&&r.research[i]>=50&&r.skills.length<3&&!r.skills.includes(i))r.skills.push(i)
  })
  return total
 }

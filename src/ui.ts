@@ -226,8 +226,8 @@ function openBase(tab:number){
 }
 function menu(active:number){
  const lobby=active===3
- const actions=[()=>openBase(8),()=>openBase(2),()=>openBase(0),lobby?ready:home,null,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)},()=>book(0)]
- const names=['보급','대원','장비',lobby?'시작':'전투','강화','유물','도감']
+ const actions=[()=>openBase(8),()=>openBase(2),()=>openBase(0),lobby?ready:home,()=>{skillRoom(panel,save,persist);menu(4)},()=>{vault(save,()=>{persist();menu(5)},home);menu(5)},()=>book(0)]
+ const names=['보급','대원','장비',lobby?'시작':'전투','스킬','유물','도감']
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,i)=>{
   const b=button(dockIcon(i,portrait(hero),lobby)+'<span>'+name+'</span>',()=>{
@@ -235,8 +235,7 @@ function menu(active:number){
    panel.inert=false
    actions[i]?.()
   },i===3?'center-key'+(lobby?' launch':''):'')
-  b.setAttribute('aria-label',['보급 · 기지 · 성장','대원 관리','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','영구 강화','유물','전투 도감'][i])
-  if(i===4){b.disabled=true;b.setAttribute('aria-label','강화 · 준비 중')}
+  b.setAttribute('aria-label',['보급 · 기지 · 성장','대원 관리','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물','전투 도감'][i])
   if(i===active)b.setAttribute('aria-current','page')
   if((i===0&&save.free!==new Date().toDateString())||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
   return b
@@ -350,8 +349,9 @@ function finish(g:Game){
  save.gold+=amount;save.best=Math.max(save.best,g.t);if(g.won)save.wins++
  const opened=unlock(save)
  g.circuit.rank.forEach((n,i)=>{if(n&&!save.known.includes(i))save.known.push(i)})
+ const before=save.run.research.slice()
  const points=study(save,g.circuit.rank,Array.from(g.circuit.evo,i=>combos[i].a))
- const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+(points?' · 스킬 연구 +'+points:'')
+ const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+(points?'<br>자동 전투 숙련도 +'+points+' · 하단 스킬에서 편성'+save.run.research.map((n,i)=>Math.floor(n/50)>Math.floor(before[i]/50)?'<br>'+skills[i].name+' Lv.'+Math.floor(n/50)+(before[i]<50?' 해금':' 상승'):'').join(''):'')
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
@@ -503,3 +503,6 @@ import './presentation/sunny.css'
 import './presentation/dock.css'
 
 import './presentation/finish.css'
+
+import {skillRoom} from './presentation/skillRoom'
+import './presentation/skillRoom.css'

@@ -13,11 +13,11 @@ const tap=i=>bar.locator('button').nth(i).tap()
 await key.waitFor()
 for(const [width,height] of [[390,844],[320,568],[430,932]]){
  await p.setViewportSize({width,height})
- await p.getByText('스킬 연구',{exact:true}).tap()
+ await p.getByText('작전 기록',{exact:true}).tap()
  await tap(0)
  const box=await bar.boundingBox()
- assert(await bar.locator("button").nth(4).isDisabled())
- for(const i of [0,1,2,5,6]){
+ assert(await bar.locator("button").nth(4).isEnabled())
+ for(const i of [0,1,2,4,5,6]){
   await tap(i)
   assert.equal(await key.innerText(),'전투')
   assert.equal(await bar.locator('button').nth(i).getAttribute('aria-current'),'page')
