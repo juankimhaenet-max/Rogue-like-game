@@ -25,10 +25,34 @@ await p.reload();await click('출격 준비',false)
 await p.screenshot({path:'reports/deploy3.png'})
 assert.deepEqual(s,await state())
 await click('돌아가기');await click('테스트 모드',false);await click('출격 준비',false);await click('테스트 시작')
-await click('레벨업');await p.keyboard.press('1');await click('레벨업');await click('새로고침',false)
+const level=p.getByRole('button',{name:'레벨업',exact:true})
+const equipment=p.getByRole('heading',{name:'장비 선택'})
+const reroll=p.getByRole('button',{name:/새로고침/})
+for(let attempt=0;attempt<6&&!await reroll.isVisible();attempt++){
+ await level.or(equipment).or(reroll).filter({visible:true}).first().waitFor()
+ if(await equipment.isVisible())await p.keyboard.press('1')
+ else if(await level.isVisible()){
+  try{await level.click({timeout:450})}
+  catch(error){if(!await equipment.isVisible()&&!await reroll.isVisible())throw error}
+ }
+}
+await reroll.click()
 await p.screenshot({path:'reports/skills3.png'});await p.keyboard.press('1');await p.keyboard.press('Escape')
 await click('정산 후 종료');assert.equal((await p.evaluate(()=>JSON.parse(localStorage.agTest))).known.length,1)
-assert.deepEqual(s,await state());assert.deepEqual(errors,[]);console.log('ui3 pass')
+assert.deepEqual(s,await state());assert.deepEqual(errors,[])
+await p.reload()
+await click('영구 강화')
+const latest=await p.evaluate(()=>{
+ const profile=JSON.parse(localStorage.ag1)
+ profile.gold+=777
+ localStorage.ag1=JSON.stringify(profile)
+ return profile
+})
+const conflict=p.waitForEvent('dialog',{predicate:d=>d.message().includes('다른 탭')})
+await click('공격력',false)
+await conflict
+assert.deepEqual(await state(),latest)
+console.log('ui3 and stale-save protection pass')
 }finally{await b.close()}
 
 

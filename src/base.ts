@@ -3,7 +3,7 @@ import {portrait} from './render'
 import unlocks from './data/unlocks.json'
 const {gear,grades,colors,slots,sets,fmt,heroes,relics,skills,combos,craft,balance}=M
 export const legacy=(i:number)=>unlocks.characters[i]?.desc||fmt(heroes[i].pass)
-export const hint=(i:number)=>i===0?'기본 지급':i===1?'5분 생존':i===2?'최종 보스 처치':'조각 '+balance.shardCost+'개'
+export const hint=(i:number)=>i===0?'기본 지급':i===1?'50초 생존':i===2?'최종 보스 처치':'조각 '+balance.shardCost+'개'
 const tone=(r:number,t:string)=>'<span style="color:'+colors[r]+'">'+t+'</span>'
 const skillText=['공격력 증가','무기 대기시간 감소','치명타 확률 증가','치명타 배율 상승','즉시 체력과 상한 증가','기동력 증가','받는 피해 감소','피격 무효 확률 증가','4회 적중마다 추가 피해','5회 적중마다 재타격','탄 관통과 무기 위력 증가','가까운 적을 중심으로 연쇄 방전','3회 적중마다 범위 피해','가장 가까운 적을 추적 사격','공격 반경 증가','5회 적중마다 폭발','화상을 최대 4번 중첩','3회 적중 시 일반 적 빙결','4회 적중마다 방전','3초 동안 독 피해','2초 동안 출혈','3초간 받는 피해 증가','적중 시 체력 흡수','매초 체력 회복','주기적으로 보호막 생성','피격 직후 무적 연장','치명상 시 부활','20처치마다 회복','피격 시 주변 반격','공격 드론 출격','호위 드론이 피해 경감','의료 드론이 체력 회복','드론 사격에 화상 부여','회전 칼날이 근접 적 타격','체력 35% 미만에서 공격과 속도 증가','8처치마다 가속','치명타 두 번마다 주변 타격','화상 3중첩 시 폭발','12초마다 3초간 출력 증폭','8처치마다 무기 재사용 단축']
 export const describe=(i:number)=>skillText[i]+' · '+fmt({[skills[i].stat]:skills[i].amount})
@@ -133,8 +133,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(tab===8){
  text('<h3>일일 기지 보급</h3>무료 상자 3개 · 추가 코어 2 / 범용 조각 3 / 여명핵 조각 3',list)
  btn('무료 상자 받기',()=>M.freeBox(s),list,s.free===new Date().toDateString())
- text('<h3>작전 보상</h3>누적 '+Math.floor(s.seconds/60)+'분 · '+s.runs+'회 정산<br>3분마다 1개 · 누적 15분마다 1개<br>엘리트 1개 · 보스 2개 · 승리 4개<br>한 상자에는 장비, 합금, 대원과 유물 조각이 들어 있습니다. 중복 대원은 조각으로 변환됩니다.',list)
- text('<h3>업적 · 정산 시 자동 지급</h3>'+['한 판 100처치','한 판 5,000처치','10분 생존','재가동 성공'].map((x,i)=>(s.ach.includes(i)?'◆ ':'◇ ')+x).join('<br>')+'<br>각 보급 3개 · 코어 1개')
+ text('<h3>작전 보상</h3>누적 '+Math.floor(s.seconds/60)+'분 · '+s.runs+'회 정산<br>30초마다 1개 · 누적 15분마다 1개<br>엘리트 1개 · 보스 2개 · 승리 4개<br>한 상자에는 장비, 합금, 대원과 유물 조각이 들어 있습니다. 중복 대원은 조각으로 변환됩니다.',list)
+ text('<h3>업적 · 정산 시 자동 지급</h3>'+['한 판 100처치','한 판 5,000처치','2분 생존','재가동 성공'].map((x,i)=>(s.ach.includes(i)?'◆ ':'◇ ')+x).join('<br>')+'<br>각 보급 3개 · 코어 1개')
  }
  list.scrollTop=scroll
  }

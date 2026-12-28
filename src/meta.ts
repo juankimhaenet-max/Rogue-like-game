@@ -21,10 +21,12 @@ export function initial(){return {version:3,gold:0,up:[0,0,0,0,0,0],characters:[
 export type Profile=ReturnType<typeof initial>
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
+ if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
  if(old.version>3)throw Error('신규 버전 저장')
  const s:Profile={...initial(),...old,version:3}
  s.up=initial().up.map((_,i)=>s.up[i]||0)
- s.next=Math.max(s.next,...s.bag.map(g=>g.uid+1))
+ if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')
+ s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
 }
 export function add(dst:Stats,src:object,f=1){
@@ -164,7 +166,7 @@ export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h
  const minutes=t/60,old=Math.floor(s.seconds/60/rewards.milestone)
  s.seconds+=t;s.runs++
  let n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
- ;[kills>=100,kills>=5000,minutes>=10,won].forEach((ok,i)=>{if(ok&&!s.ach.includes(i)){s.ach.push(i);n+=3;s.core++}})
+ ;[kills>=100,kills>=5000,minutes>=2,won].forEach((ok,i)=>{if(ok&&!s.ach.includes(i)){s.ach.push(i);n+=3;s.core++}})
  return n?loot(s,n,h):'3분 생존 또는 강적 처치로 보급 획득'
 }
 export function freeBox(s:Profile){
@@ -183,7 +185,9 @@ export class Build{
  take(id:number){
  const d=skills[id]
  if(!this.allowed(id))return false
- this.rank[id]++;add(this.v,{[d.stat]:d.amount})
+ this.rank[id]++
+ const gains=id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5]
+ add(this.v,{[d.stat]:d.amount*gains[this.rank[id]-1]})
  combos.forEach((c,i)=>{if(this.rank[c.a]>=skills[c.a].max&&this.rank[c.b])this.evo.add(i)})
  return true
  }
@@ -196,6 +200,10 @@ export class Build{
  }
  offers(){
  const weight=(i:number)=>skills[i].weight*(this.recommend(i)?2:1)*(skills[i].rarity>1?1+(this.v.rare||0)/100:1)
- return skills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.random())/weight(d.id)})).sort((a,b)=>a.key-b.key).slice(0,this.v.choice||this.v.luck&&Math.random()<.45?4:3).map(x=>x.id+12)
+ const candidates=skills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.random())/weight(d.id)})).sort((a,b)=>a.key-b.key)
+ const count=this.v.choice||this.v.luck&&Math.random()<.45?4:3
+ const owned=candidates.find(x=>this.rank[x.id]>0&&combos.some(c=>c.a===x.id&&this.rank[c.b]))??candidates.find(x=>this.rank[x.id]>0)
+ const selected=owned?[owned,...candidates.filter(x=>x!==owned)]:candidates
+ return selected.slice(0,count).map(x=>x.id+12)
  }
 }

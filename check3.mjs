@@ -32,7 +32,7 @@ for(let i=0;i<30;i++){
 for(const [i,c] of m.combos.entries()){
  const b=new m.Build(m.initial(),0)
  for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
- b.take(c.a);b.take(c.a);b.take(c.b);assert(b.evo.has(i),c.name)
+ for(let rank=0;rank<5;rank++)b.take(c.a);b.take(c.b);assert(b.evo.has(i),c.name)
 }
 const p=m.initial();assert(m.freeBox(p));assert(!m.freeBox(p));p.gold=10000
 m.talents.forEach((_,i)=>assert(m.talent(p,i)));m.talent(p,-1);assert.equal(p.gold,10000)
@@ -72,7 +72,7 @@ for(const [i,c] of m.combos.entries()){
  const game=new m.Game([0,0,0],()=>{})
  const b=game.circuit
  for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
- b.take(c.a);b.take(c.a);b.take(c.b);assert(b.evo.has(i))
+ for(let rank=0;rank<5;rank++)b.take(c.a);b.take(c.b);assert(b.evo.has(i))
  game.target=60;game.auto=true;game.hp=30
  for(let j=0;j<480;j++)game.tick(1/60,1,0)
  assert(game.kills&&game.fx.length<=256&&game.shots.length<100,c.name)
@@ -148,3 +148,39 @@ console.log('trigger checks pass')
  assert(g.cd[0]>2.95);assert.equal(g.hp,21)
 }
 console.log('kill proc limits pass')
+{
+ const g=new m.Game([0,0,0],()=>{});g.god=true;g.idle=true;g.lv=4;g.xp=g.need
+ g.drops=[{x:9999,y:9999,value:123,chest:-1},{x:-9999,y:0,value:77,chest:-1},{x:9999,y:0,value:0,chest:10}]
+ g.tick(1/60,0,0)
+ assert.equal(g.lv,5);assert.equal(g.xp,200);assert.equal(g.drops.length,1);assert.equal(g.drops[0].chest,10)
+ g.choose(g.choices[0]);g.xp=0;g.seek(30);assert.equal(g.t,300);g.tick(1/60,0,0)
+ assert.equal(g.boss.id,10)
+ g.auto=true
+ for(let i=0;i<7300&&!g.timedOut;i++)g.tick(1/60,0,0)
+ assert.equal(g.t,420);assert(!g.won)
+}
+console.log('5-minute waves and 2-minute boss deadline and global XP pickup pass')
+
+{
+ const g=new m.Game([0,0,0],()=>{})
+ for(let i=0;i<7;i++)g.choose(0)
+ assert.equal(g.levels[0],5)
+ assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5])
+ for(let i=0;i<7;i++)g.choose(12+16)
+ assert.equal(g.circuit.rank[16],5)
+ assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5,3,5])
+}
+console.log('weapon and skill rank caps and effects pass')
+{
+ const g=new m.Game([0,0,0],()=>{})
+ g.idle=g.god=true
+ g.drops=Array.from({length:350},()=>({x:9999,y:9999,value:0,chest:10}))
+ g.spawn(0);g.enemies[0].hp=0
+ g.tick(1/60,0,0)
+ const gem=g.drops.find(d=>d.chest<0)
+ assert(gem&&gem.value>0)
+ g.collectGems()
+ assert.equal(g.xp,gem.value)
+ assert.equal(g.drops.length,350)
+}
+console.log('XP preserved when the drop list is full of chests')

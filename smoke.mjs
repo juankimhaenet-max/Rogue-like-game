@@ -15,7 +15,7 @@ for(let i=0;i<60*1900&&!g.won;i++){
  if(g.event>events.length)events.push(Math.round(g.t))
  max=Math.max(max,g.enemies.length)
 }
-let a=new Game([0,0],()=>{});a.levels[0]=8;a.levels[6]=1;a.auto=true;a.reward(5);let blocked=!a.evolved;a.reward(10)
+let a=new Game([0,0],()=>{});a.levels[0]=5;a.levels[6]=1;a.auto=true;a.reward(5);let blocked=!a.evolved;a.reward(10)
 return {events,max,alive,at,t:g.t,won:g.won,kills:g.kills,hp:g.hp,lv:g.lv,levels:g.levels,evolved:g.evolved,blocked,valid:a.evolved}
 })
 console.log(report);assert(report.valid&&report.blocked&&report.won)
@@ -29,7 +29,7 @@ await key('F2');await click('출격 준비');await click('테스트 시작')
 await click('무적');await click('무기 MAX');await click('증폭 회로');await click('진화 상자')
 await p.waitForFunction(()=>document.body.innerText.includes('태양'))
 await click('자동 선택');await click('적 500');await key('F2');await p.waitForTimeout(700);await p.screenshot({path:'battle.png'})
-await key('F2');await click('30분');await click('×30')
+await key('F2');await click('05:00');await click('×30')
 await p.getByText('발전소 재가동 성공').waitFor({timeout:15000}).catch(async e=>{console.log(await p.locator('body').innerText());throw e})
 await click('메인 화면');await click('영구 강화');await click('공격력')
 console.log(await p.evaluate(()=>[localStorage.ag1,localStorage.agTest]))

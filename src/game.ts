@@ -1,3 +1,4 @@
+import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
 import {initial,heroes,skills,combos,balance,Profile} from './meta'
 import W from './data/weapons.json'
@@ -34,47 +35,59 @@ export class Game{
  blades:Point[]=[]
  boomerang?:Point&{target:Bot,back:boolean,age:number}
  drive=false;auto=false;god=false;test=false;target=0;idle=false;won=false
+ upgradeRings:(Point&{until:number,rank:number,color:number})[]=[]
  notice='';until=0;choices:number[]=[];chest=false
  circuit:Circuit;elite=0;bossKills=0
  constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial()){this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
+ get timedOut(){return this.t>=RUN_LIMIT_SECONDS}
  get need(){return Math.ceil(6+this.lv*3+.105*this.lv**2)}
  get range(){return 1+this.levels[10]*.1+Math.min(.4,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
  msg(s:string){this.notice=s;this.until=this.t+3}
- spawn(id:number,m=this.t/60){
+ spawn(id:number,m=(this.t+1e-8)/WAVE_SECONDS){
  let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:760
  e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
- e.max=e.hp=E[id].hp*(id===10?1:1+m*.055+Math.max(0,m-10)**2*.012);if(this.stage)e.hp=e.max=e.max*(1+.18*Math.min(1,m/5));e.dash=rand()*4
+ e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);if(this.stage)e.hp=e.max=e.max*(1+.18*Math.min(1,m/12));e.dash=rand()*4
  this.enemies.push(e)
  if(id>=8)this.msg(E[id].name+' 출현')
  }
- seek(m:number){this.t=m*60;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
+ seek(m:number){this.t=m*WAVE_SECONDS;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
  wave(){
- while(events[this.event]?.minute<=this.t/60&&!this.target){
+ while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
  if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.pattern=this.t+2}
  this.spawn(type,minute)
+ if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+320;boss.y=this.y}
  }
- const schedule=this.stage?trench:waves;let i=schedule.findIndex(w=>w.minute>this.t/60)-1
+ const schedule=this.stage?trench:waves;let i=schedule.findIndex(w=>w.minute>(this.t+1e-8)/WAVE_SECONDS)-1
  if(i<0&&!this.target)return
  let w=schedule[Math.max(0,i)],n=schedule[Math.max(0,i)+1]
- let limit=this.target||Math.floor(w.count+(n.count?w.minute===n.minute?0:(n.count-w.count)*(this.t/60-w.minute)/(n.minute-w.minute):0))
- if(!this.target&&w.burst&&this.formation!==Math.floor(this.t/60)){
- this.formation=Math.floor(this.t/60);const count=Math.max(0,Math.floor(limit*w.burst)-this.enemies.length)
+ let limit=this.target||Math.floor(w.count+(n.count?w.minute===n.minute?0:(n.count-w.count)*((this.t+1e-8)/WAVE_SECONDS-w.minute)/(n.minute-w.minute):0))
+ if(!this.target&&w.burst&&this.formation!==Math.floor((this.t+1e-8)/WAVE_SECONDS)){
+ this.formation=Math.floor((this.t+1e-8)/WAVE_SECONDS);const count=Math.max(0,Math.floor(limit*w.burst)-this.enemies.length)
  for(let j=0;j<count;j++){this.spawn(pick(w.types));let e=this.enemies[this.enemies.length-1],a=j*6.283/count,r=330+100*rand();e.x=this.x+r*Math.cos(a);e.y=this.y+r*Math.sin(a)}
  this.msg('경보 · 포위 대형')}
  if(this.target){while(this.enemies.length<limit)this.spawn(pick([0,1,2,3,4,5,6]));return}
  this.budget=Math.min(20,this.budget+w.rate/60)
- while(this.enemies.length<limit&&this.budget>=1){this.budget--;this.spawn(this.stage&&this.t<90?0:pick(w.types))}
+ while(this.enemies.length<limit&&this.budget>=1){this.budget--;this.spawn(this.stage&&this.t<45?0:pick(w.types))}
  }
  choose(i:number){
  if(i>=12){
  const b=this.circuit,n=b.evo.size
- if(b.take(i-12)){this.hp+=b.hp-this.max;this.max=b.hp}
+ if(b.take(i-12)){this.hp+=b.hp-this.max;this.max=b.hp;this.upgradeEffect(skills[i-12].name,b.rank[i-12],0xdb93ff)}
  if(b.evo.size>n)this.msg('스킬 진화 · '+combos[Array.from(b.evo).pop()!].name)
  }else if(i<0){if(i===-1)this.circuit.heal(30);else this.gold+=15+5*(-i-2)}
- else this.levels[i]++
+ else if(this.levels[i]<items[i].max){this.levels[i]++;if(i<6)this.upgradeEffect(items[i].name,this.levels[i],0x64edff)}
  this.choices=[];this.chest=false;this.sound(650)
+ }
+ upgradeEffect(name:string,rank:number,color:number){
+ if(rank!==3&&rank!==5)return
+ this.ring(this,rank,color,.8)
+ this.msg(name+' · Lv.'+rank+(rank===5?' 최대 강화':' 강화'))
+ }
+ ring(point:Point,rank:number,color:number,duration=.23){
+ if(this.upgradeRings.length>=24)return
+ this.upgradeRings.push({x:point.x,y:point.y,until:this.t+duration,rank,color})
  }
  reward(chest=-1){
  if(chest<0&&this.lv%balance.skillEvery===0){
@@ -97,15 +110,25 @@ export class Game{
  this.chest=chest>=0
  if(this.auto)this.choose(this.choices[0]);else if(this.choices.every(i=>i<0)){const heal=this.hp<this.max*.7;this.choose(heal?-1:-2);this.msg(heal?"보급 · 회복":"보급 · 15 G")}
  }
+ collectGems(){
+ let total=0
+ this.drops=this.drops.filter(drop=>{
+ if(drop.chest>=0)return true
+ total+=drop.value
+ return false
+ })
+ this.xp+=total
+ if(total)this.msg('전역 보석 회수 · XP +'+total)
+ }
  hurt(d:number){this.circuit.hurt(d)}
  tick(dt:number,dx:number,dy:number){
- if(this.hp<=0||this.won||this.choices.length)return
- this.t+=dt;this.inv-=dt
+ if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
+ this.t=Math.min(RUN_LIMIT_SECONDS,this.t+dt);if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+l[8]*.08+(this.hero===1?.2:0)+.03*(this.upgrades[3]||0))*dt/(Math.hypot(dx,dy)||1)
  this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(l[11]*.3*dt)
  this.wave()
- if(this.t>=this.pattern&&this.t>=90){
- const source=this.boss??(this.stage?this.enemies.find(e=>e.id===1||e.id===8):undefined)
+ if(this.t>=this.pattern&&this.t>=13.5){
+ const source=this.boss??(this.stage&&this.t>=45?this.enemies.find(e=>e.id===1||e.id===8):undefined)
  if(source){
  const count=source.id===10?(this.stage?16:10):source.id===9?5:3
  for(let k=0;k<count;k++){
@@ -116,7 +139,7 @@ export class Game{
  this.pattern=this.t+(source?.id===10?1.7:3)
  }
  for(let j=this.hostile.length-1;j>=0;j--){let p=this.hostile[j];p.x+=dt*p.vx;p.y+=dt*p.vy
- if(dist(p,this)<17**2){this.hurt(13);p.ttl=0}
+ if(dist(p,this)<17**2){this.hurt(10);p.ttl=0}
  if((p.ttl-=dt)<=0)this.hostile.splice(j,1)}
  for(let a of this.grid.values())a.length=0
  if(this.grid.size>250)this.grid.clear()
@@ -131,7 +154,7 @@ export class Game{
  if(e.dash<=.55){a=e.dir;v*=6}
  if(id===10&&e.dash>1.25&&e.dash<2.25&&Math.abs(Math.sqrt(d)-(2.25-e.dash)*420)<16)this.hurt(28)
  }
- if(this.stage&&id===10&&e.dash>1.7&&e.dash<2.7&&Math.abs(Math.sqrt(d)-(2.7-e.dash)*420)<16)this.hurt(28)
+ if(this.stage&&id===10&&e.dash>1.7&&e.dash<2.7&&Math.abs(Math.sqrt(d)-(2.7-e.dash)*420)<16)this.hurt(20)
  if(id===6)a+=.64*Math.sin(this.t*4+e.dir)
  if(d>144||e.dash<=.55&&id===10){e.x+=Math.cos(a)*v;e.y+=Math.sin(a)*v}
  let k=gridKey(e.x,e.y),bucket=this.grid.get(k)
@@ -147,10 +170,14 @@ export class Game{
  for(let i=this.enemies.length-1;i>=0;i--){
  let e=this.enemies[i];if(e.hp>0)continue
  this.kills++;this.circuit.death(e);if(e.id===8)this.elite++;if(e.id===9)this.bossKills++;this.gold+=e.id>=8?30:this.kills%75===0?1:0
- if(e.id===10){this.won=true;this.gold+=300}
+ if(e.id===10){if(this.hp>0){this.won=true;this.gold+=300}}
  else if(e.id>=8)this.drops.push({x:e.x,y:e.y,chest:e.id===9?e.minute:0,value:0})
- else if(this.drops.length<350)this.drops.push({x:e.x,y:e.y,value:1,chest:-1})
- else {let g=pick(this.drops);if(g.chest<0){g.value++;if(dist(g,this)>550**2){g.x=e.x;g.y=e.y}}}
+ else if(this.drops.length<350)this.drops.push({x:e.x,y:e.y,value:GEM_XP,chest:-1})
+ else {
+ const gem=this.drops.find(drop=>drop.chest<0)
+ if(gem){gem.value+=GEM_XP;if(dist(gem,this)>550**2){gem.x=e.x;gem.y=e.y}}
+ else this.drops.push({x:e.x,y:e.y,value:GEM_XP,chest:-1})
+ }
  for(let j=0;j<3&&this.fx.length<240;j++)this.fx.push({x:e.x,y:e.y,a:rand()*6.28,w:8,c:0xff815b,life:.18})
  this.enemies[i]=this.enemies[this.enemies.length-1];this.enemies.pop()
  }
@@ -159,11 +186,12 @@ export class Game{
  if(d<24**2){this.drops.splice(i,1);if(g.chest>=0){this.reward(g.chest);break}this.xp+=g.value}
  else if(d<(100*(1+(this.circuit.v.magnet||0)/100+l[9]*.25+.1*(this.upgrades[4]||0)))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
  }
- if(!this.choices.length&&this.xp>=this.need){this.xp-=this.need;this.lv++;this.reward()}
+ if(!this.choices.length&&this.xp>=this.need){this.xp-=this.need;this.lv++;if(this.lv%5===0)this.collectGems();this.reward()}
  for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
  }
  attack(dt:number,first:Bot){
- const v=this.circuit.v;let l=this.levels,mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+.05*this.upgrades[0],cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
+ const v=this.circuit.v;let l=this.levels.slice(),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+.05*this.upgrades[0],cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
+ for(let i=0;i<6;i++)if(l[i])l[i]=[0,1,2.5,4,5.5,7][l[i]]
  let damage=(i:number)=>W[i].damage*(.7+.3*l[i]+(v.pierce||0)*.025)*mult
  let hit=(e:Bot,d:number)=>this.circuit.hit(e,d)
  this.cd[0]-=dt
@@ -206,11 +234,11 @@ export class Game{
  }
  if(l[2]&&(this.cd[2]-=dt)<=0){
  this.cd[2]=W[2].delay*cool*(this.hero===2?.5+.0625*l[2]:1)*(this.evolutions.has(2)?.5:1);let from:Point=this,seen=new Set<Bot>()
- for(let j=0;j<(2+l[2])*(this.evolutions.has(2)?2:1);j++){
+ for(let j=0;j<(2+Math.floor(l[2]))*(this.evolutions.has(2)?2:1);j++){
  let to:Bot|undefined,best=((j?220:550)*this.range)**2
  for(let e of this.enemies){let d=dist(e,from);if(d<best&&!seen.has(e)){best=d;to=e}}
  if(!to)break
- seen.add(to);hit(to,damage(2));this.fx.push({x:(from.x+to.x)/2,y:(from.y+to.y)/2,w:Math.sqrt(best),a:angle(from,to),life:.16,c:0xca93ff});from=to
+ seen.add(to);hit(to,damage(2));if(j===0&&this.levels[2]>=3)this.ring(to,this.levels[2],0xca93ff);this.fx.push({x:(from.x+to.x)/2,y:(from.y+to.y)/2,w:Math.sqrt(best),a:angle(from,to),life:.16,c:0xca93ff});from=to
  }}
  for(let kind=3;kind<6;kind++){
  if(!l[kind]||(this.cd[kind]-=dt)>0)continue
@@ -241,6 +269,7 @@ export class Game{
  if(z.pulse<=0)z.pulse=.22
  }
  if(z.time<=0){
+ if(this.levels[z.kind]>=3)this.ring(z,this.levels[z.kind],[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]);
  for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c:[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind],life:.14})
  this.zones.splice(j,1)
  }
@@ -269,8 +298,21 @@ export class Game{
  }
  draw(e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
  }
- for(let p of this.shots)draw(-1,p.x,p.y,this.evolved?85:22,6*this.range,this.evolved?0xffdc53:0x58ffff,p.a)
- for(let b of this.blades)draw(12,b.x,b.y,13,48*this.range,0x8affbb,this.t*8)
+ for(const p of this.shots){
+ const rank=this.levels[0],length=this.evolved?85:rank===5?54:rank>=3?36:22
+ draw(-1,p.x,p.y,length,6*this.range,this.evolved||rank===5?0xffdc53:rank>=3?0x8cb7ff:0x58ffff,p.a)
+ if(rank>=3)draw(-1,p.x,p.y,length*.73,2,0xffffff,p.a)
+ }
+ for(const b of this.blades){
+ const rank=this.levels[1]
+ draw(12,b.x,b.y,rank>=3?18:13,(rank===5?64:48)*this.range,rank===5?0xffd76e:rank>=3?0x85faff:0x8affbb,this.t*8)
+ if(rank===5)draw(12,b.x,b.y,7,39*this.range,0xffffff,this.t*8)
+ }
+ for(const r of this.upgradeRings){
+ const remaining=r.until-this.t,size=(r.rank===5?154:92)*(1-Math.min(.65,remaining*.8))
+ draw(16,r.x,r.y,size,size,r.color,this.t,Math.min(1,remaining*7))
+ if(r.rank===5)draw(16,r.x,r.y,size*.67,size*.67,0xffdb80,-this.t,Math.min(.85,remaining*6))
+ }
  for(let f of this.fx)draw(-1,f.x,f.y,f.w,5,f.c,f.a,Math.min(1,f.life*7))
  for(const p of this.hostile)draw(12,p.x,p.y,18,18,0xff3752,this.t*4)
  this.circuit.paint();draw(this.hero>2?14+this.hero:this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,50,54,this.inv>0?0xff4444:0xffffff)

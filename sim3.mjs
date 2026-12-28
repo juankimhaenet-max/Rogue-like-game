@@ -15,9 +15,10 @@ for(const max of [false,true])for(const h of process.argv[2]?[0,1,2,3,4,5,6,7]:[
  p.vault.forEach(v=>Object.assign(v,{lv:5,rank:4}));p.active=[0,1,2]
  for(let j=0;j<8;j++){let x=m.give(p,j*6+[2,1,4,0,1,2,5,4][h],6);x.lv=35;p.load[j]=x.uid}
  }
- const g=new m.Game(p.up,()=>{},h,0,p)
+ const stage=Number(process.argv[3]||0)
+ const g=new m.Game(p.up,()=>{},h,stage,p)
  g.auto=true
  let start=performance.now()
- for(let i=0;i<60*60*32&&!g.won&&g.hp>0;i++)g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
- console.log(JSON.stringify({h,max,t:Math.round(g.t),won:g.won,kills:g.kills,hp:g.max,lv:g.lv,skills:g.circuit.evo.size,ms:Math.round(performance.now()-start)}))
+ for(let i=0;i<=60*420+1&&!g.won&&!g.timedOut&&g.hp>0;i++)g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
+ console.log(JSON.stringify({h,stage,max,t:Math.round(g.t),won:g.won,kills:g.kills,hp:g.max,lv:g.lv,skills:g.circuit.evo.size,ms:Math.round(performance.now()-start)}))
 }
