@@ -1,3 +1,4 @@
+import {trainingMax} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {unpack} from './infrastructure/profileCodec'
 import {fresh,basePower,tier,rules,level} from './domain/campaign'
@@ -56,7 +57,8 @@ export function migrate(raw:string|null){
  s.run={...fresh(),...old.run}
  if(!Array.isArray(s.run.research)||s.run.research.length!==skills.length||!Array.isArray(s.run.skills)||s.run.skills.some(i=>!Number.isInteger(i)||!skills[i]))throw Error('연구 기록 손상')
  if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
- s.up=defaults.up.map((_,i)=>s.up[i]||0)
+ if(!Number.isInteger(s.run.trainingTarget)||!skills[s.run.trainingTarget])s.run.trainingTarget=0
+ s.up=defaults.up.map((_,i)=>Number.isSafeInteger(s.up[i])?Math.max(0,Math.min(trainingMax,s.up[i])):0)
  if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')
  const ids=new Set<number>()
  for(const g of s.bag){

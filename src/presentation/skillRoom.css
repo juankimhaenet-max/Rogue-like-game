@@ -39,3 +39,6 @@ main .home .auto-count{white-space:nowrap}
 main section.skill-room[data-dock] .sr-head small{color:#ffe597!important}
 main section.skill-room[data-dock] .skill-list button b{color:#fff!important}
 main section.skill-room[data-dock] .sr-line button:disabled{color:#674936!important;opacity:1!important}
+
+.sr-train{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+.sr-train select{flex:1;min-width:0;background:#fffdf4;border:2px solid #633948;border-radius:2cqw;font:inherit;color:#492638;padding:1cqw}

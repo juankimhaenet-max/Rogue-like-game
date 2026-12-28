@@ -13,7 +13,7 @@ const tap=i=>bar.locator('button').nth(i).tap()
 await key.waitFor()
 for(const [width,height] of [[390,844],[320,568],[430,932]]){
  await p.setViewportSize({width,height})
- await p.getByText('작전 기록',{exact:true}).tap()
+ await p.getByRole('button',{name:'작전 기록'}).tap()
  await tap(0)
  const box=await bar.boundingBox()
  assert(await bar.locator("button").nth(4).isEnabled())

@@ -7,7 +7,7 @@ export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeap
 export const loadoutKey=(s:Profile)=>[s.run.cleared,s.run.cycles,s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
 function equipmentKey(s:Profile){
  const gun=s.bag.find(x=>x.uid===s.load[0])
- return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>s.run.research[i]),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
+ return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>Math.floor(s.run.research[i]/50)),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
 }
 export class Encounter{
  readonly equipment:string

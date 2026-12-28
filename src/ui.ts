@@ -1,9 +1,10 @@
+import {bonus,quote,trainingMax} from './domain/training'
 import {traitText,canEquipWeapon} from './domain/traits'
 import {paintLane} from './presentation/lane'
 import {refreshEquipment} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
-import {advance,resume,study} from './application/expedition'
+import {advance,resume} from './application/expedition'
 import {readLocal,commitLocal} from './infrastructure/local'
 import {ability} from './ability'
 import {AccountSave,services} from './cloud'
@@ -299,22 +300,31 @@ function book(page:number){
 }
 import {gearArt} from './gearArt'
 const training=[
- ['공격력',5,'%',2],['최대 체력',15,'',27],['골드 정산',10,'%',53],
- ['이동 속도',3,'%',54],['수집 반경',10,'%',31],['피해 감소',1,'',21]
+ ['공격력','%',2],['최대 체력','',27],['골드 정산','%',53],
+ ['이동 속도','%',54],['수집 반경','%',31],['피해 감소','',21]
 ] as const
 function mountTraining(){
  const list=document.createElement('div')
  list.className='training'
  list.setAttribute('aria-label','영구 강화')
  list.setAttribute('role','group')
- training.forEach(([name,,,pic],i)=>{
+ list.dataset.count='1'
+ const modes=document.createElement('div')
+ modes.className='training-modes'
+ modes.append('영구 강화')
+ for(const n of [1,10,100]){
+  const mode=button('×'+n,()=>{list.dataset.count=String(n);syncTraining()})
+  modes.append(mode)
+ }
+ list.append(modes)
+ training.forEach(([name,,pic],i)=>{
   const row=document.createElement('div')
   row.className='training-row'
   row.innerHTML=gearArt(pic)+'<div><b>'+name+'</b> <small></small><div class="bonus"></div></div>'
   const buy=button('',()=>{
-   const level=save.up[i],price=50*(level+1)
-   if(blocked||level>=5||price>save.gold)return
-   save.gold-=price;save.up[i]++
+   const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count))
+   if(blocked||!n||price>save.gold)return
+   save.gold-=price;save.up[i]+=n
    persist();refreshEquipment(save)
    update(panel,save,performance.now()<until?banner:'')
    syncTraining()
@@ -325,14 +335,17 @@ function mountTraining(){
  syncTraining()
 }
 function syncTraining(){
+ const count=Number(panel.querySelector<HTMLElement>('.training')?.dataset.count)
+ panel.querySelectorAll('.training-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(count===10**i)))
  panel.querySelectorAll<HTMLElement>('.training-row').forEach((row,i)=>{
-  const [name,amount,unit]=training[i],lv=save.up[i],price=50*(lv+1),max=lv>=5
+  const [name,unit]=training[i],lv=save.up[i],{n,price}=quote(lv,count),max=lv>=trainingMax
   const buy=row.querySelector('button')!
   buy.disabled=blocked||max||save.gold<price
-  if(row.dataset.level===String(lv))return
-  row.dataset.level=String(lv)
-  row.querySelector('small')!.textContent='Lv.'+lv+'/5'
-  row.querySelector('.bonus')!.textContent='+'+lv*amount+unit+(max?'':'  →  +'+(lv+1)*amount+unit)
+  if(row.dataset.level===lv+"-"+count)return
+  row.dataset.level=lv+"-"+count
+  row.querySelector('small')!.textContent='Lv.'+lv+'/'+trainingMax
+  const label=(l:number)=>i===5&&l>5?'5 + '+Number((bonus(i,l)-5).toFixed(4))+'%':Number(bonus(i,l).toFixed(4))+unit
+  row.querySelector('.bonus')!.textContent='+'+label(lv)+(max?'':' → +'+label(lv+n))
   buy.innerHTML=max?'최대 달성':icon('coin')+price+' G'
   buy.setAttribute('aria-label',name+' Lv.'+lv+(max?' 최대 달성':' 강화 '+price+' G'))
  })
@@ -345,13 +358,11 @@ function start(){
  game=new Game(save.up,sound,hero,stage,save);game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing;tools();keys.clear()
 }
 function finish(g:Game){
- let amount=Math.floor(g.gold*(1+save.up[2]*.1+g.stage*.35+(g.circuit.v.gold||0)/100))
+ let amount=Math.floor(g.gold*(1+bonus(2,save.up[2])/100+g.stage*.35+(g.circuit.v.gold||0)/100))
  save.gold+=amount;save.best=Math.max(save.best,g.t);if(g.won)save.wins++
  const opened=unlock(save)
  g.circuit.rank.forEach((n,i)=>{if(n&&!save.known.includes(i))save.known.push(i)})
- const before=save.run.research.slice()
- const points=study(save,g.circuit.rank,Array.from(g.circuit.evo,i=>combos[i].a))
- const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+(points?'<br>자동 전투 숙련도 +'+points+' · 하단 스킬에서 편성'+save.run.research.map((n,i)=>Math.floor(n/50)>Math.floor(before[i]/50)?'<br>'+skills[i].name+' Lv.'+Math.floor(n/50)+(before[i]<50?' 해금':' 상승'):'').join(''):'')
+ const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+'<br>출격 스킬은 이번 판에만 적용됩니다.'
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true

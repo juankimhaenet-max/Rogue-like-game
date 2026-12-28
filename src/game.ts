@@ -1,3 +1,4 @@
+import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
@@ -127,7 +128,7 @@ export class Game{
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
  this.t=Math.min(RUN_LIMIT_SECONDS,this.t+dt);if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
- let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+l[8]*.08+(this.hero===1?.2:0)+.03*(this.upgrades[3]||0))*dt/(Math.hypot(dx,dy)||1)
+ let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+l[8]*.08+(this.hero===1?.2:0)+bonus(3,this.upgrades[3]||0)/100)*dt/(Math.hypot(dx,dy)||1)
  this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(l[11]*.3*dt)
  this.wave()
  if(this.t>=this.pattern&&this.t>=13.5){
@@ -187,13 +188,13 @@ export class Game{
  for(let i=this.drops.length-1;i>=0;i--){
  let g=this.drops[i],d=dist(g,this)
  if(d<24**2){this.drops.splice(i,1);if(g.chest>=0){this.reward(g.chest);break}this.xp+=g.value}
- else if(d<(100*(1+(this.circuit.v.magnet||0)/100+l[9]*.25+.1*(this.upgrades[4]||0)))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
+ else if(d<(100*(1+(this.circuit.v.magnet||0)/100+l[9]*.25+bonus(4,this.upgrades[4]||0)/100))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
  }
  if(!this.choices.length&&this.xp>=this.need){this.xp-=this.need;this.lv++;if(this.lv%5===0)this.collectGems();this.reward()}
  for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
  }
  attack(dt:number,first:Bot,fire=true){
- const v=this.circuit.v;let l=this.levels.slice(),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+.05*this.upgrades[0],cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
+ const v=this.circuit.v;let l=this.levels.slice(),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+bonus(0,this.upgrades[0]||0)/100,cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
  for(let i=0;i<6;i++)if(l[i])l[i]=[0,1,2.5,4,5.5,7][l[i]]
  let damage=(i:number)=>this.weaponScale*W[i].damage*(.7+.3*l[i]+(v.pierce||0)*.025)*mult
  let hit=(e:Bot,d:number,id:number)=>this.circuit.hit(e,d,weaponKinds[id])

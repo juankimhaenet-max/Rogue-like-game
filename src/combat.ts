@@ -1,3 +1,4 @@
+import {bonus} from './domain/training'
 import {damageFactor,canUse,type AttackKind} from './domain/traits'
 import {multiplier} from './domain/campaign'
 import type {Game,Bot} from './game'
@@ -11,7 +12,7 @@ export class Circuit extends Build{
  constructor(p:Profile,h:number,public g:Game){super(p,h)}
  get c(){return this.profile.crew[this.hero]}
  get count(){return Math.min(cap.pet,Math.floor((this.v.pet||0)+(this.v.elemental||0)))}
- get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(this.g.upgrades[1]||0)))}
+ get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(Math.min(5,this.g.upgrades[1]||0))))+Math.max(0,bonus(1,this.g.upgrades[1]||0)-75)}
  get fury(){return this.v.fury&&this.g.hp<this.g.max*.35?1:0}
  get surge(){return this.v.surge&&this.g.t%12<3?1:0}
  get attack(){return Math.min(cap.attack,(this.v.attack||0)+this.fury*15*(this.v.fury||0)+this.surge*14*(this.v.surge||0)+(this.shield&&this.hero===6?10:0))}
@@ -25,7 +26,7 @@ export class Circuit extends Build{
  hurt(n:number){
  const g=this.g,v=this.v
  if(g.god||g.inv>0||Math.random()*100<Math.min(cap.evade,v.evade||0))return
- const dmg=Math.max(1,n-Math.min(cap.armor,(g.upgrades[5]||0)+(v.armor||0)+(v.drone||0)))
+ const dmg=Math.max(1,n-Math.min(cap.armor,Math.min(5,g.upgrades[5]||0)+(v.armor||0)+(v.drone||0)))*(1-Math.max(0,bonus(5,g.upgrades[5]||0)-5)/100)
  const absorb=Math.min(this.shield,dmg);this.shield-=absorb;g.hp-=dmg-absorb
  g.inv=.5+Math.min(.6,(v.phase||0)*.18);g.sound(95)
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')

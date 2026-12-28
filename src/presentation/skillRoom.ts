@@ -17,11 +17,20 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void){
  <div class="sr-line">자동 스킬 · 최대 3개<button id="sr-sort">높은 레벨로 편성</button></div>
  <div class="sr-set"></div>
  <div class="sr-tip" aria-live="polite"></div>
- <details><summary>서바이벌에서 배워요 · 50점마다 Lv. +1</summary>
- 선택한 스킬은 정산 때 10점, 3단계 달성 시 추가 20점, 5단계 추가 40점, 진화 주 스킬 추가 80점! 첫 해금 시 빈칸에 자동 장착돼요. 최대 Lv.5</details>
+ <div class="sr-train">집중 훈련<select aria-label="자동 전투 훈련 대상"></select></div>
+ <details><summary>대기화면 6초당 1점 · 50점마다 Lv. +1</summary>
+ 선택한 한 가지를 방치 중에도 훈련해요. 첫 해금 시 빈칸에 자동 장착됩니다. Lv.5에 도달하면 다른 스킬을 선택하세요. 출격 스킬은 매 판 초기화됩니다.</details>
  <div class="sr-filter"><button>전체</button><button>사용 가능</button></div>
  <div class="skill-list"></div></article>`
  const el=(q:string)=>panel.querySelector<HTMLElement>(q)!
+ const target=panel.querySelector('select')!
+ skills.forEach((d,i)=>{
+  const option=new Option(d.name+' · '+r.research[i]+'/250'+(!allowed(i)?' (근접 불가)':level(i)===5?' (완료)':''),String(i))
+  option.disabled=!allowed(i)||level(i)===5
+  target.add(option)
+ })
+ target.value=String(r.trainingTarget)
+ target.onchange=()=>{r.trainingTarget=Number(target.value);save();pending=-1;draw('대기화면에서 '+skills[r.trainingTarget].name+' 훈련 중')}
  const order=skills.map(d=>d.id).sort((a,b)=>r.research[b]-r.research[a])
  const available=order.filter(i=>allowed(i)&&level(i))
  function draw(message=''){
@@ -32,7 +41,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void){
    const i=r.skills[k]
    return i===undefined?'<button disabled>＋ 빈칸</button>':'<button>'+ability(i+12)+'<div>'+skills[i].name+'<br>'+(pending>=0?'여기로 교체':allowed(i)?'Lv.'+level(i):'근접 불가')+'</div></button>'
   }).join('')
-  el('.sr-tip').textContent=pending>=0?skills[pending].name+' → 바꿀 칸을 누르세요':message||(available.length?'목록에서 장착 · 위 칸을 누르면 해제':'서바이벌에서 같은 스킬을 5단계까지 올려보세요!')
+  el('.sr-tip').textContent=pending>=0?skills[pending].name+' → 바꿀 칸을 누르세요':message||(!allowed(r.trainingTarget)||level(r.trainingTarget)===5?'훈련 중지 · 다른 훈련 대상을 선택하세요':available.length?'목록에서 장착 · 위 칸을 누르면 해제':'훈련 대상을 고르고 전투 대기화면으로 돌아가세요')
   const buttons=panel.querySelectorAll('.sr-filter button')
   buttons[0].textContent='전체 '+skills.length
   buttons[1].textContent='사용 가능 '+available.length

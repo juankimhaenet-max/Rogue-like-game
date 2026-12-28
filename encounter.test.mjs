@@ -2,7 +2,7 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/domain/encounter';export * from './src/application/expedition';export * from './src/presentation/monsters'",resolveDir:process.cwd()},external:['./render'],bundle:true,write:false,format:'cjs'})
+const code=await build({stdin:{contents:"export * from './src/game';export * from './src/meta';export * from './src/domain/encounter';export * from './src/application/expedition';export * from './src/presentation/monsters'",resolveDir:process.cwd()},external:['./render'],bundle:true,write:false,format:'cjs'})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
@@ -70,4 +70,20 @@ for(let pilot=0;pilot<3;pilot++){
  assert(f.struck>0&&!f.running)
  assert(enemy.x-f.g.x<=f.reach+.01)
  if(pilot)assert(enemy.x-f.g.x>150)
+}
+
+{
+ const s=m.initial()
+ s.run.trainingTarget=1
+ m.accrue(s,300)
+ assert.deepEqual(s.run.skills,[1])
+ assert.equal(m.encounter(s).g.circuit.rank[1],1)
+ const manual=new m.Game(s.up,()=>{},0,0,s)
+ assert.equal(manual.circuit.rank[1],0)
+ manual.circuit.take(0)
+ assert.equal(s.run.research[0],0)
+ assert.equal(new m.Game(s.up,()=>{},0,0,s).circuit.rank[0],0)
+ m.accrue(s,3000)
+ assert.equal(s.run.research[1],250)
+ assert.equal(m.migrate(JSON.stringify(s)).run.trainingTarget,1)
 }

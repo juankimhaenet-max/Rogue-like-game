@@ -18,7 +18,7 @@ try{
    assert.equal(await btn.innerText(),50*j+' G')
    await btn.tap()
   }
-  assert(await btn.isDisabled())
+  assert.equal(await btn.innerText(),"300 G")
  }
  const state=await p.evaluate(()=>JSON.parse(localStorage.ag1))
  assert.deepEqual(state.up,[5,5,5,5,5,5])
@@ -26,5 +26,13 @@ try{
  await p.reload()
  await rows.first().waitFor()
  assert.equal(await p.locator('.training-row button:disabled').count(),6)
+ await p.evaluate(()=>localStorage.ag1=JSON.stringify({gold:10000000,up:Array(6).fill(9997)}))
+ await p.reload()
+ await p.locator('.training-modes button').last().tap()
+ for(let i=0;i<6;i++)await rows.nth(i).tap()
+ await p.reload()
+ await rows.first().waitFor()
+ assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.ag1).up),Array(6).fill(9999))
  assert.equal(await rows.last().innerText(),'최대 달성')
+ await p.screenshot({path:'reports/training-max.png'})
 }finally{await browser.close()}

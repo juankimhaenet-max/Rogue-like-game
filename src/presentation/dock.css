@@ -83,3 +83,14 @@ dialog.stage-map{padding:12px;background:#ffefcb;border:3px solid #3c2229;border
 .stage-map>button{width:100%}
 
 .home .lobby-top b[role=button]{cursor:pointer}
+main>section.home[data-dock]>article:has(.history-key){grid-template-rows:auto auto clamp(155px,30dvh,76cqw) minmax(0,1fr)}
+main .home .city-run button.history-key{position:absolute;z-index:12;top:4px;right:5px;width:36px;height:36px;min-height:0;border-radius:50%;margin:0;padding:5px;color:#fff6d9;background:#493242ed;border:2px solid #fff2cd;display:grid;place-items:center;pointer-events:auto}
+.history-key svg{width:22px;height:22px}
+.city-notice:not(:empty){position:absolute;z-index:11;bottom:18%;left:5%;width:90%;border-radius:8px;font-size:3cqw;background:#39232aee;color:white;padding:4px;pointer-events:none}
+.home .training:before{display:none}
+.training-modes{display:flex;align-items:center;gap:2cqw;color:#fff2ca;font-size:4cqw;padding-bottom:2cqw}
+.home .training-modes button{width:16cqw;min-height:32px;padding:0;margin:0;background:#fff2cd;color:#442833;font-size:3.5cqw}
+.training-modes button:first-child{margin-left:auto}
+.home .training-modes button[aria-pressed=true]{background:#ffbd33}
+.home .training-row button{font-size:3.2cqw}
+.home .training-row .bonus{font-size:3cqw}
