@@ -1,0 +1,21 @@
+{
+  "armor": 8,
+  "evade": 35,
+  "haste": 42,
+  "crit": 75,
+  "attack": 90,
+  "pet": 5,
+  "maxHP": 290,
+  "skillEvery": 3,
+  "gearCaps": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35
+  ],
+  "maxHero": 20,
+  "shardCost": 12
+}

@@ -24,3 +24,10 @@ Afterglow.html을 Chrome에서 직접 열거나, 이 폴더에서 pnpm dev를 �
 - public/theme.wav는 Sound로 만든 오리지널 연주곡입니다. theme.dat는 후속 편집용이며 배포본에 포함되지 않습니다.
 
 
+## Windows 설치 파일 보관본
+
+dependencies/win.part0~3은 개발 당시 node_modules를 보관한 분할 압축입니다. 일반 설치는 pnpm install을 권장합니다. 원본 압축을 복원하려면 프로젝트 루트에서 아래 명령을 실행하세요.
+
+    node -e "const f=require('fs');f.writeFileSync('dependencies-win.tar.gz',Buffer.concat([0,1,2,3].map(i=>f.readFileSync('dependencies/win.part'+i))))"
+
+SHA-256 6278AD57C5F1B16BDAECBBA09C103E042A48DE51C0F856AEE1DDA99B089C5CFA

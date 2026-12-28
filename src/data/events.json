@@ -1,0 +1,66 @@
+[
+  {
+    "minute": 3,
+    "type": 8
+  },
+  {
+    "minute": 5,
+    "type": 9
+  },
+  {
+    "minute": 8,
+    "type": 8
+  },
+  {
+    "minute": 10,
+    "type": 9
+  },
+  {
+    "minute": 12,
+    "type": 9
+  },
+  {
+    "minute": 14,
+    "type": 8
+  },
+  {
+    "minute": 15,
+    "type": 9
+  },
+  {
+    "minute": 17,
+    "type": 9
+  },
+  {
+    "minute": 19,
+    "type": 8
+  },
+  {
+    "minute": 20,
+    "type": 9
+  },
+  {
+    "minute": 22,
+    "type": 9
+  },
+  {
+    "minute": 24,
+    "type": 8
+  },
+  {
+    "minute": 25,
+    "type": 9
+  },
+  {
+    "minute": 27,
+    "type": 9
+  },
+  {
+    "minute": 29,
+    "type": 9
+  },
+  {
+    "minute": 30,
+    "type": 10
+  }
+]

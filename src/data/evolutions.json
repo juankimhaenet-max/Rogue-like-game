@@ -1,0 +1,44 @@
+[
+  {
+    "name": "태양 관통포",
+    "weapon": 0,
+    "passive": 0,
+    "minute": 10,
+    "desc": "다섯 갈래 무제한 관통"
+  },
+  {
+    "name": "식각 고리",
+    "weapon": 1,
+    "passive": 4,
+    "minute": 10,
+    "desc": "반대로 회전하는 외곽 고리 추가"
+  },
+  {
+    "name": "폭풍 네트워크",
+    "weapon": 2,
+    "passive": 1,
+    "minute": 10,
+    "desc": "연쇄 대상과 전격 빈도 2배"
+  },
+  {
+    "name": "특이점 생성기",
+    "weapon": 3,
+    "passive": 3,
+    "minute": 10,
+    "desc": "지속 피해를 주는 블랙홀"
+  },
+  {
+    "name": "광자 연쇄망",
+    "weapon": 4,
+    "passive": 2,
+    "minute": 10,
+    "desc": "한 번에 지뢰 3개, 폭발 반경 확대"
+  },
+  {
+    "name": "새벽 일제사격",
+    "weapon": 5,
+    "passive": 5,
+    "minute": 10,
+    "desc": "세 지점을 동시에 포격"
+  }
+]

@@ -1,0 +1,1 @@
+{"name":"afterglow-protocol","private":true,"type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build","bench":"node bench.mjs"},"dependencies":{"pixi.js":"^8.24.0"},"devDependencies":{"playwright-core":"^1.66.1","typescript":"^5.9.3","vite":"^7.3.8"}}

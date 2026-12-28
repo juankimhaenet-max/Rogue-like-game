@@ -1,0 +1,150 @@
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+const require=createRequire(import.meta.url)
+const {build}=createRequire(require.resolve('vite'))('esbuild')
+const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const mod={exports:{}}
+new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
+const m=mod.exports,s=m.initial()
+assert.equal(m.calc(s,0).hp,100)
+for(const d of m.gear){
+ const a=m.initial(),g=m.give(a,d.id)
+ a.load[d.slot]=g.uid
+ assert.notDeepEqual(m.calc(a,0),m.calc(s,0))
+}
+s.gold=s.alloy=1000
+const g=m.give(s,0);m.give(s,0);m.give(s,0)
+assert(m.upgrade(s,g,5));g.lock=true;assert.equal(m.bulk(s),0);g.lock=false;s.load[0]=g.uid;assert.equal(m.bulk(s),0);s.load[0]=0
+assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal(s.gold,1000);assert.equal(s.alloy,1000);assert.equal(s.bag.length,1)
+for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
+for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
+console.log('3-1..3 pass')
+for(let i=0;i<8;i++){
+ const p=m.initial();p.wild=p.gold=p.alloy=p.core=1e5
+ if(i>=3)assert(m.train(p,i,'star'));else p.characters.push(m.heroes[i].name)
+ while(m.train(p,i,'lv')){}while(m.train(p,i,'star')){}
+ assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
+}
+for(let i=0;i<30;i++){
+ const p=m.initial();p.vault[i].frag=10;p.gold=50;p.core=1
+ assert(m.relic(p,i,'lv'));const before=m.calc(p,0);assert(m.relic(p,i,'equip'));assert.notDeepEqual(m.calc(p,0),before);assert(m.relic(p,i,'rank'))
+}
+for(const [i,c] of m.combos.entries()){
+ const b=new m.Build(m.initial(),0)
+ for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
+ b.take(c.a);b.take(c.a);b.take(c.b);assert(b.evo.has(i),c.name)
+}
+const p=m.initial();assert(m.freeBox(p));assert(!m.freeBox(p));p.gold=10000
+m.talents.forEach((_,i)=>assert(m.talent(p,i)));m.talent(p,-1);assert.equal(p.gold,10000)
+assert.deepEqual(m.migrate(JSON.stringify(p)),p)
+console.log('3-4..10 model pass')
+for(const d of m.skills){
+ const g=new m.Game([0,0,0,0,0,0],()=>{})
+ const b=g.circuit
+ if(d.requires>=0)b.take(d.requires)
+ assert(b.take(d.id));assert(b.v[d.stat]>0)
+ while(b.take(d.id)){} assert(!b.offers().includes(d.id+12))
+}
+for(const h of m.heroes){
+ const g=new m.Game([0,0,0],()=>{},h.id);g.auto=true
+ for(let i=0;i<1800;i++)g.tick(1/60,1,0)
+ assert(g.kills>0,h.name)
+}
+const t=new m.Game([0,0,0],()=>{});t.circuit.take(26);t.hurt(300);assert(t.hp>0);t.inv=0;t.hurt(300);assert(t.hp<=0)
+console.log('skill caps, heroes, revive pass')
+for(const d of m.gear){
+ const p=m.initial(),g=m.give(p,d.id,6);p.load[d.slot]=g.uid;g.lv=35
+ const game=new m.Game(p.up,()=>{},0,0,p)
+ assert.deepEqual(game.circuit.v,m.calc(p,0))
+ game.target=20;game.god=game.auto=true
+ for(let i=0;i<300;i++)game.tick(1/60,1,0)
+ assert(game.kills&&Number.isFinite(game.hp),d.name)
+}
+for(const d of m.skills){
+ const game=new m.Game([0,0,0],()=>{})
+ if(d.requires>=0)game.choose(d.requires+12)
+ game.choose(d.id+12)
+ game.target=40;game.auto=true
+ for(let i=0;i<360;i++)game.tick(1/60,1,0)
+ assert(game.circuit.rank[d.id]&&Number.isFinite(game.hp)&&game.kills,d.name)
+}
+for(const [i,c] of m.combos.entries()){
+ const game=new m.Game([0,0,0],()=>{})
+ const b=game.circuit
+ for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
+ b.take(c.a);b.take(c.a);b.take(c.b);assert(b.evo.has(i))
+ game.target=60;game.auto=true;game.hp=30
+ for(let j=0;j<480;j++)game.tick(1/60,1,0)
+ assert(game.kills&&game.fx.length<=256&&game.shots.length<100,c.name)
+}
+console.log('live loadouts pass')
+for(let i=0;i<m.relics.length;i++){
+ const p=m.initial();p.vault[i].lv=5;p.vault[i].rank=4;p.active=[i]
+ const g=new m.Game(p.up,()=>{},0,0,p);g.target=36;g.auto=true;g.god=true
+ const key=Object.keys(m.relics[i].equip)[0]
+ assert(g.circuit.v[key]>0)
+ for(let j=0;j<240;j++)g.tick(1/60,1,0)
+ assert(g.kills>0&&Number.isFinite(g.max))
+}
+{
+ const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);p.core=1
+ const before=JSON.stringify(p)
+ assert(!m.consume(p,[a,b]));assert.equal(JSON.stringify(p),before)
+ p.core=5;p.presets[0]=[a.uid];assert(!m.consume(p,[a,b]))
+ p.presets[0]=[];assert(m.consume(p,[a,b]));assert.equal(p.bag[0].rank,5)
+ assert(!m.consume(p,[a,b]))
+}
+console.log('relic combat and atomic merge pass')
+{
+ const g=new m.Game([0,0,0],()=>{});g.spawn(0);g.spawn(0)
+ const [a,b]=g.enemies;b.x=a.x;b.y=a.y
+ g.circuit.evo.add(0);a.direct=true;a.burn=3;g.circuit.death(a)
+ assert(b.burn>0&&!b.direct);const quota=g.circuit.quota;g.circuit.death(b);assert.equal(g.circuit.quota,quota)
+}
+// Check rules against specific observable effects, in addition to the loadout smoke cases.
+function encounter(ids=[]){
+ const g=new m.Game([0,0,0,0,0,0],()=>{})
+ for(const id of ids)g.choose(12+id)
+ g.spawn(0);g.spawn(0)
+ for(const x of g.enemies){x.x=50;x.y=0;x.hp=x.max=20000}
+ return g
+}
+{
+ const g=encounter([16,17,18,19,20,21,22,23,24,25,28,29,30,31,32,33])
+ const [e,f]=g.enemies,b=g.circuit
+ g.hp=40;b.update(.5,e);assert(b.count>0&&b.shield>0&&g.hp>40)
+ for(let i=0;i<4;i++)b.hit(e,20)
+ assert(e.burn&&e.cold&&e.stop&&e.venom&&e.cut&&e.curse)
+ assert(f.hp<20000);assert.equal(b.status(e,.1),0)
+ const old=e.hp;g.hurt(20);assert(g.inv>.5&&e.hp<old)
+}
+{
+ const g=encounter([0,1,2,3,4,5,7,8,9,10,11,12,13,14,15])
+ assert(g.max===115&&g.range>1&&g.circuit.haste>0&&g.circuit.attack>0)
+ assert(!g.circuit.allowed(6))
+ const e=g.enemies[0];g.attack(.02,e)
+ assert(g.shots.length&&g.shots[0].left>=2)
+ const hp=e.hp
+ for(let i=0;i<20;i++)g.circuit.hit(e,50)
+ assert(hp-e.hp>1000)
+}
+{
+ const g=encounter([27,34,35,38,39])
+ g.kills=40;g.cd.fill(2);g.hp=24
+ const b=g.circuit;b.death(g.enemies[0])
+ assert(g.hp===25&&b.fury&&b.surge&&b.fast>0&&g.cd[0]<2)
+}
+{
+ const g=encounter([16,37,2,36])
+ const before=Math.random;Math.random=()=>0
+ for(let i=0;i<3;i++)g.circuit.hit(g.enemies[0],10)
+ Math.random=before
+ assert(g.circuit.quota===2&&g.enemies[0].heat===0)
+}
+console.log('trigger checks pass')
+{
+ const g=encounter([39,27]);g.hp=20;g.cd.fill(3)
+ for(let i=1;i<=10000;i++){g.kills=i;g.circuit.death(g.enemies[0])}
+ assert(g.cd[0]>2.95);assert.equal(g.hp,21)
+}
+console.log('kill proc limits pass')

@@ -1,0 +1,95 @@
+[
+  {
+    "minute": 0,
+    "count": 20,
+    "types": [
+      0
+    ],
+    "rate": 5,
+    "burst": 0
+  },
+  {
+    "minute": 3,
+    "count": 50,
+    "types": [
+      0,
+      1
+    ],
+    "rate": 7,
+    "burst": 0
+  },
+  {
+    "minute": 5,
+    "count": 80,
+    "types": [
+      1,
+      2
+    ],
+    "rate": 10,
+    "burst": 0
+  },
+  {
+    "minute": 10,
+    "count": 150,
+    "types": [
+      3,
+      4,
+      1
+    ],
+    "rate": 14,
+    "burst": 0
+  },
+  {
+    "minute": 15,
+    "count": 220,
+    "types": [
+      5,
+      6,
+      2
+    ],
+    "rate": 19,
+    "burst": 0.52
+  },
+  {
+    "minute": 20,
+    "count": 300,
+    "types": [
+      3,
+      4,
+      6
+    ],
+    "rate": 24,
+    "burst": 0.52
+  },
+  {
+    "minute": 25,
+    "count": 400,
+    "types": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "rate": 30,
+    "burst": 0.52
+  },
+  {
+    "minute": 29,
+    "count": 500,
+    "types": [
+      7
+    ],
+    "rate": 39,
+    "burst": 1
+  },
+  {
+    "minute": 30,
+    "count": 0,
+    "types": [],
+    "rate": 0,
+    "burst": 0.52
+  }
+]

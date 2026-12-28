@@ -1,0 +1,282 @@
+import {Circuit} from './combat'
+import {initial,heroes,skills,combos,balance,Profile} from './meta'
+import W from './data/weapons.json'
+import P from './data/passives.json'
+import E from './data/enemies.json'
+import trench from './data/trench.json'
+import waves from './data/waves.json'
+import events from './data/events.json'
+import evolutions from './data/evolutions.json'
+import {draw,begin,end} from './render'
+export const evo=evolutions[0],items=[...W,...P],rand=Math.random
+type Point={x:number,y:number}
+const dist=(a:Point,b:Point)=>(a.x-b.x)**2+(a.y-b.y)**2
+const angle=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x)
+const gridKey=(x:number,y:number)=>Math.floor(x/96)*65536+Math.floor(y/96)
+const pick=<T>(a:T[])=>a[Math.floor(rand()*a.length)]
+export class Bot{
+ direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
+ x=0;y=0;hp=0;max=0;hit=0;dash=0;dir=0;flash=0
+ constructor(public id:number,public minute:number){}
+}
+export class Game{
+ x=0;y=0;t=0;hp=100;max=100;xp=0;lv=1;gold=0;kills=0;inv=0;event=0
+ levels:number[]=Array(12).fill(0);evolutions=new Set<number>();cd=Array(6).fill(0)
+ get evolved(){return this.evolutions.has(0)}
+ budget=20;formation=-1
+ zones:(Point&{kind:number,time:number,r:number,pulse:number})[]=[]
+ hostile:(Point&{vx:number,vy:number,ttl:number})[]=[]
+ pattern=3
+ enemies:Bot[]=[];grid=new Map<number,Bot[]>()
+ drops:(Point&{value:number,chest:number})[]=[]
+ shots:(Point&{a:number,life:number,left:number,hits:Set<Bot>})[]=[]
+ fx:(Point&{a:number,w:number,c:number,life:number})[]=[]
+ blades:Point[]=[]
+ boomerang?:Point&{target:Bot,back:boolean,age:number}
+ drive=false;auto=false;god=false;test=false;target=0;idle=false;won=false
+ notice='';until=0;choices:number[]=[];chest=false
+ circuit:Circuit;elite=0;bossKills=0
+ constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial()){this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
+ get need(){return Math.ceil(6+this.lv*3+.105*this.lv**2)}
+ get range(){return 1+this.levels[10]*.1+Math.min(.4,(this.circuit.v.range||0)/100)}
+ get boss(){return this.enemies.find(e=>e.id>=9)}
+ msg(s:string){this.notice=s;this.until=this.t+3}
+ spawn(id:number,m=this.t/60){
+ let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:760
+ e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
+ e.max=e.hp=E[id].hp*(id===10?1:1+m*.055+Math.max(0,m-10)**2*.012);if(this.stage)e.hp=e.max=e.max*(1+.18*Math.min(1,m/5));e.dash=rand()*4
+ this.enemies.push(e)
+ if(id>=8)this.msg(E[id].name+' 출현')
+ }
+ seek(m:number){this.t=m*60;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
+ wave(){
+ while(events[this.event]?.minute<=this.t/60&&!this.target){
+ let {type,minute}=events[this.event++]
+ if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.pattern=this.t+2}
+ this.spawn(type,minute)
+ }
+ const schedule=this.stage?trench:waves;let i=schedule.findIndex(w=>w.minute>this.t/60)-1
+ if(i<0&&!this.target)return
+ let w=schedule[Math.max(0,i)],n=schedule[Math.max(0,i)+1]
+ let limit=this.target||Math.floor(w.count+(n.count?w.minute===n.minute?0:(n.count-w.count)*(this.t/60-w.minute)/(n.minute-w.minute):0))
+ if(!this.target&&w.burst&&this.formation!==Math.floor(this.t/60)){
+ this.formation=Math.floor(this.t/60);const count=Math.max(0,Math.floor(limit*w.burst)-this.enemies.length)
+ for(let j=0;j<count;j++){this.spawn(pick(w.types));let e=this.enemies[this.enemies.length-1],a=j*6.283/count,r=330+100*rand();e.x=this.x+r*Math.cos(a);e.y=this.y+r*Math.sin(a)}
+ this.msg('경보 · 포위 대형')}
+ if(this.target){while(this.enemies.length<limit)this.spawn(pick([0,1,2,3,4,5,6]));return}
+ this.budget=Math.min(20,this.budget+w.rate/60)
+ while(this.enemies.length<limit&&this.budget>=1){this.budget--;this.spawn(this.stage&&this.t<90?0:pick(w.types))}
+ }
+ choose(i:number){
+ if(i>=12){
+ const b=this.circuit,n=b.evo.size
+ if(b.take(i-12)){this.hp+=b.hp-this.max;this.max=b.hp}
+ if(b.evo.size>n)this.msg('스킬 진화 · '+combos[Array.from(b.evo).pop()!].name)
+ }else if(i<0){if(i===-1)this.circuit.heal(30);else this.gold+=15+5*(-i-2)}
+ else this.levels[i]++
+ this.choices=[];this.chest=false;this.sound(650)
+ }
+ reward(chest=-1){
+ if(chest<0&&this.lv%balance.skillEvery===0){
+ this.choices=this.circuit.offers()
+ if(this.choices.length){if(this.auto)this.choose(this.choices[0]);return}
+ }
+ const evo=evolutions.find(e=>chest>=e.minute&&!this.evolutions.has(e.weapon)&&this.levels[e.weapon]===W[e.weapon].max&&this.levels[6+e.passive])
+ if(evo){
+ this.evolutions.add(evo.weapon);this.msg('진화 완료 · '+evo.name);this.sound(990)
+ this.fx.push({x:this.x,y:this.y,w:800,c:0xffd252,a:0,life:.35});return
+ }
+ let pool=items.map((_,i)=>i).filter(i=>this.levels[i]<items[i].max)
+ let count=chest>=0?1:rand()<.25?4:3
+ if(chest<0&&(this.lv===2||this.lv===4)){
+ const starter=heroes[this.hero].weapon,preferred=this.lv===2?(starter===0?2:0):starter
+ if(pool.includes(preferred))this.choices.push(pool.splice(pool.indexOf(preferred),1)[0])
+ }
+ while(pool.length&&this.choices.length<count)this.choices.push(pool.splice(Math.floor(rand()*pool.length),1)[0])
+ if(chest<0||!this.choices.length)while(this.choices.length<count)this.choices.push(-1-this.choices.filter(i=>i<0).length)
+ this.chest=chest>=0
+ if(this.auto)this.choose(this.choices[0]);else if(this.choices.every(i=>i<0)){const heal=this.hp<this.max*.7;this.choose(heal?-1:-2);this.msg(heal?"보급 · 회복":"보급 · 15 G")}
+ }
+ hurt(d:number){this.circuit.hurt(d)}
+ tick(dt:number,dx:number,dy:number){
+ if(this.hp<=0||this.won||this.choices.length)return
+ this.t+=dt;this.inv-=dt
+ let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+l[8]*.08+(this.hero===1?.2:0)+.03*(this.upgrades[3]||0))*dt/(Math.hypot(dx,dy)||1)
+ this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(l[11]*.3*dt)
+ this.wave()
+ if(this.t>=this.pattern&&this.t>=90){
+ const source=this.boss??(this.stage?this.enemies.find(e=>e.id===1||e.id===8):undefined)
+ if(source){
+ const count=source.id===10?(this.stage?16:10):source.id===9?5:3
+ for(let k=0;k<count;k++){
+ const a=angle(source,this)+(k-Math.floor(count/2))*(count>=10?6.283/count:.24)
+ this.hostile.push({x:source.x,y:source.y,vx:165*Math.cos(a),vy:165*Math.sin(a),ttl:5})
+ }
+ }
+ this.pattern=this.t+(source?.id===10?1.7:3)
+ }
+ for(let j=this.hostile.length-1;j>=0;j--){let p=this.hostile[j];p.x+=dt*p.vx;p.y+=dt*p.vy
+ if(dist(p,this)<17**2){this.hurt(13);p.ttl=0}
+ if((p.ttl-=dt)<=0)this.hostile.splice(j,1)}
+ for(let a of this.grid.values())a.length=0
+ if(this.grid.size>250)this.grid.clear()
+ let nearest:Bot|undefined,best=Infinity
+ for(let e of this.enemies){
+ let id=e.id,def=E[id],a=angle(e,this),d=dist(this,e),v=def.speed*dt*this.circuit.status(e,dt)
+ if(d>1100**2){e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
+ if(id===4||id===10){
+ e.dash-=dt
+ if(e.dash<=0){e.dash=id===4?4:e.hp<e.max/2?2.6:4.5;e.dir=a}
+ if(e.dash<1.25&&e.dash>.55){v=0;e.dir=a}
+ if(e.dash<=.55){a=e.dir;v*=6}
+ if(id===10&&e.dash>1.25&&e.dash<2.25&&Math.abs(Math.sqrt(d)-(2.25-e.dash)*420)<16)this.hurt(28)
+ }
+ if(this.stage&&id===10&&e.dash>1.7&&e.dash<2.7&&Math.abs(Math.sqrt(d)-(2.7-e.dash)*420)<16)this.hurt(28)
+ if(id===6)a+=.64*Math.sin(this.t*4+e.dir)
+ if(d>144||e.dash<=.55&&id===10){e.x+=Math.cos(a)*v;e.y+=Math.sin(a)*v}
+ let k=gridKey(e.x,e.y),bucket=this.grid.get(k)
+ if(!bucket)this.grid.set(k,bucket=[])
+ let other=bucket[bucket.length-1]
+ if(other&&d<340**2&&dist(other,e)<400){let b=angle(other,e);e.x+=Math.cos(b)*dt*48;e.y+=Math.sin(b)*dt*48}
+ bucket.push(e)
+ if(d<best&&e.hp>0){best=d;nearest=e}
+ if(d<(def.size+11)**2){this.hurt(id===10?38:id>=8?19:id===5?16:9);if(id===5&&!this.idle)e.hp=0}
+ }
+ if(!this.idle)this.circuit.update(dt,nearest)
+ if(!this.idle&&nearest)this.attack(dt,nearest)
+ for(let i=this.enemies.length-1;i>=0;i--){
+ let e=this.enemies[i];if(e.hp>0)continue
+ this.kills++;this.circuit.death(e);if(e.id===8)this.elite++;if(e.id===9)this.bossKills++;this.gold+=e.id>=8?30:this.kills%75===0?1:0
+ if(e.id===10){this.won=true;this.gold+=300}
+ else if(e.id>=8)this.drops.push({x:e.x,y:e.y,chest:e.id===9?e.minute:0,value:0})
+ else if(this.drops.length<350)this.drops.push({x:e.x,y:e.y,value:1,chest:-1})
+ else {let g=pick(this.drops);if(g.chest<0){g.value++;if(dist(g,this)>550**2){g.x=e.x;g.y=e.y}}}
+ for(let j=0;j<3&&this.fx.length<240;j++)this.fx.push({x:e.x,y:e.y,a:rand()*6.28,w:8,c:0xff815b,life:.18})
+ this.enemies[i]=this.enemies[this.enemies.length-1];this.enemies.pop()
+ }
+ for(let i=this.drops.length-1;i>=0;i--){
+ let g=this.drops[i],d=dist(g,this)
+ if(d<24**2){this.drops.splice(i,1);if(g.chest>=0){this.reward(g.chest);break}this.xp+=g.value}
+ else if(d<(100*(1+(this.circuit.v.magnet||0)/100+l[9]*.25+.1*(this.upgrades[4]||0)))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
+ }
+ if(!this.choices.length&&this.xp>=this.need){this.xp-=this.need;this.lv++;this.reward()}
+ for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
+ }
+ attack(dt:number,first:Bot){
+ const v=this.circuit.v;let l=this.levels,mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+.05*this.upgrades[0],cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
+ let damage=(i:number)=>W[i].damage*(.7+.3*l[i]+(v.pierce||0)*.025)*mult
+ let hit=(e:Bot,d:number)=>this.circuit.hit(e,d)
+ this.cd[0]-=dt
+ if(l[0]&&this.cd[0]<=0){
+ this.cd[0]=W[0].delay*cool/(1+l[0]*.14);this.sound(270)
+ let n=1+Math.floor(l[0]/3)+(this.evolved?2:0)
+ for(let j=0;j<n;j++)this.shots.push({x:this.x,y:this.y,a:angle(this,first)+(j-Math.floor(n/2))*.16,life:1.3,hits:new Set(),left:this.evolved?999:1+Math.floor(l[0]/2+(v.pierce||0))})
+ }
+ for(let i=this.shots.length-1;i>=0;i--){
+ let p=this.shots[i];p.x+=Math.cos(p.a)*740*dt;p.y+=Math.sin(p.a)*740*dt
+ outer:for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){
+ let bucket=this.grid.get(gridKey(p.x+x*96,p.y+y*96));if(!bucket)continue
+ for(let e of bucket)if(e.hp>0&&!p.hits.has(e)&&dist(e,p)<(E[e.id].size+8*this.range)**2){
+ hit(e,damage(0)*(this.evolved?2:1));p.hits.add(e);if(--p.left<=0)break outer}
+ }
+ if((p.life-=dt)<=0||!p.left)this.shots.splice(i,1)
+ }
+ this.blades=[]
+ if(l[1]){
+ if(this.hero===1){
+ if(!this.boomerang&&(this.cd[1]-=dt)<=0&&dist(this,first)<650**2)
+ this.boomerang={x:this.x,y:this.y,target:first,back:false,age:0}
+ const b=this.boomerang
+ if(b){
+ b.age+=dt
+ if(b.target.hp<=0||b.age>.86)b.back=true
+ const a=angle(b,b.back?this:b.target)
+ b.x+=Math.cos(a)*dt*870;b.y+=Math.sin(a)*dt*870
+ this.blades.push(b)
+ for(const e of this.enemies)if(dist(e,b)<(E[e.id].size+24)**2&&e.hit<this.t){
+ hit(e,damage(1)*2);e.hit=this.t+.25;if(e===b.target)b.back=true
+ }
+ for(const drop of this.drops)if(drop.chest<0&&dist(b,drop)<55**2){drop.x=b.x;drop.y=b.y}
+ if(b.back&&dist(b,this)<20**2){this.boomerang=undefined;this.cd[1]=.32*cool}
+ }
+ }
+ let n=1+Math.ceil(l[1]/2)
+ for(let j=0;j<n*(this.evolutions.has(1)?2:1);j++){let a=this.t*(j<n?4:-3)/cool+j*6.283/n,r=(j<n?85:148)*this.range,b={x:this.x+Math.cos(a)*r,y:this.y+Math.sin(a)*r};this.blades.push(b)
+ for(let e of this.enemies)if(e.hit<this.t&&dist(b,e)<(E[e.id].size+22*this.range)**2){hit(e,damage(1));e.hit=this.t+W[1].delay*cool}}
+ }
+ if(l[2]&&(this.cd[2]-=dt)<=0){
+ this.cd[2]=W[2].delay*cool*(this.hero===2?.5+.0625*l[2]:1)*(this.evolutions.has(2)?.5:1);let from:Point=this,seen=new Set<Bot>()
+ for(let j=0;j<(2+l[2])*(this.evolutions.has(2)?2:1);j++){
+ let to:Bot|undefined,best=((j?220:550)*this.range)**2
+ for(let e of this.enemies){let d=dist(e,from);if(d<best&&!seen.has(e)){best=d;to=e}}
+ if(!to)break
+ seen.add(to);hit(to,damage(2));this.fx.push({x:(from.x+to.x)/2,y:(from.y+to.y)/2,w:Math.sqrt(best),a:angle(from,to),life:.16,c:0xca93ff});from=to
+ }}
+ for(let kind=3;kind<6;kind++){
+ if(!l[kind]||(this.cd[kind]-=dt)>0)continue
+ this.cd[kind]=W[kind].delay*cool/(1+l[kind]*.07)
+ const enhanced=this.evolutions.has(kind)
+ let center:Point=kind===4?this:first
+ if(kind===5){
+ let max=0
+ for(let cells of this.grid.values())if(cells.length>max){max=cells.length;center=cells[0]}
+ }
+ const count=enhanced&&kind!==3?3:1
+ for(let j=0;j<count;j++){
+ const target=kind===5&&j?pick(this.enemies):center
+ this.zones.push({kind,x:target.x+(kind===4?(j-1)*70*(count>1?1:0):0),y:target.y,
+ time:kind===3?(enhanced?2.4:.85):kind===4?8:.6,
+ r:(kind===3?155:kind===4?(enhanced?125:78):118)*this.range,pulse:0})
+ }
+ }
+ for(let j=this.zones.length-1;j>=0;j--){
+ const z=this.zones[j];z.time-=dt;z.pulse-=dt
+ if(z.kind===4&&z.time>0&&this.enemies.some(e=>dist(z,e)<48**2))z.time=0
+ if(z.kind===3||z.time<=0){
+ for(const e of this.enemies)if(dist(z,e)<z.r*z.r){
+ if(z.kind===3&&e.id<8){e.x+=(z.x-e.x)*dt*3;e.y+=(z.y-e.y)*dt*3}
+ if(z.time<=0)hit(e,damage(z.kind))
+ else if(z.pulse<=0&&this.evolutions.has(3))hit(e,damage(3)*.23)
+ }
+ if(z.pulse<=0)z.pulse=.22
+ }
+ if(z.time<=0){
+ for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c:[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind],life:.14})
+ this.zones.splice(j,1)
+ }
+ }
+ }
+ paint(){
+ begin(this.x,this.y,this.stage)
+ for(const z of this.zones){
+ let c=[0,0,0,0xb183ff,0x78ff7d,0xffc953][z.kind]
+ draw(16,z.x,z.y,z.r*2,z.r*2,c,this.t,z.time<.2?1:.6)
+ if(z.kind===4)draw(12,z.x,z.y,18,18,c)
+ if(z.kind===5&&z.time<.18)draw(-1,z.x,z.y-350,22,700,c,0,.7)
+ }
+ for(let g of this.drops)if(g.chest>=0){
+ const scale=Math.max(1,Math.abs(g.x-this.x)/590,Math.abs(g.y-this.y)/265)
+ const x=this.x+(g.x-this.x)/scale,y=this.y+(g.y-this.y)/scale
+ draw(16,x,y,42,42,g.chest>=10?0xffcb41:0x90c7ff,this.t)
+ draw(13,x,y,scale>1?22:34)
+ }else draw(12,g.x,g.y,g.value>1?17:11,g.value>1?21:14,g.value>1?0x97ff52:0x30efee)
+ for(let e of this.enemies){
+ let n=E[e.id].size*2.55
+ if(e.id===10||e.id===4){
+ if(e.dash<1.25&&e.dash>.55)draw(-1,e.x+Math.cos(e.dir)*145,e.y+Math.sin(e.dir)*145,290,n*.7,0xff3355,e.dir,.38)
+ if(this.stage&&e.id===10&&e.dash>1.7&&e.dash<2.7)draw(16,e.x,e.y,840*(2.7-e.dash),840*(2.7-e.dash),0xff3355)
+ if(e.id===10&&e.dash>1.25&&e.dash<2.25)for(let a=0;a<6.28;a+=.05)draw(-1,e.x+Math.cos(a)*(2.25-e.dash)*420,e.y+Math.sin(a)*(2.25-e.dash)*420,26,6,0xff5555,a+1.57)
+ }
+ draw(e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
+ }
+ for(let p of this.shots)draw(-1,p.x,p.y,this.evolved?85:22,6*this.range,this.evolved?0xffdc53:0x58ffff,p.a)
+ for(let b of this.blades)draw(12,b.x,b.y,13,48*this.range,0x8affbb,this.t*8)
+ for(let f of this.fx)draw(-1,f.x,f.y,f.w,5,f.c,f.a,Math.min(1,f.life*7))
+ for(const p of this.hostile)draw(12,p.x,p.y,18,18,0xff3752,this.t*4)
+ this.circuit.paint();draw(this.hero>2?14+this.hero:this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,50,54,this.inv>0?0xff4444:0xffffff)
+ draw(-1,this.x,this.y+34,60,6,0x070917);draw(-1,this.x-30+30*this.hp/this.max,this.y+34,60*this.hp/this.max,5,0x48ffb7)
+ end()
+ }
+}
+
+
