@@ -1,12 +1,14 @@
 import {sector} from './domain/campaign'
-import {bonus,quote,trainingMax} from './domain/training'
-import {canEquipSkill,canEquipWeapon} from './domain/traits'
+import {bonus,nextTraining,quote,slotted,trainingMax} from './domain/training'
+import {canEquipWeapon} from './domain/traits'
 import {paintLane} from './presentation/lane'
-import {refreshEquipment,weaponOf} from './domain/encounter'
+import {encounter,refreshEquipment,weaponOf} from './domain/encounter'
+import {nextStep,showStep} from './presentation/nextStep'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
-import {clock,updateHud,sortieHeader} from './presentation/sortieHud'
+import {clock,updateHud,sortieHeader,weaponChange} from './presentation/sortieHud'
 import {launchMessage,cutSummary} from './presentation/powerUI'
+import {settlement} from './presentation/settlement'
 import {guardianBook} from './presentation/bossUI'
 import {practice} from './presentation/bossPractice'
 import {advance,resume} from './application/expedition'
@@ -249,7 +251,9 @@ function restoreIdle(){
  if(msg){announce(msg);persist()}
 }
 function idle(dt:number,now:number){
- if(blocked||account?.conflict||accountBusy||document.hidden||!panel.classList.contains('home')||panel.hidden||document.querySelector('dialog[open]'))return
+ const lobby=panel.classList.contains('home')
+ if(blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
+    (!lobby&&!panel.classList.contains('rush-panel'))||panel.inert||document.querySelector('dialog[open]'))return
  elapsedIdle+=dt
  // Keep the fractional step. Resetting after a 16 ms frame pair would draw at 31 Hz.
  const ticks=Math.floor(elapsedIdle*60+1e-8)
@@ -259,12 +263,19 @@ function idle(dt:number,now:number){
  const message=advance(save,delta)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
- paintLane(panel,save)
- if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){update(panel,save,now<until?banner:'');syncStrip();syncTraining();dock.firstElementChild?.classList.toggle('claim',goals(save).some(t=>t.ready))}
+ if(lobby)paintLane(panel,save)
+ if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
+  const tasks=goals(save)
+  if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()}
+  else {syncPage?.(tasks);syncWallet(panel,save)}
+  dock.firstElementChild?.classList.toggle('claim',tasks.some(t=>t.ready))
+  dock.children[3]?.classList.toggle('claim',nextTraining(save.run)>=0)
+  dock.lastElementChild?.classList.toggle('claim',readyRelic(save)>=0)
+ }
  autosave+=delta
  if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
-import {warmMenuArt} from './presentation/menuHeader'
+import {syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
 const dock=document.createElement('nav')
 dock.className='town-dock'
@@ -274,8 +285,10 @@ import {goals} from './domain/goals'
 import {claimGoals} from './application/claimGoals'
 import {achievements} from './presentation/achievements'
 import './presentation/goals.css'
+let syncPage:((tasks:ReturnType<typeof goals>)=>void)|undefined
+function saveBuild(){refreshEquipment(save);persist()}
 function openGoals(){
- achievements(panel,save,ids=>{
+ syncPage=achievements(panel,save,ids=>{
   if(blocked||accountBusy||account?.conflict)return '저장 상태를 먼저 확인하세요.'
   const before=structuredClone(save)
   const message=claimGoals(save,ids)
@@ -290,17 +303,18 @@ function openGoals(){
 }
 function openBase(tab:number){
  dress(save)
- base(save,hero,i=>{
+ syncPage=base(save,hero,i=>{
   const r=save.run
   r.primary[r.pilot]=r.weapon
   r.pilot=hero=i
   r.weapon=r.primary[i]??-1
- },persist,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
+ },saveBuild,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
 }
-function openSkills(){skillRoom(panel,save,persist,openBase);menu(4)}
+function openSkills(){syncPage=skillRoom(panel,save,saveBuild,openBase);menu(4)}
+function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},home);menu(5)}
 function menu(active:number){
  const lobby=active===3
- const actions=[openGoals,()=>openBase(0),lobby?start:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
+ const actions=[openGoals,()=>openBase(0),lobby?start:home,openSkills,openVault]
  const names=['업적','장비',lobby?'시작':'전투','스킬','유물']
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,index)=>{
@@ -312,11 +326,12 @@ function menu(active:number){
   },i===3?'center-key'+(lobby?' launch':''):'')
   b.setAttribute('aria-label',['업적','장비',lobby?'시작 · 현재 구역 출격':'전투 대기화면','자동 전투 스킬','유물'][index])
   if(i===active)b.setAttribute('aria-current','page')
-  if((i===1&&goals(save).some(t=>t.ready))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
+  if((i===1&&goals(save).some(t=>t.ready))||(i===4&&nextTraining(save.run)>=0)||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
   return b
  }))
 }
 function home(){
+ syncPage=undefined
  if(attached!==save){attached=save;banner='';autosave=elapsedIdle=0;restoreIdle()}
  hero=save.run.pilot
  dress(save)
@@ -347,14 +362,22 @@ function home(){
 
  panel.className='home'
  refreshEquipment(save)
- panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home))
+ panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home,start))
  update(panel,save,performance.now()<until?banner:'')
  const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
  panel.querySelector('.city-run')!.append(guide)
  const strip=button('',openSkills,'battle-strip')
  strip.setAttribute('aria-label','자동 전투 편성 열기')
- panel.querySelector('article')!.append(strip)
+ const next=button('',()=>{
+  const action=next.dataset.step
+  if(action==='goals')openGoals()
+  else if(action==='gear')openBase(0)
+  else if(action==='vault')openVault()
+  else if(action==='skills')openSkills()
+  else details(action!,save,persist,home,start)
+ },'next-step')
+ panel.querySelector('article')!.append(strip,next)
  syncStrip()
  mountTraining()
  menu(3)
@@ -370,17 +393,18 @@ function book(page:number){
  })
  $('nav').append(...['무기와 진화','패시브','적과 보스'].map((t,i)=>button(t,()=>book(i),i===page?'selected':'')))
 }
-function syncStrip(){
+function syncStrip(tasks=goals(save)){
  const strip=panel.querySelector<HTMLElement>('.battle-strip')
  if(!strip)return
- const r=save.run,ids=r.skills.filter(i=>canEquipSkill(r.pilot,i))
+ showStep(panel.querySelector<HTMLButtonElement>('.next-step')!,nextStep(save,tasks,encounter(save)))
+ const r=save.run,ids=slotted(r)
  const key=[weaponOf(save),...ids.map(i=>i+'-'+Math.floor(r.research[i]/50))].join('/')
  if(strip.dataset.key===key)return
  strip.dataset.key=key
- strip.innerHTML='<b><u></u>자동 전투</b><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
+ strip.innerHTML='<span><b><u></u>자동 전투</b><strong>편성 ›</strong></span><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
   const i=ids[k]
   return i==null?'<i>＋</i>':'<i>'+ability(i+12)+'<em>'+Math.floor(r.research[i]/50)+'</em></i>'
- }).join('')+'<strong>편성 ›</strong>'
+ }).join('')
 }
 const training=[
  ['공격력','%'],['최대 체력',''],['골드 정산','%'],
@@ -430,11 +454,14 @@ function mountTraining(){
 }
 function syncTraining(){
  const count=Number(panel.querySelector<HTMLElement>('.training')?.dataset.count)
+ const failure=encounter(save)?.lastFailure
+ const suggest=failure==='hp'?1:failure==='time'||save.up.every(lv=>lv===0)?0:-1
  panel.querySelectorAll('.training-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(count===10**i)))
  panel.querySelectorAll<HTMLElement>('.training-row').forEach((row,i)=>{
   const [name,unit]=training[i],lv=save.up[i],{n,price}=quote(lv,count),max=lv>=trainingMax
   const buy=row.querySelector('button')!
   buy.disabled=blocked||max||save.gold<price
+  row.classList.toggle('suggested',suggest===i&&!buy.disabled)
   if(row.dataset.level===lv+"-"+count)return
   row.dataset.level=lv+"-"+count
   row.querySelector('small')!.textContent='Lv.'+lv
@@ -478,18 +505,17 @@ function finish(g:Game){
  if(g!==game)return
  const result=settleSortie(save,g)
  if(!result)return
- const {amount,rewards}=result
  const opened=unlock(save)
- const drops=rewards+'<br>출격 스킬은 이번 판에만 적용됩니다.'+(goals(save).some(t=>t.ready)?'<br>🏆 업적 탭에서 보상을 받으세요.':'')
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
- game=null;music.pause();hud.innerHTML='';debug.hidden=true
- const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료'
- show(sortieHeader(g,title,(testing?'TEST · ':'')+'작전 정산 · '+g.location)+cutSummary(g)+
-  '<div class="sortie-pay">'+icon('coin')+'<b>+'+amount+' G</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%<br>보유 '+save.gold+' G</small></div>'+
-  '<p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),
+ game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
+ show(settlement(g,result,opened,goals(save).filter(t=>t.ready).length),
   button('다시 출격',start,'primary'),button('메인 화면',home))
  panel.className='debrief'
+ const gear=panel.querySelector<HTMLButtonElement>('[data-result=equipment]')
+ const awards=panel.querySelector<HTMLButtonElement>('[data-result=goals]')
+ if(gear)gear.onclick=()=>openBase(0)
+ if(awards)awards.onclick=openGoals
 }
 function pause(){
  if(!game||game.choices.length)return
@@ -501,7 +527,7 @@ function summary(g:Game){
  const tiles=g.levels.map((n,i)=>n?'<div>'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipes[i].name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
  const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+skills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return '<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3</small>'
+ return '<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>출격 무기·스킬은 이번 판에만 적용 · 최대 Lv.3</small>'
 }
 function choice(g:Game){
  pauseButton.hidden=true
@@ -513,7 +539,7 @@ function choice(g:Game){
  const next=level+1,rarity=skill?d.rarity:weapons[x].rarity,kind=grades[rarity]
  const recipe=skill?undefined:recipes.find(r=>r.weapon===x||r.passive+6===x)
  const partner=recipe?(x<6?recipe.passive+6:recipe.weapon):-1
- const recommend=skill?c.recommend(i):!!g.levels[partner]
+ const recommend=skill?c.recommend(i):!!g.levels[partner]||x===g.hero
  const combosForSkill=skill?combos.filter(q=>q.a===i||q.b===i):[]
  const hint=recipe?(g.levels[partner]?'보유 중 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
  combosForSkill.map(q=>skills[q.a===i?q.b:q.a].name+' → '+q.name).join(' / ')
@@ -521,9 +547,9 @@ function choice(g:Game){
  const color=colors[rarity]
  const html='<div class="pick-art">'+ability(x)+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
- '<div>'+(skill?describe(i,level):item.desc)+'</div>'+(hint?'<em>'+hint+'</em>':'')+
+ '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill&&x<6?weaponChange(g,x):'')+(hint?'<em>'+hint+'</em>':'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
- (recommend?'<small>추천</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
+ (recommend?'<small>'+(!skill&&x===g.hero?'주 무기':'추천')+'</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
  card.style.setProperty('--tint',color)
  card.dataset.rarity=String(rarity)
@@ -556,8 +582,11 @@ function tools(){
 }
 onkeydown=e=>{
  if(panel.classList.contains('welcome'))return
- if(e.repeat)return;if(e.code.startsWith("Arrow"))e.preventDefault()
- keys.add(e.code)
+ if(e.repeat||e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)return
+ if(game&&!paused&&panel.hidden){
+  if(e.code.startsWith('Arrow'))e.preventDefault()
+  keys.add(e.code)
+ }
  if(e.code==='F2'&&!accountBusy){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
  if(e.code==='Escape')pause()
  if(e.code==='KeyM'){muted=!muted;music.muted=muted;if(!muted&&game&&!paused)playMusic()}
@@ -578,7 +607,7 @@ function releaseTouch(){
  touch=null;tx=ty=0;stick.hidden=true
 }
 canvas.onpointerdown=e=>{
- if(!game||touch)return
+ if(!game||touch||paused||!panel.hidden)return
  canvas.setPointerCapture(e.pointerId)
  touch={x:e.clientX,y:e.clientY,id:e.pointerId}
  if(e.pointerType==='touch'){
@@ -597,7 +626,7 @@ canvas.onpointermove=e=>{
  stick.style.setProperty('--x',tx*scale+'px')
  stick.style.setProperty('--y',ty*scale+'px')
 }
-canvas.onlostpointercapture=e=>{if(touch?.id===e.pointerId)releaseTouch()}
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(touch?.id===e.pointerId)releaseTouch()}
 canvas.onpointercancel=canvas.onlostpointercapture
 window.addEventListener('blur',()=>{keys.clear();releaseTouch()})
 document.addEventListener('visibilitychange',()=>{

@@ -6,7 +6,9 @@ import weapons from './data/weapons.json'
 import {openDetail} from './presentation/dock'
 import {autoEquip} from './domain/autoEquip'
 import {traitText} from './domain/traits'
-import {basePower,rules} from './domain/campaign'
+import {basePower,level,rules} from './domain/campaign'
+import {dropWait} from './application/expedition'
+import {skillText} from './presentation/skillText'
 import {ability} from './ability'
 import {gearArt} from './gearArt'
 import * as M from './meta'
@@ -18,17 +20,23 @@ export const hint=(i:number)=>i===0?'기본 지급':i===1?'50초 생존':i===2?'
 const tone=(r:number,t:string)=>'<span style="color:'+colors[r]+'">'+t+'</span>'
 
 export function describe(i:number,rank=0){
- const gain=M.skillGain(i,rank,balance.sortie.cap)
- if(i===26)return '부활 체력 '+(45+8*rank)+'% · '+(rank===2?2:1)+'회'
- return skills[i].desc+' · '+fmt({[skills[i].stat]:gain})
+ return skillText(i,rank+1,balance.sortie.cap)
 }
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,exit:()=>void,tab=0,onTab?:(id:number)=>void,skillsHome?:()=>void){
  const panel=document.querySelector('section')!
  let uid:number|undefined=s.load.find(Boolean)||s.bag[0]?.uid,who=hero,filter=-1,rank=-1,order=0,notice='',preset=0,sheet=false
  const tabs=['장비','조립','대원','유물','특성','장비 도감','스킬 도감','진화']
- function render(keep=true){
+ // Don't tear down the filters, scroll position or a comparison sheet on every kill.
+ const inventoryState=()=>[s.next,s.core,level(s.run),sheet?s.gold:0,sheet?s.alloy:0].join('/')
+ function dropHint(){
+  const left=dropWait(s)
+  return '자동 전투 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 후 · 출격 30초 생존'
+ }
+ let state=''
+ function render(keep=true,refresh=false){
  onTab?.(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
+ const detailScroll=refresh&&sheet?panel.querySelector('.detail')?.scrollTop||0:0
  panel.hidden=false;panel.className=tab===0?'base gear-screen':tab===2?'base crew-room':'base'
  panel.classList.add('rush-panel')
  panel.dataset.room=String(tab)
@@ -123,15 +131,19 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  b.setAttribute('aria-label',gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+tag)
  }
  if(!inv.length){
-  const empty=text(lobbyIcon('bag')+'<div><b>'+(s.bag.length?'조건에 맞는 장비가 없어요':'아직 가방이 비어 있어요')+'</b><br>'+(s.bag.length?'다른 부위나 등급을 선택하세요':'자동 전투나 출격에서 장비를 모으세요')+'</div>',list)
+  const empty=text(lobbyIcon('bag')+'<div><b>'+(s.bag.length?'조건에 맞는 장비가 없어요':'첫 장비를 모아 보세요')+'</b><br>'+(s.bag.length?'다른 부위나 등급을 선택하세요':'<div class="next-drop">'+dropHint()+'</div>')+'</div>',list)
   empty.className='empty-bag'
  }
  }
  const tools=document.createElement('div');tools.className='bag-tools'
  el('.columns').after(tools)
- btn('일괄 합성',()=>{const n=M.bulk(structuredClone(s));if(!n)return '합성할 장비가 부족해요';if(confirm('일반~희귀 여분 장비를 '+n+'회 합성할까요?'))return M.bulk(s)+'회 합성 완료'},tools)
- btn('자동 장착',()=>{const gain=autoEquip(s,hero);return gain?'전투력 +'+gain:'전투력이 오르는 교체가 없어요'},tools).className='primary'
- btn('정렬',()=>{order=(order+1)%4;return ['신규순','등급순','강화순','세트순'][order]},tools)
+ const canMerge=Array.from(spareBySlot).some(([key,n])=>{
+  const tier=Math.floor(key/slots.length)
+  return tier<3&&n>=rules.fusion[tier]
+ })
+ btn('일괄 합성',()=>{const n=M.bulk(structuredClone(s));if(!n)return '합성할 장비가 부족해요';if(confirm('일반~희귀 여분 장비를 '+n+'회 합성할까요?'))return M.bulk(s)+'회 합성 완료'},tools,!canMerge)
+ btn('자동 장착',()=>{const gain=autoEquip(s,hero);return gain?'전투력 +'+gain:'전투력이 오르는 교체가 없어요'},tools,!s.bag.length).className='primary'
+ btn('정렬',()=>{order=(order+1)%4;return ['신규순','등급순','강화순','세트순'][order]},tools,s.bag.length<2)
  side.hidden=!sheet
  if(sheet){
  const cover=document.createElement('div')
@@ -222,6 +234,18 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(tab===6)skillLibrary(s,list,side,describe)
  if(tab===7)evolutionLibrary(s,list,side)
  list.scrollTop=scroll
+ if(detailScroll)side.scrollTop=detailScroll
+ state=inventoryState()
  }
  render()
+ return ()=>{
+  if(tab===0&&!s.bag.length){
+   const hint=panel.querySelector('.next-drop')
+   if(hint&&hint.textContent!==dropHint())hint.textContent=dropHint()
+  }
+  if((tab!==0&&tab!==1&&tab!==5)||inventoryState()===state)return
+  if(CSS.supports('selector(select:open)')&&panel.querySelector('select:open'))return
+  if(sheet&&uid!==undefined&&!s.bag.some(g=>g.uid===uid)){sheet=false;notice='자동 합성 결과를 확인하세요.'}
+  render(true,true)
+ }
 }

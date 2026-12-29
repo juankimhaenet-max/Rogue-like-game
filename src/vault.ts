@@ -17,8 +17,14 @@ export function vault(s:Profile,save:()=>void,exit:()=>void){
  const panel=document.querySelector('section')!
  panel.hidden=false;panel.className='vault rush-panel'
  let id=s.focusRelic,message=''
+ const affordability=()=>{
+  const v=s.vault[id]
+  return [s.alloy>=3,s.gold>=30*v.lv&&s.alloy>=4*v.lv,s.gold>=50&&s.alloy>=4&&s.core>=1].join('/')
+ }
+ let state=''
  
  function render(){
+ state=affordability()
  const scroll=panel.querySelector('.collection')?.scrollTop||0
  const d=relics[id],v=s.vault[id],start=id-id%3,group=relics.slice(start,start+3)
  const equipped=s.active.includes(id),goal=s.focusRelic===id
@@ -63,4 +69,10 @@ export function vault(s:Profile,save:()=>void,exit:()=>void){
  }
  render()
  panel.querySelector('.collection .selected')?.scrollIntoView({block:'nearest'})
+ return ()=>{
+  if(state===affordability())return
+  const group=panel.querySelector<HTMLDetailsElement>('details.group')!.open
+  render()
+  panel.querySelector<HTMLDetailsElement>('details.group')!.open=group
+ }
 }

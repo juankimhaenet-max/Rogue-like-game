@@ -61,7 +61,8 @@ export function update(root:HTMLElement,s:Profile,message:string){
  const cuts=fight?.cuts||0
  const left=Math.max(0,(1-r.progress)*(100-cuts*perCut))
  const counter=fight?(t.boss?'보스 '+Math.ceil(30-r.attempt)+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
- setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?'재도전 '+Math.ceil(fight?.retry||0)+'초 후':counter)
+ const retry=(fight?.lastFailure==='hp'?'체력 소진':'시간 초과')+' · '+Math.ceil(fight?.retry||0)+'초 후 재도전'
+ setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?retry:counter)
  const key=find('.power-key')
  const tag=powerTag(r)
  setText(key.querySelector('span')!,tag)
@@ -87,7 +88,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  if(coin.lastChild?.nodeType===3&&coin.lastChild.textContent!==gold)coin.lastChild.textContent=gold
 }
 
-export function details(action:string,s:Profile,save:()=>void,back:()=>void){
+export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void){
  const r=s.run,t=status(s)
  const dialog=document.createElement('dialog')
  dialog.className='story-detail'
@@ -99,6 +100,11 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void){
  }else if(action==='power'){
   dialog.classList.add('power-info')
   dialog.innerHTML=powerDetails(r)
+  if(launch){
+   const begin=button('출격 시작',()=>{dialog.close();launch()})
+   begin.className='brief-launch'
+   dialog.querySelector('.station-tip.current')!.after(begin)
+  }
  }else if(action==='map'){stageMap(dialog,r,(d,n)=>{
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()

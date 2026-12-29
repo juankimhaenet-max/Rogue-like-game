@@ -43,10 +43,15 @@ try{
   if(i){await debug();await tap('다음 전원');await debug();await step(200)}
   const sign=(5+i)%2===0?1:-1,flip=(5+2*i)%3===0?-1:1
   const dx=flip*125,dy=sign*(210+16*i)
+  const compass=p.locator('.grid-guide .relay-bearing')
+  assert(await compass.isVisible(),'direction to the active plug')
   await finger('touchStart',190,525)
   await finger('touchMove',190+dx*.26,525+dy*.26)
   await step(Math.round(Math.hypot(dx,dy)*1000/195))
   await finger('touchEnd')
+  await step(110)
+  assert.match(await p.locator('.grid-guide span').innerText(),/유지/)
+  assert(!await compass.isVisible(),'hide direction on contact')
   if(!i){
    await pause()
    const clock=await p.locator('.hud-clock b').innerText()

@@ -2,27 +2,23 @@ import {recordBattle} from './goals'
 import {laneReach} from './signature'
 import {canEquipWeapon} from './traits'
 import {Bot,Game,gridKey} from '../game'
-import {calc,heroes,type Profile} from '../meta'
+import {Build,heroes,type Profile} from '../meta'
 import {level,sector,endStage,position,climbed} from './campaign'
 import {activeCuts,reducedHp} from './outage'
 import {LaneSkill} from './bossSkills'
 
 export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
 export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?590:400))
-export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
-function equipmentKey(s:Profile){
- const gun=s.bag.find(x=>x.uid===s.load[0])
- return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>Math.floor(s.run.research[i]/50)),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
-}
+// Only a different battlefield, pilot or fighting style needs a fresh encounter.
+export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),s.run.pilot,weaponOf(s)].join('/')
 type DamageText={x:number,value:number,life:number,ongoing?:boolean}
 export const windupTime=.14
 export class Encounter{
- readonly equipment:string
  readonly g:Game
  readonly stage:ReturnType<typeof sector>
  readonly key:string
  readonly goal:number
- readonly gun:number
+ gun=-1
  readonly cuts:number
  readonly technique?:LaneSkill
  baseHp=0
@@ -37,21 +33,28 @@ export class Encounter{
  spawned=0
  nextSpawn=0
  retry=0
+ lastFailure?:'hp'|'time'
  bank=0
  constructor(s:Profile){
   const r=s.run
   this.key=loadoutKey(s)
-  this.equipment=equipmentKey(s)
   this.stage=sector(r)
   this.cuts=activeCuts(r)
   if(this.stage.boss)this.technique=new LaneSkill(this.stage.chapter)
   this.goal=this.stage.boss?1:6+this.stage.chapter
   const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
-  const weapon=s.bag.find(x=>x.uid===s.load[0])
-  this.gun=weapon?.id??-1
   const primary=weaponOf(s)
   // A ranged override must still bring the keyboard specialist within striking distance.
   this.reach=r.pilot===0?Math.min(laneReach(primary),laneReach(0)):laneReach(primary)
+  this.equip(s,g.circuit)
+  g.hp=g.max=g.circuit.hp
+  r.attempt=r.progress=0;r.stuck=false
+  this.spawn()
+ }
+ equip(s:Profile,build:Build){
+  const g=this.g,r=s.run,primary=weaponOf(s)
+  const weapon=s.bag.find(x=>x.uid===s.load[0])
+  this.gun=weapon?.id??-1
   g.levels.fill(0)
   g.levels[primary]=1
   if(weapon){
@@ -59,11 +62,12 @@ export class Encounter{
    if(weapon.id===48&&!g.levels[2])g.levels[2]=1
    if(weapon.id===56&&!g.levels[5])g.levels[5]=1
   }
-  for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)g.circuit.take(i,true)
+  for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)build.take(i,true)
   g.weaponScale=(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
-  g.hp=g.max=g.circuit.hp
-  r.attempt=r.progress=0;r.stuck=false
-  this.spawn()
+  // Retain live cooldowns, buffs, shield, spent revives and enemy state.
+  g.circuit.v=build.v
+  g.circuit.rank=build.rank
+  g.circuit.evo=build.evo
  }
  spawn(){
   const {boss,chapter,part,hpScale}=this.stage
@@ -157,14 +161,24 @@ export class Encounter{
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
   if(g.hp>0&&g.kills===this.goal)return true
-  if(g.hp<=0||this.stage.boss&&g.t>=30){this.retry=3;r.stuck=true}
+  if(g.hp<=0||this.stage.boss&&g.t>=30){this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'}
   return false
  }
 }
 const fights=new WeakMap<Profile,Encounter>()
 export function refreshEquipment(s:Profile){
  const f=fights.get(s)
- if(f&&f.equipment!==equipmentKey(s))fights.delete(s)
+ if(!f||f.key!==loadoutKey(s))return
+ const g=f.g,c=g.circuit
+ g.upgrades=s.up
+ // Permanent HP gains keep existing damage. Reversible swaps keep the HP
+ // fraction so switching gear repeatedly can never refill the health bar.
+ const trained=c.hp
+ if(g.hp>0)g.hp=Math.min(trained,g.hp+Math.max(0,trained-g.max))
+ f.equip(s,new Build(s,s.run.pilot))
+ g.max=c.hp
+ if(g.hp>0&&trained!==g.max)g.hp=g.max*(g.hp/trained)
+ c.shield=Math.min(c.shield,g.max*.45)
 }
 export function resetFight(s:Profile){fights.delete(s)}
 export function encounter(s:Profile){
@@ -180,7 +194,11 @@ export function simulate(s:Profile,dt:number){
  if(!f)return false
  if(f.retry>0){
   f.retry-=dt
-  if(f.retry<=0)resetFight(s)
+  if(f.retry<=0){
+   const next=new Encounter(s)
+   next.lastFailure=f.lastFailure
+   fights.set(s,next)
+  }
   return false
  }
  f.bank+=dt*(position(r)<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)

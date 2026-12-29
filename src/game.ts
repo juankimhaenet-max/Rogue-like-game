@@ -6,6 +6,7 @@ import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
+import {weaponPower,attackInterval} from './domain/weaponStats'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
 import {initial,heroes,skills,combos,balance,Profile,colors,grades} from './meta'
@@ -214,6 +215,10 @@ export class Game{
   if(this.lv%2)this.choices=this.circuit.offers()
   else{
    const pool=W.map((_,i)=>i).filter(i=>this.levels[i]>0&&this.levels[i]<W[i].max&&canEquipWeapon(this.hero,i))
+   // Give each pilot a reliable path to their signature weapon before the
+   // first boss. The second card and all later selections stay random.
+   const starter=pool.indexOf(heroes[this.hero].weapon)
+   if(this.lv<=4&&starter>=0)this.choices.push(pool.splice(starter,1)[0])
    while(pool.length&&this.choices.length<2)this.choices.push(pool.splice(Math.floor(rand()*pool.length),1)[0])
   }
   if(!this.choices.length){this.gold+=20;this.msg('강화 완료 · 20 G');return}
@@ -343,13 +348,12 @@ export class Game{
  }
  attack(dt:number,first:Bot,fire=true){
  const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+bonus(0,this.upgrades[0]||0)/100,cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
- for(let i=0;i<6;i++)if(l[i])l[i]=[0,1,2.5,4,5.5,7][l[i]]
- let damage=(i:number)=>this.weaponScale*W[i].damage*(.7+.3*l[i]+(v.pierce||0)*.025)*mult
+ let damage=(i:number)=>weaponPower(i,l[i],this.weaponScale,v.pierce||0)*mult
  let hit=(e:Bot,d:number,id:number)=>this.circuit.hit(e,d,weaponKinds[id])
  this.signature.update(this,dt,first,fire,cool,damage)
  for(let kind=3;kind<6;kind++){
  if(!l[kind]||(this.cd[kind]-=dt)>0||!fire)continue
- this.cd[kind]=W[kind].delay*cool/(1+l[kind]*.07)
+ this.cd[kind]=attackInterval(kind,l[kind],cool)
  const enhanced=this.evolutions.has(kind)
  let center:Point=kind===4?this:first
  if(kind===5){

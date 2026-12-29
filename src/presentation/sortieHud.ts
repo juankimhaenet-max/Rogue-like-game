@@ -2,6 +2,7 @@ import {ability} from '../ability'
 import {items,type Game} from '../game'
 import {icon} from '../lobby'
 import {colors,heroes} from '../meta'
+import {attackInterval,weaponPower} from '../domain/weaponStats'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
 import weapons from '../data/weapons.json'
 import recipes from '../data/evolutions.json'
@@ -9,6 +10,12 @@ import {castLabel} from './bossUI'
 import {cutMeter,cutMission,launchMessage} from './powerUI'
 
 export const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
+export function weaponChange(g:Game,id:number){
+ const rank=g.levels[id]
+ const power=(n:number)=>Math.round(weaponPower(id,g.powerRank(n)))
+ const interval=(n:number)=>attackInterval(id,g.powerRank(n)).toFixed(2)
+ return '<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+interval(rank)+' → <b>'+interval(rank+1)+'초</b></div></div>'
+}
 export const face=(id:number)=>'<div class="crew-frame" data-pilot="'+id+'" aria-hidden="true"></div>'
 export function sortieHeader(g:Game,title:string,subtitle:string){
  const pilot=heroes[g.hero]
@@ -41,6 +48,7 @@ function mount(hud:HTMLElement,g:Game){
   <div class="hud-score"><b>${icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><strong></strong><progress aria-label="보스 체력"></progress></div>
   <div class="hud-warning"></div>
+  <div class="hud-coach" hidden></div>
   <div class="hud-zone" data-hero="${g.hero}" data-chapter="${g.mission.chapter}"></div>
   <div class="hud-items">
    <div data-label="무기"></div><div data-label="패시브"></div>
@@ -58,7 +66,21 @@ function fragment(el:HTMLElement,html:string){
 }
 function meter(el:HTMLProgressElement,value:number,max:number){
  if(el.max!==max)el.max=max
- if(el.value!==value)el.value=Math.max(0,value)
+ const next=Math.max(0,Math.min(value,max))
+ if(el.value!==next)el.value=next
+}
+function starterTip(el:HTMLElement,g:Game){
+ if(el.dataset.done)return
+ if(g.t>24||g.test||g.circuit.profile.best>=30||g.lv>2){
+  el.hidden=true;el.dataset.done='1';return
+ }
+ if(g.moving||g.x||g.y)el.dataset.moved='1'
+ const stage=g.lv===2?'sweep':el.dataset.moved?'gem':'drag'
+ el.hidden=stage==='sweep'&&g.nextLevelAt-g.t<6
+ if(el.dataset.kind===stage)return
+ el.dataset.kind=stage
+ const pointer=matchMedia('(pointer:coarse)').matches?'드래그로 이동':'드래그 또는 방향키'
+ el.textContent=stage==='drag'?pointer+' · 공격은 자동':stage==='gem'?'초록 보석을 모아 레벨업':'5레벨마다 모든 보석 자동 회수'
 }
 export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  if(!hud.firstElementChild)mount(hud,g)
@@ -70,7 +92,10 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const bar=(s:string)=>hud.querySelector<HTMLProgressElement>(s)!
  write('.hud-face b','Lv.'+g.lv)
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
- write('.hud-bars label:last-child b','다음 '+(g.lv%2?'무기':'스킬'))
+ const waiting=g.xp>=g.need?Math.ceil(g.nextLevelAt-g.t):0
+ const upcoming=g.lv%2?(g.levels.slice(0,6).some(n=>n&&n<3)?'무기':'+20 G'):'스킬'
+ write('.hud-bars label:last-child b',waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
+ starterTip(el('.hud-coach'),g)
  meter(bar('.health'),g.hp,g.max)
  meter(bar('.hud-bars label:last-child progress'),g.xp,g.need)
  const shield=el('.hud-status em')

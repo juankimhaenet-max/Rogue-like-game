@@ -213,6 +213,9 @@ export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
  return rare?grades[drop.rank]+' '+gear[drop.id].name:''
 }
 export function loot(s:Profile,n:number,h=0,manual=false){
+ return openBoxes(s,n,h,manual).text
+}
+function openBoxes(s:Profile,n:number,h:number,manual:boolean){
  rating(s,h)
  const special:string[]=[]
  const v=calc(s,h),rand=Math.random
@@ -230,9 +233,11 @@ export function loot(s:Profile,n:number,h=0,manual=false){
  }
  s.core+=cores;s.alloy+=n*(rewards.alloy+1)+frags
  const fused=s.autoFuse?bulk(s):0
- return (special.length?'★ '+special.join(', ')+' 획득 · 자동 잠금 / ':'')+'장비 '+count+' · 다이아 '+(n*(rewards.alloy+1)+frags)+' · 레드다이아 '+cores+(fused?' · 합성 '+fused:'')
+ const text=(special.length?'★ '+special.join(', ')+' 획득 · 자동 잠금 / ':'')+'장비 '+count+' · 다이아 '+(n*(rewards.alloy+1)+frags)+' · 레드다이아 '+cores+(fused?' · 합성 '+fused:'')
+ return {text,items:count,fused,special}
 }
-export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number){
+export function settle(...args:Parameters<typeof settleRewards>){return settleRewards(...args).rewards}
+export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number){
  const minutes=t/60,old=Math.floor(s.seconds/60/rewards.milestone)
  s.seconds+=t;s.runs++
  const n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
@@ -241,11 +246,11 @@ export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h
  s.run.xp+=xp
  if(won)s.core++
  const extra=Math.min(10,Math.floor(kills/250))
- const drops='계정 EXP +'+xp+(won?' · 레드다이아 +1':'')+' · '+(n+extra?loot(s,n+extra,h,true):'30초 생존 또는 강적 처치로 보급 획득')
+ const boxes=n+extra?openBoxes(s,n+extra,h,true):{text:'30초 생존 또는 강적 처치로 장비 획득',items:0,fused:0,special:[]}
+ const drops='계정 EXP +'+xp+(won?' · 레드다이아 +1':'')+' · '+boxes.text
  const bonus=Number(t>=120)+Number(won)
- if(!bonus)return drops
  s.alloy+=bonus
- return drops+' · 보너스 다이아 +'+bonus
+ return {rewards:drops+(bonus?' · 보너스 다이아 +'+bonus:''),items:boxes.items,fused:boxes.fused,special:boxes.special,xp}
 }
 export function skillGain(id:number,rank:number,cap=5){
  if(cap===3)return skills[id].amount*(id===26?[1,0,1]:[1,.5,.75])[rank]

@@ -2,7 +2,7 @@ import type {Bot,Game} from '../game'
 import {canEquipWeapon} from './traits'
 import kits from '../data/signatures.json'
 import enemies from '../data/enemies.json'
-import weapons from '../data/weapons.json'
+import {attackInterval} from './weaponStats'
 
 type Point={x:number,y:number}
 export type Shot=Point&{a:number,life:number,left:number,hits:Set<Bot>,damage?:number,splash?:number,ink?:number}
@@ -83,7 +83,7 @@ export class Signature{
    if(!rank||!canEquipWeapon(g.hero,i))continue
    g.cd[i]-=dt
    if(!fire||g.cd[i]>0||d>(reach(i,rank,scale)+enemies[first.id].size)**2)continue
-   g.cd[i]=weapons[i].delay*cool/(1+(rank-1)*.1)
+   g.cd[i]=attackInterval(i,rank,cool)
    this.cast(g,i,first,rank,damage(i),false)
    if(i===g.hero)g.sound([215,430,550][i])
   }

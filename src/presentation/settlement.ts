@@ -1,0 +1,38 @@
+import type {Game} from '../game'
+import type {settleSortie} from '../application/sortie'
+import {gearArt} from '../gearArt'
+import {colors,gear,grades} from '../meta'
+import {amount,payout} from './menuHeader'
+import {sortieHeader} from './sortieHud'
+import {cutSummary} from './powerUI'
+import {lobbyIcon} from './lobbyArt'
+
+type Receipt=NonNullable<ReturnType<typeof settleSortie>>
+
+function nextGoal(g:Game,opened:string[]){
+ if(opened.length)return opened.join(' · ')+' 합류! 장비 → 대원에서 선택하세요.'
+ if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
+ if(g.timedOut)return '보스전 제한은 2분이에요. 공격력과 무기를 강화하세요.'
+ if(g.hp<=0)return g.t<30?'초록 보석을 모으고 30초를 버티면 장비를 얻어요.':'위험 표시를 피하고 전원을 차단해 체력을 회복하세요.'
+ const s=g.circuit.profile
+ if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'
+ if(s.best<50)return '다음 목표 · 한 판에 50초 생존하면 틴트 합류'
+ if(!s.wins)return '다음 목표 · 최종 보스를 처치하면 리프 합류'
+ return '계정 성장과 장비는 유지돼요. 출격 스킬은 매 판 새로 골라요.'
+}
+
+export function settlement(g:Game,result:Receipt,opened:string[],available:number){
+ const {gains:a}=result
+ const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'출격 정산'
+ const level=a.before===a.after?'Lv.'+a.after:'Lv.'+a.before+' → '+a.after
+ const pieces=a.gear.map(v=>'<i style="--tint:'+colors[v.rank]+'" title="'+grades[v.rank]+' '+gear[v.id].name+'">'+gearArt(v.id)+'</i>').join('')
+ const equipment=a.items?'<button data-result="equipment"><div class="earned-items">'+pieces+'</div><div>장비 '+a.items+'개 획득<small>'+(a.fused?'자동 합성 '+a.fused+'회 · ':'')+'가방 열기 ›</small></div></button>':''
+ const awards=available?'<button data-result="goals">'+lobbyIcon('cup')+'업적 보상 '+available+'개 ›</button>':''
+ return sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
+  '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
+  '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
+  cutSummary(g)+
+  (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
+  '<div class="result-goal">'+nextGoal(g,opened)+'</div>'+
+  (equipment||awards?'<div class="result-links">'+equipment+awards+'</div>':'')
+}

@@ -162,6 +162,8 @@ body main .gear-screen.rush-panel[data-dock] .filters select{min-height:var(--to
 .gear-screen .catalog .empty-bag{display:flex;align-items:center;justify-content:center;gap:3cqw;text-align:left;line-height:1.65;padding:4cqw 0;font-size:clamp(11px,3.25cqw,17px);border:0}
 .gear-screen .empty-bag .lobby-icon{width:13cqw;transform:rotate(-11deg)}
 .gear-screen .empty-bag b{font-size:3.9cqw}
+.gear-screen .next-drop{color:#94fff4;margin-top:.4cqw}
+body main .gear-screen.rush-panel .bag-tools button:disabled{opacity:.58;filter:saturate(.36)}
 body main .gear-screen.rush-panel[data-dock] .gear-grid button{
  background:none!important;box-shadow:none!important;border:none!important;font-size:clamp(10px,2.83cqw,15px);margin:0;padding:.6cqw
 }
@@ -239,6 +241,11 @@ body main .skill-room.rush-panel .sr-set button svg{width:8.6cqw!important;heigh
 body main .skill-room.rush-panel .sr-set button span{font-size:5cqw}
 body main .skill-room.rush-panel[data-dock] article .sr-set button:disabled{background:#151239!important;border:1.5px dashed #726fc0!important;box-shadow:none!important}
 body main .skill-room.rush-panel .sr-tip{margin:-.3cqw 0;padding:.5cqw .8cqw;color:#87ffdc;font-size:clamp(10px,3cqw,15px);background:none}
+body main .skill-room.rush-panel[data-dock] #sr-next{
+ display:block;margin:0 auto;width:100%;min-height:max(32px,8.6cqw);padding:1cqw;
+ font-size:clamp(11px,3.35cqw,16px);color:#9bffeb!important;text-align:center;
+ background:linear-gradient(#245571,#1d3a5d)!important;border:1px solid #66dec8!important
+}
 body main .skill-room.rush-panel[data-dock] .sr-train{
  display:flex;gap:3cqw;padding:1.45cqw 2.6cqw;align-items:center;background:var(--card)!important;
  border-radius:3cqw;box-shadow:var(--raise)

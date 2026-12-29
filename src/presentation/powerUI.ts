@@ -23,12 +23,22 @@ export function cutMission(g:Game){
  }
  if(!r)return g.location+'<div>'+g.objective+'</div>'
  const preview=g.t<r.start
+ // In the mirror puzzle only the cable identifies the real switch.
+ const mirror=r.spec.kind==='mirror'
+ const target=mirror?r.center:r
+ const dx=target.x-g.x,dy=target.y-g.y,distance=Math.hypot(dx,dy)
+ const close=distance<=(mirror?195:r.spec.radius)
+ const angle=Math.atan2(dy,dx)+(r.escape?Math.PI:0)
+ const bearing=close&&!r.escape?'':'<em aria-hidden="true" class="relay-bearing" style="transform:rotate('+angle.toFixed(2)+'rad)"></em>'
+ const holding=close&&!mirror&&!r.escape&&r.charging
+ const hint=preview&&!mirror&&close?'도착! 시작할 때까지 기다리세요':
+  !preview&&holding?'원 안에서 유지 · '+Math.max(.1,r.spec.hold-r.held).toFixed(1)+'초 남음':r.hint
  const left=Math.max(1,Math.ceil((preview?r.start:r.until)-g.t-1e-8))
  const count=r.goal>1?' · '+r.step+'/'+r.goal:''
  const time=preview?'시작 '+left+'초 전':left+'초'
  const progress=preview?1-left/grid.preview:(r.step+r.fraction)/r.goal
- return '<div class="grid-guide" style="--accent:'+r.spec.color+'">'+stationArt(r.chapter)+
-  '<div><strong>'+r.spec.name+count+'</strong><b class="'+(!preview&&left<=5?'urgent':'')+'">'+time+'</b><span>'+r.hint+'</span></div>'+
+ return '<div class="grid-guide" style="--accent:'+r.spec.color+'"><figure class="station-icon">'+stationArt(r.chapter)+bearing+'</figure>'+
+  '<div><strong>'+r.spec.name+count+'</strong><b class="'+(!preview&&left<=5?'urgent':'')+'">'+time+'</b><span>'+hint+'</span></div>'+
   '<i style="width:'+Math.min(100,progress*100)+'%"></i></div>'
 }
 export function launchMessage(g:Game){
@@ -55,11 +65,14 @@ export function cutSummary(g:Game,paused=false){
 }
 export function powerDetails(r:Run){
  const stage=sector(r)
- return '<h2>서버 전원 차단</h2>'+objectiveCard(r)+
-  '<p>출격 후 45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라 이동해 18초 안에 차단하세요.</p>'+
-  '<p>차단마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
-  '<p>쓰러져도 한 판 최고 기록이 남아요. 같은 보스에 여러 판을 더할 수 없어요. 최고 기록이 오르면 해당 자동 보스전을 처음부터 다시 시작해요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
-  grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>').join('')
+ const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
+ return '<h2>출격 · 서버 전원 차단</h2>'+
+  '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석을 모아 성장하고 5분간 생존하세요.<br>30초부터 장비 획득 · 최종 보스전 최대 2분</p>'+objectiveCard(r)+
+  '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
+  cards[stage.chapter]+
+  '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
+  '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 자동 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
+  cards.filter((_,i)=>i!==stage.chapter).join('')+'</details>'
 }
 export function powerTag(r:Run){
  const t=targetFor(r),count=storedCuts(r,t)

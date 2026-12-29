@@ -8,7 +8,7 @@ function taskArt(t:Task){
  const kind=t.group===0?(['cross','clock','bolt','cup'] as const)[t.id-10]:t.group===1?'clock':t.group===2?'map':t.group===3?'cross':'bag'
  return lobbyIcon(t.paid?'cup':kind)
 }
-export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[])=>string){
+export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'all')=>string){
  panel.className='achievements rush-panel'
  let group=goals(s).find(t=>t.ready)?.group??0
  const render=(message='',offset=0)=>{
@@ -32,9 +32,33 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[])=>s
   panel.querySelectorAll('nav button').forEach((b,i)=>b.addEventListener('click',()=>{group=i;render()}))
   panel.querySelectorAll<HTMLButtonElement>('[data-claim],[data-all]').forEach(b=>b.onclick=()=>{
    const scroll=list.scrollTop
-   const ids=b.dataset.claim?[Number(b.dataset.claim)]:available.map(t=>t.id)
+   const ids=b.dataset.claim?[Number(b.dataset.claim)]:'all'
    render(claim(ids),scroll)
   })
  }
  render()
+ // Keep a row under the player's finger even if another achievement becomes ready.
+ let state=''
+ return (all:Task[])=>{
+  const key=[group,s.goals.total,s.run.best,s.seen.length].join('/')
+  if(key===state)return
+  state=key
+  const ready=all.filter(t=>t.ready),rows=all.filter(t=>t.group===group)
+  const collect=panel.querySelector<HTMLButtonElement>('[data-all]')!
+  collect.disabled=!ready.length
+  collect.textContent='모두 받기 · '+ready.length
+  panel.querySelector('.goal-overview span')!.textContent=rows.filter(t=>t.paid||t.ready).length+' / '+rows.length
+  panel.querySelectorAll('nav button').forEach((button,i)=>{
+   if(ready.some(t=>t.group===i)&&!button.querySelector('i'))button.append(document.createElement('i'))
+  })
+  for(const task of rows){
+   const b=panel.querySelector<HTMLButtonElement>('[data-claim="'+task.id+'"]')!
+   const row=b.closest('.goal-row')!,bar=row.querySelector('progress')!
+   if(bar.value!==task.value){
+    bar.value=task.value
+    bar.nextSibling!.textContent=' '+task.value.toLocaleString('ko-KR')+' / '+task.target.toLocaleString('ko-KR')
+   }
+   if(task.ready&&b.disabled){b.disabled=false;b.className='primary';b.textContent='받기';row.classList.add('available')}
+  }
+ }
 }

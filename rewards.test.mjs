@@ -47,6 +47,15 @@ for(const name of ['picks','circuits']){
  const n=await p.locator('.pick .ability').count()
  assert([2,3].includes(n))
  assert.equal(await p.locator('.pick .ticks i').count(),3*n)
+ if(name==='picks'){
+  const deltas=await p.locator('.pick .weapon-change').allInnerTexts()
+  assert.equal(deltas.length,n)
+  for(const line of deltas){
+   const values=line.match(/[0-9.]+/g).map(Number)
+   assert.equal(values.length,4)
+   assert(values[0]<values[1]&&values[2]>values[3],line)
+  }
+ }else assert.equal(await p.locator('.pick .weapon-change').count(),0)
  await p.getByText(name==='picks'?'무기 강화':'스킬 선택',{exact:true}).first().waitFor()
  await p.locator('.pick').first().tap()
 }

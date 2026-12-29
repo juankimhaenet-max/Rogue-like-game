@@ -1,11 +1,15 @@
 import {canEquipSkill} from '../domain/traits'
-import {simulate} from '../domain/encounter'
+import {slotted} from '../domain/training'
+import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
 import {skills,bulk,gearDrop,rating,type Profile} from '../meta'
 import {elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
+const dropInterval=180
+export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInterval)
+
 export function accrue(s:Profile,seconds:number){
- const r=s.run,before=r.seconds
+ const r=s.run,before=r.seconds,previousLevel=level(r)
  r.seconds+=seconds
  const units=(period:number)=>Math.floor(r.seconds/period)-Math.floor(before/period)
  const xp=units(6)*(10+Math.floor(r.best/30)),gold=units(10)*(2+Math.floor(r.best/30))
@@ -16,15 +20,17 @@ export function accrue(s:Profile,seconds:number){
   r.research[i]=Math.min(250,old+units(6))
   if(Math.floor(old/50)<Math.floor(r.research[i]/50)){
    trained=skills[i].name+' Lv.'+Math.floor(r.research[i]/50)
-   if(old<50&&r.skills.length<3&&!r.skills.includes(i)){r.skills.push(i);trained+=' 자동 장착'}
+   const slots=slotted(r)
+   if(old<50&&slots.length<3&&!slots.includes(i)){r.skills=[...slots,i];trained+=' 자동 장착'}
   }
  }
- const drops=units(180)
+ const drops=units(dropInterval)
  if(drops){
   rating(s)
   for(let i=0;i<drops;i++)gearDrop(s,false)
   if(s.autoFuse)bulk(s)
  }
+ if(trained||previousLevel!==level(r))refreshEquipment(s)
  return {gold,xp,drops,trained}
 }
 export function resume(s:Profile,now:number){

@@ -35,3 +35,11 @@ export function menuHeader(page:Page,title:string,caption:string,s?:Profile){
  return '<header class="menu-art '+page+'"><h2>'+title+'</h2><div>'+caption+'</div></header>'+
   (s?'<div class="pay-row wallet-line">'+payout(s.gold,s.alloy,s.core,0,true)+'</div>':'')
 }
+export function syncWallet(panel:HTMLElement,s:Profile){
+ const row=panel.querySelector<HTMLElement>('.wallet-line')
+ if(!row)return
+ const key=[s.gold,s.alloy,s.core].join('/')
+ if(row.dataset.balance===key)return
+ row.dataset.balance=key
+ row.innerHTML=payout(s.gold,s.alloy,s.core,0,true)
+}

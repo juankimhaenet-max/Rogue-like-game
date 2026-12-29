@@ -1,3 +1,4 @@
+import {effect,squadCount,volleyPower} from './domain/skillEffects'
 import {bonus} from './domain/training'
 import {damageFactor,canUse,type AttackKind} from './domain/traits'
 import {multiplier} from './domain/campaign'
@@ -12,7 +13,7 @@ export class Circuit extends Build{
  constructor(p:Profile,h:number,public g:Game){super(p,h,g.campaignMode?5:cap.sortie.cap)}
  get c(){return this.profile.crew[this.hero]}
  get pulseInterval(){return 6-this.c.star*.28}
- get count(){return Math.min(cap.pet,Math.floor((this.v.pet||0)+(this.v.elemental||0)))}
+ get count(){return squadCount(this.v)}
  get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(Math.min(5,this.g.upgrades[1]||0))))+Math.max(0,bonus(1,this.g.upgrades[1]||0)-75)}
  get fury(){return this.v.fury&&this.g.hp<this.g.max*.35?1:0}
  get surge(){return this.v.surge&&this.g.t%12<3?1:0}
@@ -29,7 +30,7 @@ export class Circuit extends Build{
  if(g.god||g.inv>0||Math.random()*100<Math.min(cap.evade,v.evade||0))return
  const dmg=Math.max(1,n-Math.min(cap.armor,Math.min(5,g.upgrades[5]||0)+(v.armor||0)+(v.drone||0)))*(1-Math.max(0,bonus(5,g.upgrades[5]||0)-5)/100)
  const absorb=Math.min(this.shield,dmg);this.shield-=absorb;g.hp-=dmg-absorb
- g.inv=.5+Math.min(.6,(v.phase||0)*.18);g.sound(95)
+ g.inv=.5+effect.phase(v.phase||0);g.sound(95)
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12)}
@@ -63,24 +64,24 @@ export class Circuit extends Build{
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
  if(e.cold>t&&v.shatter)d*=1.18
- if(e.curse>t)d*=1+Math.min(.35,.12*(v.curse||1))
+ if(e.curse>t)d*=1+effect.curse(v.curse||1)
  e.direct=true;e.hp-=multiplier(this.profile.run)*factor*d;e.flash=t+.06
  if(v.fire){e.burn=t+2+(v.ember||0);e.heat=Math.min(4,e.heat+1)}
- if(v.cold){e.cold=t+1.6;if(++e.frost>=3){e.stop=t+Math.min(1.2,.48+.17*v.cold);e.frost=0}}
+ if(v.cold){e.cold=t+1.6;if(++e.frost>=3){e.stop=t+effect.cold(v.cold);e.frost=0}}
  if(v.bleed)e.cut=t+2
  if(v.poison)e.venom=t+3
  if(v.curse)e.curse=t+3
- if(v.leech&&this.regen>0){const a=Math.min(this.regen,d*.008*v.leech);this.regen-=a;this.heal(a);if(z.has(4))this.protect(a)}
+ if(v.leech&&this.regen>0){const a=Math.min(this.regen,d*effect.leech(v.leech));this.regen-=a;this.heal(a);if(z.has(4))this.protect(a)}
  const effectRank=g.powerRank(this.attackGlow)
  if(effectRank>=3&&t>=this.skillGlowAt){
  this.skillGlowAt=t+.28
  g.ring(e,effectRank,e.cold>t?0x7deeff:e.burn>t?0xff9050:0xda9bff)
  }
- if(++this.shots%5===0&&v.burst){e.hp-=multiplier(this.profile.run)*factor*d*Math.min(1.35,.55*v.burst);this.flash(g,e,0xffcc74)}
- if(v.extra&&this.shots%4===0){e.hp-=multiplier(this.profile.run)*factor*d*Math.min(1.2,.36*v.extra);this.flash(g,e,0x88ffaa)}
+ if(++this.shots%5===0&&v.burst){e.hp-=multiplier(this.profile.run)*factor*d*effect.burst(v.burst);this.flash(g,e,0xffcc74)}
+ if(v.extra&&this.shots%4===0){e.hp-=multiplier(this.profile.run)*factor*d*effect.extra(v.extra);this.flash(g,e,0x88ffaa)}
  if(crit){
  if(v.critBolt)this.blast(e,120,20*element,0x66baff)
- if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*Math.min(1,.48*v.assassin),0xff59cb)
+ if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb)
  if(z.has(3))this.blast(e,180,d*.3,0xff2244)
  if(z.has(9)&&e.cut>t)this.blast(e,105,42,0xb83866)
  }
@@ -99,8 +100,8 @@ export class Circuit extends Build{
  if(e.venom>g.t&&z.has(2)&&this.fog.length<6)this.fog.push({x:e.x,y:e.y,end:g.t+3})
  if(e.curse>g.t&&z.has(10))this.blast(e,120,16,0x73ee79,2)
  }
- if(v.rush&&g.kills%8===0)this.fast=g.t+1.2*v.rush
- if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-Math.min(.1,.04*v.reset))}
+ if(v.rush&&g.kills%8===0)this.fast=g.t+effect.rush(v.rush)
+ if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-effect.reset(v.reset))}
  if(v.harvest&&g.kills%20===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest)}
  if(v.barrier&&Math.random()<.015)this.protect(1)
  }
@@ -120,13 +121,14 @@ export class Circuit extends Build{
  this.propagation=Math.min(4,this.propagation+dt*6)
  this.attackGlow=Math.max(this.rank[8],this.rank[9],this.rank[12],this.rank[15],...this.rank.slice(16,23))
  this.quota=0;this.regen=Math.min(2,this.regen+dt*2)
- if(v.regen||v.medic)this.heal(dt*((v.regen||0)*.65+(v.medic||0)*.55))
+ if(v.regen||v.medic)this.heal(dt*(effect.regen(v.regen||0)+effect.medic(v.medic||0)))
  if(!first)return
  if((this.timer-=dt)<=0){
  this.timer=.8/(1+Math.min(1,(v.petRate||0)/100))
- for(let j=0;j<this.count;j++){
+ const count=this.count,shotPower=count?volleyPower(v)/count:0
+ for(let j=0;j<count;j++){
  const e=j?g.enemies[Math.floor(Math.random()*g.enemies.length)]:first
- this.flash(this.point(j),e,0x64ffca);this.hit(e,17*(1+(v.petRate||0)/180)*(this.hero===7?1.25:1))
+ this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
  if(v.petBolt||z.has(5))this.blast(e,140,21,0x42ceff)
  }
@@ -139,7 +141,7 @@ export class Circuit extends Build{
  if(g.t<this.pulse)return
  this.pulse=g.t+this.pulseInterval
  g.signature.armed=true
- if(v.shield)this.protect(4*v.shield)
+ if(v.shield)this.protect(effect.shield(v.shield))
  const pulseRank=g.powerRank(Math.max(...this.rank.slice(23,40)));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
  if(v.ascend)this.blast(g,245,38+5*v.ascend,0xafffff)
  if(z.has(12)){this.heal(4);this.protect(5);this.blast(g,150,10,0x7fffd0)}
