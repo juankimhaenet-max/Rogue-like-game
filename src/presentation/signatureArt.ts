@@ -72,7 +72,7 @@ function magic(c:C){
 }
 const star='M0 -101L22 -24L91 0L21 19L0 100L-19 23L-95 0L-21 -22Z'
 const note='M-35 29V-70L74 -90L74 38Q68 73 34 71Q-13 67 8 31Q19 16 50 17V-43L-12 -30V50Q-22 92 -61 86Q-105 77 -76 41Q-61 27 -35 29Z'
-// Draw the same baked shapes from Pixi's sprite pool and the lightweight side-view canvas.
+// Only the top-down sortie uses these pooled sprites.
 export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
  const sprite=(paint:Stamp)=>bake(c=>{c.translate(128,128);c.lineCap=c.lineJoin='round';paint(c)})
  const swing=[false,true].map(brush=>sprite(c=>swoosh(c,brush)))
@@ -102,7 +102,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
  const notes=['#ff81ed','#98fdff','#ffe86d'].map(fill=>sprite(c=>path(c,note,fill,19)))
  const sparkle=sprite(c=>path(c,star,'#fff9ae',12,'#fc73be'))
  const shadow=sprite(c=>{c.fillStyle='#110c37b0';c.beginPath();c.arc(0,0,120,0,tau);c.fill()})
- function effect(e:Cast,t:number,side:boolean){
+ function effect(e:Cast,t:number){
   const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches
   const fade=Math.min(1,(1-u)*2)*(reducedMotion?.58:1)
   const {angle:a,x,y,rank,full}=e
@@ -112,10 +112,8 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
    const i=Number(e.kind==='stroke'),rot=a+(progress-.66)*1.4
    draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
    if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
-   if(!side){
-    const theta=a+(progress-.54)*2
-    draw(props[i],x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
-   }
+   const theta=a+(progress-.54)*2
+   draw(props[i],x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
    if(!reducedMotion)for(let j=0;j<(full?7:rank>=3?5:3);j++){
     const theta=a+(j*.69-1),d=r*(.63+.45*u),s=(i?26:20)*(1-u*.6)
     draw(i?droplets[j%3]:keys[j%2],x+Math.cos(theta)*d,y+Math.sin(theta)*d,s,s,0xffffff,theta+u*2,fade)
@@ -132,18 +130,18 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
      draw(notes[rank%3],e.origin.x+q*dx,e.origin.y+q*dy-13,38,38,0xffffff,.34,alpha)
     }
    }
-   draw(rune,x,y,r*2.19,side?r*.97:r*2.19,0xffffff,side?0:progress*.6,fade*(full?1:.86))
+   draw(rune,x,y,r*2.19,r*2.19,0xffffff,progress*.6,fade*(full?1:.86))
    if(full)draw(sparkle,x,y,r*.86,r*1.22,0xffffff,u*.38,fade*.9)
    const n=reducedMotion?3:rank>=3?7:5
    for(let j=0;j<n;j++){
-    const theta=j*tau/n+(side?.4:progress*1.3),s=side?35:30
-    draw(j%3?notes[j%3]:sparkle,x+r*.82*Math.cos(theta),y+r*(side?.32:.82)*Math.sin(theta)-progress*32,s,s,0xffffff,Math.sin(theta)*.4,fade)
+    const theta=j*tau/n+progress*1.3,s=30
+    draw(j%3?notes[j%3]:sparkle,x+r*.82*Math.cos(theta),y+r*.82*Math.sin(theta)-progress*32,s,s,0xffffff,Math.sin(theta)*.4,fade)
    }
   }
  }
  return {
-  paint(g:Game,side=false){
-   for(const e of g.signature.casts)effect(e,g.t,side)
+  paint(g:Game){
+   for(const e of g.signature.casts)effect(e,g.t)
    for(const p of g.shots)draw(droplets[p.ink??2],p.x,p.y,50,50,0xffffff,p.a)
   },
   hero(g:Game){
@@ -154,20 +152,4 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
    draw(g.hero?13+g.hero:11,g.x+facing*6*recoil,g.y-5-Math.abs(step)*4,92*facing,92+step*3,g.inv>0?0xff929c:0xffffff,facing*(recoil*.17+step*.05))
   }
  }
-}
-let lane:ReturnType<typeof signaturePainter>|undefined
-let context:C
-const sheets:HTMLCanvasElement[]=[]
-export function laneSignature(c:C,g:Game){
- context=c
- lane??=signaturePainter(paint=>{
-  const sheet=document.createElement('canvas');sheet.width=sheet.height=256
-  paint(sheet.getContext('2d')!)
-  return sheets.push(sheet)-1
- },(id,x,y,w,h=w,_color,rotation=0,opacity=1)=>{
-  const ctx=context
-  ctx.save();ctx.translate(x,y);ctx.rotate(rotation);ctx.globalAlpha=opacity
-  ctx.drawImage(sheets[id],-w/2,-h/2,w,h);ctx.restore()
- })
- lane.paint(g,true)
 }

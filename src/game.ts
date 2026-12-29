@@ -43,7 +43,7 @@ export class Game{
  shots:Shot[]=[]
  signature=new Signature()
  moving=false;facing=1
- fx:(Point&{a:number,w:number,c:number,life:number})[]=[]
+ fx:(Point&{a:number,w:number,c:number,life:number,blast?:boolean,tool?:number})[]=[]
  drive=false;auto=false;god=false;test=false;target=0;idle=false;won=false
  upgradeRings:(Point&{until:number,rank:number,color:number})[]=[]
  notice='';until=0;choices:number[]=[]
@@ -377,7 +377,9 @@ export class Game{
  }
  if(z.time<=0){
  if(this.powerRank(this.levels[z.kind])>=3)this.ring(z,this.powerRank(this.levels[z.kind]),[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]);
- for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c:[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind],life:.14})
+ const c=[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]
+ if(this.campaignMode)this.fx.push({x:z.x,y:z.y,w:z.r,a:0,c,life:.23,blast:true,tool:z.kind})
+ else for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c,life:.14})
  this.zones.splice(j,1)
  }
  }

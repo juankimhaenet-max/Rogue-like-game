@@ -1,19 +1,47 @@
-import {laneSignature} from './signatureArt'
+import {laneMotion} from './laneMotion'
+import {paintAttacks,paintDamage,street} from './laneEffects'
 import {animatePilot} from './runner'
-import {encounter} from '../domain/encounter'
-import {type Profile} from '../meta'
+import {encounter,type Encounter} from '../domain/encounter'
+import {heroes,type Profile} from '../meta'
 import {paintEnemies} from './enemyMotion'
 import {laneSkill} from './laneSkill'
 import './lane.css'
 
 const reduceScroll=matchMedia('(prefers-reduced-motion: reduce)')
 const tracking=new WeakMap<HTMLElement,{distance:number,last:number,screen:number}>()
+const lastFrame=new WeakMap<HTMLCanvasElement,{fight:Encounter,until?:number}>()
+// The model can already have moved on when the hero defeats the last enemy.
+// Hold the impact for a few display frames without pausing rewards or the next fight.
+function visibleFight(canvas:HTMLCanvasElement,s:Profile){
+ const next=encounter(s),prev=lastFrame.get(canvas)
+ if(prev?.fight===next)return next
+ const old=prev?.fight
+ if(prev&&old&&old.g.kills===old.goal&&old.stage.n===s.run.cleared&&old.g.hero===s.run.pilot&&
+    old.g.circuit.profile===s&&!reduceScroll.matches){
+  const now=performance.now()
+  prev.until??=now+(old.stage.boss?100:65)
+  if(now<prev.until)return old
+ }
+ if(next)lastFrame.set(canvas,{fight:next})
+ else lastFrame.delete(canvas)
+ return next
+}
 export function paintLane(panel:HTMLElement,s:Profile){
  const canvas=panel.querySelector<HTMLCanvasElement>('.battle-layer')
  if(!canvas)return
- const c=canvas.getContext('2d')!,f=encounter(s)
+ const c=canvas.getContext('2d')!,f=visibleFight(canvas,s)
+ const trails=panel.querySelector<HTMLCanvasElement>('.lane-trails')!.getContext('2d')!
+ trails.setTransform(1,0,0,1,0,0)
+ trails.clearRect(0,0,trails.canvas.width,trails.canvas.height)
+ const burst=panel.querySelector<HTMLElement>('.pilot-skill')!
+ const active=!!(f&&!f.retry&&f.g.t-f.g.signature.burstAt<.86)
+ if(burst.hidden===active)burst.hidden=!active
+ if(active&&burst.dataset.hero!==String(s.run.pilot)){
+  burst.dataset.hero=String(s.run.pilot)
+  burst.textContent=heroes[s.run.pilot].skill
+ }
  const badge=panel.querySelector<HTMLElement>('.lane-skill')!,skill=f?.technique
- const visible=!!(skill&&f&&!f.retry&&f.g.t<=skill.ends)
+ const visible=!!(skill&&f&&f.g.enemies.length&&!f.retry&&f.g.t<=skill.ends)
  if(badge.hidden===visible)badge.hidden=!visible
  if(visible){
   const charging=skill.phase(f.g.t)<1
@@ -29,7 +57,7 @@ export function paintLane(panel:HTMLElement,s:Profile){
  const hp=panel.querySelector<HTMLElement>('.life-fill')!
  const pilot=panel.querySelector<HTMLElement>('.pilot-unit')!
  if(!f){pilot.classList.remove('animated');paintEnemies(mobs,undefined,0);delete pilot.dataset.shield;hp.style.width='100%';return}
- const {g,stage}=f
+ const {g}=f
  hp.style.width=Math.max(0,g.hp/g.max*100)+'%'
  if(g.circuit.shield)pilot.dataset.shield=String(Math.ceil(g.circuit.shield))
  else delete pilot.dataset.shield
@@ -39,10 +67,14 @@ export function paintLane(panel:HTMLElement,s:Profile){
  camera.last=g.x
  camera.screen=Math.min(255,camera.screen+travel*.76)
  tracking.set(pilot,camera)
- const screen=camera.screen
- const x=screen-g.x,y=202
+ // Project the actual reach into the space required by the character and weapon.
+ const view=street(trails.canvas,pilot)
+ const gap=Math.min(1,(camera.screen-125)/90)*Math.max(0,Math.min(178,view.scale*103)-f.reach)
+ const screen=camera.screen-gap*.7
+ const x=screen+gap-g.x,y=202
  pilot.style.left=(screen/6.4-16)+'%'
- animatePilot(pilot,f,camera.distance)
+ const pose=laneMotion(f,camera.distance,reduceScroll.matches)
+ animatePilot(pilot,f,pose)
  const bg=panel.querySelector<HTMLElement>('.horizon')!
  bg.style.animation='none'
  const distance=reduceScroll.matches?0:(camera.distance-screen+125)/6.4
@@ -52,43 +84,12 @@ export function paintLane(panel:HTMLElement,s:Profile){
  function disc(a:number,b:number,r:number,fill:string){
   c.fillStyle=fill;c.beginPath();c.arc(x+a,y+b,r,0,Math.PI*2);c.fill()
  }
- function line(a:number,b:number,u:number,v:number,stroke:string,w:number){
-  c.strokeStyle=stroke;c.lineWidth=w;c.beginPath();c.moveTo(x+a,y+b);c.lineTo(x+u,y+v);c.stroke()
- }
  c.lineCap='round'
- for(const z of g.zones){
-  const rank=g.levels[z.kind]
-  const hue=['','','','#bf82ff','#afff5f','#ffbf48'][z.kind]
-  const radius=z.r
-  disc(z.x,0,radius,hue+'33');c.strokeStyle=hue;c.lineWidth=3;c.stroke()
-  if(rank>=3)for(let j=0;j<(rank===5?8:4);j++){
-   const theta=g.t*3+j*Math.PI/(rank===5?4:2)
-   disc(z.x+Math.cos(theta)*radius,Math.sin(theta)*radius,5,rank===5?'#ffcf41':'white')
-  }
-  if(z.kind===5)line(z.x,-220,z.x,0,hue,z.time<.2?14:2)
-  else disc(z.x,0,12,hue)
+ paintAttacks(trails,c,view,f,pose,x,gap)
+ for(const p of g.hostile){
+  const u=p.x-gap*Math.max(0,1-(p.x-g.x)/f.reach)
+  disc(u,p.y,12,'#ff3253');disc(u,p.y,6,'#fffdd9')
  }
- c.save();c.translate(x,y);laneSignature(c,g);c.restore()
- for(const p of g.hostile){disc(p.x,p.y,12,'#ff3253');disc(p.x,p.y,6,'#fffdd9')}
- for(const p of g.fx){
-  const a=Math.cos(p.a)*p.w/2,b=Math.sin(p.a)*p.w/2
-  if(p.c===0xca93ff&&g.levels[2]>=3){
-   line(p.x-a,p.y-b,p.x,p.y-18,'#ffdd66',5)
-   line(p.x,p.y-18,p.x+a,p.y+b,'#ffdd66',5)
-  }
-  line(p.x-a,p.y-b,p.x+a,p.y+b,'#'+p.c.toString(16).padStart(6,'0'),6)
-  line(p.x-a,p.y-b,p.x+a,p.y+b,'#ffffff',2)
- }
- for(let j=0;j<g.circuit.count;j++){const p=g.circuit.point(j);disc(p.x,p.y,13,'#4bffd4');disc(p.x,p.y,7,'#122044')}
  if(f.technique&&g.enemies.length&&!f.retry)laneSkill(c,f.technique,g.t,screen,x+g.enemies[0].x,reduceScroll.matches)
- c.font='26px "Black Han Sans", sans-serif';c.textAlign='center'
- for(const hit of f.numbers){
-  if(hit.life>.38){
-   const r=(.52-hit.life)*200
-   for(let i=0;i<7;i++){const a=i*.898;line(hit.x+r*Math.cos(a),r*Math.sin(a),hit.x+(r+14)*Math.cos(a),(r+14)*Math.sin(a),i%2?"#fff":"#ffbb29",5)}
-  }
-  const px=x+hit.x-15,py=y-24-(.52-hit.life)*115
-  c.lineWidth=5;c.strokeStyle='#15233b';c.fillStyle='#ffe566'
-  c.strokeText(String(hit.value),px,py);c.fillText(String(hit.value),px,py)
- }
+ paintDamage(c,f,view,x,pose.reduced)
 }

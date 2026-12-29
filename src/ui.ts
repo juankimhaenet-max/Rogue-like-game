@@ -251,9 +251,11 @@ function restoreIdle(){
 function idle(dt:number,now:number){
  if(blocked||account?.conflict||accountBusy||document.hidden||!panel.classList.contains('home')||panel.hidden||document.querySelector('dialog[open]'))return
  elapsedIdle+=dt
- if(elapsedIdle<1/60)return
- const delta=elapsedIdle
- elapsedIdle=0
+ // Keep the fractional step. Resetting after a 16 ms frame pair would draw at 31 Hz.
+ const ticks=Math.floor(elapsedIdle*60+1e-8)
+ if(ticks<1)return
+ const delta=ticks/60
+ elapsedIdle=Math.max(0,elapsedIdle-delta)
  const message=advance(save,delta)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)

@@ -14,6 +14,8 @@ function equipmentKey(s:Profile){
  const gun=s.bag.find(x=>x.uid===s.load[0])
  return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>Math.floor(s.run.research[i]/50)),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
 }
+type DamageText={x:number,value:number,life:number,ongoing?:boolean}
+export const windupTime=.14
 export class Encounter{
  readonly equipment:string
  readonly g:Game
@@ -25,10 +27,12 @@ export class Encounter{
  readonly technique?:LaneSkill
  baseHp=0
  readonly motion=new WeakMap<Bot,{walking:boolean,charging:boolean,attack:number,hit:number}>()
- readonly numbers:{x:number,value:number,life:number}[]=[]
+ readonly numbers:DamageText[]=[]
+ private readonly ongoing=new WeakMap<Bot,DamageText>()
  running=false
  windup=0
- struck=-10
+ strike?:{at:number,weapon:number,special:boolean,reverse:boolean,target:number}
+ get struck(){return this.strike?.at??-10}
  readonly reach:number
  spawned=0
  nextSpawn=0
@@ -82,10 +86,20 @@ export class Encounter{
   g.x+=step
   this.running=step>0
   g.grid.clear()
-  const before=g.enemies.map(e=>e.hp)
+  const before:number[]=[]
   let first:Bot|undefined
   for(const e of g.enemies){
-   const speed=g.circuit.status(e,dt)
+   const hp=e.hp,speed=g.circuit.status(e,dt)
+   before.push(e.hp)
+   if(e.hp<hp){
+    // Combine only status ticks from the same enemy. A real strike remains a separate event.
+    let text=this.ongoing.get(e)
+    if(!text||text.life<=.24){
+     text={x:e.x,value:0,life:.52,ongoing:true}
+     this.numbers.push(text);this.ongoing.set(e,text)
+    }
+    text.x=e.x;text.value+=hp-e.hp
+   }
    if(e.hp<=0)continue
    const stop=g.x+this.reach
    const pose=this.motion.get(e)!
@@ -116,13 +130,20 @@ export class Encounter{
   })
   const close=first&&first.x-g.x<=this.reach+.01
   if(!close)this.windup=0
-  else if(this.windup<.14)this.windup+=dt
-  const ready=!!close&&this.windup>=.14
+  else if(this.windup<windupTime)this.windup+=dt
+  const ready=!!close&&this.windup>=windupTime
   g.circuit.update(dt,ready?first:undefined)
   if(first){
    const id=weaponOf(g.circuit.profile),prev=g.cd[id]
    g.attack(dt,first,ready)
-   if(ready&&(g.cd[id]>prev||g.signature.last===g.t))this.struck=g.t
+   // A secondary equipment proc should not interrupt the hands. The pilot's own
+   // special takes priority when it lands on the same beat as the equipped tool.
+   const special=g.signature.burstAt===g.t
+   if(ready&&(special||g.cd[id]>prev)){
+    const weapon=special?g.hero:id
+    this.strike={at:g.t,weapon,special,target:first.x,
+     reverse:!special&&this.strike?.weapon===weapon&&!this.strike.reverse}
+   }
   }
   g.signature.advance(g,dt)
   g.fx=g.fx.filter(f=>(f.life-=dt)>0)

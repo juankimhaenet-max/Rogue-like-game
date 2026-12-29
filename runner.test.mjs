@@ -15,7 +15,8 @@ for(let i=0;i<3;i++){
  await actor.waitFor()
  const start=await actor.boundingBox()
  await p.locator('.city-run').screenshot({path:'reports/run'+i+'.png'})
- await p.locator('[data-motion=strike]').waitFor()
+ // A short weapon contact can fall entirely between selector polling intervals.
+ await p.waitForFunction(()=>document.querySelector('.pilot-unit.animated')?.dataset.motion==='strike')
  await p.locator('.city-run').screenshot({path:'reports/hit'+i+'.png'})
  assert((await actor.boundingBox()).x>start.x)
 }

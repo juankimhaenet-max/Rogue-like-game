@@ -1,4 +1,29 @@
-.city-run .battle-layer,.mobs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.city-run .battle-layer,.city-run .lane-trails,.mobs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.home[data-dock] .city-run .battle-layer{top:0}
+.city-run .lane-trails{z-index:1}
+@media(max-height:760px){
+ .city-run:has(.pilot-skill:not([hidden])) .foe b{display:none}
+ .city-run .foe[data-motion=charge]:after{top:0;right:-25%}
+}
+.city-run .pilot-skill{
+ --fx:#6bfaff;--cell:0%;position:absolute;right:2cqw;top:max(24%,14.5cqw,54px);z-index:5;
+ pointer-events:none;white-space:nowrap;color:white;background:linear-gradient(105deg,#19113bf5 55%,#443479ed);
+ border:1.5px solid var(--fx);border-radius:1.4cqw 3cqw 3cqw 1.4cqw;box-shadow:0 2px #120931,inset 3px 0 var(--fx);
+ padding:.65cqw 2.1cqw .5cqw 1.6cqw;text-shadow:0 2px #100b32;line-height:1.1;font-size:clamp(10px,3.1cqw,15px)
+}
+.city-run .pilot-skill:not([hidden]){display:flex;gap:1cqw;align-items:center}
+.city-run .pilot-skill:before{content:'';width:5.3cqw;aspect-ratio:1;background:var(--tool-art) no-repeat var(--cell) 0/300% 200%}
+.city-run .pilot-skill[data-hero="1"]{--fx:#ffb72f;--cell:50%}
+.city-run .pilot-skill[data-hero="2"]{--fx:#ff82ef;--cell:100%}
+.city-run:has(.city-notice:not(:empty)) .pilot-skill{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .city-run .pilot-skill:not([hidden]){animation:pilotCast .17s ease-out backwards}
+ @keyframes pilotCast{from{opacity:.76;transform:translateX(1.25cqw)}}
+}
+@media(max-height:690px){
+ .city-run .pilot-skill{font-size:10px;top:max(51px,13.6cqw);padding-block:.3cqw}
+ .city-run .pilot-skill:before{width:4cqw}
+}
 .city-run .battle-layer{z-index:3}
 .city-run header,.city-run .route{z-index:4}
 .mobs{z-index:1}

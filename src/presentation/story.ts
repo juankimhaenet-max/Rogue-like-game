@@ -20,7 +20,9 @@ export function city(){
  <div class="horizon"></div><div class="trackway"></div>
  <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}</button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
+ <canvas width="1280" height="640" class="lane-trails" aria-hidden="true"></canvas>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
+ <div class="pilot-skill" hidden></div>
  <div class="lane-skill" hidden></div>
  <div class="route"><div><span></span><button class="power-key" data-action="power">${lobbyIcon('switch')}<span></span></button></div><div class="meter"><div></div></div></div>
  <button class="history-key" data-action="story" aria-label="작전 기록">${lobbyIcon('clock')}기록</button>

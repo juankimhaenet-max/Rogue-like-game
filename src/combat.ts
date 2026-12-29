@@ -50,7 +50,9 @@ export class Circuit extends Build{
  if(n<5)this.flash(p,e,c)
  if(++n>=26)break
  }
- for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
+ if(this.g.campaignMode){
+  if(this.g.fx.length<220)this.g.fx.push({x:p.x,y:p.y,w:r,a:0,c,life:.23,blast:true})
+ }else for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
  }
  hit(e:Bot,d:number,kind:AttackKind='ranged'){
  if(!canUse(this.hero,kind))return
