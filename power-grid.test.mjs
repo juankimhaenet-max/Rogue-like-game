@@ -2,8 +2,11 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/domain/powerGrid';export * from './src/game';export * from './src/meta';export * from './src/domain/campaign'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const entries=['domain/powerGrid','game','meta','domain/campaign','domain/encounter','application/sortie']
+const code=await build({stdin:{contents:entries.map(p=>"export * from './src/"+p+"'").join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
+let seed=42
+Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const {Game,Bot,PowerRelay,grid,rules,initial}=mod.exports
 const dt=1/60,origin={x:0,y:0}
@@ -63,3 +66,32 @@ g.t=300;g.updateRelay(dt);assert(!g.relay)
 const campaign=new Game(initial().up,()=>{},0,0,initial(),true)
 campaign.t=45;campaign.updateRelay(dt);assert(!campaign.relay)
 console.log('900 paths at base speed, longest per chapter (s)',times.join(', '),'· preview, expiry, fake, order, knockback, replay and idle isolation OK')
+
+// Play a complete Easy sortie in each district with level 5 training and no invulnerability.
+for(let chapter=0;chapter<10;chapter++){
+ const s=initial(),cuts=[],hero=chapter%3
+ s.run.cleared=s.run.best=chapter*30+29
+ s.up.fill(5)
+ const session=new Game(s.up,()=>{},hero,0,s)
+ session.auto=true
+ let boss=false
+ for(let j=0;j<60*421&&session.hp>0&&!session.timedOut&&!session.won;j++){
+  const r=session.relay
+  let x=Math.cos(.6*session.t),y=Math.sin(.6*session.t)
+  if(r&&session.t>=r.start-1){
+   x=r.escape?200:r.x-session.x;y=r.escape?0:r.y-session.y
+   if(x*x+y*y<144)x=y=0
+  }
+  session.tick(dt,x,y)
+  if(session.relayCount>cuts.length)cuts.push(+session.t.toFixed(2))
+  if(session.boss?.id===10)boss=true
+ }
+ assert(boss&&session.won&&session.t>300&&session.t<=420)
+ assert.equal(cuts.length,grid.times.length)
+ cuts.forEach((t,i)=>assert(t>=grid.times[i]&&t<=grid.times[i]+grid.duration))
+ assert(mod.exports.settleSortie(s,session))
+ const f=mod.exports.encounter(s)
+ assert.equal(f.g.enemies[0].max,Math.round(f.baseHp*.82))
+ assert.equal(f.cuts,3)
+ console.log('CH',chapter+1,'cut at',cuts,'boss down',session.t.toFixed(2),'idle HP',f.baseHp,'→',f.g.enemies[0].max)
+}

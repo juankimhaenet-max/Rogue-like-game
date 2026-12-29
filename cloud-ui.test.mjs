@@ -2,7 +2,7 @@ import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 
 const browser=await chromium.launch({channel:'chrome'})
-const origin='http://localhost:5173'
+const origin=process.env.TEST_ORIGIN||'http://localhost:5173'
 const config={apiKey:'fixture',authDomain:'example.invalid',projectId:'fixture',appId:'fixture'}
 try{
  const page=await browser.newPage()
@@ -37,7 +37,7 @@ try{
  await page.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:modules[new URL(route.request().url()).pathname.split('/').pop()]}))
  const click=(name)=>page.getByRole('button',{name,exact:true}).click({timeout:5000})
  await page.goto(origin)
- await page.evaluate(()=>localStorage.setItem('ag1',JSON.stringify({gold:750,wins:1,best:420,up:[0,0,0],characters:['라온','노크']})))
+ await page.evaluate(()=>localStorage.setItem('ag1',JSON.stringify({gold:750,wins:1,best:420,up:[0,0,0],characters:['라온','노크'],run:{outage:{difficulty:0,boss:5,cycle:0,count:3,sortie:'cloud-ui'}}})))
  await page.reload()
  await click('설정');await click('Google 계정 연결')
  await click('Google로 로그인')
@@ -46,10 +46,12 @@ try{
  await page.getByRole('button',{name:/공격력/}).click()
  await page.waitForFunction(async()=>JSON.parse((await fetch('/cloud-fixture').then(r=>r.json())).payload).up[0]===1)
  await page.reload()
+ await page.locator('.power-key').filter({hasText:/1-5.*18%/}).waitFor({timeout:6000})
  await click('설정');await click('계정 · 진행도')
  await click('로그아웃')
  await page.getByText(/750 G/).waitFor()
  assert.deepEqual(errors,[])
  assert.equal(JSON.parse(remote.payload).gold,700)
+ assert.equal(JSON.parse(remote.payload).run.outage.count,3)
  console.log('Google account UI: guest import, progression sync, resume and logout passed against mock services')
 }finally{await browser.close()}

@@ -13,8 +13,11 @@ try{
  const g=new Game([0,0],()=>{})
  g.seek(30);g.hp=1;for(let i=0;i<60*180&&g.hp>0;i++){g.tick(1/60,0,0);if(g.choices.length)g.choose(g.choices[0])}
  const t=new Game([0,0],()=>{})
- t.xp=t.need;t.tick(1/60,0,0)
+ // The first level can wait for a dropped weapon to reach the player.
+ t.xp=t.need
+ for(let i=0;i<180&&!t.choices.length;i++)t.tick(1/60,0,0)
  const count=t.choices.length
+ if(t.lv!==2||t.pickups.some(p=>p.id<6))throw Error('First weapon choice opened before pickup')
  const prev=t.t;t.tick(1/60,1,0)
  return {hp:g.hp,time:g.t,count,frozen:t.t===prev}
  })

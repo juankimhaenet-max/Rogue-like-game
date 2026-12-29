@@ -83,6 +83,8 @@ for(const count of [0,1.1,4,'3',-1]){
 }
 for(let i=1;i<=5;i++){
  const b=at(i*300-1)
+ b.run.outage={difficulty:i,cycle:0,boss:5,count:3,sortie:'premature'}
+ assert.equal(reload(b).run.outage,null)
  b.run.cleared++;b.run.best++
  assert.equal(m.targetFor(b.run),null)
 }

@@ -30,6 +30,7 @@ const client = {
 const a = new AccountSave(client,{uid:'alice'})
 const b = new AccountSave(client,{uid:'bob'})
 const guest = {...initial(),gold:350,wins:4,characters:['라온','노크']}
+guest.run.outage={difficulty:0,boss:5,cycle:0,count:2,sortie:'cloud-cut'}
 localStorage.setItem('ag1',JSON.stringify(guest))
 localStorage.setItem('agTest',JSON.stringify({...guest,gold:999}))
 a.stage(guest,0)
@@ -38,6 +39,7 @@ a.stage({...guest,gold:400},0)
 await first
 assert.equal(a.revision,2)
 assert.equal(a.useRemote(await a.read()).gold,400)
+assert.deepEqual(a.useRemote(await a.read()).run.outage,guest.run.outage)
 assert.equal(await b.read(),null)
 assert.equal(JSON.parse(localStorage.getItem('ag1')).gold,350)
 assert.equal(JSON.parse(localStorage.getItem('agTest')).gold,999)
@@ -50,6 +52,7 @@ offline=false
 const resumed=new AccountSave(client,{uid:'alice'})
 await resumed.flush()
 assert.equal(JSON.parse((await resumed.read()).payload).gold,450)
+assert.deepEqual(resumed.useRemote(await resumed.read()).run.outage,guest.run.outage)
 
 await client.write('alice',resumed.revision,JSON.stringify({...guest,gold:500}))
 resumed.stage({...guest,gold:600},resumed.revision)
