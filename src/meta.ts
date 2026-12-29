@@ -2,7 +2,7 @@ import {freshGoals,recordBattle} from './domain/goals'
 import {trainingMax} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {unpack} from './infrastructure/profileCodec'
-import {fresh,basePower,tier,rules,level} from './domain/campaign'
+import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
@@ -71,6 +71,11 @@ export function migrate(raw:string|null){
  }
  if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
  s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
+ const r=s.run
+ if(!Number.isInteger(r.difficulty)||!difficulties[r.difficulty]||!Number.isInteger(r.best)||r.best<0||r.best>allStages||
+   (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
+ if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
+ if(position(r)>r.best)throw Error('미해금 난이도')
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
 }

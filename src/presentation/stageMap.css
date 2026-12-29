@@ -1,0 +1,42 @@
+body dialog.stage-map.menu-detail{
+ background:#252944;color:#f5f6ff;border:2px solid #11132a;border-radius:18px;padding:10px;
+ box-shadow:inset 0 3px #767fa8,0 6px #111326;scrollbar-width:thin;max-height:calc(100dvh - 110px - env(safe-area-inset-bottom))
+}
+body dialog.stage-map .map-summary{min-height:clamp(42px,8dvh,75px);border-color:#12152d}
+body dialog.stage-map .map-summary span{background:#191b36e3;color:#ffdc84;font-size:14px}
+body dialog.stage-map button,body dialog.stage-map select{
+ color:white;background:var(--tile);border:2px solid var(--edge);box-shadow:var(--raise);border-radius:10px;font:inherit;font-size:13px;min-height:36px;padding:3px 6px;text-align:center
+}
+body dialog.stage-map select{flex:1;min-width:0;background:#393e60}
+.stage-map .difficulty-list{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:3px}
+body dialog.stage-map .difficulty-list button{width:100%;min-width:0;padding:0}
+body dialog.stage-map .difficulty-list button[aria-pressed=true]{background:#ffbd49;color:#30233a}
+body dialog.stage-map .map-title button{font-size:21px}
+body dialog.stage-map .map-key{color:#dde1ff;padding:3px 0}
+body dialog.stage-map .trail{height:clamp(265px,43dvh,425px);border:2px solid #13152d;overflow:hidden;background:#69786d}
+body dialog.stage-map .trail button{
+ position:absolute;transform:translate(-50%,-50%);margin:0;width:clamp(35px,5.4dvh,46px);height:clamp(35px,5.4dvh,46px);min-width:0;min-height:0;
+ padding:0;border-radius:50%;background:#515574;color:#dedfea;border:2px solid #26233c;opacity:1;line-height:1;font-size:15px
+}
+body dialog.stage-map .trail [data-state="해방"]{background:#20865e;color:white;border-color:#153b38}
+body dialog.stage-map .trail [data-state="도전"]{background:#3666b3;border-color:#e5ffff;outline:2px solid #192d67}
+body dialog.stage-map .trail [data-state="현재"]{background:#ffcf48;color:#2c233f;outline:3px solid #fff7b5}
+body dialog.stage-map .trail button:active:not(:disabled){filter:brightness(1.3)}
+body dialog.stage-map .map-boss{font-size:13px}
+body dialog.stage-map .frontier{width:100%;background:linear-gradient(#39c68b,#147c5a);border-color:#153136}
+body dialog.stage-map>button{position:static}
+main .home .city-run .map-open small{white-space:nowrap}
+@media(max-height:680px){
+ body dialog.stage-map.menu-detail{padding:6px;max-height:calc(100dvh - 85px - env(safe-area-inset-bottom))}
+ body dialog.stage-map .map-summary.landscape{height:34px;min-height:34px;padding:2px}
+ body dialog.stage-map .map-summary span{padding:3px 10px}
+ body dialog.stage-map .trail{margin:3px 0}
+ body dialog.stage-map .map-boss{font-size:11px}
+ body dialog.stage-map .map-boss svg{width:30px;height:32px}
+ body dialog.stage-map button,body dialog.stage-map select{min-height:32px;margin:1px 0}
+ body dialog.stage-map .difficulty-list{margin:1px 0}
+ body dialog.stage-map .frontier{width:72%;margin-right:28%}
+ body dialog.stage-map>button{float:right;margin-top:-33px;width:26%}
+ body dialog.stage-map .map-summary span{font-size:12px}
+ body dialog.stage-map .map-key{font-size:11px}
+}

@@ -2,10 +2,10 @@ import {recordBattle} from './goals'
 import {canEquipWeapon} from './traits'
 import {Bot,Game,gridKey} from '../game'
 import {calc,heroes,type Profile} from '../meta'
-import {level,sector,endStage,rules} from './campaign'
+import {level,sector,endStage,position,climbed} from './campaign'
 
 export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
-export const loadoutKey=(s:Profile)=>[s.run.cleared,s.run.cycles,s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
+export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
 function equipmentKey(s:Profile){
  const gun=s.bag.find(x=>x.uid===s.load[0])
  return JSON.stringify([calc(s,s.run.pilot),s.up[0],s.up[1],s.up[5],gun?.rank,gun?.lv,s.run.skills.map(i=>Math.floor(s.run.research[i]/50)),s.crew[s.run.pilot].star,s.crew[s.run.pilot].awake])
@@ -51,12 +51,10 @@ export class Encounter{
   this.spawn()
  }
  spawn(){
-  const {boss,chapter,part,n}=this.stage
+  const {boss,chapter,part,hpScale}=this.stage
   const e=new Bot(boss?(part===30?10:9):(this.spawned+chapter)%3,0)
   e.x=this.g.x+(this.spawned?365:388);e.y=0
-  const late=Math.max(0,n-rules.lateGrowth.after)/(endStage-rules.lateGrowth.after)
-  const scale=1+rules.lateGrowth.extra*late*late
-  e.max=e.hp=Math.round(scale*(boss?(part===30?590:400):28+e.id*4)*Math.pow(1.009,n-1))
+  e.max=e.hp=Math.round(hpScale*(boss?(part===30?590:400):28+e.id*4))
   this.motion.set(e,{walking:true,charging:false,attack:-1,hit:-1})
   e.dash=1.5
   this.g.enemies.push(e);this.spawned++
@@ -89,13 +87,13 @@ export class Encounter{
     pose.attack=g.t;pose.charging=false
     e.dash=this.stage.boss?1.65:2.1
     if(e.x-g.x>48&&(this.stage.boss||e.id===1||g.hero!==0||g.levels[1]))g.hostile.push({x:e.x,y:0,vx:-145,vy:0,ttl:3})
-    else g.circuit.hurt(this.stage.boss?10+this.stage.chapter:5+this.stage.chapter)
+    else g.circuit.hurt(((this.stage.boss?10:5)+this.stage.chapter)*this.stage.difficulty.damage)
    }
   }
   g.hostile=g.hostile.filter(p=>{
    p.x+=p.vx*dt
    if(p.x>g.x+10)return true
-   g.circuit.hurt((this.stage.boss?9:4)+this.stage.chapter);return false
+   g.circuit.hurt(((this.stage.boss?9:4)+this.stage.chapter)*this.stage.difficulty.damage);return false
   })
   const close=first&&first.x-g.x<=this.reach+.01
   if(!close)this.windup=0
@@ -144,11 +142,11 @@ export function simulate(s:Profile,dt:number){
   if(f.retry<=0)resetFight(s)
   return false
  }
- f.bank+=dt*(r.cleared<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)
+ f.bank+=dt*(position(r)<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)
  while(f.bank>=1/60){
   f.bank-=1/60
   if(f.tick(1/60)){
-   r.cleared++;r.best=Math.max(r.best,r.cleared);r.progress=r.attempt=0
+   r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
    resetFight(s);return true
   }
   if(f.retry)break

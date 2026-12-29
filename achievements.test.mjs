@@ -30,7 +30,7 @@ assert(m.goals(q).filter(t=>t.group===0).every(t=>!t.value&&!t.paid))
 m.recordBattle(q,1)
 assert.equal(q.goals.auto,1)
 assert.equal(q.goals.kills,1)
-q.run.best=q.run.cleared=240
+q.run.best=q.run.cleared=q.run.sinceRebirth=240
 m.claimGoals(q,[30])
 assert(m.rebirth(q.run))
 assert(m.goals(q).find(t=>t.id===30).paid)

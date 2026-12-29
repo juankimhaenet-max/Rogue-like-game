@@ -572,3 +572,5 @@ import './presentation/skillRoom.css'
 import './presentation/arcadeLobby.css'
 
 import './presentation/arcadeScreens.css'
+
+import './presentation/stageMap.css'
