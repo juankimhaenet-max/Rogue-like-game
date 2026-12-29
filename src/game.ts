@@ -1,3 +1,5 @@
+import {sector} from './domain/campaign'
+import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
@@ -41,20 +43,44 @@ export class Game{
  notice='';until=0;choices:number[]=[];chest=false
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
- constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial()){this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
+ relay?:Point&{until:number,held:number}
+ relayCount=0
+ nextRelay=45
+ readonly mission:ReturnType<typeof sector>
+ readonly arena:typeof arenas[number]
+ readonly threat:number
+ readonly rewardBonus:number
+ get location(){const m=this.mission;return m.difficulty.name+' '+(m.chapter+1)+'-'+m.part+' · '+m.story[0]}
+ foeName(id:number){return id===10?this.mission.story[1]:E[id].name}
+ get objective(){
+  if(this.relay)return '복구 지점 · '+Math.ceil(this.relay.until-this.t)+'초 남음'
+  if(this.t>=30*WAVE_SECONDS)return this.boss&&this.boss.hp<=this.boss.max/2?'폭주 · 연속 공격 주의':'최종 보스 처치'
+  const next=events[this.event]
+  if(!next)return ''
+  const left=Math.max(0,Math.ceil(next.minute*WAVE_SECONDS-this.t))
+  return (next.type===10?'최종 보스':next.type===9?'중간 보스':'엘리트')+' '+left+'초 후'
+ }
+ constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial()){
+ this.mission=sector(profile.run)
+ const m=this.mission
+ this.arena=arenas[m.chapter]
+ this.stage=Number(!!stage||m.chapter===3)
+ this.threat=(1+profile.run.difficulty*.35)*(1+(m.n-1)*.0015)
+ this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
+ this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
  get timedOut(){return this.t>=RUN_LIMIT_SECONDS}
- get need(){return Math.ceil(6+this.lv*3+.105*this.lv**2)}
+ get need(){return Math.ceil(6+this.lv*3+.105*this.lv**2+.048*Math.max(0,this.lv-14)**3)}
  get range(){return 1+this.levels[10]*.1+Math.min(.4,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
  msg(s:string){this.notice=s;this.until=this.t+3}
  spawn(id:number,m=(this.t+1e-8)/WAVE_SECONDS){
- let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:760
+ let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:this.t<3?240+rand()*90:760
  e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
- e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);if(this.stage)e.hp=e.max=e.max*(1+.18*Math.min(1,m/12));e.dash=rand()*4
+ e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?4:rand()*4
  this.enemies.push(e)
- if(id>=8)this.msg(E[id].name+' 출현')
+ if(id>=8)this.msg(this.foeName(id)+' 출현')
  }
- seek(m:number){this.t=m*WAVE_SECONDS;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
+ seek(m:number){this.t=m*WAVE_SECONDS;this.relay=undefined;this.nextRelay=45+90*Math.max(0,Math.ceil((this.t-45)/90));this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
@@ -124,23 +150,42 @@ export class Game{
  this.xp+=total
  if(total)this.msg('전역 보석 회수 · XP +'+total)
  }
- hurt(d:number){this.circuit.hurt(d)}
+ hurt(d:number){this.circuit.hurt(d*Math.sqrt(this.threat))}
+ updateRelay(dt:number){
+  if(this.target||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
+  if(this.t>=this.nextRelay){
+   const a=(this.mission.n+this.nextRelay/90)*2.4
+   this.relay={x:this.x+Math.cos(a)*202,y:this.y+Math.sin(a)*248,until:this.t+18,held:0}
+   this.nextRelay+=90
+   this.msg('복구 지점 · 초록 원 안에서 1초 버티기')
+  }
+  const r=this.relay
+  if(!r)return
+  if(this.t>=r.until){this.relay=undefined;return}
+  r.held=dist(this,r)<=75**2?r.held+dt:0
+  if(r.held>=1){
+   this.relay=undefined;this.relayCount++;this.gold+=35
+   this.circuit.heal(this.max*.2);this.ring(r,5,0x64ffc8,.7)
+   this.msg('복구 성공 · 체력 회복 + 35 G');this.sound(820)
+  }
+ }
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
  this.t=Math.min(RUN_LIMIT_SECONDS,this.t+dt);if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+l[8]*.08+(this.hero===1?.2:0)+bonus(3,this.upgrades[3]||0)/100)*dt/(Math.hypot(dx,dy)||1)
  this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(l[11]*.3*dt)
+ this.updateRelay(dt)
  this.wave()
  if(this.t>=this.pattern&&this.t>=13.5){
  const source=this.boss??(this.stage&&this.t>=45?this.enemies.find(e=>e.id===1||e.id===8):undefined)
  if(source){
- const count=source.id===10?(this.stage?16:10):source.id===9?5:3
+ const count=source.id===10?this.arena.shots:source.id===9?5:3
  for(let k=0;k<count;k++){
- const a=angle(source,this)+(k-Math.floor(count/2))*(count>=10?6.283/count:.24)
+ const a=this.shotAngle(source,k,count)
  this.hostile.push({x:source.x,y:source.y,vx:165*Math.cos(a),vy:165*Math.sin(a),ttl:5})
  }
  }
- this.pattern=this.t+(source?.id===10?1.7:3)
+ this.pattern=this.t+(source?.id===10?(source.hp<source.max/2?1.45:2):3)
  }
  for(let j=this.hostile.length-1;j>=0;j--){let p=this.hostile[j];p.x+=dt*p.vx;p.y+=dt*p.vy
  if(dist(p,this)<17**2){this.hurt(10);p.ttl=0}
@@ -279,8 +324,31 @@ export class Game{
  }
  }
  }
+ shotAngle(e:Bot,k:number,count:number){
+  const offset=k-Math.floor(count/2)
+  if(e.id!==10)return angle(e,this)+offset*.24
+  const phase=this.pattern*this.arena.spin
+  return phase+k*Math.PI*2/count
+ }
  paint(){
- begin(this.x,this.y,this.stage)
+ begin(this.x,this.y,this.mission.chapter)
+ if(this.relay){
+  const r=this.relay
+  const scale=Math.max(1,Math.abs(r.x-this.x)/(view.width/2-34),Math.abs(r.y-this.y)/(view.height*.29))
+  const x=this.x+(r.x-this.x)/scale,y=this.y+(r.y-this.y)/scale
+  if(scale===1){
+   draw(16,x,y,150,150,0x42ffc3,this.t,.92)
+   for(let i=0;i<24;i++){
+    const a=i*Math.PI/12-Math.PI/2
+    draw(-1,x+Math.cos(a)*73,y+Math.sin(a)*73,6,15,i<r.held*24?0xffed78:0x58ffc8,a,.95)
+   }
+  }else{
+   draw(16,x,y,46,46,0x63ffbf)
+   const a=angle(this,r)
+   for(const offset of [-.65,.65])draw(-1,x+Math.cos(a+offset)*24,y+Math.sin(a+offset)*24,17,5,0xffed78,a-offset)
+  }
+  draw(-1,x,y,31,9,0xb1ffdb);draw(-1,x,y,9,31,0xb1ffdb)
+ }
  for(const z of this.zones){
  let c=[0,0,0,0xb183ff,0x78ff7d,0xffc953][z.kind]
  draw(16,z.x,z.y,z.r*2,z.r*2,c,this.t,z.time<.2?1:.6)
@@ -295,11 +363,17 @@ export class Game{
  }else draw(12,g.x,g.y,g.value>1?17:11,g.value>1?21:14,g.value>1?0x97ff52:0x30efee)
  const warning=this.pattern-this.t>0&&this.pattern-this.t<.6&&this.t>13?this.boss:undefined
  for(let e of this.enemies){
- let n=E[e.id].size*2.85
+ let n=E[e.id].size*(e.id===0?3.5:2.85)
+ if(e.id>=8){
+  const width=Math.max(n,42)
+  draw(-1,e.x,e.y-n*.58,width,7,0x191732)
+  const hp=Math.max(0,e.hp/e.max)
+  draw(-1,e.x-width*(1-hp)/2,e.y-n*.58,width*hp,4,e.id===10?0xff6587:0xffc445)
+ }
  if(e===warning){
- const count=e.id===10?(this.stage?16:10):5
+ const count=e.id===10?this.arena.shots:5
  for(let k=0;k<count;k++){
- const a=angle(e,this)+(k-Math.floor(count/2))*(count>=10?6.283/count:.24)
+ const a=this.shotAngle(e,k,count)
  draw(-1,e.x+Math.cos(a)*65,e.y+Math.sin(a)*65,106,4,0xff9163,a,.75)
  }
  }
@@ -308,7 +382,7 @@ export class Game{
  if(this.stage&&e.id===10&&e.dash>1.7&&e.dash<2.7)draw(16,e.x,e.y,840*(2.7-e.dash),840*(2.7-e.dash),0xff3355)
  if(e.id===10&&e.dash>1.25&&e.dash<2.25)draw(16,e.x,e.y,840*(2.25-e.dash),840*(2.25-e.dash),0xff5555)
  }
- draw(e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
+ draw(e.id===10?-5:e.id===0?-4:e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
  }
  for(const p of this.shots){
  const rank=this.levels[0],length=this.evolved?85:rank===5?54:rank>=3?36:22
@@ -341,7 +415,7 @@ export class Game{
  if(bolt)draw(Art.Bolt,f.x,f.y,f.w,10,0xffffff,f.a,alpha)
  }
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
- this.circuit.paint();draw(this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,68,68,this.inv>0?0xff4444:0xffffff)
+ this.circuit.paint();draw(this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,76,76,this.inv>0?0xff4444:0xffffff)
  draw(-1,this.x,this.y+34,60,6,0x070917);draw(-1,this.x-30+30*this.hp/this.max,this.y+34,60*this.hp/this.max,5,0x48ffb7)
  end()
  }

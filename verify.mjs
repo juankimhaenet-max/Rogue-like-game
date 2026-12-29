@@ -19,7 +19,7 @@ try{
  return {hp:g.hp,time:g.t,count,frozen:t.t===prev}
  })
  console.log(status);assert(status.hp<=0&&status.frozen&&[3,4].includes(status.count))
- await page.keyboard.press('F2');await click('출격 준비');await click('테스트 시작')
+ await page.keyboard.press('F2');await page.locator('.launch').click()
  await click('레벨업')
  await page.getByText('무기 · 패시브 선택').waitFor()
  await page.keyboard.press('1')

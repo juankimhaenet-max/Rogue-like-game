@@ -1,3 +1,4 @@
+import {enemyStamp,floorPlan} from './presentation/arena'
 import {Application,Texture,Sprite} from 'pixi.js'
 export const app=new Application()
 await app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222})
@@ -75,16 +76,23 @@ function resize(){
 }
 new ResizeObserver(resize).observe(surface)
 resize()
+const fields=new Map<number,{floor:Texture,enemy:Texture,boss:Texture}>()
+let field:{floor:Texture,enemy:Texture,boss:Texture}
 let pool:Sprite[]=[],used=0,X=0,Y=0
 export function draw(id:number,x:number,y:number,w:number,h=w,color=0xffffff,r=0,a=1){
  x-=X;y-=Y
  if(x< -w||x>view.width+w||y< -h||y>view.height+h)return
  let s=pool[used++];if(!s){s=new Sprite();s.anchor.set(.5);pool.push(s);app.stage.addChild(s)}
- s.visible=true;s.texture=id===-3?sea:id===-2?tile:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
+ s.visible=true;s.texture=id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
 }
 export function begin(x:number,y:number,stage=0){
+ if(!fields.has(stage))fields.set(stage,{
+  floor:stage===0?tile:stage===3?sea:texture(384,c=>floorPlan(c,stage)),
+  enemy:texture(160,c=>enemyStamp(c,stage,false)),boss:texture(160,c=>enemyStamp(c,stage,true))
+ })
+ field=fields.get(stage)!
  used=0;X=x-view.width/2;Y=y-view.height/2
- for(let i=Math.floor(X/384);i*384<X+view.width;i++)for(let j=Math.floor(Y/384);j*384<Y+view.height;j++)draw(stage?-3:-2,i*384+192,j*384+192,384)
+ for(let i=Math.floor(X/384);i*384<X+view.width;i++)for(let j=Math.floor(Y/384);j*384<Y+view.height;j++)draw(-2,i*384+192,j*384+192,384)
 }
 export function end(){for(let i=used;i<pool.length&&pool[i].visible;i++)pool[i].visible=false;app.render()}
 

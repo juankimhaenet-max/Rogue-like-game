@@ -24,10 +24,10 @@ for(const [i,name] of [[0,'goals'],[1,'gear'],[3,'skills'],[4,'vault']]){
 }
 await tap(2)
 await tap(2)
-await shot('deploy')
+await p.locator('.hud-zone').waitFor()
 await p.setViewportSize({width:320,height:568})
 await shot('small')
-await p.getByText('전투 시작',{exact:true}).tap()
+assert.equal(await p.locator('#heroes,#maps').count(),0)
 await p.waitForTimeout(700)
 await shot('hud')
 await p.locator('.pauseBtn').tap()

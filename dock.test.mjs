@@ -36,8 +36,10 @@ for(const [width,height] of [[390,844],[320,568],[430,932]]){
  await tap(3)
  assert.equal(await key.innerText(),'시작')
  await tap(3)
- await p.locator('#heroes').waitFor()
- await tap(3)
+ await p.locator('.hud-zone').waitFor()
+ await p.locator('.pauseBtn').tap()
+ await p.getByText('정산 후 종료').tap()
+ await p.getByText('메인 화면').tap()
  assert.equal(await key.innerText(),'시작')
 }
 await p.evaluate(()=>localStorage.ag1=JSON.stringify({gold:1245000,alloy:39244,core:1300,up:[54,20,12,34,85,23],run:{research:Array.from({length:40},(_,i)=>i<3?100:0),skills:[0,1,2]}}))

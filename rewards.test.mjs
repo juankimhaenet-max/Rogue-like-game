@@ -24,7 +24,7 @@ assert(!icons.includes(''))
 await tap('복귀 ×')
 await tap('설정');await tap('테스트 모드')
 await p.locator('.launch').tap()
-await tap('테스트 시작')
+await p.locator('.hud-zone').waitFor()
 for(const name of ['picks','circuits']){
  await tap('레벨업')
  await p.locator('.pick').first().waitFor()

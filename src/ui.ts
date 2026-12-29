@@ -1,5 +1,5 @@
 import {bonus,quote,trainingMax} from './domain/training'
-import {traitText,canEquipSkill,canEquipWeapon} from './domain/traits'
+import {canEquipSkill,canEquipWeapon} from './domain/traits'
 import {paintLane} from './presentation/lane'
 import {refreshEquipment,weaponOf} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
@@ -9,7 +9,7 @@ import {readLocal,commitLocal} from './infrastructure/local'
 import {ability} from './ability'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS} from './run'
-import {base,describe,hint,legacy} from './base'
+import {base,describe} from './base'
 import {rating,initial,migrate,settle,heroes,skills,combos,colors,grades,Profile} from './meta'
 import {dress,portrait,enemyPortrait} from './render'
 import unlocks from './data/unlocks.json'
@@ -32,14 +32,12 @@ function sound(f:number){
 }
 let blocked=false
 let loadedSave:string|null=null
-let hero=0,stage=0
+let hero=0
 let account:AccountSave|null=null,accountBusy=false
 const saveKey=()=>testing?'agTest':account?.key??'ag1'
 function unlock(s:Profile){
  const result:string[]=[]
- for(const kind of ['characters','stages'] as const){
- for(const e of unlocks[kind])if(s.wins>=e.wins&&s.best>=WAVE_SECONDS*e.minute&&!s[kind].includes(e.name)){s[kind].push(e.name);result.push(e.name)}
- }
+ for(const e of unlocks.characters)if(s.wins>=e.wins&&s.best>=WAVE_SECONDS*e.minute&&!s.characters.includes(e.name)){s.characters.push(e.name);result.push(e.name)}
  return result
 }
 function read(key:string){
@@ -108,7 +106,7 @@ function accountMenu(message=''){
  const description=(profile:Profile)=>'최고 구역 '+profile.run.best+' · 클리어 '+profile.wins+'회 · 골드 '+profile.gold+' · 대원 '+profile.characters.length+'명'
  show('<h2>저장 충돌</h2><p>클라우드 · '+description(cloud)+'<br>이 기기 · '+description(local)+'</p>',
  button('클라우드 진행도 사용',()=>{
- current.useRemote(remote);save=read(current.key);hero=stage=0;accountMenu('동기화 완료')
+ current.useRemote(remote);save=read(current.key);hero=0;accountMenu('동기화 완료')
  }),
  button('이 기기 진행도로 교체',()=>{
  if(!confirm('이 계정의 클라우드 진행도를 이 기기의 진행도로 교체할까요?'))return
@@ -117,12 +115,12 @@ function accountMenu(message=''){
  button('돌아가기',()=>accountMenu()))
  return
  }
- if(remote){current.useRemote(remote);save=read(current.key);hero=stage=0}
+ if(remote){current.useRemote(remote);save=read(current.key);hero=0}
  accountMenu('동기화 완료')
  })))
  actions.push(button('로그아웃',()=>accountTask(async()=>{
  await current.logout()
- account=null;hero=stage=0;save=read('ag1')
+ account=null;hero=0;save=read('ag1')
  localStorage.removeItem('neonrush:resume')
  home()
  })))
@@ -145,7 +143,7 @@ async function signIn(resume=false){
  try{await current.flush();remote=await current.read()}catch(error){if(!current.conflict)throw error}
  }
  const enter=()=>{
- account=current;hero=stage=0
+ account=current;hero=0
  localStorage.setItem('neonrush:resume',user.uid)
  save=read(current.key)
  if(current.conflict&&current.pending){save=migrate(current.pending.payload);unlock(save)}
@@ -249,7 +247,7 @@ function openBase(tab:number){
 function openSkills(){skillRoom(panel,save,persist,openBase);menu(4)}
 function menu(active:number){
  const lobby=active===3
- const actions=[openGoals,()=>openBase(0),lobby?ready:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
+ const actions=[openGoals,()=>openBase(0),lobby?start:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
  const names=['업적','장비',lobby?'시작':'전투','스킬','유물']
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,index)=>{
@@ -259,7 +257,7 @@ function menu(active:number){
    panel.inert=false
    actions[index]()
   },i===3?'center-key'+(lobby?' launch':''):'')
-  b.setAttribute('aria-label',['업적','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물'][index])
+  b.setAttribute('aria-label',['업적','장비',lobby?'시작 · 현재 구역 출격':'전투 대기화면','자동 전투 스킬','유물'][index])
   if(i===active)b.setAttribute('aria-current','page')
   if((i===1&&goals(save).some(t=>t.ready))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
   return b
@@ -306,22 +304,7 @@ function home(){
  mountTraining()
  menu(3)
 }
-function toggleTest(){if(!blocked&&autosave>=1)persist();hero=stage=0;testing=!testing;save=read(saveKey());home()}
-function ready(){
- const offset=panel.querySelector('#heroes')?.scrollTop??0
- const {characters,stages}=unlocks
- const cards=(kind:'characters'|'stages',idx:number)=>(kind==='characters'?heroes.map((d,i)=>({name:d.name,desc:legacy(i),wins:0,minute:0})):unlocks.stages).map((e,i)=>{
- const open=save[kind].includes(e.name)
- const lockText=kind==='characters'?hint(i):e.wins?'최종 보스 1회 처치':clock(e.minute*WAVE_SECONDS)+' 생존'
- const detail=kind==='characters'?items[heroes[i].weapon].name+'<br>'+e.desc+'<br><b>'+traitText[i]+'</b>':e.desc
- const b=button((kind==='characters'?'<img src="'+portrait(i)+'">':'')+'<small>'+(open?(i===idx?'◆ 선택됨':'◇ 선택 가능'):'▣ '+lockText)+'</small><h3>'+e.name+'</h3><em>'+detail+'</em>',()=>{if(kind==='characters'){save.run.pilot=hero=i;persist()}else stage=i;ready()},idx===i?'selected':'')
- b.disabled=!open;return b
- })
- show('<small>5분 생존 · 최종 보스 2분　'+(testing?'TEST':'')+'</small><h2>출격 편성</h2><div id="heroes"></div><div id="maps"></div><p>' + (matchMedia('(pointer: coarse)').matches?'드래그 이동':'WASD · 방향키 이동') + '　/　자동 공격　/　금색 상자에서 진화</p>',button(testing?'테스트 시작':'전투 시작',start,'primary'),button('돌아가기',home))
- panel.className='deploy';menu(-1)
- $('#heroes').append(...cards('characters',hero));$('#maps').append(...cards('stages',stage))
- $('#heroes').scrollTop=offset
-}
+function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){
  const rows=page===0?recipes.map((r,i)=>[items[i].name,items[i].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자','다중 사격 · 보스 상자','돌진 · 방사탄 · 파동'][i],''])
  show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.5와 짝 패시브를 모으세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':'기본 수치')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':ability(i+page*6))+(page===0?ability(i,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
@@ -397,12 +380,18 @@ function syncTraining(){
 function start(){
  if(!testing&&autosave>0){persist();autosave=0}
  acc=0;prev=0
+ panel.replaceChildren();panel.className=''
  delete panel.dataset.dock
  audio??=new AudioContext();audio.resume();music.currentTime=0;if(!muted&&!location.search.includes("bench"))music.play()
- game=new Game(save.up,sound,hero,stage,save);game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing;tools();keys.clear()
+ hero=save.run.pilot
+ dress(save)
+ releaseTouch()
+ game=new Game(save.up,sound,hero,0,save)
+ game.msg(heroes[hero].name+' · '+game.mission.story[0]+' 출격')
+ game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing;tools();keys.clear()
 }
 function finish(g:Game){
- let amount=Math.floor(g.gold*(1+bonus(2,save.up[2])/100+g.stage*.35+(g.circuit.v.gold||0)/100))
+ let amount=Math.floor(g.gold*(1+bonus(2,save.up[2])/100+g.rewardBonus+(g.circuit.v.gold||0)/100))
  save.gold+=amount;save.best=Math.max(save.best,g.t);if(g.won)save.wins++
  const opened=unlock(save)
  g.circuit.rank.forEach((n,i)=>{if(n&&!save.known.includes(i))save.known.push(i)})
@@ -410,20 +399,20 @@ function finish(g:Game){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
- show('<small>'+(testing?'TEST　 /　 ':'')+'작전 정산</small><h2>'+(g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료')+'</h2><p>'+clock(g.t)+'　 /　 Lv.'+g.lv+'　 /　 '+g.kills+' 처치</p><h3>◆ +'+amount+' G　 보유 '+save.gold+' G</h3><p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),button('다시 출격',start,'primary'),button('메인 화면',home))
+ show('<small>'+(testing?'TEST　 /　 ':'')+'작전 정산 · '+g.location+'</small><h2>'+(g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료')+'</h2><p>'+clock(g.t)+'　 /　 Lv.'+g.lv+'　 /　 '+g.kills+' 처치<br>복구 지점 '+g.relayCount+' / 3 · 전장 골드 +'+Math.round(g.rewardBonus*100)+'%</p><h3>◆ +'+amount+' G　 보유 '+save.gold+' G</h3><p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),button('다시 출격',start,'primary'),button('메인 화면',home))
  panel.className='debrief'
 }
 function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;releaseTouch()
- if(paused){music.pause();show('<small>잠깐 쉬는 중</small><h2>일시 정지</h2><p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
+ if(paused){music.pause();show('<small>'+heroes[game.hero].name+' · '+game.location+'</small><h2>일시 정지</h2><p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
  else if(!muted&&!location.search.includes("bench"))music.play()
 }
 function summary(g:Game){
  const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
  const ranks=g.circuit.rank.map((n,i)=>n?skills[i].name+' Lv.'+n:'').filter(Boolean)
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return [clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
+ return ['복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
 }
 function choice(g:Game){
  const c=g.circuit,skill=g.choices[0]>=12
@@ -464,7 +453,7 @@ function tools(){
  add('무적 '+(g.god?'ON':'OFF'),()=>g!.god=!g!.god);add('자동 선택 '+(g.auto?'ON':'OFF'),()=>g!.auto=!g!.auto)
  add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>g!.xp=g!.need);add('무기 MAX',()=>{for(let i=0;i<6;i++)if(canEquipWeapon(g!.hero,i))g!.levels[i]=5});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
  add('패시브 MAX',()=>g!.levels.fill(5,6));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
- add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=stage=0;home()})
+ add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=0;home()})
 }
 onkeydown=e=>{
  if(e.repeat)return;if(e.code.startsWith("Arrow"))e.preventDefault()
@@ -542,7 +531,7 @@ function frame(now:number){
  const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
  const bossPhase=g.t>=30*WAVE_SECONDS
  const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
- hud.innerHTML='<div class="hud-status"><label>레벨 '+g.lv+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':'웨이브')+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+enemies[boss.id].name+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
+ hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+g.location+'<div>'+g.objective+'</div></div><div class="hud-status"><label>레벨 '+g.lv+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
 }
 home();requestAnimationFrame(frame)
 if(location.protocol!=='file:'&&localStorage.getItem('neonrush:resume')&&!location.search.includes('bench')){

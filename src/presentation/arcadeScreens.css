@@ -153,3 +153,7 @@ main #hud .hud-items{background:#1d203ad9;border-color:#7680a9}
 main #hud .hud-score{font-size:2.85cqw}
 main #hud .hud-clock{min-width:23cqw}
 main #hud .hud-clock .hud-boss{width:25cqw}
+main #hud .hud-zone{position:absolute;bottom:calc(max(2%,env(safe-area-inset-bottom)) + 21cqw);left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;color:#f8faff;background:#171c37d9;border-radius:3cqw;padding:1.1cqw 3cqw;font-size:3cqw;line-height:1.35;border:1px solid #8188bd}
+main #hud .hud-zone div{color:#ffda75;font-size:2.9cqw}
+main #hud .hud-clock small{white-space:nowrap;font-size:2.6cqw}
+main #hud .hud-boss{font-size:2.9cqw}

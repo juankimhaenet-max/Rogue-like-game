@@ -1,0 +1,12 @@
+[
+ {"floor":"#282e4e","line":"#425480","mark":"#63dfff","shots":10,"spin":0.32},
+ {"floor":"#343041","line":"#66547c","mark":"#ffcc72","shots":11,"spin":-0.4},
+ {"floor":"#203453","line":"#375785","mark":"#8ce4ff","shots":12,"spin":0.52},
+ {"floor":"#143a4c","line":"#2d6374","mark":"#8efde9","shots":16,"spin":-0.48},
+ {"floor":"#402c38","line":"#775049","mark":"#ffae54","shots":12,"spin":0.68},
+ {"floor":"#322650","line":"#58458a","mark":"#d59dff","shots":13,"spin":-0.75},
+ {"floor":"#223643","line":"#405a62","mark":"#9df7c8","shots":14,"spin":0.65},
+ {"floor":"#1d2748","line":"#455583","mark":"#7eb7ff","shots":15,"spin":-0.82},
+ {"floor":"#382342","line":"#703f69","mark":"#ff83d6","shots":16,"spin":0.95},
+ {"floor":"#392336","line":"#66344c","mark":"#ff637c","shots":18,"spin":-1.1}
+]
