@@ -185,10 +185,9 @@ body main section.rewards:is(.loot,.skillpick) button.pick .pick-art small{
  display:block;background:var(--tint);color:#191831!important;text-shadow:none!important;
  font-size:max(11px,3cqw);padding:.45cqw 0;margin-top:1cqw
 }
-body main section.rewards.skillpick button.pick .pick-info :is(b,strong){color:var(--tint)!important}
+body main section.rewards:is(.skillpick,.loot) button.pick .pick-info :is(b,strong){color:var(--tint)!important}
 body main section.rewards.loot button.pick .ticks i{width:8cqw;transform:skewX(-16deg);border-radius:2px}
 body main section.rewards button.pick .ticks i.earned{background:var(--tint)}
 body main section.rewards button.pick .ticks i.next{background:white;box-shadow:0 0 5px var(--tint)}
 body main section.rewards button.pick .ticks small{background:var(--tint);color:#17182f!important}
-body main section.rewards.loot button.pick .pick-info strong{color:#ffda79!important}
 body main section.rewards.skillpick article>button:not(.pick){background:#6846a4!important;border-color:#c6a3ff!important}

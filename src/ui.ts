@@ -13,6 +13,7 @@ import {base,describe} from './base'
 import {rating,initial,migrate,settle,heroes,skills,combos,colors,grades,Profile} from './meta'
 import {dress,portrait,enemyPortrait} from './render'
 import unlocks from './data/unlocks.json'
+import weapons from './data/weapons.json'
 import recipes from './data/evolutions.json'
 import enemies from './data/enemies.json'
 import {Game,items} from './game'
@@ -306,7 +307,7 @@ function home(){
 }
 function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){
- const rows=page===0?recipes.map((r,i)=>[items[i].name,items[i].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자','다중 사격 · 보스 상자','돌진 · 방사탄 · 파동'][i],''])
+ const rows=page===0?recipes.map((r,i)=>['<span style="background:'+colors[weapons[i].rarity]+';color:#15162c!important;text-shadow:none;padding:1px 4px;border-radius:4px">'+grades[weapons[i].rarity]+'</span> '+items[i].name,items[i].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자','다중 사격 · 보스 상자','돌진 · 방사탄 · 파동'][i],''])
  show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터 드롭으로 자동 획득 · 단계별 효과 1배 / 3배 / 5배':'기본 수치')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':ability(i+page*6))+(page===0?ability(i,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
  panel.className='guide';menu(6)
  $('nav').append(...['무기와 진화','패시브','적과 보스'].map((t,i)=>button(t,()=>book(i),i===page?'selected':'')))
@@ -420,7 +421,7 @@ function choice(g:Game){
  const pick=()=>{g.choose(x);panel.hidden=true}
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const i=x-12,d=skills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
- const next=level+1,kind=skill?grades[d.rarity]:'무기'
+ const next=level+1,rarity=skill?d.rarity:weapons[x].rarity,kind=grades[rarity]
  const recipe=skill?undefined:recipes.find(r=>r.weapon===x||r.passive+6===x)
  const partner=recipe?(x<6?recipe.passive+6:recipe.weapon):-1
  const recommend=skill?c.recommend(i):!!g.levels[partner]
@@ -428,7 +429,7 @@ function choice(g:Game){
  const hint=recipe?(g.levels[partner]?'보유 중 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
  combosForSkill.map(q=>skills[q.a===i?q.b:q.a].name+' → '+q.name).join(' / ')
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):'신규 · Lv.1'
- const color=skill?colors[d.rarity]:'var(--accent)'
+ const color=colors[rarity]
  const html='<div class="pick-art">'+ability(x)+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?describe(i,level):item.desc)+'</div>'+(hint?'<em>'+hint+'</em>':'')+
@@ -436,7 +437,7 @@ function choice(g:Game){
  (recommend?'<small>추천</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
  card.style.setProperty('--tint',color)
- if(skill)card.dataset.rarity=String(d.rarity)
+ card.dataset.rarity=String(rarity)
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card
  })
@@ -533,7 +534,7 @@ function frame(now:number){
  if(g.target)g.wave();g.paint()
  if(now-prev<90)return;prev=now
  let boss=g.boss
- const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
+ const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span '+(i<6?'style="border-color:'+colors[weapons[i].rarity]+'" ':'')+'title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
  const bossPhase=g.t>=30*WAVE_SECONDS
  const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
  hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+g.location+'<div>'+g.objective+'</div></div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'

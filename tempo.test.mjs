@@ -4,10 +4,10 @@ const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
 const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game';export * from './src/domain/encounter'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
-new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
-const m=mod.exports
 let seed=0
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
+const m=mod.exports
 for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
  seed=42+run
  const g=new m.Game([0,0,0,0,0,0],()=>{},hero)
@@ -45,4 +45,16 @@ for(const c of m.combos){
  assert(!b.take(c.a,true))
  b.take(c.b,true)
  assert(b.evo.has(m.combos.indexOf(c)))
+}
+
+const loot=new m.Game(s.up,()=>{})
+for(let i=0;i<6;i++){
+ loot.spawnKit(i,loot)
+ loot.pickupKits(1/60)
+ assert.equal(loot.pickups.length,0)
+ assert.equal(loot.bursts.length,1)
+ assert(loot.notice.includes(m.grades[m.items[i].rarity]))
+ loot.t++
+ loot.pickupKits(1/60)
+ assert.equal(loot.bursts.length,0)
 }

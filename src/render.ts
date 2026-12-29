@@ -57,17 +57,54 @@ const sea=texture(384,c=>{
  c.fillStyle='#407a99';c.font='bold 19px monospace';c.fillText('B-12',30,166)
  for(let k=0;k<30;k++){c.fillStyle='#3ab4bb55';c.fillRect(k*71%380,k*139%380,3,3)}
 })
-export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark }
+export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark, KitFrame=100, KitIcon=112 }
 icons.push(...effects.map(fn=>texture(128,fn)))
 import kitURL from './presentation/kit.webp'
 const kitSheet=new Image()
 kitSheet.src=kitURL
 await kitSheet.decode()
+const frame=texture(72,c=>{
+ c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle='#fff';c.fill()
+})
 const pickupIcons=Array.from({length:12},(_,i)=>texture(72,c=>{
  const w=kitSheet.naturalWidth/6,h=kitSheet.naturalHeight/3
- c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle=i<6?'#77ddff':'#abff89';c.fill()
+ c.beginPath();c.roundRect(7,7,58,58,11);c.fillStyle='#202036';c.fill()
  c.drawImage(kitSheet,i%6*w,Math.floor(i/6)*h,w,h,7,7,58,58)
 }))
+// Bake the glow once. Each burst reuses the sprite pool and never advances combat RNG.
+const shaft=icons.push(texture(128,c=>{
+ const h=c.createLinearGradient(0,0,128,0)
+ for(const [offset,alpha] of [[0,0],[.32,.35],[.5,1],[.68,.35],[1,0]])h.addColorStop(offset,'rgba(255,255,255,'+alpha+')')
+ c.fillStyle=h;c.fillRect(0,0,128,128)
+ c.globalCompositeOperation='destination-in'
+ const v=c.createLinearGradient(0,0,0,128)
+ v.addColorStop(0,'transparent');v.addColorStop(.85,'white')
+ c.fillStyle=v;c.fillRect(0,0,128,128)
+}))-1
+const glint=icons.push(texture(96,c=>{
+ c.fillStyle='#fff';c.beginPath();c.moveTo(48,0)
+ for(const [x,y] of [[96,48],[48,96],[0,48],[48,0]])c.quadraticCurveTo(48,48,x,y)
+ c.fill()
+}))-1
+export function lootBeam(x:number,y:number,age:number,tint:number,tier:number){
+ const t=age/.85,fade=Math.min(1,(1-t)*2),rise=1-(1-Math.min(1,t*5))**3
+ const h=(158+tier*65)*rise,w=66+12*tier
+ draw(shaft,x,y-h/2,w*1.7,h,tint,0,fade*.72)
+ draw(shaft,x,y-h/2,w*.6,h,tint,0,fade)
+ draw(shaft,x,y-h*.42,12,h*.84,0xffffff,0,fade)
+ for(let i=1;i<=tier;i++){
+  const side=i%2?1:-1,len=h*(.52+.08*i)
+  draw(shaft,x+side*(14+6*i),y-len/2,8,len,tint,0,fade*.94)
+ }
+ const radius=w*(.55+1.2*t)
+ draw(16,x,y,radius,radius*.38,tint,0,fade)
+ draw(glint,x,y,2*w,w*.47,0xffffff,0,fade)
+ for(let i=0;i<5+tier*3;i++){
+  const phase=(t+i*.618)%1,a=i*2.4+4*t
+  const size=(10+tier*2)*Math.sin(phase*Math.PI)
+  draw(glint,x+Math.cos(a)*w*.58,y-phase*h*.79,size,size*1.65,i%3?tint:0xffffff,a*.15,fade)
+ }
+}
 const images=new Map<number,string>()
 function picture(id:number){
  if(!images.has(id))images.set(id,(icons[id].source.resource as HTMLCanvasElement).toDataURL())
@@ -92,7 +129,7 @@ export function draw(id:number,x:number,y:number,w:number,h=w,color=0xffffff,r=0
  x-=X;y-=Y
  if(x< -w||x>view.width+w||y< -h||y>view.height+h)return
  let s=pool[used++];if(!s){s=new Sprite();s.anchor.set(.5);pool.push(s);app.stage.addChild(s)}
- s.visible=true;s.texture=id>=100?pickupIcons[id-100]:id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
+ s.visible=true;s.texture=id>=Art.KitIcon?pickupIcons[id-Art.KitIcon]:id>=Art.KitFrame?frame:id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
 }
 export function begin(x:number,y:number,stage=0){
  if(!fields.has(stage))fields.set(stage,{
