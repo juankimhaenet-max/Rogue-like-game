@@ -48,6 +48,7 @@ try{
  }
  await p.evaluate(()=>localStorage.agTest=JSON.stringify({run:{cleared:277,best:277}}))
  await p.reload()
+ await p.locator('.launch').waitFor()
  await p.keyboard.press('F2')
  await p.locator('.launch').tap()
  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
