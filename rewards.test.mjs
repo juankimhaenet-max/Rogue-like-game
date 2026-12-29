@@ -8,6 +8,7 @@ p.setDefaultTimeout(3000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 const tap=name=>p.getByRole('button',{name,exact:true}).tap()
 const art=async()=>p.locator('.catalog .ability,.entries .ability').evaluateAll(a=>a.map(e=>e.getBBox().width>5?e.outerHTML:''))
 await p.screenshot({path:'reports/new-lobby.png'})

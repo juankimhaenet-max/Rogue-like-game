@@ -8,6 +8,7 @@ const page=await b.newPage({isMobile:true,hasTouch:true,viewport:{width,height},
 const errors=[];page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(4500)
 await page.goto(pathToFileURL('Afterglow.html').href)
+await page.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 async function checkScreen(){
  const bad=await page.evaluate(()=>[...document.querySelectorAll('article,button,.hud-items,.hud-status,.hud-score,.hud-clock')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className||e.tagName))
  assert.deepEqual(bad,[],width+' overflow '+bad)

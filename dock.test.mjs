@@ -8,6 +8,7 @@ p.setDefaultTimeout(3000)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 const bar=p.locator('.town-dock'),key=bar.locator('.center-key')
 const tap=i=>bar.locator('button').nth(i-1).tap()
 await key.waitFor()

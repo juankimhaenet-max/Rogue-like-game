@@ -5,6 +5,7 @@ try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 const errors=[];p.on('pageerror',e=>errors.push(e.message))
 await p.goto(process.argv[2]||'http://localhost:5173/')
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 await p.waitForFunction(()=>window.Game)
 const report=await p.evaluate(()=>{
 let g=new Game([0,0],()=>{}),events=[],max=0,alive=true,at=0

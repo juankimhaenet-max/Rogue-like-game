@@ -8,6 +8,7 @@ p.setDefaultTimeout(2500)
 const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 await p.goto(pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 const open=()=>p.getByRole('button',{name:'유물',exact:true}).tap()
 await open()
 assert(await p.locator('.collection svg').evaluateAll(all=>all.every(e=>e.getBBox().width>20)))

@@ -22,6 +22,9 @@ import weapons from './data/weapons.json'
 import recipes from './data/evolutions.json'
 import enemies from './data/enemies.json'
 import {Game,items} from './game'
+import {splash,welcome,loginError} from './presentation/welcome'
+export {Game}
+export {app} from './render'
 import './style.css'
 import './arcade.css'
 import {vault,readyRelic} from './vault'
@@ -102,11 +105,33 @@ function accountTask(task:()=>Promise<void>){
  accountMenu(error instanceof Error?error.message:'계정 연결을 다시 시도하세요.')
  }).finally(()=>{accountBusy=false})
 }
+function entry(message=''){
+ welcome(panel,!!loadedSave,()=>entryLogin(false),()=>{
+  if(accountBusy)return
+  // Read again in case another tab made progress while the title was open.
+  save=read('ag1')
+  if(!loadedSave&&!blocked){
+   save.run.last=Date.now()
+   if(!persist()){entry('브라우저 저장 공간을 확인해 주세요.');return}
+  }
+  localStorage.removeItem('neonrush:resume')
+  home()
+ },message)
+}
+function entryLogin(resume:boolean){
+ if(accountBusy)return
+ const attempt=new AbortController()
+ accountBusy=true
+ splash(panel,resume?'진행도 불러오는 중':'Google 계정 연결 중',()=>{
+  attempt.abort();accountBusy=false;entry()
+ })
+ void signIn(resume,attempt.signal).catch(error=>{
+  if(!attempt.signal.aborted)entry(loginError(error))
+ }).finally(()=>{if(!attempt.signal.aborted)accountBusy=false})
+}
 function accountMenu(message=''){
  const actions:HTMLButtonElement[]=[]
- if(!account){
- actions.push(button('Google로 로그인',()=>accountTask(signIn),'primary'))
- }else{
+ if(!account){entry(message);return}
  const current=account
  actions.push(button('동기화 확인',()=>accountTask(async()=>{
  if(current.pending){
@@ -135,27 +160,32 @@ function accountMenu(message=''){
  await current.logout()
  account=null;hero=0;save=read('ag1')
  localStorage.removeItem('neonrush:resume')
- home()
+ if(loadedSave)home();else entry()
  })))
- }
  show('<small>NEON RUSH</small><h2>계정과 진행도</h2><p></p>',...actions,button('메인 화면',home))
- if(!account?.conflict)menu(-1)
+ if(!current.conflict)menu(-1)
  const status=panel.querySelector('p')!
- status.textContent=message||(account
- ?(account.user.email??'Google 계정')+' · '+(account.conflict?'저장 충돌 · 동기화 확인을 선택하세요.':account.waiting||account.pending?'이 기기에 저장됨 · 동기화 대기':'클라우드 연결됨')
- :'게스트 진행도를 Google 계정에 연결하면 다른 기기에서 이어서 플레이할 수 있습니다.')
+ status.textContent=message||(current.user.email??'Google 계정')+' · '+(current.conflict?'저장 충돌 · 동기화 확인을 선택하세요.':current.waiting||current.pending?'이 기기에 저장됨 · 동기화 대기':'클라우드 연결됨')
 }
-async function signIn(resume=false){
+async function signIn(resume:boolean,signal:AbortSignal){
  const client=await services()
  await client.auth.authStateReady()
+ if(signal.aborted)return
  const user=resume?client.auth.currentUser:await client.login()
- if(!user){localStorage.removeItem('neonrush:resume');home();return}
+ if(signal.aborted)return
+ if(!user||resume&&user.uid!==localStorage.getItem('neonrush:resume')){
+  localStorage.removeItem('neonrush:resume')
+  entry('Google 계정에 다시 로그인해 주세요.');return
+ }
  const current=new AccountSave(client,user)
  let remote=await current.read()
+ if(signal.aborted)return
  if(current.pending){
  try{await current.flush();remote=await current.read()}catch(error){if(!current.conflict)throw error}
  }
+ if(signal.aborted)return
  const enter=()=>{
+ if(signal.aborted)return
  account=current;hero=0
  localStorage.setItem('neonrush:resume',user.uid)
  save=read(current.key)
@@ -191,7 +221,9 @@ async function signIn(resume=false){
  const create=async(profile:Profile)=>{
  current.stage(profile,0)
  await current.flush()
+ if(signal.aborted)return
  const created=await current.read()
+ if(signal.aborted)return
  if(!created)throw Error('계정 저장을 다시 불러와 주세요.')
  current.useRemote(created)
  enter()
@@ -202,7 +234,7 @@ async function signIn(resume=false){
  button('새 진행도로 시작',()=>accountTask(()=>create(initial()))),
  button('취소',()=>accountTask(async()=>{await current.logout();home()})))
  }else if(resume){
- localStorage.removeItem('neonrush:resume');home()
+ localStorage.removeItem('neonrush:resume');entry('계정 저장을 찾지 못했어요. 다시 로그인해 주세요.')
  }else{
  await create(initial())
  }
@@ -482,6 +514,7 @@ function tools(){
  add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=0;home()})
 }
 onkeydown=e=>{
+ if(panel.classList.contains('welcome'))return
  if(e.repeat)return;if(e.code.startsWith("Arrow"))e.preventDefault()
  keys.add(e.code)
  if(e.code==='F2'&&!accountBusy){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
@@ -574,10 +607,10 @@ function frame(now:number){
  const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
  hud.innerHTML=castLabel(boss?.guardian?.cast,g.t)+'<div class="hud-zone'+(boss&&!g.relay?' boss-hint':'')+'" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+cutMission(g)+'</div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label>'+cutMeter(g)+'</div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
 }
-home();requestAnimationFrame(frame)
-if(location.protocol!=='file:'&&localStorage.getItem('neonrush:resume')&&!location.search.includes('bench')){
- accountTask(()=>signIn(true))
-}
+requestAnimationFrame(frame)
+if(!location.search.includes('bench')&&location.protocol!=='file:'&&localStorage.getItem('neonrush:resume'))entryLogin(true)
+else if(loadedSave||blocked||location.search.includes('bench'))home()
+else entry()
 if(location.search.includes('bench')){
  Object.assign(window,{benchmark:(n:number,idle:boolean)=>{
  testing=true;save=initial();start();debug.hidden=true

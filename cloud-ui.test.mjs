@@ -19,7 +19,14 @@ try{
  'firebase-auth.js':`
  export function getAuth(){return {currentUser:sessionStorage.getItem('fixture-user')?{uid:'fixture',email:'fixture@example.invalid'}:null,async authStateReady(){}}}
  export class GoogleAuthProvider{setCustomParameters(){}}
- export async function signInWithPopup(auth){sessionStorage.setItem('fixture-user','yes');auth.currentUser={uid:'fixture',email:'fixture@example.invalid'};return {user:auth.currentUser}}
+ export async function signInWithPopup(auth){
+ const failure=sessionStorage.getItem('fixture-error')
+ if(failure)throw Object.assign(new Error('fixture'),{code:failure})
+ if(sessionStorage.getItem('fixture-slow'))await new Promise(resolve=>window.finishLogin=resolve)
+ sessionStorage.setItem('fixture-user','yes')
+ auth.currentUser={uid:'fixture',email:'fixture@example.invalid'}
+ return {user:auth.currentUser}
+ }
  export async function signOut(auth){sessionStorage.removeItem('fixture-user');auth.currentUser=null}
  `,
  'firebase-firestore.js':`
@@ -36,7 +43,54 @@ try{
  }
  await page.route('https://www.gstatic.com/firebasejs/**',route=>route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:modules[new URL(route.request().url()).pathname.split('/').pop()]}))
  const click=(name)=>page.getByRole('button',{name,exact:true}).click({timeout:5000})
+ page.setDefaultTimeout(6500)
  await page.goto(origin)
+ const lobby=()=>page.locator('.launch').waitFor()
+ const login=()=>click('Google로 로그인')
+ const status=page.locator('.entry-info')
+ await status.waitFor()
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ag1')),null)
+ for(const [code,expected] of [['auth/popup-blocked',/팝업/],['auth/popup-closed-by-user',/취소/],['auth/network-request-failed',/인터넷/]]){
+  await page.evaluate(code=>sessionStorage.setItem('fixture-error',code),code)
+  await login()
+  await page.locator('.entry-error').filter({hasText:expected}).waitFor()
+  assert.equal(remote,null)
+ }
+ await page.evaluate(()=>{sessionStorage.removeItem('fixture-error');sessionStorage.setItem('fixture-slow','1')})
+ await login()
+ await page.waitForFunction(()=>window.finishLogin)
+ await click('돌아가기')
+ await page.evaluate(()=>{sessionStorage.removeItem('fixture-slow');window.finishLogin()})
+ await status.waitFor()
+ assert.equal(remote,null)
+ assert.equal(await page.evaluate(()=>localStorage.getItem('neonrush:resume')),null)
+ await page.evaluate(()=>sessionStorage.clear())
+ await page.reload()
+ await login()
+ await lobby()
+ assert.equal(remote.revision,1)
+ assert.equal(await page.evaluate(()=>localStorage.getItem('neonrush:resume')),'fixture')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ag1')),null)
+ await page.reload()
+ await lobby()
+ await click('설정');await click('계정 · 진행도');await click('로그아웃')
+ await status.waitFor()
+ await page.evaluate(()=>{localStorage.clear();localStorage.setItem('neonrush:resume','old-session')})
+ await page.reload()
+ await page.locator('.entry-error').filter({hasText:/다시 로그인/}).waitFor()
+ assert.equal(await page.evaluate(()=>localStorage.getItem('ag1')),null)
+ // Settings and pagehide can both legitimately autosave. Seed a newer remote snapshot.
+ const latest={revision:remote.revision+1,payload:JSON.stringify({...JSON.parse(remote.payload),gold:711})}
+ remote=latest
+ await login()
+ await lobby()
+ assert.deepEqual(remote,latest)
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('neonrush:fixture')).gold),711)
+ await click('설정');await click('계정 · 진행도');await click('로그아웃')
+ await status.waitFor()
+ console.log('First Google login, new save, resume, logout, expired session, cancel and popup errors passed against mock services')
+ remote=null
+ await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()})
  await page.evaluate(()=>localStorage.setItem('ag1',JSON.stringify({gold:750,wins:1,best:420,up:[0,0,0],characters:['라온','노크'],run:{outage:{difficulty:0,boss:5,cycle:0,count:3,sortie:'cloud-ui'}}})))
  await page.reload()
  await click('설정');await click('Google 계정 연결')

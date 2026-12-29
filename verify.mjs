@@ -8,6 +8,7 @@ try{
  page.setDefaultTimeout(5000)
  const click=async name=>page.getByRole('button',{name}).first().click()
  await page.goto(process.env.URL||'http://localhost:5173/')
+ await page.getByRole('button',{name:'게스트로 시작',exact:true}).click()
  await page.waitForFunction(()=>window.Game)
  let status=await page.evaluate(()=>{
  const g=new Game([0,0],()=>{})

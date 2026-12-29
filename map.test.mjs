@@ -6,6 +6,7 @@ try{
 const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
 p.setDefaultTimeout(6000)
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 await p.locator('.map-open').waitFor()
 await p.evaluate(()=>localStorage.ag1=JSON.stringify({gold:15320,alloy:250,wild:20,core:42,crew:[{lv:1,star:1,awake:0,frag:7}],vault:Array.from({length:30},()=>({lv:0,rank:0,frag:1})),run:{cleared:72,best:72}}))
 await p.reload()

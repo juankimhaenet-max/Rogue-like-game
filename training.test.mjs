@@ -6,6 +6,7 @@ try{
  const p=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
  p.setDefaultTimeout(12000)
  await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+ await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
  const rows=p.locator('.training-row button')
  await rows.first().waitFor()
  assert.equal(await rows.count(),6)

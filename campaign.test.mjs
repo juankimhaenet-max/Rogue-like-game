@@ -52,6 +52,7 @@ const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.on('dialog',d=>d.accept())
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 await p.waitForTimeout(1000)
 await p.screenshot({path:'reports/story.png'})
 await p.locator('[data-action=story]').tap()

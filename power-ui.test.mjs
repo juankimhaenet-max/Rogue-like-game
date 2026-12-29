@@ -18,6 +18,7 @@ try{
  await p.clock.install({time:now})
  await p.clock.pauseAt(new Date(+now+1000))
  await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+ await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
  const step=ms=>p.clock.runFor(ms)
  const snap=name=>p.screenshot({path:'reports/power-'+name+'.png'})

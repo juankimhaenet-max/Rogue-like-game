@@ -62,7 +62,7 @@ main .home .city-run .route .power-key{
  position:relative;margin:0;width:auto;min-height:0;height:auto;background:#474063;border:1px solid #8d79a7;box-shadow:none;
  border-radius:2cqw;color:#ffdd7a;padding:.6cqw 1.5cqw .45cqw;line-height:1.15;font-size:clamp(9px,2.85cqw,14px)
 }
-main .home .city-run .route .power-key:after{content:'';position:absolute;inset:-10px -4px}
+main .home .city-run .route .power-key:after{content:'';position:absolute;inset:-13px 0}
 :is(.pauseBtn,.power-key){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 main .home .city-run .route .power-key:before{content:'ϟ';font:bold 1.1em Arial;margin-right:.3em}
 main .home .city-run .route .power-key.stored{color:#a0ffdb;background:#184545;border-color:#3ca287}

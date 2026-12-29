@@ -5,6 +5,7 @@ try{
 const p=await b.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true})
 p.setDefaultTimeout(3000)
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
+await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 await p.locator('.launch').tap()
 await p.screenshot({path:'reports/trio.png'})
 await p.evaluate(()=>localStorage.ag1=JSON.stringify({characters:['라온','세라','노크','하린']}))
