@@ -1,5 +1,6 @@
 import {enemyStamp,floorPlan} from './presentation/arena'
 import {powerPainter} from './presentation/powerField'
+import {bossPainter} from './presentation/bossField'
 import {Application,Texture,Sprite} from 'pixi.js'
 export const app=new Application()
 await app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222})
@@ -115,6 +116,9 @@ export const portrait=(id:number)=>picture(id?13+id:11)
 export const enemyPortrait=picture
 export const view={width:640,height:1100}
 export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view)
+const bossTextures:Texture[]=[]
+const skillBase=200
+export const bossField=bossPainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw)
 const surface=document.querySelector('main')!
 function resize(){
  const {width,height}=surface.getBoundingClientRect()
@@ -124,19 +128,26 @@ function resize(){
 }
 new ResizeObserver(resize).observe(surface)
 resize()
-const fields=new Map<number,{floor:Texture,enemy:Texture,boss:Texture}>()
-let field:{floor:Texture,enemy:Texture,boss:Texture}
+type Field={floor:Texture,enemy:Texture,boss:Texture,arm:Texture}
+const fields=new Map<number,Field>()
+let field:Field
 let pool:Sprite[]=[],used=0,X=0,Y=0
 export function draw(id:number,x:number,y:number,w:number,h=w,color=0xffffff,r=0,a=1){
  x-=X;y-=Y
- if(x< -w||x>view.width+w||y< -h||y>view.height+h)return
+ const width=Math.abs(w),pad=r?Math.max(width,h):0
+ if(x< -(pad||width)||x>view.width+(pad||width)||y< -(pad||h)||y>view.height+(pad||h))return
  let s=pool[used++];if(!s){s=new Sprite();s.anchor.set(.5);pool.push(s);app.stage.addChild(s)}
- s.visible=true;s.texture=id>=Art.KitIcon?pickupIcons[id-Art.KitIcon]:id>=Art.KitFrame?frame:id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
+ s.visible=true
+ s.texture=id>=skillBase?bossTextures[id-skillBase]:id>=Art.KitIcon?pickupIcons[id-Art.KitIcon]:id>=Art.KitFrame?frame:
+  id===-6?field.arm:id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id]
+ s.position.set(x,y);s.rotation=r;s.width=width;s.height=h;s.tint=color;s.alpha=a
+ if((s.scale.x<0)!==(w<0))s.scale.x=-s.scale.x
 }
 export function begin(x:number,y:number,stage=0){
  if(!fields.has(stage))fields.set(stage,{
   floor:stage===0?tile:stage===3?sea:texture(384,c=>floorPlan(c,stage)),
-  enemy:texture(160,c=>enemyStamp(c,stage,false)),boss:texture(160,c=>enemyStamp(c,stage,true))
+  enemy:texture(160,c=>enemyStamp(c,stage,false)),boss:texture(160,c=>enemyStamp(c,stage,true,'body')),
+  arm:texture(160,c=>enemyStamp(c,stage,true,'arm'))
  })
  field=fields.get(stage)!
  used=0;X=x-view.width/2;Y=y-view.height/2

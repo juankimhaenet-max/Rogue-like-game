@@ -2,6 +2,7 @@ import {animatePilot} from './runner'
 import {encounter} from '../domain/encounter'
 import {type Profile} from '../meta'
 import {paintEnemies} from './enemyMotion'
+import {laneSkill} from './laneSkill'
 import './lane.css'
 
 const tint=['#ff7644','#6cf7ff','#df9bff','#ff657f','#b3ff60','#ffd265']
@@ -11,6 +12,17 @@ export function paintLane(panel:HTMLElement,s:Profile){
  const canvas=panel.querySelector<HTMLCanvasElement>('.battle-layer')
  if(!canvas)return
  const c=canvas.getContext('2d')!,f=encounter(s)
+ const badge=panel.querySelector<HTMLElement>('.lane-skill')!,skill=f?.technique
+ const visible=!!(skill&&f&&!f.retry&&f.g.t<=skill.ends)
+ if(badge.hidden===visible)badge.hidden=!visible
+ if(visible){
+  const charging=skill.phase(f.g.t)<1
+  const label=(charging?'시전 · ':'발동 · ')+skill.skill.name
+  if(badge.textContent!==label){
+   badge.dataset.state=charging?'charge':'fire'
+   badge.textContent=label
+  }
+ }
  c.setTransform(2,0,0,2,0,0)
  c.clearRect(0,0,640,320)
  const mobs=panel.querySelector<HTMLElement>('.mobs')!
@@ -77,6 +89,7 @@ export function paintLane(panel:HTMLElement,s:Profile){
   line(p.x-a,p.y-b,p.x+a,p.y+b,'#ffffff',2)
  }
  for(let j=0;j<g.circuit.count;j++){const p=g.circuit.point(j);disc(p.x,p.y,13,'#4bffd4');disc(p.x,p.y,7,'#122044')}
+ if(f.technique&&g.enemies.length&&!f.retry)laneSkill(c,f.technique,g.t,screen,x+g.enemies[0].x,reduceScroll.matches)
  c.font='26px "Black Han Sans", sans-serif';c.textAlign='center'
  for(const hit of f.numbers){
   if(hit.life>.38){

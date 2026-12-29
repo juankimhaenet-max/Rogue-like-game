@@ -1,0 +1,121 @@
+import {bossSkills,dodgeHint,GuardianBrain} from '../domain/bossSkills'
+import {rules} from '../domain/campaign'
+import {grid} from '../domain/powerGrid'
+import {begin,bossField,draw,end} from '../render'
+import {skillIcon} from './skillArt'
+import {openDetail} from './dock'
+
+// Use a single, isolated cast. Practice owns neither a profile nor a reward ledger.
+export function practice(chapter:number,index:number,pilot:number){
+ const dialog=document.createElement('dialog')
+ dialog.className='boss-practice'
+ dialog.setAttribute('aria-label','보스 회피 연습')
+ dialog.style.setProperty('--tint',grid.stations[chapter].color)
+ dialog.innerHTML='<div class="trial-title">'+skillIcon(chapter)+'<div><div class="trial-chapter">회피 연습　·　'+(chapter+1)+'장</div>'+rules.chapters[chapter][1]+'</div><button aria-label="연습 닫기">×</button></div>'+
+  '<div class="trial-skills">'+bossSkills[chapter].map(s=>'<button>'+s.name+'</button>').join('')+'</div>'+
+  '<div class="trial-arena"><div class="trial-state"></div><i hidden></i></div>'+
+  '<div class="trial-limit"><div></div></div><div class="trial-hint"></div>'+
+  '<div class="trial-actions"><button>일반</button><button>폭주</button><button>다시 연습</button></div>'+
+  '<div class="trial-help">전투 화면을 드래그하거나 방향키로 피하세요</div>'
+ const find=(q:string)=>dialog.querySelector<HTMLElement>(q)!
+ const arena=find('.trial-arena'),status=find('.trial-state'),hint=find('.trial-hint'),pad=find('i'),bar=find('.trial-limit div')
+ const [close,first,second,normal,rage,restart]=dialog.querySelectorAll('button')
+ const surface=document.querySelector('main')!,canvas=surface.querySelector('canvas')!
+ document.body.append(dialog)
+ openDetail(dialog)
+ // Borrow the live renderer while the guide is open. No second WebGL context or readback.
+ arena.prepend(canvas)
+ let boss={x:224,y:0,hp:100,max:100,id:10},hero={x:0,y:0},brain=new GuardianBrain(chapter)
+ let time=0,hits=0,lastHit=-1,over=Infinity,frame=0,last=performance.now(),bank=0
+ const keys=new Set<string>()
+ let origin:{x:number,y:number,id:number}|undefined
+ let dx=0,dy=0
+ function release(){origin=undefined;pad.hidden=true;pad.style.transform='';dx=dy=0}
+ function reset(j=index,angry=boss.hp===50){
+  release()
+  index=j
+  boss={x:224,y:0,hp:angry?50:100,max:100,id:10}
+  hero={x:0,y:0};brain=new GuardianBrain(chapter);brain.index=index
+  time=hits=bank=0;lastHit=-1;over=Infinity
+  for(const [i,button] of [first,second,normal,rage].entries()){
+   button.setAttribute('aria-pressed',String(i<2?i===index:(i===3)===angry))
+  }
+ }
+ close.onclick=()=>dialog.close()
+ first.onclick=()=>reset(0)
+ second.onclick=()=>reset(1)
+ normal.onclick=()=>reset(index,false)
+ rage.onclick=()=>reset(index,true)
+ restart.onclick=()=>reset()
+ arena.onpointerdown=e=>{
+  if(origin)return
+  arena.setPointerCapture(e.pointerId)
+  const r=arena.getBoundingClientRect()
+  origin={x:e.clientX,y:e.clientY,id:e.pointerId}
+  pad.style.left=e.clientX-r.left+'px';pad.style.top=e.clientY-r.top+'px';pad.hidden=false
+ }
+ arena.onpointermove=e=>{
+  if(!origin||origin.id!==e.pointerId)return
+  dx=e.clientX-origin.x;dy=e.clientY-origin.y
+  const scale=15/Math.max(15,Math.hypot(dx,dy))
+  pad.style.transform='translate('+dx*scale+'px,'+dy*scale+'px)'
+ }
+ arena.onpointercancel=arena.onpointerup=arena.onlostpointercapture=e=>{
+  if(origin?.id===e.pointerId)release()
+ }
+ dialog.onkeydown=e=>{
+  e.stopPropagation()
+  if(e.code.startsWith('Arrow'))e.preventDefault()
+  keys.add(e.code)
+ }
+ dialog.onkeyup=e=>keys.delete(e.code)
+ const clear=()=>{release();keys.clear();last=performance.now()}
+ window.addEventListener('blur',clear)
+ document.addEventListener('visibilitychange',clear)
+ const held=(a:string,b:string)=>Number(keys.has('Key'+a)||keys.has('Arrow'+b))
+ const dt=1/60
+ function tick(){
+  time+=dt
+  if(time>=over){if(time>=over+1.35)reset();return}
+  const drag=Math.hypot(dx,dy)>5
+  const v={x:drag?dx:held('D','Right')-held('A','Left'),y:drag?dy:held('S','Down')-held('W','Up')}
+  const step=195*dt/(Math.hypot(v.x,v.y)||1)
+  hero.x+=v.x*step;hero.y+=v.y*step
+  brain.tick(boss,hero,v,time,time>=.24&&brain.index===index,()=>{hits++;lastHit=time},()=>{})
+  const c=brain.cast
+  if(c)over=c.started+c.ends
+ }
+ function paint(){
+  const c=brain.cast,done=time>=over,age=c?time-c.started:0
+  const state=done?(hits?'피격 '+hits+'회':'회피 성공'):c&&age>=c.wind?'발동':c?'시전 '+(c.wind-age).toFixed(1)+'초':'준비'
+  if(status.textContent!==state)status.textContent=state
+  const result=done?(hits?'hit':'safe'):time-lastHit<.34?'hit':'casting'
+  if(arena.dataset.result!==result)arena.dataset.result=result
+  const tip=c?dodgeHint(c,time):bossSkills[chapter][index].hint
+  if(hint.textContent!==tip)hint.textContent=tip
+  bar.style.transform='scaleX('+(done?0:!c?0:age<c.wind?age/c.wind:(c.ends-age)/(c.ends-c.wind))+')'
+  begin(hero.x,hero.y,chapter)
+  if(c&&!done)bossField.ground(c,time)
+  bossField.actor(boss,137,0xffffff,time,hero.x,done?undefined:c)
+  if(c&&!done)bossField.front(c,time)
+  bossField.indicator(boss,hero,chapter,{width:640,height:680})
+  draw(pilot?13+pilot:11,hero.x,hero.y,76,76,time-lastHit<.34?0xff6767:0xffffff)
+  end()
+ }
+ function loop(now:number){
+  if(!dialog.open)return
+  frame=requestAnimationFrame(loop)
+  if(document.hidden)return
+  bank+=Math.min(.1,Math.max(0,(now-last)/1000));last=now
+  if(bank<dt)return
+  while(bank>=dt){bank-=dt;tick()}
+  paint()
+ }
+ dialog.addEventListener('close',()=>{
+  cancelAnimationFrame(frame)
+  window.removeEventListener('blur',clear)
+  document.removeEventListener('visibilitychange',clear)
+  surface.prepend(canvas);dialog.remove()
+ })
+ reset();paint();frame=requestAnimationFrame(loop)
+}

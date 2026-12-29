@@ -1,0 +1,79 @@
+main #hud .cast-label{
+ position:absolute;top:max(calc(var(--top) + 23cqw),calc(2% + 21cqw));left:50%;transform:translateX(-50%);
+ z-index:1;display:flex;gap:1cqw;align-items:center;white-space:nowrap;overflow:hidden;
+ padding:.6cqw 2cqw 1cqw 1cqw;border:1px solid var(--tint);border-radius:2.3cqw;box-shadow:0 2px #121128;
+ background:linear-gradient(110deg,color-mix(in srgb,var(--tint) 32%,#191832),#191832 65%);
+ font-size:3.15cqw;color:#fff;line-height:1.2
+}
+main #hud .cast-label svg{width:6.2cqw;height:6.2cqw;flex-shrink:0}
+main #hud .cast-label small{font:inherit;font-size:2.8cqw;color:var(--light)}
+main #hud .cast-label em{color:#ff896e;font:inherit}
+.cast-label i{position:absolute;left:0;bottom:0;height:.75cqw;background:var(--tint)}
+main #hud:has(.cast-label) h3{top:max(19%,calc(var(--top) + 34cqw));font-size:3cqw}
+main #hud .hud-boss{white-space:nowrap}
+main #hud .hud-zone.boss-hint div{color:#ffe89c;font-size:3.15cqw}
+main #hud .hud-zone.boss-hint{border-color:#ff9179;background:#211a32e8}
+.city-run .lane-skill{
+ position:absolute;top:max(41px,11.6cqw);left:2%;z-index:5;pointer-events:none;white-space:nowrap;
+ font-size:clamp(10px,3cqw,15px);line-height:1.1;background:#211e39ef;color:#fff3cd;
+ border:1px solid var(--signal);border-radius:2cqw;padding:1cqw 1.8cqw .75cqw;box-shadow:0 2px #131325a6
+}
+.city-run .lane-skill[data-state=fire]{background:#531f36;color:white;border-color:#ff987c}
+body main>section.guide[data-dock] article{display:flex;flex-direction:column}
+body main>section.guide[data-dock] .entries{flex:1;min-height:0;max-height:none;align-content:start}
+body main>section.guide[data-dock] article>button{flex-shrink:0}
+body main section.guide .entries .guardian-note{background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 20%,#242442),#1b1c38 70%);border:1px solid var(--tint)}
+.guardian-skill,.boss-practice button,.trial-arena{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.guardian-note header{position:static;filter:none;display:grid;grid-template-columns:15cqw 1fr 11cqw;column-gap:1.7cqw;align-items:center;line-height:1.25}
+.guardian-note header svg{width:100%;grid-row:1/3;filter:drop-shadow(0 2px 1px #13152a)}
+.guardian-note header svg:last-child{grid-column:3}
+.guardian-note header b{font-size:4.3cqw;color:#fff}
+.guardian-note header small{font-size:3cqw}
+body main section.guide .entries .guardian-skill{
+ display:grid;grid-template-columns:20cqw 1fr auto;gap:1.5cqw;align-items:center;word-break:keep-all;
+ width:100%;min-height:42px;margin:1.3cqw 0 0;padding:1.4cqw 1.8cqw;border-radius:2cqw;line-height:1.4;
+ background:#10122da6!important;box-shadow:none!important;border:1px solid #545776!important;
+ text-align:left;font-size:clamp(11px,3.3cqw,16px);color:white!important
+}
+body main section.guide .entries .guardian-skill strong{font:inherit;color:var(--light)!important}
+.guardian-skill::after{content:'연습 ›';color:#ffdf98;white-space:nowrap}
+body dialog.menu-detail.boss-practice{
+ width:min(96vw,480px);max-width:none;container-type:inline-size;padding:11px;
+ border:2px solid #878fb3;background:linear-gradient(145deg,#3f456c,#252845);color:white;
+ box-shadow:0 0 0 100vmax #080921a1,inset 0 2px #ffffff2e,0 5px #101326;text-align:center;
+ border-radius:17px;scrollbar-width:none;max-height:calc(100dvh - 98px - env(safe-area-inset-bottom) - env(safe-area-inset-top))
+}
+.boss-practice .trial-title{display:flex;align-items:center;gap:2cqw;text-align:left;font-size:5.3cqw}
+.trial-title svg{width:12cqw}
+.trial-title .trial-chapter{font-size:3.5cqw;color:#ffd573;margin-bottom:3px;white-space:nowrap}
+body dialog.menu-detail.boss-practice[open] button{
+ margin:0;min-height:42px;border:2px solid var(--edge);border-radius:10px;box-shadow:var(--raise);
+ background:var(--tile);color:#fff;font-size:clamp(12px,3.8cqw,18px);padding:0 1cqw;line-height:1.2;text-align:center
+}
+body dialog.menu-detail.boss-practice .trial-title button{width:44px;font:25px Arial;margin-left:auto}
+.trial-skills,.trial-actions{display:grid;grid-template-columns:1fr 1fr;gap:1.7cqw;margin:2.5cqw 0}
+.trial-actions{grid-template-columns:1fr 1fr 1.2fr;margin-top:0}
+body dialog.menu-detail.boss-practice button[aria-pressed=true]{
+ background:#232544;border-color:#ffce67;color:#ffe397
+}
+body dialog.menu-detail.boss-practice .trial-actions button:last-child{background:linear-gradient(#35cb89,#118558)}
+.trial-arena{position:relative;border-radius:11px 11px 0 0;aspect-ratio:640/500;overflow:hidden;touch-action:none;isolation:isolate}
+.trial-arena canvas{position:absolute;width:100%;height:auto;inset:50% auto auto 0;transform:translateY(-50%)}
+.trial-arena i{position:absolute;width:42px;height:42px;margin:-21px;pointer-events:none;border-radius:50%;border:2px solid #fffb;background:#fff3}
+.trial-state{
+ position:absolute;top:3%;left:50%;transform:translateX(-50%);padding:1.3cqw 3cqw 1cqw;
+ background:#1c1b32ed;border:1px solid var(--tint);border-radius:20px;pointer-events:none;font-size:3.7cqw
+}
+.trial-arena[data-result=hit] .trial-state{background:#a52a46;border-color:#ff9f6b}
+.trial-arena[data-result=safe] .trial-state{background:#147253;border-color:#a3ffbf}
+.trial-limit{width:100%;height:5px;background:#17182e}
+.trial-limit div{height:100%;background:var(--tint);transform-origin:left}
+.trial-hint{padding:3cqw 0;color:#ffe399;font-size:clamp(12px,3.8cqw,18px);word-break:keep-all}
+.trial-help{color:#d5dcff;font-size:clamp(11px,3.3cqw,15px);line-height:1.5}
+@media(prefers-reduced-motion:no-preference){
+ .foe .boss-weapon{transform-box:view-box;transform-origin:17% 67%}
+ .foe[data-motion=charge] .boss-weapon{animation:guard-lift .4s ease-out both}
+ .foe[data-motion=attack] .boss-weapon{animation:guard-swing .38s ease-out both}
+}
+@keyframes guard-lift{to{transform:translateY(-6%) rotate(14deg)}}
+@keyframes guard-swing{0%{transform:translateY(-4%) rotate(-55deg)}28%{transform:rotate(-78deg)}100%{transform:rotate(0)}}

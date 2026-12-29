@@ -1,9 +1,10 @@
 import arenas from '../data/arenas.json'
 import {sprite} from './monsters'
+import {guardian} from './guardians'
 import {rules} from '../domain/campaign'
 
-export function enemyStamp(c:CanvasRenderingContext2D,area:number,boss:boolean){
- stamp(c,sprite(area,boss,rules.chapters[area][3]))
+export function enemyStamp(c:CanvasRenderingContext2D,area:number,boss:boolean,part:'full'|'body'|'arm'='full'){
+ stamp(c,boss?guardian(area,part):sprite(area,false,rules.chapters[area][3]))
 }
 export function stamp(c:CanvasRenderingContext2D,source:string){
  const svg=new DOMParser().parseFromString(source,'image/svg+xml')

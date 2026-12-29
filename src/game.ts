@@ -1,6 +1,7 @@
 import {sector} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
+import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
@@ -14,7 +15,7 @@ import trench from './data/trench.json'
 import waves from './data/waves.json'
 import events from './data/events.json'
 import evolutions from './data/evolutions.json'
-import {Art,draw,begin,end,view,lootBeam,powerField} from './render'
+import {Art,draw,begin,end,view,lootBeam,powerField,bossField} from './render'
 export const evo=evolutions[0],items=[...W,...P],rand=Math.random
 const kitColors=items.map((_,i)=>parseInt((W[i]?colors[W[i].rarity]:'#abff89').slice(1),16))
 type Point={x:number,y:number}
@@ -23,6 +24,7 @@ const angle=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x)
 export const gridKey=(x:number,y:number)=>Math.floor(x/96)*65536+Math.floor(y/96)
 const pick=<T>(a:T[])=>a[Math.floor(rand()*a.length)]
 export class Bot{
+ guardian?:GuardianBrain
  direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
  x=0;y=0;hp=0;max=0;hit=0;dash=0;dir=0;flash=0
  constructor(public id:number,public minute:number){}
@@ -34,7 +36,7 @@ export class Game{
  budget=20;formation=-1
  zones:(Point&{kind:number,time:number,r:number,pulse:number})[]=[]
  hostile:(Point&{vx:number,vy:number,ttl:number})[]=[]
- pattern=3
+ droneShot=3
  enemies:Bot[]=[];grid=new Map<number,Bot[]>()
  drops:(Point&{value:number,chest:number})[]=[]
  shots:(Point&{a:number,life:number,left:number,hits:Set<Bot>})[]=[]
@@ -73,9 +75,11 @@ export class Game{
  readonly threat:number
  readonly rewardBonus:number
  get location(){const m=this.mission;return m.difficulty.name+' '+(m.chapter+1)+'-'+m.part+' · '+m.story[0]}
- foeName(id:number){return id===10?this.mission.story[1]:E[id].name}
+ foeName(id:number){return id===10?this.mission.story[1]:id===9?'정예 '+this.mission.story[1]:E[id].name}
  get objective(){
   if(this.relay)return this.relay.hint
+  const cast=this.boss?.guardian?.cast
+  if(cast)return dodgeHint(cast,this.t)
   if(this.t>=30*WAVE_SECONDS)return this.boss&&this.boss.hp<=this.boss.max/2?'폭주 · 연속 공격 주의':'최종 보스 처치'
   const next=events[this.event]
   if(!next)return ''
@@ -102,23 +106,24 @@ export class Game{
  spawn(id:number,m=(this.t+1e-8)/WAVE_SECONDS){
  let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:this.t<3?240+rand()*90:760
  e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
- e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?4:rand()*4
+ e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?0:rand()*4
+ if(id>=9)e.guardian=new GuardianBrain(this.mission.chapter)
  this.enemies.push(e)
- if(id>=8)this.msg(this.foeName(id)+' 출현')
+ if(id===8)this.msg(this.foeName(id)+' 출현')
  }
  seek(m:number){
   this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
   this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20
-  this.formation=-1;this.boomerang=undefined
+  this.formation=-1;this.boomerang=undefined;this.droneShot=this.t+3
  }
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
- if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.pattern=this.t+2}
+ if(type===10){this.enemies=[];this.shots=[];this.hostile=[]}
  this.spawn(type,minute)
- if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+320;boss.y=this.y}
+ if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+240;boss.y=this.y}
  }
  const schedule=this.stage?trench:waves;let i=schedule.findIndex(w=>w.minute>(this.t+1e-8)/WAVE_SECONDS)-1
  if(i<0&&!this.target)return
@@ -264,16 +269,16 @@ export class Game{
  this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(this.powerRank(l[11])*.3*dt)
  this.updateRelay(dt)
  this.wave()
- if(this.t>=this.pattern&&this.t>=13.5){
- const source=this.boss??(this.stage&&this.t>=45?this.enemies.find(e=>e.id===1||e.id===8):undefined)
+ const leader=this.boss
+ if(this.stage&&this.t>=this.droneShot&&this.t>=45&&!leader){
+ const source=this.enemies.find(e=>e.id===1||e.id===8)
  if(source){
- const count=source.id===10?this.arena.shots:source.id===9?5:3
- for(let k=0;k<count;k++){
- const a=this.shotAngle(source,k,count)
+ for(let k=-1;k<=1;k++){
+ const a=angle(source,this)+k*.24
  this.hostile.push({x:source.x,y:source.y,vx:165*Math.cos(a),vy:165*Math.sin(a),ttl:5})
  }
  }
- this.pattern=this.t+(source?.id===10?(source.hp<source.max/2?1.45:2):3)
+ this.droneShot=this.t+3
  }
  for(let j=this.hostile.length-1;j>=0;j--){let p=this.hostile[j];p.x+=dt*p.vx;p.y+=dt*p.vy
  if(dist(p,this)<17**2){this.hurt(10);p.ttl=0}
@@ -283,24 +288,28 @@ export class Game{
  let nearest:Bot|undefined,best=Infinity
  for(let e of this.enemies){
  let id=e.id,def=E[id],a=angle(e,this),d=dist(this,e),v=def.speed*dt*this.circuit.status(e,dt)
- if(d>1100**2){e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
- if(id===4||id===10){
+ if(d>1100**2&&!e.guardian?.cast){e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
+ if(e===leader&&e.guardian&&e.hp>0){
+  const locked=e.guardian.tick(e,this,{x:dx,y:dy},this.t,!this.relay,n=>this.hurt(n),this.sound)
+  d=dist(this,e)
+  if(locked||d<82**2)v=0
+  else if(d>252**2)v=Math.max(v,dt*Math.min(390,160+(Math.sqrt(d)-252)*1.8))
+ }
+ if(id===4){
  e.dash-=dt
- if(e.dash<=0){e.dash=id===4?4:e.hp<e.max/2?2.6:4.5;e.dir=a}
+ if(e.dash<=0){e.dash=4;e.dir=a}
  if(e.dash<1.25&&e.dash>.55){v=0;e.dir=a}
  if(e.dash<=.55){a=e.dir;v*=6}
- if(id===10&&e.dash>1.25&&e.dash<2.25&&Math.abs(Math.sqrt(d)-(2.25-e.dash)*420)<16)this.hurt(28)
  }
- if(this.stage&&id===10&&e.dash>1.7&&e.dash<2.7&&Math.abs(Math.sqrt(d)-(2.7-e.dash)*420)<16)this.hurt(20)
  if(id===6)a+=.64*Math.sin(this.t*4+e.dir)
- if(d>144||e.dash<=.55&&id===10){e.x+=Math.cos(a)*v;e.y+=Math.sin(a)*v}
+ if(d>144){e.x+=Math.cos(a)*v;e.y+=Math.sin(a)*v}
  let k=gridKey(e.x,e.y),bucket=this.grid.get(k)
  if(!bucket)this.grid.set(k,bucket=[])
  let other=bucket[bucket.length-1]
- if(other&&d<340**2&&dist(other,e)<400){let b=angle(other,e);e.x+=Math.cos(b)*dt*48;e.y+=Math.sin(b)*dt*48}
+ if(!e.guardian?.cast&&other&&d<340**2&&dist(other,e)<400){let b=angle(other,e);e.x+=Math.cos(b)*dt*48;e.y+=Math.sin(b)*dt*48}
  bucket.push(e)
  if(d<best&&e.hp>0){best=d;nearest=e}
- if(d<(def.size+11)**2){this.hurt(id===10?38:id>=8?19:id===5?16:9);if(id===5&&!this.idle)e.hp=0}
+ if(d<(def.size+11)**2&&!(e===leader&&e.guardian?.cast)){this.hurt(id===10?38:id>=8?19:id===5?16:9);if(id===5&&!this.idle)e.hp=0}
  }
  if(!this.idle)this.circuit.update(dt,nearest)
  if(!this.idle&&nearest)this.attack(dt,nearest)
@@ -413,12 +422,6 @@ export class Game{
  }
  }
  }
- shotAngle(e:Bot,k:number,count:number){
-  const offset=k-Math.floor(count/2)
-  if(e.id!==10)return angle(e,this)+offset*.24
-  const phase=this.pattern*this.arena.spin
-  return phase+k*Math.PI*2/count
- }
  paint(){
  begin(this.x,this.y,this.mission.chapter)
  if(this.relay)powerField.ground(this.relay,this.t)
@@ -434,7 +437,8 @@ export class Game{
  draw(16,x,y,42,42,g.chest>=10?0xffcb41:0x90c7ff,this.t)
  draw(13,x,y,scale>1?22:34)
  }else draw(12,g.x,g.y,g.value>1?17:11,g.value>1?21:14,g.value>1?0x97ff52:0x30efee)
- const warning=this.pattern-this.t>0&&this.pattern-this.t<.6&&this.t>13?this.boss:undefined
+ const leader=this.boss,cast=leader?.guardian?.cast
+ if(cast)bossField.ground(cast,this.t)
  for(let e of this.enemies){
  let n=E[e.id].size*(e.id===0?3.5:2.85)
  if(e.id>=8){
@@ -443,19 +447,12 @@ export class Game{
   const hp=Math.max(0,e.hp/e.max)
   draw(-1,e.x-width*(1-hp)/2,e.y-n*.58,width*hp,4,e.id===10?0xff6587:0xffc445)
  }
- if(e===warning){
- const count=e.id===10?this.arena.shots:5
- for(let k=0;k<count;k++){
- const a=this.shotAngle(e,k,count)
- draw(-1,e.x+Math.cos(a)*65,e.y+Math.sin(a)*65,106,4,0xff9163,a,.75)
- }
- }
- if(e.id===10||e.id===4){
+ if(e.id===4){
  if(e.dash<1.25&&e.dash>.55)draw(-1,e.x+Math.cos(e.dir)*145,e.y+Math.sin(e.dir)*145,290,n*.7,0xff3355,e.dir,.38)
- if(this.stage&&e.id===10&&e.dash>1.7&&e.dash<2.7)draw(16,e.x,e.y,840*(2.7-e.dash),840*(2.7-e.dash),0xff3355)
- if(e.id===10&&e.dash>1.25&&e.dash<2.25)draw(16,e.x,e.y,840*(2.25-e.dash),840*(2.25-e.dash),0xff5555)
  }
- draw(e.id===10||e.id===9?-5:e.id===0?-4:e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
+ const shade=e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff
+ if(e.id>=9)bossField.actor(e,n,shade,this.t,this.x,e.guardian?.cast)
+ else draw(e.id===0?-4:e.id,e.x,e.y,n,n,shade,Math.sin(this.t*5+e.y)*.11)
  }
  for(const p of this.shots){
  const rank=this.powerRank(this.levels[0]),length=this.evolved?85:rank===5?54:rank>=3?36:22
@@ -495,6 +492,8 @@ export class Game{
  }
  if(this.relay)powerField.guide(this.relay,this,this.t)
  if(this.discharge)powerField.flash(this.discharge,this.t)
+ if(cast)bossField.front(cast,this.t)
+ if(leader&&!this.relay)bossField.indicator(leader,this,this.mission.chapter,view)
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
  this.circuit.paint();draw(this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,76,76,this.inv>0?0xff4444:0xffffff)
  draw(-1,this.x,this.y+34,60,6,0x070917);draw(-1,this.x-30+30*this.hp/this.max,this.y+34,60*this.hp/this.max,5,0x48ffb7)

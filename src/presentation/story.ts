@@ -20,6 +20,7 @@ export function city(){
  <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2><span>지도 ›</span></button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
+ <div class="lane-skill" hidden></div>
  <div class="route"><div><span></span><button class="power-key" data-action="power"></button></div><div class="meter"><div></div></div></div>
  <button class="history-key" data-action="story" aria-label="작전 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg></button>
  <div class="city-notice" aria-live="polite"></div></div>`

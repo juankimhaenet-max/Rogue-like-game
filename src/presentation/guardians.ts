@@ -32,13 +32,18 @@ const suits=[
   'M15 11 22 28 15 37 8 28Z','M57 53 67 63 57 74 47 63ZM57 58 53 63 57 69 61 63Z']
 ]
 const ink='#131123'
-export function guardian(i:number){
+export function guardian(i:number,part:'full'|'body'|'arm'='full'){
  const [crest,weapon,edge,seal]=suits[i]
  const {color,light,metal}=grid.stations[i]
  const p=(d:string,fill:string,width=2.6,stroke=ink)=>'<path d="'+d+'" fill="'+fill+'" stroke="'+(width?stroke:'none')+'" stroke-width="'+width+'"/>'
  const detail=(d:string,fill:string)=>p(d,fill,0)
  const plates=i===1||i===6||i===7?'#cae5fc':i===3?'#ffd868':metal
- return '<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd">'+
+ const start='<svg aria-hidden="true" viewBox="0 0 100 100" stroke-linejoin="round" stroke-linecap="round" fill-rule="evenodd">'
+ const arm='<g class="boss-weapon">'+p('M12 25H18L20 87 16 93 12 87Z',metal,2.3)+
+  p(weapon,color,2.5)+detail(edge,light)+p('M9 43H23L22 49H10Z',light,2)+
+  p('M10 60 21 57 28 66 24 74 13 76 7 70Z',plates)+detail('M11 63 19 61 23 66 11 68Z',light)+'</g>'
+ if(part==='arm')return start+arm+'</svg>'
+ return start+
   p(i===9?'M41 55 18 48 26 69 19 88 44 83 57 94 77 83 97 88 89 65 98 45 77 52Z':'M37 48 23 53 30 65 24 89 53 79 85 90 82 64 95 49 73 55Z',metal)+
   detail('M31 58 29 82 48 75 80 85 86 59 80 72 66 70 64 55Z',color)+
   p('M40 70H76L82 89 76 95H61L56 83 49 95H31L30 88Z','#292540')+
@@ -53,11 +58,7 @@ export function guardian(i:number){
   detail('M24 55 34 50 38 53 28 58ZM77 54 91 48 87 55 82 58Z',light)+
   p('M75 67 85 61 95 65 93 75 83 81 75 76Z',metal)+
   detail('M78 68 86 64 92 67 81 72Z',color)+
-  p('M12 25H18L20 87 16 93 12 87Z',metal,2.3)+
-  p(weapon,color,2.5)+detail(edge,light)+
-  p('M9 43H23L22 49H10Z',light,2)+
-  p('M10 60 21 57 28 66 24 74 13 76 7 70Z',plates)+
-  detail('M11 63 19 61 23 66 11 68Z',light)+
+  (part==='full'?arm:'')+
   p('M28 31Q32 11 55 11Q82 10 86 34L81 47Q76 57 57 58Q33 57 29 46Z',plates,3.2)+
   p('M31 34 42 27 55 32 71 27 79 34 76 48Q72 55 55 55Q37 55 33 47Z','#191933',2.1)+
   detail('M35 44 41 50 55 53 37 50ZM73 42 71 48 60 52 72 50Z',metal)+

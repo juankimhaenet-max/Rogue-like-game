@@ -1,0 +1,247 @@
+import skills from '../data/bossSkills.json'
+export {skills as bossSkills}
+export type BossSkill=typeof skills[number][number]
+export type Position={x:number,y:number}
+type Body=Position&{hp:number,max:number,id:number}
+type Shape='disc'|'lane'|'fan'|'wave'|'dart'|'rush'|'sweep'
+export type Strike=Position&{
+ shape:Shape,start:number,duration:number,angle:number,length:number,r:number,
+ inner:number,arc:number,turn:number,fake:boolean,hit:boolean,tracking:boolean
+}
+export type Cast={
+ skill:BossSkill,chapter:number,origin:Position,target:Position,started:number,
+ strikes:Strike[],rage:boolean,mini:boolean,wind:number,ends:number,lockedUntil:number,
+ nextSound:number,lastHit:number
+}
+const pi=Math.PI,tau=pi*2
+const at=(o:Position,a:number,d:number)=>({x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d})
+const copy=(p:Position)=>({x:p.x,y:p.y})
+const direction=(p:Position,q:Position)=>Math.atan2(q.y-p.y,q.x-p.x)
+const distance=(p:Position,q:Position)=>Math.hypot(p.x-q.x,p.y-q.y)
+const angleDiff=(a:number,b:number)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+export const bounded=(x:number)=>Math.max(0,Math.min(1,x))
+export const progress=(s:Strike,age:number)=>bounded((age-s.start)/s.duration)
+export const tip=(s:Strike,age:number)=>at(s,s.angle,s.length*progress(s,age))
+export const waveRadius=(s:Strike,age:number)=>s.inner+s.length*progress(s,age)
+export const rayAngle=(s:Strike,age:number)=>s.angle+s.turn*progress(s,age)
+export const warningAge=(s:Strike,cast:Cast)=>Math.max(0,s.start-cast.wind)
+export function dodgeHint(c:Cast,t:number){
+ if(!c.rage)return c.skill.hint
+ const release=t-c.started-c.wind
+ switch(c.skill.id){
+  case 'tomb':return release<.5?'고리 한가운데에서 대기':'고리가 사라지면 밖으로'
+  case 'reset':if(release>.72)return '중앙 재폭발 · 왕관 사이로 이동';break
+  case 'trident':if(release>.04)return '가로 전류 주의 · 창날 사이로';break
+  case 'cleave':if(release>-.17)return '도끼가 찍힌 자리에서 벗어나기';break
+  case 'undertow':if(release>.65)return '마지막 검기와 수직으로 이동';break
+ }
+ return c.skill.hint
+}
+
+// The painted boundaries and hit tests use the same world-space strike data.
+export function within(s:Strike,age:number,p:Position){
+ if(s.fake||age<s.start||age>=s.start+s.duration)return false
+ const dx=p.x-s.x,dy=p.y-s.y
+ if(s.shape==='dart'||s.shape==='rush')return distance(tip(s,age),p)<=s.r
+ if(s.shape==='disc')return dx*dx+dy*dy<=s.r*s.r&&dx*dx+dy*dy>=s.inner*s.inner
+ if(s.shape==='fan')return dx*dx+dy*dy<=s.r*s.r&&angleDiff(Math.atan2(dy,dx),s.angle)<=s.arc
+ if(s.shape==='wave')return Math.abs(Math.hypot(dx,dy)-waveRadius(s,age))<=s.r&&angleDiff(Math.atan2(dy,dx),s.angle)>=s.arc
+ const a=rayAngle(s,age),c=Math.cos(a),v=Math.sin(a),along=dx*c+dy*v
+ return along>=0&&along<=s.length&&Math.abs(dy*c-dx*v)<=s.r
+}
+
+export function choreography(chapter:number,index:number,boss:Body,player:Position,velocity:Position,t:number):Cast{
+ const mini=boss.id===9,rage=!mini&&boss.hp<=boss.max*.5
+ const skill=skills[chapter][index%2],origin=copy(boss),target=copy(player)
+ const wind=skill.wind+(mini?.13:rage?-.08:0),a=direction(origin,target),side=a+pi/2
+ const d=distance(origin,target),sign=index%4>=2?-1:1
+ const strikes:Strike[]=[]
+ const create=(shape:Shape,p:Position,delay:number,duration:number,r:number,angle=a,length=0)=>{
+  const s:Strike={shape,...copy(p),start:wind+delay,duration,r,angle,length,inner:0,arc:0,turn:0,fake:false,hit:false,tracking:false}
+  strikes.push(s)
+  return s
+ }
+ const disc=(p:Position,delay:number,r:number,ttl=.26)=>create('disc',p,delay,ttl,r)
+ const line=(center:Position,angle:number,delay:number,r:number,length=630,ttl=.29)=>create('lane',at(center,angle,-length/2),delay,ttl,r,angle,length)
+ const dart=(p:Position,angle:number,delay:number,length=535,speed=308,r=20)=>create('dart',p,delay,length/speed,r,angle,length)
+ const rush=(p:Position,q:Position,delay:number,seconds:number)=>create('rush',p,delay,seconds,46,direction(p,q),distance(p,q))
+ const spread=(p:Position,angle:number,n:number,gap:number,delay:number)=>{
+  for(let i=0;i<n;i++)dart(p,angle+(i-(n-1)/2)*gap,delay)
+ }
+ switch(skill.id){
+  case 'cleave':{
+   const cleave=create('fan',origin,0,.28,Math.max(215,d+32))
+   cleave.arc=Math.round(Math.min(.93,Math.atan2(124,Math.max(50,d)))*20)/20
+   if(rage)disc(target,.63,88)
+   break
+  }
+  case 'fissure':
+   for(let i=-1;i<=(rage?4:2);i++)disc(at(target,a,86*i),.18*(i+1),58,.5)
+   break
+  case 'skewer':
+   rush(origin,at(target,a,118),0,.44)
+   if(rage)for(const k of [-1,1])dart(target,a+k*pi/2,.5,220,238)
+   break
+  case 'icicles':
+   spread(origin,a,mini?3:5,.33,0)
+   if(!mini)spread(origin,a,rage?6:4,.33,.63)
+   break
+  case 'forecast':{
+   const speed=Math.hypot(velocity.x,velocity.y)
+   const dir=speed>0?Math.atan2(velocity.y,velocity.x):a
+   const steps=mini?1:rage?3:2
+   for(let j=0;j<=steps;j++)disc(at(target,dir,97*j),j*.22,68)
+   break
+  }
+  case 'scan':{
+   const ray=create('sweep',origin,0,1.32,23,a-sign*.63,615)
+   ray.turn=sign*1.57
+   if(rage)disc(target,.38,64)
+   break
+  }
+  case 'tide':{
+   const wave=create('wave',origin,0,1.56,21,a+sign*.47,500)
+   wave.inner=36;wave.arc=mini?.58:.39
+   if(!mini){
+    const back=create('wave',origin,.84,1.56,19,a-sign*.47,500)
+    back.inner=36;back.arc=rage?.33:.44
+   }
+   break
+  }
+  case 'undertow':
+   for(const k of [-1,0,1])line(at(target,side,110*k),a,k===0?0:.67,39)
+   if(rage)line(target,side,1.26,32)
+   break
+  case 'trident':
+   for(const k of [-1,0,1])create('lane',at(origin,side,k*115),Math.abs(k)*.14,.42,26,a,Math.max(520,d+145))
+   if(rage)line(target,side,.74,28)
+   break
+  case 'press':
+   for(const gap of [190,95,0]){
+    for(const k of gap?[-1,1]:[0])line(at(target,side,k*gap),a,(190-gap)*.0045,45,438,.23)
+   }
+   if(rage)disc(target,1.28,91)
+   break
+  case 'inferno':
+   for(let k=0;k<(mini?2:rage?5:4);k++)disc(target,k*.4,71,.52).tracking=k>0
+   break
+  case 'pyre':
+   disc(target,0,103)
+   disc(target,.94,rage?292:249,.38).inner=96
+   break
+  case 'tomb':
+   disc(target,0,mini?180:222,.72).inner=rage?60:79
+   if(rage)disc(target,1.58,71)
+   break
+  case 'spirits':{
+   const n=mini?4:rage?9:6
+   for(let i=0;i<n;i++){
+    const dir=side+i*tau/n
+    dart(at(target,dir,199),dir+pi,i%2*.18,326,226,21)
+   }
+   break
+  }
+  case 'thunder':
+   for(let k=-2;k<=2;k++)disc(at(target,side,k*90),.13*(2+k*sign),60)
+   if(!mini)for(const k of [-1,1])disc(at(target,a,k*114),.92,62)
+   if(rage)disc(target,1.26,70)
+   break
+  case 'zigzag':{
+   const bend=at(at(target,a,-d*.29),side,sign*117)
+   rush(origin,bend,0,.32)
+   rush(bend,at(target,direction(bend,target),142),.52,.35)
+   if(rage)disc(bend,.86,104)
+   break
+  }
+  case 'hashtag':
+   for(const i of [0,1]){
+    const dir=a+i*pi/2+.26
+    for(const k of [-1,0,1]){
+     const echo=line(at(target,dir+pi/2,k*124),dir,i*.49,25,520,.37)
+     echo.fake=k===sign*(i===1?-1:1)
+    }
+   }
+   break
+  case 'echo':
+   for(const k of [-1,1]){
+    const copy=at(origin,side,144*k)
+    spread(copy,direction(copy,target),rage?5:3,.29,k===sign?0:.47)
+   }
+   break
+  case 'edict':
+   for(let j=0;j<(mini?1:rage?3:2);j++){
+    for(let i=0;i<2;i++)line(target,j*pi/4+i*pi/2,.76*j,26,804)
+   }
+   break
+  case 'reset':{
+   disc(target,0,119,.28)
+   const n=rage?12:8
+   for(let i=0;i<n;i++)dart(target,a+i*tau/n,.55,476,280,23)
+   if(rage)disc(target,1.42,107)
+   break
+  }
+  default:throw Error('Unknown guardian skill '+skill.id)
+ }
+ const ends=Math.max(...strikes.map(s=>s.start+s.duration))
+ const lockedUntil=Math.max(wind+.18,...strikes.filter(s=>s.shape==='sweep'||s.shape==='rush').map(s=>s.start+s.duration))
+ return {skill,chapter,origin,target,started:t,strikes,rage,mini,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
+}
+
+// One cast owns its hazards. The encounter discards them on death, seek or a boss change.
+export class GuardianBrain{
+ cast?:Cast
+ index=0
+ next=0
+ constructor(readonly chapter:number){}
+ tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>void,sound:(hz:number)=>void){
+  if(this.cast&&t-this.cast.started>this.cast.ends+.18)this.cast=undefined
+  if(canCast&&!this.cast&&t>=this.next&&distance(boss,p)<(boss.id===9?368:402)){
+   const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t)
+   this.next=t+cast.skill.cycle+(cast.mini?.8:cast.rage?-.52:0)
+   sound(294+this.chapter*17)
+  }
+  const cast=this.cast
+  if(!cast)return false
+  const age=t-cast.started
+  if(age>=cast.nextSound){sound(112+this.chapter*10);cast.nextSound=Infinity}
+  for(const s of cast.strikes){
+   if(s.tracking){
+    s.x=p.x;s.y=p.y
+    if(age>=warningAge(s,cast))s.tracking=false
+   }
+   if(s.shape==='rush'&&age>=s.start&&age<=s.start+s.duration){
+    const q=tip(s,age)
+    boss.x=q.x;boss.y=q.y
+   }
+   if(s.hit||age-cast.lastHit<.64||!within(s,age,p))continue
+   s.hit=true;cast.lastHit=age
+   hurt(Math.round(cast.skill.damage*(cast.mini?.64:1)))
+  }
+  return age<=cast.lockedUntil
+ }
+}
+
+// Auto battles condense each pattern into timed hits with an equivalent damage budget.
+export class LaneSkill{
+ index=0
+ started=-Infinity
+ next=0
+ beat=0
+ struck=-Infinity
+ skill:BossSkill
+ constructor(readonly chapter:number){this.skill=skills[chapter][0]}
+ get charge(){return this.skill.wind*.62}
+ get ends(){return this.started+this.charge+this.skill.beats.at(-1)!+.41}
+ phase(t:number){return (t-this.started)/this.charge}
+ tick(t:number,hurt:(scale:number)=>void){
+  if(t>=this.next){
+   this.skill=skills[this.chapter][this.index++%2]
+   this.started=t;this.next=t+this.skill.lane;this.beat=0
+  }
+  const {lane,beats}=this.skill
+  if(this.beat>=beats.length||t-this.started<this.charge+beats[this.beat])return false
+  this.beat++;this.struck=t
+  hurt(lane/1.65/beats.length)
+  return true
+ }
+}

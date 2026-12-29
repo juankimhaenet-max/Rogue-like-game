@@ -1,0 +1,42 @@
+[
+ [
+  {"id":"cleave","name":"화염 도끼","hint":"부채꼴 옆이나 보스 뒤로","wind":1.15,"damage":24,"cycle":3.4,"lane":1.95,"beats":[0]},
+  {"id":"fissure","name":"용암 균열","hint":"불씨가 이어지는 길을 벗어나기","wind":0.96,"damage":18,"cycle":3.6,"lane":2.9,"beats":[0,0.78]}
+ ],
+ [
+  {"id":"skewer","name":"빙하 돌진","hint":"창이 향한 선에서 옆으로","wind":1.08,"damage":22,"cycle":3.2,"lane":1.9,"beats":[0]},
+  {"id":"icicles","name":"고드름 산개","hint":"얼음창 사이로 피하기","wind":0.88,"damage":14,"cycle":3.75,"lane":3.1,"beats":[0,0.84]}
+ ],
+ [
+  {"id":"forecast","name":"예측 포착","hint":"표적이 찍히면 방향 꺾기","wind":1.15,"damage":19,"cycle":3.55,"lane":2.25,"beats":[0]},
+  {"id":"scan","name":"감시 광선","hint":"광선의 회전 방향을 따라 이동","wind":1.02,"damage":18,"cycle":3.95,"lane":2.75,"beats":[0,0.82]}
+ ],
+ [
+  {"id":"tide","name":"황금 밀물","hint":"파도에 열린 틈으로 빠져나가기","wind":0.95,"damage":19,"cycle":3.95,"lane":3.05,"beats":[0,0.78]},
+  {"id":"undertow","name":"역류 참격","hint":"첫 검기가 지나간 자리로 이동","wind":0.92,"damage":19,"cycle":3.65,"lane":2.05,"beats":[0]}
+ ],
+ [
+  {"id":"trident","name":"삼지창 방전","hint":"세 전류 사이의 빈칸으로","wind":1.06,"damage":21,"cycle":3.35,"lane":2.05,"beats":[0]},
+  {"id":"press","name":"칩 압착기","hint":"양쪽부터 닫혀요 · 가운데에서 탈출","wind":0.91,"damage":18,"cycle":3.8,"lane":3.05,"beats":[0,0.9]}
+ ],
+ [
+  {"id":"inferno","name":"무한 화염문","hint":"발자국에 불꽃이 떨어져요 · 계속 이동","wind":0.93,"damage":15,"cycle":4,"lane":3.65,"beats":[0,0.73,1.46]},
+  {"id":"pyre","name":"소각 명령","hint":"안쪽 폭발 후 중심으로 복귀","wind":1.03,"damage":22,"cycle":3.95,"lane":2.5,"beats":[0]}
+ ],
+ [
+  {"id":"tomb","name":"빙결 묘지","hint":"얼음 고리 한가운데에서 버티기","wind":1.1,"damage":21,"cycle":3.65,"lane":2.2,"beats":[0]},
+  {"id":"spirits","name":"망령 소환","hint":"망령이 모이기 전에 표적 이탈","wind":1.04,"damage":16,"cycle":3.85,"lane":2.99,"beats":[0,0.79]}
+ ],
+ [
+  {"id":"thunder","name":"궤도 낙뢰","hint":"번개가 훑는 선에서 비켜서기","wind":0.91,"damage":18,"cycle":3.7,"lane":3.15,"beats":[0,0.7]},
+  {"id":"zigzag","name":"번개 도약","hint":"꺾인 돌진 경로 밖으로","wind":1.08,"damage":21,"cycle":3.45,"lane":1.9,"beats":[0]}
+ ],
+ [
+  {"id":"hashtag","name":"해시 봉쇄","hint":"실선은 위험 · 점선은 통과 가능","wind":1.18,"damage":19,"cycle":3.95,"lane":2.15,"beats":[0]},
+  {"id":"echo","name":"분신 탄막","hint":"분신 사이에서 탄막 틈으로","wind":0.94,"damage":15,"cycle":4.05,"lane":3.1,"beats":[0,0.76]}
+ ],
+ [
+  {"id":"edict","name":"왕관의 심판","hint":"십자 광선이 지나가면 방향 전환","wind":1.19,"damage":22,"cycle":3.9,"lane":3.12,"beats":[0,0.87]},
+  {"id":"reset","name":"세계 초기화","hint":"중앙을 벗어난 뒤 왕관 사이로","wind":1.14,"damage":23,"cycle":4.2,"lane":3.35,"beats":[0,0.83]}
+ ]
+]

@@ -4,6 +4,7 @@ import {Bot,Game,gridKey} from '../game'
 import {calc,heroes,type Profile} from '../meta'
 import {level,sector,endStage,position,climbed} from './campaign'
 import {activeCuts,reducedHp} from './outage'
+import {LaneSkill} from './bossSkills'
 
 export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
 export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?590:400))
@@ -20,6 +21,7 @@ export class Encounter{
  readonly goal:number
  readonly gun:number
  readonly cuts:number
+ readonly technique?:LaneSkill
  baseHp=0
  readonly motion=new WeakMap<Bot,{walking:boolean,charging:boolean,attack:number,hit:number}>()
  readonly numbers:{x:number,value:number,life:number}[]=[]
@@ -37,6 +39,7 @@ export class Encounter{
   this.equipment=equipmentKey(s)
   this.stage=sector(r)
   this.cuts=activeCuts(r)
+  if(this.stage.boss)this.technique=new LaneSkill(this.stage.chapter)
   this.goal=this.stage.boss?1:6+this.stage.chapter
   const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
   const weapon=s.bag.find(x=>x.uid===s.load[0])
@@ -84,22 +87,29 @@ export class Encounter{
    const stop=g.x+(g.levels[4]?42:g.levels[1]&&g.hero!==1?Math.min(this.reach,85*g.range):this.reach)
    const pose=this.motion.get(e)!
    pose.walking=e.x>stop&&speed>0
-   pose.charging=!pose.walking&&speed>0&&e.dash<=(this.stage.boss?.48:.26)
+   pose.charging=!pose.walking&&speed>0&&e.dash<=.26
    e.x=Math.max(stop,e.x-dt*speed*(this.stage.boss?62:80+15*e.id))
    const k=gridKey(e.x,0),bucket=g.grid.get(k)||[]
    bucket.push(e);g.grid.set(k,bucket)
    if(!first||first.x>e.x)first=e
-   if(e.hp>0&&e.x<=stop&&speed>0&&(e.dash-=dt)<=0){
+   if(this.technique){
+    const skill=this.technique
+    if(e.x<=stop&&speed>0){
+     const base=(e.x-g.x>48?9:10)+this.stage.chapter
+     if(skill.tick(g.t,scale=>g.circuit.hurt(base*scale*this.stage.difficulty.damage)))pose.attack=g.t
+     pose.charging=skill.phase(g.t)<1
+    }
+   }else if(e.hp>0&&e.x<=stop&&speed>0&&(e.dash-=dt)<=0){
     pose.attack=g.t;pose.charging=false
-    e.dash=this.stage.boss?1.65:2.1
-    if(e.x-g.x>48&&(this.stage.boss||e.id===1||g.hero!==0||g.levels[1]))g.hostile.push({x:e.x,y:0,vx:-145,vy:0,ttl:3})
-    else g.circuit.hurt(((this.stage.boss?10:5)+this.stage.chapter)*this.stage.difficulty.damage)
+    e.dash=2.1
+    if(e.x-g.x>48&&(e.id===1||g.hero!==0||g.levels[1]))g.hostile.push({x:e.x,y:0,vx:-145,vy:0,ttl:3})
+    else g.circuit.hurt((5+this.stage.chapter)*this.stage.difficulty.damage)
    }
   }
   g.hostile=g.hostile.filter(p=>{
    p.x+=p.vx*dt
    if(p.x>g.x+10)return true
-   g.circuit.hurt(((this.stage.boss?9:4)+this.stage.chapter)*this.stage.difficulty.damage);return false
+   g.circuit.hurt((4+this.stage.chapter)*this.stage.difficulty.damage);return false
   })
   const close=first&&first.x-g.x<=this.reach+.01
   if(!close)this.windup=0
