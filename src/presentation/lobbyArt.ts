@@ -1,6 +1,7 @@
 // The menu and the field share one transparent, four-by-four icon sheet.
-const cells=['bat','heart','coins','shoe','magnet','shield','cup','bag','bolt','relic','book','clock','map','gear','cross','switch'] as const
+const cells=['keyboard','heart','coins','shoe','magnet','shield','cup','bag','bolt','relic','book','clock','map','gear','cross','switch'] as const
 export function lobbyIcon(name:typeof cells[number]){
+ if(name==='keyboard')return '<i aria-hidden="true" class="lobby-icon signature-art"></i>'
  const n=cells.indexOf(name)
  return '<i aria-hidden="true" class="lobby-icon art-'+name+'" style="background-position:'+n%4*100/3+'% '+Math.floor(n/4)*100/3+'%"></i>'
 }

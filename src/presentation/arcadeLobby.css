@@ -68,7 +68,7 @@ main section.home[data-dock] .lobby-top button.face{
 }
 .crew-frame:before{
  content:'';position:absolute;bottom:-48%;left:-25%;width:150%;height:150%;
- background:url('../crew.png') 0 0/300% 100% no-repeat
+ background:url('./crew-neon.webp') 0 0/300% 100% no-repeat
 }
 .crew-frame[data-pilot="1"]{background:linear-gradient(#ff8849,#ffe157)}
 .crew-frame[data-pilot="1"]:before{background-position:50% 0}

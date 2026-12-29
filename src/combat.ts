@@ -11,6 +11,7 @@ export class Circuit extends Build{
  fog:(P&{end:number})[]=[]
  constructor(p:Profile,h:number,public g:Game){super(p,h,g.campaignMode?5:cap.sortie.cap)}
  get c(){return this.profile.crew[this.hero]}
+ get pulseInterval(){return 6-this.c.star*.28}
  get count(){return Math.min(cap.pet,Math.floor((this.v.pet||0)+(this.v.elemental||0)))}
  get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(Math.min(5,this.g.upgrades[1]||0))))+Math.max(0,bonus(1,this.g.upgrades[1]||0)-75)}
  get fury(){return this.v.fury&&this.g.hp<this.g.max*.35?1:0}
@@ -134,22 +135,15 @@ export class Circuit extends Build{
  this.fog=this.fog.filter(f=>f.end>g.t)
  }
  if(g.t<this.pulse)return
- this.pulse=g.t+6-this.c.star*.28
- const p=1+.12*(this.c.star-1)+this.c.awake*.25
+ this.pulse=g.t+this.pulseInterval
+ g.signature.armed=true
  if(v.shield)this.protect(4*v.shield)
  const pulseRank=g.powerRank(Math.max(...this.rank.slice(23,40)));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
  if(v.ascend)this.blast(g,245,38+5*v.ascend,0xafffff)
  if(z.has(12)){this.heal(4);this.protect(5);this.blast(g,150,10,0x7fffd0)}
  if(z.has(14)&&this.fury&&this.surge)this.blast(g,400,132,0xff4477)
  if(z.has(6))for(let i=-2;i<=2;i++)g.shots.push({x:g.x,y:g.y,a:Math.atan2(first.y-g.y,first.x-g.x)+i*.24,life:1,left:4,hits:new Set()})
- switch(this.hero){
- case 0:case 1:this.hit(first,17*p);this.flash(g,first,0x84ffe0);break
- case 2:this.blast(first,140,18*p,0xcaaaff);break
- case 3:case 4:this.blast(first,140,25*p,this.hero===3?0xff7033:0x77ccff,this.hero===3?1:0);if(this.hero===4)for(const e of g.enemies)if(near(first,e,140))e.cold=g.t+2;break
- case 5:this.hit(first,70*p);this.flash(g,first,0xff64cb);break
- case 6:this.protect(6*p);break
- case 7:this.blast(first,125,32*p,0x73ff99)
- }
+
  }
  paint(){
  const g=this.g

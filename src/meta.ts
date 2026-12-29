@@ -45,9 +45,10 @@ export function migrate(raw:string|null){
  const defaults=initial()
  const s:Profile={...defaults,...old,version:4}
  if(!Number.isInteger(s.focusRelic)||!relics[s.focusRelic])s.focusRelic=0
- const former=['라온','세라','노크']
+ // Builds before callsigns stored unlocks by display name. Crew and pilot IDs are stable.
+ const former=[['라온','민수'],['세라','지우'],['노크','소미']]
  if(!Array.isArray(s.characters)||!Array.isArray(s.crew))throw Error('대원 데이터 손상')
- const owned=s.characters.map(name=>heroes[former.indexOf(name)]?.name??name)
+ const owned=s.characters.map(name=>heroes[former.findIndex(names=>names.includes(name))]?.name??name)
  s.reserve=[...new Set([...s.reserve,...owned.filter(name=>!heroes.some(h=>h.name===name))])]
  s.characters=heroes.filter(h=>!h.id||owned.includes(h.name)).map(h=>h.name)
  defaults.crew.forEach((d,i)=>s.crew[i]={...d,...s.crew[i]})
@@ -62,6 +63,12 @@ export function migrate(raw:string|null){
  s.run={...fresh(),...old.run}
  if(!Array.isArray(s.run.research)||s.run.research.length!==skills.length||!Array.isArray(s.run.skills)||s.run.skills.some(i=>!Number.isInteger(i)||!skills[i]))throw Error('연구 기록 손상')
  if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
+ const remembered=s.run.primary
+ s.run.primary=heroes.map((_,id)=>{
+  const weapon=id===s.run.pilot?s.run.weapon:remembered?.[id]
+  return Number.isInteger(weapon)&&weapon>=0&&weapon<6?weapon:-1
+ })
+ s.run.weapon=s.run.primary[s.run.pilot]
  if(!Number.isInteger(s.run.trainingTarget)||!skills[s.run.trainingTarget])s.run.trainingTarget=0
  s.up=defaults.up.map((_,i)=>Number.isSafeInteger(s.up[i])?Math.max(0,Math.min(trainingMax,s.up[i])):0)
  if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')

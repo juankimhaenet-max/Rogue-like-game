@@ -2,9 +2,13 @@ import {chromium} from 'playwright-core'
 import {appendFileSync} from 'node:fs'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu']})
 try{
-const page=await browser.newPage({viewport:{width:1280,height:720}})
+const mobile=process.env.BENCH_VIEW==='phone'
+const viewport=mobile?{width:390,height:844}:{width:1280,height:720}
+const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile})
 page.on('pageerror',console.error)
-await page.goto('http://127.0.0.1:5188/?bench')
+const url=new URL(process.env.URL||'http://127.0.0.1:5188/')
+url.searchParams.set('bench','1')
+await page.goto(url.href)
 await page.waitForFunction(()=>window.benchmark)
 console.log(browser.version(),await page.evaluate(()=>{let gl=document.querySelector("main>canvas").getContext("webgl2")||document.querySelector("main>canvas").getContext("webgl");return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}))
 for(let n of (process.argv.length>2?process.argv.slice(2).map(Number):[500,100,300,1000]))for(let idle of process.env.COMBAT_ONLY?[false]:[false,true]){
@@ -21,6 +25,7 @@ if(t0&&now-t0>=60000){frames.sort((a,b)=>a-b);let worst=frames.slice(-Math.ceil(
 resolve({minimum,maximum,n,idle,seconds:(now-t0)/1000,sim:g.t-sim,kills:g.kills-k,frames:frames.length,fps:frames.length*1000/(now-t0),low:1000*worst.length/worst.reduce((a,b)=>a+b),p95:frames[Math.floor(frames.length*.95)]})}
 else requestAnimationFrame(run)}requestAnimationFrame(run)})
 },{n,idle})
+Object.assign(result,{viewport,chrome:browser.version()})
 console.log(result);appendFileSync('reports/performance-release.jsonl',JSON.stringify(result)+'\n')
 }
 }finally{await browser.close()}

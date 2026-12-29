@@ -9,7 +9,7 @@
 {"id":7,"name":"쏙피하기","stat":"evade","amount":4,"rarity":1,"weight":4,"max":5,"requires":-1,"exclude":-1,"desc":"피격 무효 확률 증가"},
 {"id":8,"name":"한발더","stat":"extra","amount":1,"rarity":2,"weight":10,"max":5,"requires":-1,"exclude":-1,"desc":"4회 적중마다 추가 피해"},
 {"id":9,"name":"더블탭","stat":"burst","amount":1,"rarity":0,"weight":8,"max":5,"requires":-1,"exclude":-1,"desc":"5회 적중마다 재타격"},
-{"id":10,"name":"돌직구","stat":"pierce","amount":1,"rarity":1,"weight":6,"max":5,"requires":-1,"exclude":-1,"desc":"탄 관통과 무기 위력 증가"},
+{"id":10,"name":"다중 선택","stat":"pierce","amount":1,"rarity":1,"weight":6,"max":5,"requires":-1,"exclude":-1,"desc":"물감 관통과 무기 위력 증가"},
 {"id":11,"name":"찌릿친구","stat":"chain","amount":1,"rarity":2,"weight":4,"max":5,"requires":-1,"exclude":-1,"desc":"가까운 적을 중심으로 연쇄 방전"},
 {"id":12,"name":"팝콘탄","stat":"splash","amount":1,"rarity":0,"weight":10,"max":5,"requires":-1,"exclude":-1,"desc":"3회 적중마다 범위 피해"},
 {"id":13,"name":"술래잡기","stat":"track","amount":1,"rarity":1,"weight":8,"max":5,"requires":-1,"exclude":-1,"desc":"가장 가까운 적을 추적"},

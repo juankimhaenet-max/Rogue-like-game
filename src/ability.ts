@@ -7,5 +7,7 @@ const skillImages=Array.from({length:40},(_,i)=>{
  const col=i%8,row=Math.floor(i/8)
  return badge('ability talent-art',1586,992,198.25*col,rows[row],198.25,rows[row+1]-rows[row])
 })
-const kit=Array.from({length:18},(_,i)=>badge('ability kit-art',6,3,i%6,Math.floor(i/6),1,1))
+const kit=Array.from({length:18},(_,i)=>i%6<3&&(i<6||i>=12)
+ ?badge('ability kit-art signature-art',3,2,i%6,Number(i>=12),1,1)
+ :badge('ability kit-art',6,3,i%6,Math.floor(i/6),1,1))
 export const ability=(id:number,evolved=false)=>id>=12?skillImages[id-12]:kit[id+(evolved&&id<6?12:0)]

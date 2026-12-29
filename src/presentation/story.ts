@@ -47,7 +47,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  }
  picture('.pilot-unit img',portrait(hero.id))
  setText(find('.nameplate'),hero.name)
- panel.dataset.weapon=String(hero.weapon)
+ panel.dataset.weapon=String(weaponOf(s))
  setText(find('.face em'),'Lv.'+short(t.lv))
  setText(find('.identity b'),hero.name)
  setText(find('.combat-power strong'),'전투력 '+(t.power>=1000000?short(t.power):num(t.power)))

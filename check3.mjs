@@ -19,7 +19,7 @@ assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal
 for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
 for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
 console.log('3-1..3 pass')
-assert.deepEqual(m.heroes.map(h=>h.name),['민수','지우','소미'])
+assert.deepEqual(m.heroes.map(h=>h.name),['키온','틴트','리프'])
 const previous=m.initial()
 previous.characters=['라온','세라','노크','하린']
 previous.crew.push({lv:15,star:4,frag:21,awake:1})
@@ -134,7 +134,8 @@ function encounter(ids=[]){
  assert(g.max===115&&g.range>1&&g.circuit.haste>0&&g.circuit.attack>0)
  assert(!g.circuit.allowed(6))
  const e=g.enemies[0];g.attack(.02,e)
- assert(g.shots.length&&g.shots[0].left>=2)
+ assert(!g.shots.length&&g.signature.casts[0].kind==='smash'&&e.hp<20000)
+ g.choose(1);g.attack(.02,e);assert(g.shots.some(p=>p.splash&&p.damage>0))
  const hp=e.hp
  for(let i=0;i<20;i++)g.circuit.hit(e,50)
  assert(hp-e.hp>1000)

@@ -33,11 +33,11 @@ assert.equal(f.g.enemies[0].hp,f.g.enemies[0].max)
 const g=m.initial()
 g.run.weapon=2;g.load[0]=m.give(g,56,4).uid
 const gun=m.encounter(g).g
-assert(gun.levels[0]&&gun.levels[2]&&gun.levels[5]&&gun.circuit.v.cold)
+assert(!gun.levels[0]&&gun.levels[2]===3&&gun.levels[5]&&gun.circuit.v.cold)
 assert.equal(new Set(m.names.flatMap((_,i)=>[m.sprite(i,false,'red'),m.sprite(i,true,'red')])).size,20)
 console.log('Skills, no damage timeout, equipped gear and 20 sprites OK')
 for(const [hero,expected] of [[0,[130,100,100,100]],[1,[100,130,100,100]],[2,[0,100,130,130]]]){
- const s=m.initial();s.run.pilot=hero;s.run.weapon=1
+ const s=m.initial();s.run.pilot=hero;s.run.weapon=0
  const game=m.encounter(s).g
  const target=game.enemies[0]
  for(const [i,kind] of ['melee','ranged','magic','area'].entries()){
@@ -46,12 +46,12 @@ for(const [hero,expected] of [[0,[130,100,100,100]],[1,[100,130,100,100]],[2,[0,
   assert.equal(1000-target.hp,expected[i])
  }
  if(hero===2){
-  assert.equal(game.levels[1],0)
+  assert.equal(game.levels[0],0)
   assert(game.levels[2])
   for(const id of [28,33])assert.equal(game.circuit.take(id,true),false)
   for(let i=0;i<100;i++){
    game.choices=[];game.lv=2;game.reward()
-   assert(!game.choices.includes(1))
+   assert(!game.choices.includes(0))
   }
   target.hp=1000;game.circuit.blast(target,50,100,0)
   assert.equal(target.hp,870)

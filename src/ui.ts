@@ -5,15 +5,16 @@ import {paintLane} from './presentation/lane'
 import {refreshEquipment,weaponOf} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
-import {cutMeter,cutMission,launchMessage,cutSummary} from './presentation/powerUI'
-import {castLabel,guardianBook} from './presentation/bossUI'
+import {clock,updateHud,sortieHeader} from './presentation/sortieHud'
+import {launchMessage,cutSummary} from './presentation/powerUI'
+import {guardianBook} from './presentation/bossUI'
 import {practice} from './presentation/bossPractice'
 import {advance,resume} from './application/expedition'
 import {checkpoint,settleSortie} from './application/sortie'
 import {readLocal,commitLocal} from './infrastructure/local'
 import {ability} from './ability'
 import {AccountSave,services} from './cloud'
-import {WAVE_SECONDS,RUN_LIMIT_SECONDS} from './run'
+import {WAVE_SECONDS} from './run'
 import {base,describe} from './base'
 import {rating,initial,migrate,heroes,skills,combos,colors,grades,Profile} from './meta'
 import {dress,enemyPortrait} from './render'
@@ -88,7 +89,6 @@ function persist(){
  }catch{alert('저장 공간을 확인하세요.')}
  return committed
  }
-const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
 function button(label:string,action:()=>void,cls=''){
  const b=document.createElement('button');b.innerHTML=label;b.className=cls;b.onclick=()=>{sound(450);action()};return b
 }
@@ -287,7 +287,12 @@ function openGoals(){
 }
 function openBase(tab:number){
  dress(save)
- base(save,hero,i=>save.run.pilot=hero=i,persist,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
+ base(save,hero,i=>{
+  const r=save.run
+  r.primary[r.pilot]=r.weapon
+  r.pilot=hero=i
+  r.weapon=r.primary[i]??-1
+ },persist,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
 }
 function openSkills(){skillRoom(panel,save,persist,openBase);menu(4)}
 function menu(active:number){
@@ -475,22 +480,27 @@ function finish(g:Game){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
- show('<small>'+(testing?'TEST　 /　 ':'')+'작전 정산 · '+g.location+'</small><h2>'+(g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료')+'</h2><p>'+clock(g.t)+'　 /　 Lv.'+g.lv+'　 /　 '+g.kills+' 처치<br>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</p>'+cutSummary(g)+'<h3>◆ +'+amount+' G　 보유 '+save.gold+' G</h3><p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),button('다시 출격',start,'primary'),button('메인 화면',home))
+ const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료'
+ show(sortieHeader(g,title,(testing?'TEST · ':'')+'작전 정산 · '+g.location)+cutSummary(g)+
+  '<div class="sortie-pay">'+icon('coin')+'<b>+'+amount+' G</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%<br>보유 '+save.gold+' G</small></div>'+
+  '<p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),
+  button('다시 출격',start,'primary'),button('메인 화면',home))
  panel.className='debrief'
 }
 function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
- if(paused){music.pause();show('<small>'+heroes[game.hero].name+' · '+game.location+'</small><h2>일시 정지</h2>'+cutSummary(game,true)+'<p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
+ if(paused){music.pause();show(sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+cutSummary(game,true)+summary(game),button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
  else playMusic()
 }
 function summary(g:Game){
- const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
- const ranks=g.circuit.rank.map((n,i)=>n?skills[i].name+' Lv.'+n:'').filter(Boolean)
+ const tiles=g.levels.map((n,i)=>n?'<div>'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipes[i].name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
+ const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+skills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return ['무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
+ return '<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3</small>'
 }
 function choice(g:Game){
+ pauseButton.hidden=true
  const c=g.circuit,skill=g.choices[0]>=12
  const cards=g.choices.map((x,j)=>{
  const pick=()=>{g.choose(x);panel.hidden=true}
@@ -628,11 +638,7 @@ function frame(now:number){
  }
  if(g.target)g.wave();g.paint()
  if(now-prev<90)return;prev=now
- let boss=g.boss
- const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span '+(i<6?'style="border-color:'+colors[weapons[i].rarity]+'" ':'')+'title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
- const bossPhase=g.t>=30*WAVE_SECONDS
- const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
- hud.innerHTML=castLabel(boss?.guardian?.cast,g.t)+'<div class="hud-zone'+(boss&&!g.relay?' boss-hint':'')+'" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+cutMission(g)+'</div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label>'+cutMeter(g)+'</div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
+ updateHud(hud,g,testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')
 }
 requestAnimationFrame(frame)
 if(!location.search.includes('bench')&&location.protocol!=='file:'&&localStorage.getItem('neonrush:resume'))entryLogin(true)
@@ -664,3 +670,5 @@ import './presentation/arcadeLobby.css'
 import './presentation/arcadeScreens.css'
 
 import './presentation/stageMap.css'
+import './presentation/rushMenus.css'
+import './presentation/rushSortie.css'

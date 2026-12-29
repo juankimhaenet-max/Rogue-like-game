@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(6500)
+ const url=process.env.URL||pathToFileURL('Afterglow.html').href
+ const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+ const dock=i=>p.locator('.town-dock button').nth(i).tap()
+ const main=async()=>{await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready)}
+ const saved=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
+ await p.goto(url)
+ await tap('게스트로 시작');await main()
+ await p.evaluate(()=>{localStorage.ag1=JSON.stringify({
+  characters:['민수','지우','소미'],gold:999999999,core:5000000,alloy:920000,
+  bag:Array.from({length:58},(_,id)=>({id,uid:id+1,lv:0,rank:id%7})),load:[2,8,15,22,26,31,41,46],
+  vault:Array.from({length:30},()=>({lv:2,rank:0})),active:[1,8,16],
+  run:{pilot:0,cleared:45,best:45,skills:[1,7,11],research:Array(40).fill(150)}
+ })})
+ await p.reload();await main()
+ for(const [w,h,top=0,bottom=0] of [[320,568],[360,720],[390,844,47,34],[430,932],[1280,720]]){
+  await p.setViewportSize({width:w,height:h})
+  await p.evaluate(([t,b])=>{
+   const s=document.querySelector('main').style
+   s.setProperty('--top',t+'px');s.setProperty('--bottom',b+'px')
+  },[top,bottom])
+  for(const [i,list] of [[0,'.goal-list'],[1,'.gear-screen .catalog'],[3,'.skill-list'],[4,'.collection']]){
+   await dock(i)
+   await p.locator(list).waitFor()
+   const check=await p.evaluate(sel=>{
+    const node=s=>document.querySelector(s)
+    const box=s=>node(s).getBoundingClientRect()
+    const bad=[],m=box('main'),a=box('.menu-art'),l=box(sel)
+    if(a.top<m.top+parseInt(node('main').style.getPropertyValue('--top'))-1)bad.push('unsafe header')
+    if(a.left<m.left-1||a.right>m.right+1)bad.push('header width')
+    if(node('article').scrollWidth>node('article').clientWidth+1)bad.push('horizontal scroll')
+    if(l.height<44)bad.push('small list '+l.height)
+    if(node('.wallet-line')&&node('.wallet-line').children.length!==3)bad.push('wallet')
+    if(node('.town-dock').children.length!==5)bad.push('dock lost')
+    for(const button of document.querySelectorAll('.town-dock button')){
+     const r=button.getBoundingClientRect()
+     if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==button)bad.push('dock covered')
+    }
+    for(const el of document.querySelectorAll('article >nav button,.sr-line button,.goal-row button,.gear-bar button,.bag-tools button,.record button,.skill-list button,.equipped button')){
+     if(el.scrollWidth>el.clientWidth+2)bad.push('label overflow '+el.innerText.slice(0,16))
+    }
+    return bad
+   },list)
+   assert.deepEqual(check,[],w+' '+list+' '+check)
+   if(i===1){
+    await p.locator('.gear-grid button').first().tap()
+    await p.locator('.close-gear').tap()
+   }
+   if(i===4){
+    await p.locator('[data-slot="8"]').tap()
+    assert.equal(await p.locator('.collection .selected').getAttribute('data-id'),'8')
+    await p.locator('.track').tap()
+    assert.equal(await p.locator('.collection .selected').getAttribute('data-id'),'0')
+   }
+  }
+ }
+ await p.setViewportSize({width:390,height:844})
+ const names=['키온','틴트','리프'],weapons=['엔터 키보드','스플래시 붓','스타 기타'],casts=['강제 종료','페인트 샤워','별빛 앙코르']
+ async function pick(i){
+  await dock(1)
+  await p.locator('.gear-hero').tap()
+  await p.locator('dialog.swap-hero button').nth(i).tap()
+  const state=await saved()
+  assert.equal(state.run.pilot,i)
+  assert.deepEqual(state.characters,names)
+ }
+ await dock(1)
+ await tap('장비 도감')
+ assert.equal(await p.locator('.library-row').count(),58)
+ await p.getByLabel('도감 수집 상태').selectOption({label:'장착 중'})
+ assert.equal(await p.locator('.library-row').count(),8)
+ await p.getByLabel('도감 장비 부위').selectOption({index:1})
+ assert.equal(await p.locator('.library-row').count(),1)
+ await p.getByLabel('도감 수집 상태').selectOption({label:'미수집'})
+ await p.locator('.book-empty').waitFor()
+ await dock(3)
+ await tap('스킬 도감')
+ assert.equal(await p.locator('.library-row').count(),40)
+ await p.getByLabel('스킬 발견 상태').selectOption({label:'자동 편성 중'})
+ assert.equal(await p.locator('.library-row').count(),3)
+ await tap('진화')
+ assert.equal(await p.locator('.recipe-row').count(),21)
+ assert.match(await p.locator('.detail').textContent(),/1분 40초/)
+ await tap('편성')
+ await p.locator('.sr-arms button').nth(4).tap()
+ assert.equal((await saved()).run.weapon,4)
+ for(const i of [1,2,0]){
+  await pick(i)
+  await p.reload();await main()
+  await dock(3)
+  assert.equal(await p.locator('.sr-arms [aria-pressed=true]').getAttribute('aria-label'),i?weapons[i]:'뽁뽁지뢰')
+  assert.equal(await p.locator('.sr-arms button').first().isDisabled(),i===2)
+  await p.locator('article details summary').tap()
+  assert.match(await p.locator('article details').innerText(),new RegExp(casts[i]))
+  await dock(2);await main()
+  await p.locator('.launch').tap()
+  await p.locator('.hud-zone[data-hero="'+i+'"]').waitFor()
+  assert.equal(await p.locator('.hud-special b').textContent(),casts[i])
+  assert.equal(await p.locator('.hud-items span[title]').first().getAttribute('title'),weapons[i])
+  for(const [width,height,top,bottom] of [[320,568,0,0],[390,844,47,34],[1280,720,0,0]]){
+   await p.setViewportSize({width,height})
+   const clear=await p.evaluate(([top,bottom])=>{
+    const m=document.querySelector('main')
+    m.style.setProperty('--top',top+'px');m.style.setProperty('--bottom',bottom+'px')
+    const box=s=>document.querySelector(s).getBoundingClientRect(),r=box('main')
+    return box('.hud-status').top>=r.top+top&&box('.hud-status').right<box('.hud-clock').left&&
+     box('.hud-clock').right<box('.hud-score').left&&box('.hud-score').right<box('.pauseBtn').left&&
+     box('.hud-zone').bottom<=box('.hud-items').top&&box('.hud-items').bottom<=r.bottom-bottom&&
+     box('.hud-special').right<=r.right&&box('.hud-special').bottom<=r.bottom-bottom
+   },[top,bottom])
+   assert(clear,'combat layout '+width)
+  }
+  await p.locator('.pauseBtn').tap()
+  assert.match(await p.locator('.sortie-numbers').textContent(),new RegExp(names[i]))
+  await tap('정산 후 종료');await tap('메인 화면');await main()
+ }
+ assert.deepEqual(errors,[])
+ console.log('Four mobile menus at 5 sizes, inventory and relic touches, immediate pilot save, per-pilot weapon memory and 3 sortie HUDs passed')
+}finally{await b.close()}

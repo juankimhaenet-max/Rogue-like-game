@@ -1,7 +1,7 @@
 [
-{"name":"홈런볼","rarity":0,"max":3,"damage":18,"delay":0.54,"desc":"가까운 적에게 야구공을 쏴요"},
-{"name":"씽씽원반","rarity":1,"max":3,"damage":14,"delay":0.35,"desc":"빙글빙글 돌며 닿는 적을 베어요"},
-{"name":"찌릿앰프","rarity":2,"max":3,"damage":21,"delay":1.7,"desc":"가까운 적부터 번개가 옮겨 가요"},
+{"name":"엔터 키보드","rarity":0,"max":3,"damage":22,"delay":0.54,"desc":"키보드를 휘둘러 전방의 적을 한꺼번에 쳐요"},
+{"name":"스플래시 붓","rarity":1,"max":3,"damage":18,"delay":0.5,"desc":"붓으로 후려치고 멀리 물감을 터뜨려요"},
+{"name":"스타 기타","rarity":2,"max":3,"damage":29,"delay":0.98,"desc":"기타를 튕겨 적 주위에 음표 마법진을 펼쳐요"},
 {"name":"빨래폭탄","rarity":3,"max":3,"damage":42,"delay":3.8,"desc":"적을 한데 모아 터뜨려요"},
 {"name":"뽁뽁지뢰","rarity":2,"max":3,"damage":56,"delay":1.45,"desc":"밟으면 터지는 함정을 발밑에 깔아요"},
 {"name":"급식폭격","rarity":4,"max":3,"damage":68,"delay":4.6,"desc":"적이 모인 자리에 도시락을 떨어뜨려요"}

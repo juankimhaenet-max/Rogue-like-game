@@ -1,3 +1,4 @@
+import {Signature,type Shot} from './domain/signature'
 import {sector} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
@@ -15,7 +16,7 @@ import trench from './data/trench.json'
 import waves from './data/waves.json'
 import events from './data/events.json'
 import evolutions from './data/evolutions.json'
-import {Art,draw,begin,end,view,lootBeam,powerField,bossField} from './render'
+import {Art,draw,begin,end,view,lootBeam,powerField,bossField,signatureField} from './render'
 export const evo=evolutions[0],items=[...W,...P],rand=Math.random
 const kitColors=items.map((_,i)=>parseInt((W[i]?colors[W[i].rarity]:'#abff89').slice(1),16))
 type Point={x:number,y:number}
@@ -39,10 +40,10 @@ export class Game{
  droneShot=3
  enemies:Bot[]=[];grid=new Map<number,Bot[]>()
  drops:(Point&{value:number,chest:number})[]=[]
- shots:(Point&{a:number,life:number,left:number,hits:Set<Bot>})[]=[]
+ shots:Shot[]=[]
+ signature=new Signature()
+ moving=false;facing=1
  fx:(Point&{a:number,w:number,c:number,life:number})[]=[]
- blades:Point[]=[]
- boomerang?:Point&{target:Bot,back:boolean,age:number}
  drive=false;auto=false;god=false;test=false;target=0;idle=false;won=false
  upgradeRings:(Point&{until:number,rank:number,color:number})[]=[]
  notice='';until=0;choices:number[]=[]
@@ -116,12 +117,12 @@ export class Game{
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
   this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20
-  this.formation=-1;this.boomerang=undefined;this.droneShot=this.t+3
+  this.formation=-1;this.signature=new Signature();this.droneShot=this.t+3
  }
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
- if(type===10){this.enemies=[];this.shots=[];this.hostile=[]}
+ if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.signature=new Signature()}
  this.spawn(type,minute)
  if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+240;boss.y=this.y}
  }
@@ -164,7 +165,9 @@ export class Game{
   if(due!==undefined&&this.t>=due&&this.kills>=1+this.weaponDrops*2){
    const pool=W.map((_,i)=>i).filter(i=>!held(i)&&canEquipWeapon(this.hero,i))
    if(pool.length){
-    const id=this.weaponDrops===0&&pool.includes(2)?2:this.weaponDrops===0&&pool.includes(0)?0:pick(pool)
+    // Give each profession an opening where its own attacks remain legible.
+    const support=this.weaponDrops<2?pool.filter(i=>i>=3):[]
+    const id=pick(support.length?support:pool)
     this.spawnKit(id,e)
     this.weaponDrops++
     return
@@ -266,6 +269,7 @@ export class Game{
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
  this.t=Math.min(RUN_LIMIT_SECONDS,this.t+dt);if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+this.powerRank(l[8])*.08+(this.hero===1?.2:0)+bonus(3,this.upgrades[3]||0)/100)*dt/(Math.hypot(dx,dy)||1)
+ this.moving=!!(dx||dy);if(dx)this.facing=dx>0?-1:1
  this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(this.powerRank(l[11])*.3*dt)
  this.updateRelay(dt)
  this.wave()
@@ -313,6 +317,7 @@ export class Game{
  }
  if(!this.idle)this.circuit.update(dt,nearest)
  if(!this.idle&&nearest)this.attack(dt,nearest)
+ if(!this.idle)this.signature.advance(this,dt)
  for(let i=this.enemies.length-1;i>=0;i--){
  let e=this.enemies[i];if(e.hp>0)continue
  this.kills++;if(!this.target&&e.id<8)this.dropKit(e);this.circuit.death(e);if(e.id===8)this.elite++;if(e.id===9)this.bossKills++;this.gold+=e.id>=8?30:this.kills%75===0?1:0
@@ -341,52 +346,7 @@ export class Game{
  for(let i=0;i<6;i++)if(l[i])l[i]=[0,1,2.5,4,5.5,7][l[i]]
  let damage=(i:number)=>this.weaponScale*W[i].damage*(.7+.3*l[i]+(v.pierce||0)*.025)*mult
  let hit=(e:Bot,d:number,id:number)=>this.circuit.hit(e,d,weaponKinds[id])
- this.cd[0]-=dt
- if(fire&&l[0]&&this.cd[0]<=0){
- this.cd[0]=W[0].delay*cool/(1+l[0]*.14);this.sound(270)
- let n=1+Math.floor(l[0]/3)+(this.evolved?2:0)
- for(let j=0;j<n;j++)this.shots.push({x:this.x,y:this.y,a:angle(this,first)+(j-Math.floor(n/2))*.16,life:1.3,hits:new Set(),left:this.evolved?999:1+Math.floor(l[0]/2+(v.pierce||0))})
- }
- for(let i=this.shots.length-1;i>=0;i--){
- let p=this.shots[i];p.x+=Math.cos(p.a)*740*dt;p.y+=Math.sin(p.a)*740*dt
- outer:for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){
- let bucket=this.grid.get(gridKey(p.x+x*96,p.y+y*96));if(!bucket)continue
- for(let e of bucket)if(e.hp>0&&!p.hits.has(e)&&dist(e,p)<(E[e.id].size+8*this.range)**2){
- hit(e,damage(0)*(this.evolved?2:1),0);p.hits.add(e);if(--p.left<=0)break outer}
- }
- if((p.life-=dt)<=0||!p.left)this.shots.splice(i,1)
- }
- this.blades=[]
- if(l[1]&&canEquipWeapon(this.hero,1)){
- if(this.hero===1){
- if(fire&&!this.boomerang&&(this.cd[1]-=dt)<=0&&dist(this,first)<650**2)
- this.boomerang={x:this.x,y:this.y,target:first,back:false,age:0}
- const b=this.boomerang
- if(b){
- b.age+=dt
- if(b.target.hp<=0||b.age>.86)b.back=true
- const a=angle(b,b.back?this:b.target)
- b.x+=Math.cos(a)*dt*870;b.y+=Math.sin(a)*dt*870
- this.blades.push(b)
- for(const e of this.enemies)if(dist(e,b)<(E[e.id].size+24)**2&&e.hit<this.t){
- hit(e,damage(1)*2,1);e.hit=this.t+.25;if(e===b.target)b.back=true
- }
- for(const drop of this.drops)if(drop.chest<0&&dist(b,drop)<55**2){drop.x=b.x;drop.y=b.y}
- if(b.back&&dist(b,this)<20**2){this.boomerang=undefined;this.cd[1]=.32*cool}
- }
- }
- let n=1+Math.ceil(l[1]/2)
- for(let j=0;j<n*(this.evolutions.has(1)?2:1);j++){let a=this.t*(j<n?4:-3)/cool+j*6.283/n,r=(j<n?85:148)*this.range,b={x:this.x+Math.cos(a)*r,y:this.y+Math.sin(a)*r};this.blades.push(b)
- if(fire)for(let e of this.enemies)if(e.hit<this.t&&dist(b,e)<(E[e.id].size+22*this.range)**2){hit(e,damage(1),1);e.hit=this.t+W[1].delay*cool}}
- }
- if(l[2]&&(this.cd[2]-=dt)<=0&&fire){
- this.cd[2]=W[2].delay*cool*(this.hero===2?.5+.0625*l[2]:1)*(this.evolutions.has(2)?.5:1);let from:Point=this,seen=new Set<Bot>()
- for(let j=0;j<(2+Math.floor(l[2]))*(this.evolutions.has(2)?2:1);j++){
- let to:Bot|undefined,best=((j?220:550)*this.range)**2
- for(let e of this.enemies){let d=dist(e,from);if(d<best&&!seen.has(e)){best=d;to=e}}
- if(!to)break
- seen.add(to);hit(to,damage(2),2);if(j===0&&this.powerRank(this.levels[2])>=3)this.ring(to,this.powerRank(this.levels[2]),0xca93ff);this.fx.push({x:(from.x+to.x)/2,y:(from.y+to.y)/2,w:Math.sqrt(best),a:angle(from,to),life:.16,c:0xca93ff});from=to
- }}
+ this.signature.update(this,dt,first,fire,cool,damage)
  for(let kind=3;kind<6;kind++){
  if(!l[kind]||(this.cd[kind]-=dt)>0||!fire)continue
  this.cd[kind]=W[kind].delay*cool/(1+l[kind]*.07)
@@ -436,11 +396,11 @@ export class Game{
  const x=this.x+(g.x-this.x)/scale,y=this.y+(g.y-this.y)/scale
  draw(16,x,y,42,42,g.chest>=10?0xffcb41:0x90c7ff,this.t)
  draw(13,x,y,scale>1?22:34)
- }else draw(12,g.x,g.y,g.value>1?17:11,g.value>1?21:14,g.value>1?0x97ff52:0x30efee)
+ }else draw(12,g.x,g.y,g.value>1?20:14,g.value>1?24:18,g.value>1?0x97ff52:0x30efee)
  const leader=this.boss,cast=leader?.guardian?.cast
  if(cast)bossField.ground(cast,this.t)
  for(let e of this.enemies){
- let n=E[e.id].size*(e.id===0?3.5:2.85)
+ let n=E[e.id].size*(e.id===0?4.2:e.id<8?3.15:2.85)
  if(e.id>=8){
   const width=Math.max(n,42)
   draw(-1,e.x,e.y-n*.58,width,7,0x191732)
@@ -454,19 +414,7 @@ export class Game{
  if(e.id>=9)bossField.actor(e,n,shade,this.t,this.x,e.guardian?.cast)
  else draw(e.id===0?-4:e.id,e.x,e.y,n,n,shade,Math.sin(this.t*5+e.y)*.11)
  }
- for(const p of this.shots){
- const rank=this.powerRank(this.levels[0]),length=this.evolved?85:rank===5?54:rank>=3?36:22
- draw(Art.Pulse,p.x,p.y,length,12*this.range,this.evolved||rank===5?0xffdc53:rank>=3?0x8cb7ff:0x58ffff,p.a)
- draw(12,p.x,p.y,14,14,0xfff7e2,this.t*10)
- if(rank>=3)draw(Art.Pulse,p.x,p.y,length*.73,5,0xffffff,p.a)
- }
- for(const b of this.blades){
- const rank=this.powerRank(this.levels[1])
- const diameter=(rank===5?60:rank>=3?48:39)*this.range
- draw(Art.Blade,b.x,b.y,diameter,diameter,rank===5?0xffd76e:rank>=3?0x85faff:0x8affbb,this.t*8)
- if(this.evolutions.has(1))draw(Art.Blade,b.x,b.y,diameter*.7,diameter*.7,0xff85d5,-this.t*9)
- if(rank===5)draw(16,b.x,b.y,diameter,diameter,0xffde6b,-this.t*6,.72)
- }
+ signatureField.paint(this)
  for(const r of this.upgradeRings){
  const remaining=r.until-this.t,size=(r.rank===6?216:r.rank===5?154:92)*(1-Math.min(.65,remaining*.8))
  draw(16,r.x,r.y,size,size,r.color,this.t,Math.min(1,remaining*7))
@@ -495,8 +443,8 @@ export class Game{
  if(cast)bossField.front(cast,this.t)
  if(leader&&!this.relay)bossField.indicator(leader,this,this.mission.chapter,view)
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
- this.circuit.paint();draw(this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,76,76,this.inv>0?0xff4444:0xffffff)
- draw(-1,this.x,this.y+34,60,6,0x070917);draw(-1,this.x-30+30*this.hp/this.max,this.y+34,60*this.hp/this.max,5,0x48ffb7)
+ this.circuit.paint();signatureField.hero(this)
+ draw(-1,this.x,this.y+43,66,8,0x070917);draw(-1,this.x-33+33*this.hp/this.max,this.y+43,66*this.hp/this.max,5,0x48ffb7)
  end()
  }
 }

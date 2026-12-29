@@ -1,4 +1,5 @@
-import atlasUrl from '../crew.png'
+import atlasUrl from './crew-neon.webp'
+import {instrument} from './signatureArt'
 import {weaponOf} from '../domain/encounter'
 import {sprites} from './wardrobe'
 import type {Encounter} from '../domain/encounter'
@@ -95,19 +96,19 @@ export function animatePilot(root:HTMLElement,f:Encounter,distance:number){
  limb(-9,-14,handX,handY,9,top)
  stamp(5,handX-5,handY+2,12)
  c.save();c.translate(handX,handY)
- c.rotate(run?-2.14+stride*.15:-.87-wind*1.84+strike*.49)
- if(item(0)!==undefined){c.rotate(.76);stamp(0,19,-19,51)}
- else if(h===0){
-  path('M-6 -3L41 -7Q52 -7 52 0Q52 8 41 7L-6 3Z','#dc863a')
-  limb(23,-2,45,-3,2,'#ffc76d')
- }else if(h===1){
-  limb(-6,0,35,0,6,'#d38c45');path('M26 -6Q49 -15 51 4Q40 0 30 7Z','#39dce2')
+ const tool=weaponOf(s)
+ if(tool<3){
+  if(tool===2)c.rotate(run?-.8+stride*.1:-.52-wind*.15+strike*.3)
+  else c.rotate(run?-2.14+stride*.15:-1.06-wind*1.35+strike*1.02)
+  instrument(c,tool,g.levels[tool]>=4)
+ }else if(item(0)!==undefined){
+  c.rotate(run?-1.3+stride*.15:-.11-wind*1.84+strike*.49);stamp(0,19,-19,51)
  }else{
-  path('M-7 12L-11 -12L6 -6L14 -9L9 9Z','#ee493e');limb(6,0,40,0,5,'#c64144')
+  c.rotate(-.7-wind+strike*.64);instrument(c,h)
  }
  c.restore()
  oval(handX,handY,6,6,skin);stamp(3,handX,handY,16)
- if(age<.17&&!reduceEffects.matches){
+ if(tool>=3&&age<.17&&!reduceEffects.matches){
   c.rotate(-.2)
   c.globalAlpha=1-age/.17
   c.beginPath();c.arc(0,-8,63,-1.38,.38);c.lineWidth=6;c.strokeStyle=['#fff39a','#64faff','#ff9bfb'][h];c.stroke()

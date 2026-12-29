@@ -1,4 +1,5 @@
 import {recordBattle} from './goals'
+import {laneReach} from './signature'
 import {canEquipWeapon} from './traits'
 import {Bot,Game,gridKey} from '../game'
 import {calc,heroes,type Profile} from '../meta'
@@ -44,13 +45,15 @@ export class Encounter{
   const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
   const weapon=s.bag.find(x=>x.uid===s.load[0])
   this.gun=weapon?.id??-1
-  this.reach=g.hero===0?105:g.hero===1?178:203
+  const primary=weaponOf(s)
+  // A ranged override must still bring the keyboard specialist within striking distance.
+  this.reach=r.pilot===0?Math.min(laneReach(primary),laneReach(0)):laneReach(primary)
   g.levels.fill(0)
-  g.levels[weaponOf(s)]=1
+  g.levels[primary]=1
   if(weapon){
-   g.levels[0]=Math.min(5,1+Math.floor(weapon.rank/2)+Math.floor(weapon.lv/15))
-   if(weapon.id===48)g.levels[2]=1
-   if(weapon.id===56)g.levels[5]=1
+   g.levels[primary]=Math.min(5,1+Math.floor(weapon.rank/2)+Math.floor(weapon.lv/15))
+   if(weapon.id===48&&!g.levels[2])g.levels[2]=1
+   if(weapon.id===56&&!g.levels[5])g.levels[5]=1
   }
   for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)g.circuit.take(i,true)
   g.weaponScale=(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
@@ -84,7 +87,7 @@ export class Encounter{
   for(const e of g.enemies){
    const speed=g.circuit.status(e,dt)
    if(e.hp<=0)continue
-   const stop=g.x+(g.levels[4]?42:g.levels[1]&&g.hero!==1?Math.min(this.reach,85*g.range):this.reach)
+   const stop=g.x+this.reach
    const pose=this.motion.get(e)!
    pose.walking=e.x>stop&&speed>0
    pose.charging=!pose.walking&&speed>0&&e.dash<=.26
@@ -117,10 +120,11 @@ export class Encounter{
   const ready=!!close&&this.windup>=.14
   g.circuit.update(dt,ready?first:undefined)
   if(first){
-   const id=weaponOf(g.circuit.profile),prev=g.cd[id],blade=g.boomerang
+   const id=weaponOf(g.circuit.profile),prev=g.cd[id]
    g.attack(dt,first,ready)
-   if(ready&&(g.cd[id]>prev||(!blade&&g.boomerang)||id===1&&g.hero!==1&&g.t-this.struck>.48))this.struck=g.t
+   if(ready&&(g.cd[id]>prev||g.signature.last===g.t))this.struck=g.t
   }
+  g.signature.advance(g,dt)
   g.fx=g.fx.filter(f=>(f.life-=dt)>0)
   g.upgradeRings=g.upgradeRings.filter(f=>f.until>g.t)
   for(let i=this.numbers.length-1;i>=0;i--)if((this.numbers[i].life-=dt)<=0)this.numbers.splice(i,1)

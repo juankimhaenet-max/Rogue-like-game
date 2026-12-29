@@ -1,6 +1,7 @@
 import {bonus} from './training'
 import {canEquipSkill} from './traits'
 import rules from '../data/campaign.json'
+import heroes from '../data/heroes.json'
 export {rules}
 export const endStage=rules.length*rules.chapters.length
 export const difficulties=rules.difficulties
@@ -10,7 +11,7 @@ export type GridTarget={difficulty:number,boss:number,cycle:number}
 export type Outage=GridTarget&{count:number,sortie:string}
 export function fresh(){
  return {difficulty:0,outage:null as Outage|null,lastSortie:'',sinceRebirth:null as number|null,cleared:0,best:0,cycles:0,xp:0,peak:0,last:0,seconds:0,progress:0,attempt:0,stuck:false,
-  weapon:-1,trainingTarget:0,research:Array<number>(40).fill(0),skills:[] as number[],pilot:0}
+  weapon:-1,primary:heroes.map(()=>-1),trainingTarget:0,research:Array<number>(40).fill(0),skills:[] as number[],pilot:0}
 }
 export type Run=ReturnType<typeof fresh>
 // cleared is local to the selected difficulty. best is the permanent global frontier.

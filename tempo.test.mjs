@@ -26,7 +26,7 @@ for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
   if(i===17999)passives=g.levels.slice(6).reduce((a,b)=>a+b)
  }
  assert(g.levels.every(n=>n<=3)&&g.circuit.rank.every(n=>n<=3))
- if(hero===2)assert(!g.levels[1])
+ if(hero===2)assert(!g.levels[0])
  console.log(hero,run,Math.round(g.t),g.won,g.lv,count,singles,g.evolutions.size,passives,g.kills)
 }
 const manual=new m.Game([0,0,0,0,0,0],()=>{})

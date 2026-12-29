@@ -1,5 +1,5 @@
 export type AttackKind='melee'|'ranged'|'magic'|'area'|'neutral'
-export const weaponKinds:AttackKind[]=['ranged','melee','magic','area','area','area']
+export const weaponKinds:AttackKind[]=['melee','ranged','magic','area','area','area']
 const specialties:AttackKind[][]=[['melee'],['ranged'],['magic','area']]
 const bonus=.30
 export const traitText=['근접 피해','원거리 피해','마법·범위 피해'].map((name,i)=>name+' +'+bonus*100+'%'+(i===2?' · 근접 불가':''))

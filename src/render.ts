@@ -1,3 +1,6 @@
+import {signaturePainter} from './presentation/signatureArt'
+import floorURL from './presentation/rush-floors.webp'
+import instrumentURL from './presentation/signature-icons.webp'
 import {enemyStamp,floorPlan} from './presentation/arena'
 import {powerPainter} from './presentation/powerField'
 import {bossPainter} from './presentation/bossField'
@@ -9,31 +12,8 @@ function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
  const a=document.createElement('canvas');a.width=a.height=n
  paint(a.getContext('2d')!);let t=Texture.from(a);t.source.scaleMode='linear';return t
 }
-const tile=texture(384,c=>{
- c.fillStyle='#181c34';c.fillRect(0,0,384,384)
- for(let i=0;i<16;i++){
-  const x=i%4*96,y=Math.floor(i/4)*96
-  c.fillStyle=['#292e50','#282d4b','#262b49'][i%3]
-  c.beginPath();c.roundRect(x+1,y+1,94,94,7);c.fill()
-  c.fillStyle='#393e61';c.fillRect(x+8,y+2,80,2)
-  for(const dx of [9,84])for(const dy of [10,84])c.fillRect(x+dx,y+dy,3,3)
-  if(i%5===0){
-   c.fillStyle='#1b203b';c.fillRect(x+19,y+20,58,56)
-   for(let j=0;j<6;j++){c.fillStyle='#343959';c.fillRect(x+20,y+23+j*8,56,5)}
-   c.fillStyle='#468394';c.fillRect(x+26,y+80,14,3)
-  }
- }
- c.fillStyle='#191e38';c.fillRect(182,0,20,384)
- for(const x of [184,196]){
-  c.fillStyle='#454775';c.fillRect(x,0,4,384)
-  c.fillStyle='#567f9a';c.fillRect(x,42,4,36)
- }
- c.fillStyle='#484e73';c.font='bold 32px monospace';c.fillText('07',315,347)
- c.fillStyle='#706246'
- for(let j=0;j<4;j++){c.save();c.translate(306+j*14,356);c.transform(1,0,-.5,1,0,0);c.fillRect(0,0,8,7);c.restore()}
-})
 import {bot,effects} from './art'
-import atlasURL from './crew.png'
+import atlasURL from './presentation/crew-neon.webp'
 const atlas=new Image()
 atlas.src=atlasURL
 await Promise.all([atlas.decode(),wardrobeReady])
@@ -48,30 +28,22 @@ icons.push(texture(128,c=>{
  c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.arc(64,64,61,0,Math.PI*2);c.stroke();c.fillStyle='#ffffff28';c.fill()
  c.setLineDash([9,8]);c.beginPath();c.arc(64,64,54,0,Math.PI*2);c.stroke()
 }))
-const sea=texture(384,c=>{
- c.fillStyle='#1b2341';c.fillRect(0,0,384,384)
- for(let x=0;x<384;x+=96)for(let y=0;y<384;y+=96){
- c.strokeStyle='#303e60';c.lineWidth=2;c.strokeRect(x+3,y+3,90,90)
- c.fillStyle='#435987';c.fillRect(x+9,y+10,16,3)
- }
- c.strokeStyle='#286077';c.lineWidth=4
- for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,220+i*9);c.lineTo(120,220+i*9);c.lineTo(200,140+i*9);c.lineTo(300,140+i*9);c.lineTo(384,220+i*9);c.stroke()}
- c.fillStyle='#407a99';c.font='bold 19px monospace';c.fillText('B-12',30,166)
- for(let k=0;k<30;k++){c.fillStyle='#3ab4bb55';c.fillRect(k*71%380,k*139%380,3,3)}
-})
 export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark, KitFrame=100, KitIcon=112 }
 icons.push(...effects.map(fn=>texture(128,fn)))
 import kitURL from './presentation/kit.webp'
 const kitSheet=new Image()
 kitSheet.src=kitURL
-await kitSheet.decode()
+const floors=new Image(),instruments=new Image()
+floors.src=floorURL;instruments.src=instrumentURL
+await Promise.all([kitSheet.decode(),floors.decode(),instruments.decode()])
 const frame=texture(72,c=>{
  c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle='#fff';c.fill()
 })
 const pickupIcons=Array.from({length:12},(_,i)=>texture(72,c=>{
  const w=kitSheet.naturalWidth/6,h=kitSheet.naturalHeight/3
  c.beginPath();c.roundRect(7,7,58,58,11);c.fillStyle='#202036';c.fill()
- c.drawImage(kitSheet,i%6*w,Math.floor(i/6)*h,w,h,7,7,58,58)
+ if(i<3)c.drawImage(instruments,i*instruments.width/3,0,instruments.width/3,instruments.height/2,8,8,56,56)
+ else c.drawImage(kitSheet,i%6*w,Math.floor(i/6)*h,w,h,7,7,58,58)
 }))
 // Bake the glow once. Each burst reuses the sprite pool and never advances combat RNG.
 const shaft=icons.push(texture(128,c=>{
@@ -119,6 +91,7 @@ export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view
 const bossTextures:Texture[]=[]
 const skillBase=200
 export const bossField=bossPainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw)
+export const signatureField=signaturePainter(fn=>skillBase+bossTextures.push(texture(256,fn))-1,draw)
 const surface=document.querySelector('main')!
 function resize(){
  const {width,height}=surface.getBoundingClientRect()
@@ -145,13 +118,16 @@ export function draw(id:number,x:number,y:number,w:number,h=w,color=0xffffff,r=0
 }
 export function begin(x:number,y:number,stage=0){
  if(!fields.has(stage))fields.set(stage,{
-  floor:stage===0?tile:stage===3?sea:texture(384,c=>floorPlan(c,stage)),
+  floor:texture(512,c=>floorPlan(c,stage,floors)),
   enemy:texture(160,c=>enemyStamp(c,stage,false)),boss:texture(160,c=>enemyStamp(c,stage,true,'body')),
   arm:texture(160,c=>enemyStamp(c,stage,true,'arm'))
  })
  field=fields.get(stage)!
  used=0;X=x-view.width/2;Y=y-view.height/2
- for(let i=Math.floor(X/384);i*384<X+view.width;i++)for(let j=Math.floor(Y/384);j*384<Y+view.height;j++)draw(-2,i*384+192,j*384+192,384)
+ const size=512
+ for(let i=Math.floor(X/size);i*size<X+view.width;i++){
+  for(let j=Math.floor(Y/size);j*size<Y+view.height;j++)draw(-2,(i+.5)*size,(j+.5)*size,size+.75,size+.75)
+ }
 }
 export function end(){for(let i=used;i<pool.length&&pool[i].visible;i++)pool[i].visible=false;app.render()}
 

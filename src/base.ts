@@ -1,3 +1,8 @@
+import {menuHeader,amount} from './presentation/menuHeader'
+import {lobbyIcon} from './presentation/lobbyArt'
+import signatures from './data/signatures.json'
+import {gearLibrary,skillLibrary,evolutionLibrary} from './presentation/library'
+import weapons from './data/weapons.json'
 import {openDetail} from './presentation/dock'
 import {autoEquip} from './domain/autoEquip'
 import {traitText} from './domain/traits'
@@ -17,7 +22,6 @@ export function describe(i:number,rank=0){
  if(i===26)return '부활 체력 '+(45+8*rank)+'% · '+(rank===2?2:1)+'회'
  return skills[i].desc+' · '+fmt({[skills[i].stat]:gain})
 }
-const builds=['민수 · 동네 빵집 + 양은냄비 · 맞받아치기','지우 · 새벽 냥이 + 쌍둥이체리 · 훌라대회','소미 · 여름 물놀이 + 비밀일기 · 꼬리잡기']
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,exit:()=>void,tab=0,onTab?:(id:number)=>void,skillsHome?:()=>void){
  const panel=document.querySelector('section')!
  let uid:number|undefined=s.load.find(Boolean)||s.bag[0]?.uid,who=hero,filter=-1,rank=-1,order=0,notice='',preset=0,sheet=false
@@ -26,7 +30,12 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  onTab?.(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
  panel.hidden=false;panel.className=tab===0?'base gear-screen':tab===2?'base crew-room':'base'
- panel.innerHTML='<article><div class="top"><strong>'+tabs[tab]+'</strong><b>'+s.gold+' G　 다이아 '+s.alloy+'　 레드다이아 '+s.core+'</b></div><nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note"></div></article>'
+ panel.classList.add('rush-panel')
+ panel.dataset.room=String(tab)
+ const skillSection=[4,6,7].includes(tab)
+ const caption=skillSection?['특성 투자 '+s.tree.reduce((a,n)=>a+n,0)+'회','발견 '+s.known.length+' / '+skills.length,'스킬 조합 '+combos.length+'종'][[4,6,7].indexOf(tab)]:
+  tab===2?'합류한 대원 '+s.characters.length+' / '+heroes.length:tab===5?'수집 '+s.seen.length+' / '+gear.length:'보유 장비 '+s.bag.length+'개'
+ panel.innerHTML='<article>'+menuHeader(skillSection?'skills':'equipment',tabs[tab],caption,s)+'<nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note" role="status"></div></article>'
  const el=(name:string)=>panel.querySelector<HTMLElement>(name)!
  const list=el('.catalog'),side=el('.detail')
  const text=(t:string,parent=side)=>{const p=document.createElement('div');p.innerHTML=t;parent.append(p);return p}
@@ -40,13 +49,12 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  function dropdown(names:string[],value:number,change:(i:number)=>void,where:HTMLElement){
  const e=document.createElement('select');names.forEach(n=>e.add(new Option(n)));e.selectedIndex=value;e.onchange=()=>{change(e.selectedIndex);render(false)};where.append(e)
  }
- const skillSection=[4,6,7].includes(tab)
  if(skillSection)btn('편성',()=>{skillsHome?.();return 'exit'},el('nav'))
  for(const i of skillSection?[4,6,7]:[0,2,1,5]){
   btn(i===0?'장비창':tabs[i],()=>{tab=i;sheet=false;return ''},el('nav'),false,i===tab)
  }
  btn('복귀 ×',()=>{exit();return 'exit'},el('nav'))
- el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','출격에서 배운 스킬은 ✓로 표시됩니다.','출격 Lv.3 · 자동 전투 Lv.5 + 짝 스킬 Lv.1로 진화'][tab])
+ el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','✓는 출격에서 발견한 스킬입니다.','무기 진화는 출격에서만 가능해요.'][tab])
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
  const spareBySlot=new Map<number,number>()
@@ -59,24 +67,26 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  dress(s)
  if(uid!==undefined&&!s.bag.some(x=>x.uid===uid))uid=s.bag[0]?.uid
  const v=M.calc(s,hero),power=(a:M.Stats)=>basePower(s.run,a,s.up)
+ el('.note').classList.toggle('empty-hint',!notice)
  el('.note').textContent=notice||'빈 칸으로 부위 필터 · 장비를 눌러 비교'
  const bar=document.createElement('div');bar.className='gear-bar'
  el('.columns').before(bar)
- bar.innerHTML='<b>'+heroes[hero].name+'<br>기본 전투력 '+power(v)+'</b>'
+ bar.innerHTML='<b>'+lobbyIcon('cross')+'전투력 '+amount(power(v))+'</b>'
  btn('세트 · 편성',()=>{uid=undefined;sheet=true},bar)
  btn('전체 보기',()=>{filter=rank=-1;sheet=false},bar)
  const tile=(g:M.Gear)=>'<div class="gear-pic" style="--grade:'+colors[g.rank]+'">'+gearArt(g.id)+'<small>+'+g.lv+'</small></div>'
  {
  const outfit=text('',list);outfit.className='outfit';bar.before(outfit)
- const avatar=btn('<img alt="" src="'+portrait(hero)+'"><b>'+heroes[hero].name+'</b><small>대원 변경</small>',()=>{
+ const avatar=btn('<img alt="" src="'+portrait(hero)+'"><b>'+heroes[hero].name+' <i> · '+heroes[hero].job+' Lv.'+s.crew[hero].lv+'</i></b><small>대원 변경 ›</small>',()=>{
  const dialog=document.createElement('dialog')
  dialog.className='swap-hero'
  dialog.innerHTML='<h3>출격 대원 선택</h3><p>장착한 장비는 모든 대원이 공유합니다.</p>'
  heroes.forEach((h,i)=>{
  const pick=document.createElement('button')
- pick.innerHTML='<img src="'+portrait(i)+'" alt="">'+h.name+' · '+(s.characters.includes(h.name)?legacy(i):hint(i))
+ pick.innerHTML='<img src="'+portrait(i)+'" alt=""><span><b>'+h.name+' · '+h.job+'</b><small>'+weapons[i].name+' · '+(s.characters.includes(h.name)?traitText[i]:hint(i))+'</small></span>'+ability(i)
+ pick.setAttribute('aria-pressed',String(i===hero))
  pick.disabled=!s.characters.includes(h.name)
- pick.onclick=()=>{hero=who=i;select(i);dialog.close();render()}
+ pick.onclick=()=>{hero=who=i;select(i);save();dialog.close();render()}
  dialog.append(pick)
  })
  const close=document.createElement('button');close.textContent='닫기';close.onclick=()=>dialog.close()
@@ -93,7 +103,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  })
  }
  {
- const controls=text('',list);controls.className='filters'
+ const controls=document.createElement('div');controls.className='filters';list.before(controls)
  dropdown(['전체 부위',...slots],filter+1,i=>{filter=i-1;uid=undefined},controls)
  dropdown(['전체 등급',...grades],rank+1,i=>{rank=i-1;uid=undefined},controls)
  dropdown(['신규순','등급순','강화순','세트순'],order,i=>{order=i;uid=undefined},controls)
@@ -112,7 +122,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const b=btn(tile(g)+gear[g.id].name+(stack.length>1?' ×'+stack.length:'')+(tag?'<em>'+tag+'</em>':''),()=>{uid=g.uid;g.fresh=false;sheet=true},grid,false,g.uid===uid)
  b.setAttribute('aria-label',gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+tag)
  }
- if(!inv.length)text('조건에 맞는 장비가 없어요. 자동 전투나 출격으로 장비를 획득하세요.',list)
+ if(!inv.length){
+  const empty=text(lobbyIcon('bag')+'<div><b>'+(s.bag.length?'조건에 맞는 장비가 없어요':'아직 가방이 비어 있어요')+'</b><br>'+(s.bag.length?'다른 부위나 등급을 선택하세요':'자동 전투나 출격에서 장비를 모으세요')+'</div>',list)
+  empty.className='empty-bag'
+ }
  }
  const tools=document.createElement('div');tools.className='bag-tools'
  el('.columns').after(tools)
@@ -125,7 +138,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  cover.className='gear-cover'
  cover.onclick=()=>{sheet=false;render()}
  side.before(cover)
- for(const child of panel.querySelectorAll<HTMLElement>('article > :not(.columns),.catalog'))child.inert=true
+ for(const child of panel.querySelectorAll<HTMLElement>('article > :not(.columns),.catalog,.filters'))child.inert=true
  const close=btn('닫기',()=>{sheet=false},side);close.className='close-gear'
  if(notice)text(notice,side)
  }
@@ -141,7 +154,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const row=text('');row.className='gear-actions'
  btn('상세 정보',()=>{
  const dialog=document.createElement('dialog')
- dialog.innerHTML=gearArt(g.id)+'<h3>'+gearName(g)+'</h3>'+slots[slot]+' · '+sets[d.set].name+' · '+d.source+'<p>기본 '+fmt(d.base)+'<br>고유 '+fmt(d.pass)+'<br>희귀 또는 +5　'+fmt(d.extra)+'<br>전설부터 고유 효과 ×1.5 · 초월 파동</p>'
+ dialog.className='swap-hero gear-inspect'
+ dialog.innerHTML=gearArt(g.id)+'<h3>'+gearName(g)+'</h3>'+slots[slot]+' · '+sets[d.set].name+' · '+d.source.replace('보급 · ','')+'<p>기본 '+fmt(d.base)+'<br>고유 '+fmt(d.pass)+'<br>희귀 또는 +5　'+fmt(d.extra)+'<br>전설부터 고유 효과 ×1.5 · 초월 파동</p>'
  const close=document.createElement('button');close.textContent='닫기';close.onclick=()=>dialog.close()
  dialog.onclose=()=>dialog.remove();dialog.append(close);document.body.append(dialog);openDetail(dialog)
  },row)
@@ -179,29 +193,30 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(tab===2){
  heroes.forEach((d,i)=>btn('<img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(s.characters.includes(d.name)?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>',()=>{who=i},list,false,i===who))
  const d=heroes[who],c=s.crew[who],own=s.characters.includes(d.name)
- text('<h3>'+d.name+(hero===who?' · 출격 중':'')+'　★'+c.star+'　Lv.'+c.lv+'</h3>'+d.story+'<div class="crew-traits"><b>'+traitText[who]+'</b><b>'+legacy(who)+'</b></div><div class="crew-tech">자동 기술 · '+d.skill+'　주기 '+(6-.28*c.star).toFixed(2)+'초</div>체력 '+d.hp+' · 성장 시 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+c.awake+'/2 '+fmt(d.awake)+'<br>전원 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%')
- text('승성에 다이아를 사용합니다.')
+ const bio=text(`<div class="bio-title"><div><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ★${c.star} Lv.${c.lv}</b></div><span>${hero===who?'선택 중':own?'합류 완료':hint(who)}</span></div>
+ <div class="crew-quote">“${d.line}”</div><p>${d.story}</p>
+ <div class="crew-traits"><b>${traitText[who]}</b><b>${legacy(who)}</b></div>
+ <div class="crew-tech">${ability(d.weapon)}<div><b>${d.skill} · ${(6-.28*c.star).toFixed(2)}초마다</b><br>${signatures[who].summary}</div></div>`)
+ bio.className='crew-bio'
  btn('출격 대원 선택',()=>{select(who);hero=who;return d.name+' 선택 완료'},side,!own)
  btn('Lv.'+c.lv+' → '+Math.min(20,c.lv+1)+' · '+15*c.lv+' G / 다이아 '+2*c.lv,()=>M.train(s,who,'lv'),side,!own||c.lv>=20)
  btn(own?'승성 · 다이아 '+3*c.star:hint(who)+' 해금',()=>M.train(s,who,'star'),side,own?c.star===7:who<3)
  btn(c.awake===2?'최종 각성 완료':'각성 · Lv.'+10*(1+c.awake)+' / '+(4+3*c.awake)+'성 · 250 G / 다이아 20 / 레드다이아 3',()=>M.train(s,who,'awake'),side,!own||c.awake===2)
+ text('<details class="crew-growth"><summary>성장 효과 · 각성 '+c.awake+'/2</summary>기본 체력 '+d.hp+' · 성장 시 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+fmt(d.awake)+'<br>전원 공격 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%</details>')
  }
  if(tab===4){
- M.talents.forEach((d,i)=>btn(d.branch+'　'+(i%2?'└ ':'')+fmt({[d.stat]:d.value})+'　'+s.tree[i]+'/'+d.max+'　'+(s.tree[i]+1)*100+' G',()=>M.talent(s,i),list,(!s.runs&&!s.best)||s.tree[i]>=d.max||!!(i%2&&!s.tree[i-1])))
+ const art=[2,1,6,25,4,26,16,3,29,13,27,8]
+ M.talents.forEach((d,i)=>{
+  const capped=s.tree[i]>=d.max,locked=!!(i%2&&!s.tree[i-1])
+  const title='<div><b>'+d.branch+' · '+fmt({[d.stat]:d.value})+'</b><small>'+s.tree[i]+' / '+d.max+'</small></div>'
+  btn(ability(art[i]+12)+title+'<strong>'+(capped?'완료':locked?'선행 필요':(s.tree[i]+1)*100+' G')+'</strong>',()=>M.talent(s,i),list,(!s.runs&&!s.best)||capped||locked)
+ })
  text('<h3>특성 배분</h3>각 계열의 첫 항목을 한 번 이상 강화하면 다음 항목이 열립니다. 대기 화면의 영구 강화는 초기화 대상에서 제외됩니다.<br>투자액 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G')
  btn('전체 반환 및 재배분',()=>{if(confirm('특성 투자 골드를 모두 반환할까요?'))M.talent(s,-1)})
  }
- if(tab===5){
- text('<h3>장비 기록 '+s.seen.length+'/'+gear.length+'</h3>',list)
- gear.forEach(d=>text(gearArt(d.id)+tone(s.seen.includes(d.id)?1:0,d.name)+' · '+slots[d.slot]+' / '+sets[d.set].name+' / '+d.source+'<br>'+fmt(d.base)+' · '+fmt(d.pass)+' · 희귀 '+fmt(d.extra),list))
- text('<h3>수집률</h3>'+[['장비',s.seen.length,58],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,30],['스킬',s.known.length,40]].map(([n,a,b])=>n+'　'+Math.floor(+a*100/+b)+'%').join('<br>')+'<h3>추천 조합</h3>'+builds.join('<br>'))
- }
- if(tab===6||tab===7){
- skills.forEach((d,i)=>text(ability(i+12)+tone(d.rarity,d.name)+' · '+grades[d.rarity]+' · 출격 3 / 자동 '+d.max+'　'+describe(i)+(d.requires>=0?' · 선행 '+skills[d.requires].name:'')+(d.exclude>=0?' · 배타 '+skills[d.exclude].name:'')+(s.known.includes(i)?' ✓':''),list))
- text('<h3>진화 회로</h3>출격 Lv.3 또는 자동 전투 Lv.5 + 짝 스킬 Lv.1')
- combos.forEach(c=>text(ability(c.a+12)+ability(c.b+12)+'<b>'+c.name+'</b>　'+skills[c.a].name+' MAX + '+skills[c.b].name+'<br>'+c.effect))
- if(tab===7){el('.columns').style.gridTemplateColumns='2fr 3fr';side.style.order='-1';el('.columns').style.gridTemplateColumns='3fr 2fr'}
- }
+ if(tab===5)gearLibrary(s,list,side)
+ if(tab===6)skillLibrary(s,list,side,describe)
+ if(tab===7)evolutionLibrary(s,list,side)
  list.scrollTop=scroll
  }
  render()

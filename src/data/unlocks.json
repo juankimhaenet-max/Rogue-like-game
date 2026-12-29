@@ -1,20 +1,20 @@
 {
   "characters": [
     {
-      "name": "민수",
+      "name": "키온",
       "desc": "공격력 +10%",
       "minute": 0,
       "wins": 0
     },
     {
-      "name": "지우",
-      "desc": "원반 회수 · 이동 속도 +20%",
+      "name": "틴트",
+      "desc": "이동 속도 +20%",
       "minute": 5,
       "wins": 0
     },
     {
-      "name": "소미",
-      "desc": "대기시간 −15% · 저레벨 앰프 가속",
+      "name": "리프",
+      "desc": "대기시간 −15%",
       "minute": 0,
       "wins": 1
     }
