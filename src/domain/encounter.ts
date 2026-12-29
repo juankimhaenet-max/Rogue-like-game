@@ -33,7 +33,7 @@ export class Encounter{
   this.equipment=equipmentKey(s)
   this.stage=sector(r)
   this.goal=this.stage.boss?1:6+this.stage.chapter
-  const g=this.g=new Game(s.up,()=>{},r.pilot,0,s)
+  const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
   const weapon=s.bag.find(x=>x.uid===s.load[0])
   this.gun=weapon?.id??-1
   this.reach=g.hero===0?105:g.hero===1?178:203

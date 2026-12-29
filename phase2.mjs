@@ -27,9 +27,9 @@ await click('장비');await p.locator('.gear-hero').click();await click('소미'
 await p.waitForFunction(()=>document.querySelector('#hud [title=찌릿앰프]'))
 const result=await p.evaluate(()=>{
 let g=new Game([0,0,0,0,0,0],()=>{},0,1)
-g.auto=true;g.levels.fill(5,0,6)
+g.auto=true;g.levels.fill(3,0,6)
 g.reward(10);if(g.evolutions.size)throw Error('missing passive')
-g.levels.fill(5,6);g.reward(5);if(g.evolutions.size)throw Error('early')
+g.levels.fill(3,6);g.reward(5);if(g.evolutions.size)throw Error('early')
 for(let i=0;i<6;i++)g.reward(10)
 g.seek(29);g.god=true;g.tick(1/60,0,0)
 return [g.evolutions.size,g.enemies.length,g.zones.length,g.shots.length,g.blades.length]

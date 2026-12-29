@@ -15,7 +15,7 @@ for(let i=0;i<60*420&&!g.won;i++){
  if(g.event>events.length)events.push(Math.round(g.t))
  max=Math.max(max,g.enemies.length)
 }
-let a=new Game([0,0],()=>{});a.levels[0]=5;a.levels[6]=1;a.auto=true;a.reward(5);let blocked=!a.evolved;a.reward(10)
+let a=new Game([0,0],()=>{});a.levels[0]=3;a.levels[6]=1;a.auto=true;a.reward(5);let blocked=!a.evolved;a.reward(10)
 return {events,max,alive,at,t:g.t,won:g.won,kills:g.kills,hp:g.hp,lv:g.lv,levels:g.levels,evolved:g.evolved,blocked,valid:a.evolved}
 })
 console.log(report);assert(report.valid&&report.blocked&&report.won)

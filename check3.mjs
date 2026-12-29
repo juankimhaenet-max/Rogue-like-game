@@ -175,10 +175,10 @@ console.log('5-minute waves and 2-minute boss deadline and global XP pickup pass
 {
  const g=new m.Game([0,0,0],()=>{})
  for(let i=0;i<7;i++)g.choose(0)
- assert.equal(g.levels[0],5)
+ assert.equal(g.levels[0],3)
  assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5])
  for(let i=0;i<7;i++)g.choose(12+16)
- assert.equal(g.circuit.rank[16],5)
+ assert.equal(g.circuit.rank[16],3)
  assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5,3,5])
 }
 console.log('weapon and skill rank caps and effects pass')

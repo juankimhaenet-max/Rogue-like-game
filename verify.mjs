@@ -18,10 +18,10 @@ try{
  const prev=t.t;t.tick(1/60,1,0)
  return {hp:g.hp,time:g.t,count,frozen:t.t===prev}
  })
- console.log(status);assert(status.hp<=0&&status.frozen&&[3,4].includes(status.count))
+ console.log(status);assert(status.hp<=0&&status.frozen&&[1,2].includes(status.count))
  await page.keyboard.press('F2');await page.locator('.launch').click()
  await click('레벨업')
- await page.getByText('무기 · 패시브 선택').waitFor()
+ await page.getByText('무기 강화').waitFor()
  await page.keyboard.press('1')
  await click('무적');await click('자동 선택');await click('자동 이동');await click('×30')
  const start=Date.now()

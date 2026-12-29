@@ -13,8 +13,8 @@ export const hint=(i:number)=>i===0?'기본 지급':i===1?'50초 생존':i===2?'
 const tone=(r:number,t:string)=>'<span style="color:'+colors[r]+'">'+t+'</span>'
 
 export function describe(i:number,rank=0){
- const gain=M.skillGain(i,rank)
- if(i===26)return '부활 체력 '+(45+4*rank)+'% · '+(rank===4?2:1)+'회'
+ const gain=M.skillGain(i,rank,balance.sortie.cap)
+ if(i===26)return '부활 체력 '+(45+8*rank)+'% · '+(rank===2?2:1)+'회'
  return skills[i].desc+' · '+fmt({[skills[i].stat]:gain})
 }
 const builds=['민수 · 동네 빵집 + 양은냄비 · 맞받아치기','지우 · 새벽 냥이 + 쌍둥이체리 · 훌라대회','소미 · 여름 물놀이 + 비밀일기 · 꼬리잡기']
@@ -46,7 +46,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   btn(i===0?'장비창':tabs[i],()=>{tab=i;sheet=false;return ''},el('nav'),false,i===tab)
  }
  btn('복귀 ×',()=>{exit();return 'exit'},el('nav'))
- el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','출격에서 배운 스킬은 ✓로 표시됩니다.','첫 스킬 Lv.5 + 짝 스킬 Lv.1부터 진화합니다.'][tab])
+ el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','출격에서 배운 스킬은 ✓로 표시됩니다.','출격 Lv.3 · 자동 전투 Lv.5 + 짝 스킬 Lv.1로 진화'][tab])
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
  const spareBySlot=new Map<number,number>()
@@ -197,8 +197,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  text('<h3>수집률</h3>'+[['장비',s.seen.length,58],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,30],['스킬',s.known.length,40]].map(([n,a,b])=>n+'　'+Math.floor(+a*100/+b)+'%').join('<br>')+'<h3>추천 조합</h3>'+builds.join('<br>'))
  }
  if(tab===6||tab===7){
- skills.forEach((d,i)=>text(ability(i+12)+tone(d.rarity,d.name)+' · '+grades[d.rarity]+' · 최대 '+d.max+'　'+describe(i)+(d.requires>=0?' · 선행 '+skills[d.requires].name:'')+(d.exclude>=0?' · 배타 '+skills[d.exclude].name:'')+(s.known.includes(i)?' ✓':''),list))
- text('<h3>진화 회로</h3>첫 스킬 최대 + 두 번째 1단계부터 자동 진화')
+ skills.forEach((d,i)=>text(ability(i+12)+tone(d.rarity,d.name)+' · '+grades[d.rarity]+' · 출격 3 / 자동 '+d.max+'　'+describe(i)+(d.requires>=0?' · 선행 '+skills[d.requires].name:'')+(d.exclude>=0?' · 배타 '+skills[d.exclude].name:'')+(s.known.includes(i)?' ✓':''),list))
+ text('<h3>진화 회로</h3>출격 Lv.3 또는 자동 전투 Lv.5 + 짝 스킬 Lv.1')
  combos.forEach(c=>text(ability(c.a+12)+ability(c.b+12)+'<b>'+c.name+'</b>　'+skills[c.a].name+' MAX + '+skills[c.b].name+'<br>'+c.effect))
  if(tab===7){el('.columns').style.gridTemplateColumns='2fr 3fr';side.style.order='-1';el('.columns').style.gridTemplateColumns='3fr 2fr'}
  }

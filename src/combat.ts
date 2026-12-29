@@ -9,7 +9,7 @@ const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r
 export class Circuit extends Build{
  cooldownReady=0;recoveryReady=0;propagation=4;skillGlowAt=0;attackGlow=0;shield=0;spent=0;pulse=0;timer=0;shots=0;fast=0;combo=0;quota=0;regen=0;guard=0
  fog:(P&{end:number})[]=[]
- constructor(p:Profile,h:number,public g:Game){super(p,h)}
+ constructor(p:Profile,h:number,public g:Game){super(p,h,g.campaignMode?5:cap.sortie.cap)}
  get c(){return this.profile.crew[this.hero]}
  get count(){return Math.min(cap.pet,Math.floor((this.v.pet||0)+(this.v.elemental||0)))}
  get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(Math.min(5,this.g.upgrades[1]||0))))+Math.max(0,bonus(1,this.g.upgrades[1]||0)-75)}
@@ -32,7 +32,7 @@ export class Circuit extends Build{
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12)}
- if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,this.rank[26]));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
+ if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
  }
  flash(a:P,b:P,c:number){
  if(this.g.fx.length<220)this.g.fx.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x),life:.13,w:Math.hypot(b.x-a.x,b.y-a.y),c})
@@ -68,7 +68,7 @@ export class Circuit extends Build{
  if(v.poison)e.venom=t+3
  if(v.curse)e.curse=t+3
  if(v.leech&&this.regen>0){const a=Math.min(this.regen,d*.008*v.leech);this.regen-=a;this.heal(a);if(z.has(4))this.protect(a)}
- const effectRank=this.attackGlow
+ const effectRank=g.powerRank(this.attackGlow)
  if(effectRank>=3&&t>=this.skillGlowAt){
  this.skillGlowAt=t+.28
  g.ring(e,effectRank,e.cold>t?0x7deeff:e.burn>t?0xff9050:0xda9bff)
@@ -137,7 +137,7 @@ export class Circuit extends Build{
  this.pulse=g.t+6-this.c.star*.28
  const p=1+.12*(this.c.star-1)+this.c.awake*.25
  if(v.shield)this.protect(4*v.shield)
- const pulseRank=Math.max(...this.rank.slice(23,40));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
+ const pulseRank=g.powerRank(Math.max(...this.rank.slice(23,40)));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
  if(v.ascend)this.blast(g,245,38+5*v.ascend,0xafffff)
  if(z.has(12)){this.heal(4);this.protect(5);this.blast(g,150,10,0x7fffd0)}
  if(z.has(14)&&this.fury&&this.surge)this.blast(g,400,132,0xff4477)

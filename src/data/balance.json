@@ -6,7 +6,7 @@
   "attack": 90,
   "pet": 5,
   "maxHP": 290,
-  "skillEvery": 3,
+  "sortie": {"cap":3,"levelInterval":10,"weaponTimes":[0,0,40,88,148],"passiveInterval":26,"firstPassive":9,"magnetDelay":4},
   "gearCaps": [
     5,
     10,

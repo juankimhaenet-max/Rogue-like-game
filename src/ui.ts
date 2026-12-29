@@ -307,7 +307,7 @@ function home(){
 function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){
  const rows=page===0?recipes.map((r,i)=>[items[i].name,items[i].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자','다중 사격 · 보스 상자','돌진 · 방사탄 · 파동'][i],''])
- show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.5와 짝 패시브를 모으세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':'기본 수치')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':ability(i+page*6))+(page===0?ability(i,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
+ show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터 드롭으로 자동 획득 · 단계별 효과 1배 / 3배 / 5배':'기본 수치')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':ability(i+page*6))+(page===0?ability(i,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
  panel.className='guide';menu(6)
  $('nav').append(...['무기와 진화','패시브','적과 보스'].map((t,i)=>button(t,()=>book(i),i===page?'selected':'')))
 }
@@ -412,7 +412,7 @@ function summary(g:Game){
  const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
  const ranks=g.circuit.rank.map((n,i)=>n?skills[i].name+' Lv.'+n:'').filter(Boolean)
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return ['복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
+ return ['짝수 레벨 · 무기 강화 / 홀수 레벨 · 스킬 선택','무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3','복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
 }
 function choice(g:Game){
  const c=g.circuit,skill=g.choices[0]>=12
@@ -427,18 +427,18 @@ function choice(g:Game){
  const combosForSkill=skill?combos.filter(q=>q.a===i||q.b===i):[]
  const hint=recipe?(g.levels[partner]?'보유 중 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
  combosForSkill.map(q=>skills[q.a===i?q.b:q.a].name+' → '+q.name).join(' / ')
- const rank=level?'Lv.'+level+' → '+(next===5?'MAX':next):'신규 · Lv.1'
+ const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):'신규 · Lv.1'
  const color=skill?colors[d.rarity]:x<6?'#71e8ff':'#aaff81'
  const html='<div class="pick-art" style="--tint:'+color+'">'+ability(x)+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?describe(i,level):item.desc)+'</div>'+(hint?'<em>'+hint+'</em>':'')+
- '<div class="ticks">'+Array.from({length:5},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
- (recommend?'<small>추천</small>':'')+((skill||x<6)&&[3,5].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
+ '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
+ (recommend?'<small>추천</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card
  })
- show('<small>Lv. '+g.lv+'　·　하나를 선택하세요</small><h2>'+(skill?'스킬 선택':g.chest?'보물상자':'무기 · 패시브 선택')+'</h2>',...cards)
+ show('<small>Lv. '+g.lv+'　·　'+(skill?'홀수 레벨':'짝수 레벨')+'</small><h2>'+(skill?'스킬 선택':'무기 강화')+'</h2><p>'+(skill?'이번 판에 사용할 스킬을 고르세요.':'몬스터가 떨어뜨린 무기와 패시브는 자동 장착됩니다.')+'</p>',...cards)
  panel.className=skill?'skillpick rewards':'loot rewards'
  if(skill&&c.rolls>0)panel.firstElementChild!.append(button('새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers();choice(g)}))
 }
@@ -451,8 +451,8 @@ function tools(){
  for(let n of [0,5,10,15,20,25,29,30])add(clock(n*WAVE_SECONDS),()=>g!.seek(n))
  debug.append(document.createElement('br'))
  add('무적 '+(g.god?'ON':'OFF'),()=>g!.god=!g!.god);add('자동 선택 '+(g.auto?'ON':'OFF'),()=>g!.auto=!g!.auto)
- add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>g!.xp=g!.need);add('무기 MAX',()=>{for(let i=0;i<6;i++)if(canEquipWeapon(g!.hero,i))g!.levels[i]=5});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
- add('패시브 MAX',()=>g!.levels.fill(5,6));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
+ add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.nextLevelAt=0;g!.xp=g!.need});add('무기 MAX',()=>{for(let i=0;i<6;i++)if(canEquipWeapon(g!.hero,i))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
+ add('패시브 MAX',()=>g!.levels.fill(3,6));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
  add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=0;home()})
 }
 onkeydown=e=>{
@@ -531,7 +531,7 @@ function frame(now:number){
  const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
  const bossPhase=g.t>=30*WAVE_SECONDS
  const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
- hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+g.location+'<div>'+g.objective+'</div></div><div class="hud-status"><label>레벨 '+g.lv+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
+ hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+g.location+'<div>'+g.objective+'</div></div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
 }
 home();requestAnimationFrame(frame)
 if(location.protocol!=='file:'&&localStorage.getItem('neonrush:resume')&&!location.search.includes('bench')){
@@ -540,7 +540,7 @@ if(location.protocol!=='file:'&&localStorage.getItem('neonrush:resume')&&!locati
 if(location.search.includes('bench')){
  Object.assign(window,{benchmark:(n:number,idle:boolean)=>{
  testing=true;save=initial();start();debug.hidden=true
- const g=game!;g.target=n;g.god=g.auto=true;g.idle=idle;g.levels.fill(5,0,6);g.levels.fill(5,6);g.evolutions=new Set([0,1,2,3,4,5])
+ const g=game!;g.target=n;g.god=g.auto=true;g.idle=idle;g.levels.fill(3,0,6);g.levels.fill(3,6);g.evolutions=new Set([0,1,2,3,4,5])
  muted=true;music.pause()
  return g
  }})

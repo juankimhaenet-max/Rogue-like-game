@@ -238,12 +238,13 @@ export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h
  s.alloy+=bonus
  return drops+' · 보너스 다이아 +'+bonus
 }
-export function skillGain(id:number,rank:number){
+export function skillGain(id:number,rank:number,cap=5){
+ if(cap===3)return skills[id].amount*(id===26?[1,0,1]:[1,.5,.75])[rank]
  return skills[id].amount*(id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5])[rank]
 }
 export class Build{
  v:Stats;rank=skills.map(()=>0);evo=new Set<number>();rolls=1
- constructor(public profile:Profile,public hero:number){
+ constructor(public profile:Profile,public hero:number,readonly rankCap=5){
  this.v=calc(profile,hero)
  const growth=level(profile.run)-1
  if(growth)add(this.v,{attack:growth*.6,hp:growth})
@@ -253,15 +254,15 @@ export class Build{
  take(id:number,researched=false){
  const d=skills[id]
  if(!canEquipSkill(this.hero,id))return false
- if(researched?this.rank[id]>=d.max:!this.allowed(id))return false
+ if(researched?this.rank[id]>=this.rankCap:!this.allowed(id))return false
  this.rank[id]++
- add(this.v,{[d.stat]:skillGain(id,this.rank[id]-1)})
- combos.forEach((c,i)=>{if(this.rank[c.a]>=skills[c.a].max&&this.rank[c.b])this.evo.add(i)})
+ add(this.v,{[d.stat]:skillGain(id,this.rank[id]-1,this.rankCap)})
+ combos.forEach((c,i)=>{if(this.rank[c.a]>=this.rankCap&&this.rank[c.b])this.evo.add(i)})
  return true
  }
  allowed(i:number){
  const d=skills[i]
- return canEquipSkill(this.hero,i)&&this.rank[i]<d.max&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
+ return canEquipSkill(this.hero,i)&&this.rank[i]<this.rankCap&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
  }
  recommend(i:number){
  return !!this.v[skills[i].stat]||combos.some(c=>c.a===i&&this.rank[c.b]||c.b===i&&this.rank[c.a])||[0,5,18,16,17,2,24,29][this.hero]===i
@@ -269,7 +270,7 @@ export class Build{
  offers(){
  const weight=(i:number)=>skills[i].weight*(this.recommend(i)?2:1)*(skills[i].rarity>1?1+(this.v.rare||0)/100:1)
  const candidates=skills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.random())/weight(d.id)})).sort((a,b)=>a.key-b.key)
- const count=this.v.choice||this.v.luck&&Math.random()<.45?4:3
+ const count=(this.rankCap===3?2:3)+Number(!!this.v.choice||!!this.v.luck&&Math.random()<.45)
  const owned=candidates.find(x=>this.rank[x.id]>0&&combos.some(c=>c.a===x.id&&this.rank[c.b]))??candidates.find(x=>this.rank[x.id]>0)
  const selected=owned?[owned,...candidates.filter(x=>x!==owned)]:candidates
  return selected.slice(0,count).map(x=>x.id+12)

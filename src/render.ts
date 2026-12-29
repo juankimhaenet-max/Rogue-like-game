@@ -59,6 +59,15 @@ const sea=texture(384,c=>{
 })
 export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark }
 icons.push(...effects.map(fn=>texture(128,fn)))
+import kitURL from './presentation/kit.webp'
+const kitSheet=new Image()
+kitSheet.src=kitURL
+await kitSheet.decode()
+const pickupIcons=Array.from({length:12},(_,i)=>texture(72,c=>{
+ const w=kitSheet.naturalWidth/6,h=kitSheet.naturalHeight/3
+ c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle=i<6?'#77ddff':'#abff89';c.fill()
+ c.drawImage(kitSheet,i%6*w,Math.floor(i/6)*h,w,h,7,7,58,58)
+}))
 const images=new Map<number,string>()
 function picture(id:number){
  if(!images.has(id))images.set(id,(icons[id].source.resource as HTMLCanvasElement).toDataURL())
@@ -83,7 +92,7 @@ export function draw(id:number,x:number,y:number,w:number,h=w,color=0xffffff,r=0
  x-=X;y-=Y
  if(x< -w||x>view.width+w||y< -h||y>view.height+h)return
  let s=pool[used++];if(!s){s=new Sprite();s.anchor.set(.5);pool.push(s);app.stage.addChild(s)}
- s.visible=true;s.texture=id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
+ s.visible=true;s.texture=id>=100?pickupIcons[id-100]:id===-5?field.boss:id===-4?field.enemy:id===-2?field.floor:id<0?Texture.WHITE:icons[id];s.position.set(x,y);s.rotation=r;s.width=w;s.height=h;s.tint=color;s.alpha=a
 }
 export function begin(x:number,y:number,stage=0){
  if(!fields.has(stage))fields.set(stage,{
