@@ -82,7 +82,10 @@ export function paintEnemies(root:HTMLElement,f:Encounter|undefined,x:number){
   const motion=g.t-pose.attack<(stage.boss?.38:.24)?'attack':pose.charging?'charge':pose.walking?'move':'idle'
   if(unit.dataset.motion!==motion)unit.dataset.motion=motion
   bar.style.width=Math.max(0,(100-f.cuts*perCut)*e.hp/e.max)+'%'
-  const name=i?'':stage.boss?(stage.part===30?'':'정예 · ')+stage.story[1]:names[stage.chapter]
+  // Keep the leading enemy's label inside the street as it enters from the right.
+  const center=x+e.x
+  const name=i||center>640?'':stage.boss?(stage.part===30?'':'정예 · ')+stage.story[1]:names[stage.chapter]
+  if(name)title.style.translate=center>520?'min(0px, '+(99-center/6.4)+'cqw - 50%)':''
   if(title.textContent!==name)title.textContent=name
  })
 }

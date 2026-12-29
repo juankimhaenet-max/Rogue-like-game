@@ -46,7 +46,9 @@ export function paintLane(panel:HTMLElement,s:Profile){
  animatePilot(pilot,f,camera.distance)
  const bg=panel.querySelector<HTMLElement>('.horizon')!
  bg.style.animation='none'
- bg.style.transform=reduceScroll.matches?'none':'translateX('+(-((camera.distance-screen+125)/6.4*.74%200))+'%)'
+ const distance=reduceScroll.matches?0:(camera.distance-screen+125)/6.4
+ bg.style.transform='translateX('+(-(distance*.21%200))+'%)'
+ panel.querySelector<HTMLElement>('.trackway')!.style.setProperty('--road',-(distance%50)+'cqw')
  paintEnemies(mobs,f,x)
  function disc(a:number,b:number,r:number,fill:string){
   c.fillStyle=fill;c.beginPath();c.arc(x+a,y+b,r,0,Math.PI*2);c.fill()

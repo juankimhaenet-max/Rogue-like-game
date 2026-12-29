@@ -10,22 +10,25 @@ import {status} from '../application/expedition'
 import {portrait} from '../render'
 import {powerDetails,powerTag} from './powerUI'
 import {perCut} from '../domain/outage'
+import {lobbyIcon} from './lobbyArt'
 
 
 
 export function city(){
- return `<div class="operation"><div class="identity"><b></b><small></small></div><div class="meter"><div></div></div></div>
+ return `<div class="operation"><div class="identity"><b></b><div class="combat-power">${lobbyIcon('cross')}<strong></strong></div><small></small></div><div class="meter"><div></div></div></div>
  <div class="city-run">
- <div class="horizon"></div><div class="rack"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="trackway"></div>
- <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2><span>지도 ›</span></button><p></p></header>
+ <div class="horizon"></div><div class="trackway"></div>
+ <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}</button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
  <div class="lane-skill" hidden></div>
- <div class="route"><div><span></span><button class="power-key" data-action="power"></button></div><div class="meter"><div></div></div></div>
- <button class="history-key" data-action="story" aria-label="작전 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg></button>
+ <div class="route"><div><span></span><button class="power-key" data-action="power">${lobbyIcon('switch')}<span></span></button></div><div class="meter"><div></div></div></div>
+ <button class="history-key" data-action="story" aria-label="작전 기록">${lobbyIcon('clock')}기록</button>
  <div class="city-notice" aria-live="polite"></div></div>`
 }
 function setText(el:Element,str:string){if(el.textContent!==str)el.textContent=str}
+const compactNumber=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
+const short=(n:number)=>n<10000?n.toLocaleString('ko-KR'):compactNumber.format(n)
 export function update(root:HTMLElement,s:Profile,message:string){
  const r=s.run,t=status(s),done=r.cleared===endStage
  const find=(selector:string)=>root.querySelector<HTMLElement>(selector)!
@@ -45,8 +48,10 @@ export function update(root:HTMLElement,s:Profile,message:string){
  picture('.pilot-unit img',portrait(hero.id))
  setText(find('.nameplate'),hero.name)
  panel.dataset.weapon=String(hero.weapon)
- setText(find('.identity b'),'Lv.'+t.lv+'　전투력 '+num(t.power))
- setText(find('.identity small'),'EXP '+num(t.xp)+' / '+num(t.need))
+ setText(find('.face em'),'Lv.'+short(t.lv))
+ setText(find('.identity b'),hero.name)
+ setText(find('.combat-power strong'),'전투력 '+(t.power>=1000000?short(t.power):num(t.power)))
+ setText(find('.identity small'),'EXP '+(t.need>=100000?short(t.xp)+' / '+short(t.need):num(t.xp)+' / '+num(t.need)))
  find('.operation .meter div').style.width=100*t.xp/t.need+'%'
  setText(find('.city-run header small'),t.difficulty.name+(done?' 완료':' '+(t.chapter+1)+'-'+t.part))
  setText(find('.city-run h2'),done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0])
@@ -57,7 +62,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?'재도전 '+Math.ceil(fight?.retry||0)+'초 후':counter)
  const key=find('.power-key')
  const tag=powerTag(r)
- setText(key,tag)
+ setText(key.querySelector('span')!,tag)
  key.setAttribute('aria-label','서버 전원 차단 · '+tag)
  key.classList.toggle('stored',!!r.outage)
  const route=find('.route')
@@ -65,15 +70,19 @@ export function update(root:HTMLElement,s:Profile,message:string){
  route.style.setProperty('--missing',cuts*perCut+'%')
  find('.route .meter div').style.width=(done?100:t.boss?left:r.progress*100)+'%'
  setText(find('.city-notice'),message)
- const short=(n:number)=>n<10000?num(n):Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)
  for(const [key,n] of [['blue',s.alloy],['red',s.core]] as const){
-  const el=find('.wallet-'+key)
-  setText(el,short(n))
+  const el=find('.wallet-'+key),amount=short(n)
+  setText(el.querySelector('span')!,amount)
+  el.classList.toggle('wide',amount.length>4)
   el.title=(key==='blue'?'다이아 ':'레드다이아 ')+num(n)
+  el.setAttribute('aria-label',el.title)
  }
  const coin=find('.lobby-top b')
  coin.title='골드 '+num(s.gold)
- if(coin.lastChild?.nodeType===3)coin.lastChild.textContent=short(s.gold)+' G'
+ coin.setAttribute('aria-label',coin.title)
+ const gold=short(s.gold)+' G'
+ coin.classList.toggle('wide',gold.length>6)
+ if(coin.lastChild?.nodeType===3&&coin.lastChild.textContent!==gold)coin.lastChild.textContent=gold
 }
 
 export function details(action:string,s:Profile,save:()=>void,back:()=>void){

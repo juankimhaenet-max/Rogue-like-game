@@ -1,7 +1,7 @@
 /* All districts use the same sidewalk baseline in the lane and the chapter preview. */
 .keepsake{background-image:url('./keepsakes.webp');background-repeat:no-repeat;border-radius:24%;aspect-ratio:1}
-.landscape{background-image:url('./town.webp')!important;background-size:cover!important;background-position:center!important}
-.home .city-run:not([data-area="0"]) .horizon,.stage-map .landscape:not([data-area="0"]){background-image:url('./districts.webp')!important;background-size:304% 305%!important;background-position:var(--tile-x,0.8%) var(--tile-y,1.2%)!important}
+.landscape,.home .city-run .horizon{background-image:url('./neon-skyline.webp')!important;background-size:100% 100%!important;background-position:center!important}
+.home .city-run:not([data-area="0"]) .horizon,.stage-map .landscape:not([data-area="0"]){background-image:url('./neon-districts.webp')!important;background-size:304% 305%!important;background-position:var(--tile-x,0.8%) var(--tile-y,1.2%)!important}
 [data-area="2"],[data-area="5"],[data-area="8"]{--tile-x:50%}
 [data-area="3"],[data-area="6"],[data-area="9"]{--tile-x:99.2%}
 [data-area="4"],[data-area="5"],[data-area="6"]{--tile-y:50%}

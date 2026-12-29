@@ -16,7 +16,7 @@ import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS} from './run'
 import {base,describe} from './base'
 import {rating,initial,migrate,heroes,skills,combos,colors,grades,Profile} from './meta'
-import {dress,portrait,enemyPortrait} from './render'
+import {dress,enemyPortrait} from './render'
 import unlocks from './data/unlocks.json'
 import weapons from './data/weapons.json'
 import recipes from './data/evolutions.json'
@@ -262,7 +262,7 @@ function idle(dt:number,now:number){
  autosave+=delta
  if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
-import {dockIcon} from './presentation/dock'
+import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
 const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
@@ -297,7 +297,7 @@ function menu(active:number){
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,index)=>{
   const i=index+1
-  const b=button(dockIcon(i,lobby)+'<span>'+name+'</span>',()=>{
+  const b=button(railIcon(i,lobby)+'<span>'+name+'</span>',()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
    actions[index]()
@@ -318,8 +318,9 @@ function home(){
  const top=button(icon('user')+'<span>'+profile+'</span>',()=>accountMenu(),'profile')
  debugMode.innerHTML=icon('test')+'<span>'+debugMode.textContent+'</span>'
  debugMode.setAttribute('aria-label',testing?'일반 모드 복귀':'테스트 모드')
- show('<div class="lobby-top"><b>'+icon('coin')+save.gold.toLocaleString()+' G</b><b class="wallet-blue" aria-label="다이아"></b><b class="wallet-red" aria-label="레드다이아"></b></div>'+city())
- const settings=button(icon('settings'),()=>{
+ show('<div class="lobby-top"><b class="wallet-gold">'+icon('coin')+save.gold.toLocaleString()+' G</b>'+
+  '<b class="wallet-blue">'+walletGem+'<span></span></b><b class="wallet-red">'+walletGem+'<span></span></b></div>'+city())
+ const settings=button(lobbyIcon('gear'),()=>{
   if(autosave>0){persist();autosave=0}
   const sounds=button(muted?'소리 켜기':'소리 끄기',()=>{muted=!muted;home()})
   show('<small>네온러시</small><h2>설정</h2>',...(testing?[]:[top]),sounds,debugMode,button('돌아가기',home))
@@ -327,7 +328,8 @@ function home(){
  })
  settings.setAttribute('aria-label','설정')
  const head=panel.querySelector('.lobby-top')!
- const who=button('<img src="'+portrait(hero)+'" alt="">'+heroes[hero].name,()=>openBase(0),'face')
+ const who=button('<div class="crew-frame" data-pilot="'+hero+'"></div><em></em>',()=>openBase(0),'face')
+ who.setAttribute('aria-label',heroes[hero].name+' 장비')
  head.prepend(who);head.append(settings)
  head.querySelectorAll('b').forEach(el=>{
   el.setAttribute('role','button');el.tabIndex=0
@@ -339,7 +341,7 @@ function home(){
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home))
  update(panel,save,performance.now()<until?banner:'')
- const guide=button(dockIcon(6,false),()=>book(0),'history-key field-guide')
+ const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
  panel.querySelector('.city-run')!.append(guide)
  const strip=button('',openSkills,'battle-strip')
@@ -359,7 +361,6 @@ function book(page:number){
  })
  $('nav').append(...['무기와 진화','패시브','적과 보스'].map((t,i)=>button(t,()=>book(i),i===page?'selected':'')))
 }
-import {trainingIcon} from './presentation/trainingIcon'
 function syncStrip(){
  const strip=panel.querySelector<HTMLElement>('.battle-strip')
  if(!strip)return
@@ -367,7 +368,7 @@ function syncStrip(){
  const key=[weaponOf(save),...ids.map(i=>i+'-'+Math.floor(r.research[i]/50))].join('/')
  if(strip.dataset.key===key)return
  strip.dataset.key=key
- strip.innerHTML='<b>자동 전투</b><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
+ strip.innerHTML='<b><u></u>자동 전투</b><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
   const i=ids[k]
   return i==null?'<i>＋</i>':'<i>'+ability(i+12)+'<em>'+Math.floor(r.research[i]/50)+'</em></i>'
  }).join('')+'<strong>편성 ›</strong>'
@@ -376,6 +377,10 @@ const training=[
  ['공격력','%'],['최대 체력',''],['골드 정산','%'],
  ['이동 속도','%'],['수집 반경','%'],['피해 감소','']
 ] as const
+function scrollCue(list:HTMLElement){
+ list.classList.toggle('more-upgrades',list.scrollHeight-list.scrollTop>list.clientHeight+2)
+}
+const trainingBounds=new ResizeObserver(items=>items.forEach(item=>scrollCue(item.target as HTMLElement)))
 function mountTraining(){
  const list=document.createElement('div')
  list.className='training'
@@ -384,7 +389,7 @@ function mountTraining(){
  list.dataset.count='1'
  const modes=document.createElement('div')
  modes.className='training-modes'
- modes.append('영구 강화')
+ modes.innerHTML='영구 강화<i class="scroll-cue" aria-hidden="true"></i>'
  for(const n of [1,10,100]){
   const mode=button('×'+n,()=>{list.dataset.count=String(n);syncTraining()})
   modes.append(mode)
@@ -393,7 +398,8 @@ function mountTraining(){
  training.forEach(([name],i)=>{
   const row=document.createElement('div')
   row.className='training-row'
-  row.innerHTML=trainingIcon(i)+'<div><b>'+name+'</b> <small></small><div class="bonus"></div></div>'
+  row.dataset.stat=String(i)
+  row.innerHTML=upgradeIcon(i)+'<div class="train-info"><b>'+name+'</b><small></small><div class="bonus"></div></div>'
   const buy=button('',()=>{
    const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count))
    if(blocked||!n||price>save.gold)return
@@ -401,10 +407,16 @@ function mountTraining(){
    persist();refreshEquipment(save)
    update(panel,save,performance.now()<until?banner:'')
    syncTraining()
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    row.querySelector('.lobby-icon')!.animate([{transform:'scale(1)'},{transform:'translateY(-4px) scale(1.18) rotate(-9deg)'},{transform:'none'}],{duration:310})
+   }
   })
   row.append(buy);list.append(row)
  })
  panel.querySelector('article')!.append(list)
+ list.onscroll=()=>scrollCue(list)
+ trainingBounds.disconnect()
+ trainingBounds.observe(list)
  syncTraining()
 }
 function syncTraining(){
@@ -416,13 +428,28 @@ function syncTraining(){
   buy.disabled=blocked||max||save.gold<price
   if(row.dataset.level===lv+"-"+count)return
   row.dataset.level=lv+"-"+count
-  row.querySelector('small')!.textContent='Lv.'+lv+'/'+trainingMax
+  row.querySelector('small')!.textContent='Lv.'+lv
+  row.classList.toggle('capped',max)
   let digits=2
   while(n&&digits<4&&bonus(i,lv).toFixed(digits)===bonus(i,lv+n).toFixed(digits))digits++
   const label=(l:number)=>i===5&&l>5?'5 + '+Number((bonus(i,l)-5).toFixed(digits))+'%':Number(bonus(i,l).toFixed(digits))+unit
-  row.querySelector('.bonus')!.textContent='+'+label(lv)+(max?'':' → +'+label(lv+n))
+  const stat=row.querySelector<HTMLElement>('.bonus')!
+  const current='+'+label(lv),next='+'+label(lv+n)
+  const summary=current+(max?'':' → '+next)
+  stat.title=summary
+  const compact=summary.length>16
+  stat.classList.toggle('compact',compact)
+  if(max)stat.textContent=current
+  else if(i===5&&lv>=5){
+   // The first five ranks absorb a fixed 5 damage. Later ranks add percentage reduction.
+   const rate=(l:number)=>Number((bonus(i,l)-5).toFixed(digits))
+   stat.innerHTML='5+'+rate(lv)+'<em>→'+rate(lv+n)+'%</em>'
+  }else if(compact){
+   stat.innerHTML=label(lv).replace('%','')+'<em> → '+label(lv+n)+'</em>'
+  }else stat.innerHTML=current+'<em> → '+next+'</em>'
   buy.innerHTML=max?'최대 달성':'<strong>강화</strong><div>'+icon('coin')+price+'</div>'
   buy.setAttribute('aria-label',name+' Lv.'+lv+(max?' 최대 달성':' 강화 '+price+' G'))
+  buy.setAttribute('aria-description',summary+' · 최대 레벨 '+trainingMax)
  })
 }
 function start(){
