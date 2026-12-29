@@ -1,5 +1,5 @@
 import {sector} from './domain/campaign'
-import {targetFor,storedCuts,perCut} from './domain/outage'
+import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
@@ -14,7 +14,7 @@ import trench from './data/trench.json'
 import waves from './data/waves.json'
 import events from './data/events.json'
 import evolutions from './data/evolutions.json'
-import {Art,draw,begin,end,view,lootBeam} from './render'
+import {Art,draw,begin,end,view,lootBeam,powerField} from './render'
 export const evo=evolutions[0],items=[...W,...P],rand=Math.random
 const kitColors=items.map((_,i)=>parseInt((W[i]?colors[W[i].rarity]:'#abff89').slice(1),16))
 type Point={x:number,y:number}
@@ -57,6 +57,7 @@ export class Game{
  circuit:Circuit;elite=0;bossKills=0
  relay?:PowerRelay
  discharge?:Point&{born:number,color:number}
+ cutUntil=0
  relayCount=0
  readonly powerTarget:ReturnType<typeof targetFor>
  readonly previousCuts:number
@@ -105,7 +106,13 @@ export class Game{
  this.enemies.push(e)
  if(id>=8)this.msg(this.foeName(id)+' 출현')
  }
- seek(m:number){this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.relaySlot=powerGrid.times.filter(t=>t<this.t).length;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
+ seek(m:number){
+  this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
+  this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
+  this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
+  this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20
+  this.formation=-1;this.boomerang=undefined
+ }
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
@@ -247,7 +254,7 @@ export class Game{
    e.x+=Math.cos(a)*120;e.y+=Math.sin(a)*120
    e.stop=Math.max(e.stop,this.t+.55)
   }
-  this.msg('전원 차단!  +35 G · 체력 회복'+(this.powerTarget?' · 자동 보스 HP −'+this.bestCuts*perCut+'%':''))
+  this.cutUntil=this.t+2.6
   this.sound(820)
  }
  tick(dt:number,dx:number,dy:number){
@@ -414,23 +421,7 @@ export class Game{
  }
  paint(){
  begin(this.x,this.y,this.mission.chapter)
- if(this.relay){
-  const r=this.relay
-  const scale=Math.max(1,Math.abs(r.x-this.x)/(view.width/2-34),Math.abs(r.y-this.y)/(view.height*.29))
-  const x=this.x+(r.x-this.x)/scale,y=this.y+(r.y-this.y)/scale
-  if(scale===1){
-   draw(16,x,y,150,150,0x42ffc3,this.t,.92)
-   for(let i=0;i<24;i++){
-    const a=i*Math.PI/12-Math.PI/2
-    draw(-1,x+Math.cos(a)*73,y+Math.sin(a)*73,6,15,i<r.held*24?0xffed78:0x58ffc8,a,.95)
-   }
-  }else{
-   draw(16,x,y,46,46,0x63ffbf)
-   const a=angle(this,r)
-   for(const offset of [-.65,.65])draw(-1,x+Math.cos(a+offset)*24,y+Math.sin(a+offset)*24,17,5,0xffed78,a-offset)
-  }
-  draw(-1,x,y,31,9,0xb1ffdb);draw(-1,x,y,9,31,0xb1ffdb)
- }
+ if(this.relay)powerField.ground(this.relay,this.t)
  for(const z of this.zones){
  let c=[0,0,0,0xb183ff,0x78ff7d,0xffc953][z.kind]
  draw(16,z.x,z.y,z.r*2,z.r*2,c,this.t,z.time<.2?1:.6)
@@ -464,7 +455,7 @@ export class Game{
  if(this.stage&&e.id===10&&e.dash>1.7&&e.dash<2.7)draw(16,e.x,e.y,840*(2.7-e.dash),840*(2.7-e.dash),0xff3355)
  if(e.id===10&&e.dash>1.25&&e.dash<2.25)draw(16,e.x,e.y,840*(2.25-e.dash),840*(2.25-e.dash),0xff5555)
  }
- draw(e.id===10?-5:e.id===0?-4:e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
+ draw(e.id===10||e.id===9?-5:e.id===0?-4:e.id,e.x,e.y,n,n,e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff,Math.sin(this.t*5+e.y)*.11)
  }
  for(const p of this.shots){
  const rank=this.powerRank(this.levels[0]),length=this.evolved?85:rank===5?54:rank>=3?36:22
@@ -502,6 +493,8 @@ export class Game{
   draw(16,p.x,y,68,68,kitColors[p.id],this.t*2)
   draw(Art.KitFrame+p.id,p.x,y,54,54,kitColors[p.id]);draw(Art.KitIcon+p.id,p.x,y,54)
  }
+ if(this.relay)powerField.guide(this.relay,this,this.t)
+ if(this.discharge)powerField.flash(this.discharge,this.t)
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
  this.circuit.paint();draw(this.hero?13+this.hero:11,this.x,this.y+Math.sin(this.t*9)*2,76,76,this.inv>0?0xff4444:0xffffff)
  draw(-1,this.x,this.y+34,60,6,0x070917);draw(-1,this.x-30+30*this.hp/this.max,this.y+34,60*this.hp/this.max,5,0x48ffb7)

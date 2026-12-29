@@ -8,6 +8,8 @@ import {grades,heroes,type Profile} from '../meta'
 import {endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
 import {status} from '../application/expedition'
 import {portrait} from '../render'
+import {powerDetails,powerTag} from './powerUI'
+import {perCut} from '../domain/outage'
 
 
 
@@ -18,7 +20,7 @@ export function city(){
  <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2><span>지도 ›</span></button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
- <div class="route"><div></div><div class="meter"><div></div></div></div>
+ <div class="route"><div><span></span><button class="power-key" data-action="power"></button></div><div class="meter"><div></div></div></div>
  <button class="history-key" data-action="story" aria-label="작전 기록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg></button>
  <div class="city-notice" aria-live="polite"></div></div>`
 }
@@ -48,9 +50,19 @@ export function update(root:HTMLElement,s:Profile,message:string){
  setText(find('.city-run header small'),t.difficulty.name+(done?' 완료':' '+(t.chapter+1)+'-'+t.part))
  setText(find('.city-run h2'),done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0])
  setText(find('.city-run header p'),done?'AI의 지배가 끝났다. 이제 우리가 결정한다.':t.n===1?'AI가 세상을 지배한다고? 내가 막을게!':t.story[2])
- const counter=fight?(t.boss?'보스 '+Math.ceil(30-r.attempt)+'초 · HP '+Math.ceil(100*(1-r.progress))+'%':'처치 '+fight.g.kills+' / '+fight.goal):''
- setText(find('.route>div:first-child'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?'돌파 실패 · '+Math.ceil(fight?.retry||0)+'초 후 재도전':weapons[weaponOf(s)].name+'　 /　'+counter)
- find('.route .meter div').style.width=(done?100:r.progress*100)+'%'
+ const cuts=fight?.cuts||0
+ const left=Math.max(0,(1-r.progress)*(100-cuts*perCut))
+ const counter=fight?(t.boss?'보스 '+Math.ceil(30-r.attempt)+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
+ setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?'재도전 '+Math.ceil(fight?.retry||0)+'초 후':counter)
+ const key=find('.power-key')
+ const tag=powerTag(r)
+ setText(key,tag)
+ key.setAttribute('aria-label','서버 전원 차단 · '+tag)
+ key.classList.toggle('stored',!!r.outage)
+ const route=find('.route')
+ route.classList.toggle('weakened',!!cuts)
+ route.style.setProperty('--missing',cuts*perCut+'%')
+ find('.route .meter div').style.width=(done?100:t.boss?left:r.progress*100)+'%'
  setText(find('.city-notice'),message)
  const short=(n:number)=>n<10000?num(n):Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)
  for(const [key,n] of [['blue',s.alloy],['red',s.core]] as const){
@@ -72,6 +84,9 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void){
  }
  if(action==='wallet'){
   dialog.innerHTML='<h2>내 재화</h2><div class="log">골드　'+s.gold.toLocaleString()+'<br><small>영구 강화 · 장비와 대원 성장</small></div><div class="log">다이아　'+s.alloy.toLocaleString()+'<br><small>장비 강화 · 대원 승성 · 유물 복원</small></div><div class="log">레드다이아　'+s.core.toLocaleString()+'<br><small>고급 합성 · 특수 제작 · 각성 · 유물 승급</small></div>'
+ }else if(action==='power'){
+  dialog.classList.add('power-info')
+  dialog.innerHTML=powerDetails(r)
  }else if(action==='map'){stageMap(dialog,r,(d,n)=>{
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
@@ -86,9 +101,10 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void){
  entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 장비 파밍 · '+(next?grades[grade+1]+'까지 '+(next-r.peak):'합성으로 초월 획득')+'</p>')
  }else{
  dialog.innerHTML='<h2>환생 · '+r.cycles+'회</h2><p>8장 마지막 보스까지 돌파하면 환생할 수 있습니다. 매 회차 실제 전투로 240구역을 돌파해야 합니다. 지도 이동은 횟수에 포함되지 않습니다.</p><b>현재 '+climbed(r)+' / 240　최종 피해 +'+r.cycles*10+'%</b><p>현재 난이도 1-1로 돌아가고 최종 피해가 영구적으로 10%p 증가합니다. 레벨, 장비, 연구, 유물과 최고 기록은 유지됩니다. 이미 깬 구간은 최대 8배속으로 돌파합니다.</p>'
- button('1-1로 돌아가고 환생하기',()=>{if(confirm('현재 스토리 구간을 초기화하고 환생할까요?')&&rebirth(r)){save();dialog.close();back()}}).disabled=!canRebirth(r)
+ button('1-1로 돌아가고 환생하기',()=>{if(confirm('현재 스토리 구간과 보스 약화를 초기화하고 환생할까요?')&&rebirth(r)){save();dialog.close();back()}}).disabled=!canRebirth(r)
  }
  button('닫기',()=>dialog.close())
  dialog.onclose=()=>dialog.remove()
  document.body.append(dialog);openDetail(dialog)
+ if(action==='power')dialog.scrollTop=0
 }

@@ -1,3 +1,4 @@
+import {guardian} from './guardians'
 // Body, armour and glowing core. All sprites use a 100-unit grid.
 const designs=[
  ['전선 딱정벌레','M12 63 3 42 20 49 20 22 33 36Q50 22 67 36L80 22 80 49 97 42 88 63 95 84 70 70H30L5 84Z','M50 26Q9 28 19 67L34 81H66L81 67Q91 28 50 26Z','M50 32 38 52H51L44 70 65 45H52Z'],
@@ -10,18 +11,6 @@ const designs=[
  ['위성 스파이','M3 30H97V70H3ZM46 8H54V92H46Z','M28 26 50 14 72 26 78 57 50 83 22 57Z','M50 32A17 17 0 1 0 50.1 32'],
  ['해시 사냥개','M8 22 36 35 50 22 64 35 92 22 79 64 50 91 21 64Z','M19 48 40 56 50 74 60 56 81 48 67 77 50 91 33 77Z','M27 39 46 48 41 55 28 50ZM73 39 54 48 59 55 72 50Z'],
  ['제로 파편','M50 5 62 30 92 19 78 51 95 77 61 70 50 96 39 70 5 77 22 51 8 19 38 30Z','M50 17 77 50 50 83 23 50Z','M50 33 62 50 50 67 38 50Z']
-]
-const bosses=[
- ['M5 41 20 49 8 12 32 25 50 6 68 25 92 12 80 49 95 41 89 86 66 76 50 95 34 76 11 86Z','M18 29 50 19 82 29 74 79 26 79Z','M54 25 30 54H48L42 76 70 44H52Z'],
- ['M5 19H95V70L80 91H20L5 70Z','M12 31 50 15 88 31V50L50 42 12 50ZM18 61H82L70 84H30Z','M20 34 43 31V41L20 44ZM80 34 57 31V41L80 44ZM32 63V78M50 63V80M68 63V78'],
- ['M50 4 60 20 81 9 82 32 96 49 78 64 82 88 59 80 50 96 41 80 18 88 22 64 4 49 18 32 19 9 40 20Z','M50 17A33 33 0 1 0 50.1 17','M12 50Q50 10 88 50 50 90 12 50ZM50 35A15 15 0 1 0 50.1 35'],
- ['M5 88 10 37 28 23 24 69 40 83 50 54 60 83 76 69 72 23 90 37 95 88 68 74 50 96 32 74Z','M14 53Q9 9 50 6 91 9 86 53L50 75Z','M23 32 45 40V53L26 46ZM77 32 55 40V53L74 46ZM50 56 57 60 50 71 43 60Z'],
- ['M4 42 17 22H83L96 42V83H72L66 64 58 95H42L34 64 28 83H4Z','M22 14H78V62L50 74 22 62ZM5 52H28V78H5ZM72 52H95V78H72Z','M31 27H69V41H31ZM37 51H63V59H37Z'],
- ['M8 13 38 26 50 5 62 26 92 13 87 78 50 95 13 78Z','M20 31 50 48 80 31 74 75 50 85 26 75Z','M24 40 43 56 36 62 28 57ZM76 40 57 56 64 62 72 57ZM37 71 50 61 63 71Z'],
- ['M6 93 11 38 29 12H71L89 38 94 93 67 81 50 96 33 81Z','M17 23 50 9 83 23 77 61 66 65 63 82H37L34 65 23 61Z','M28 38 44 45 37 55 28 51ZM72 38 56 45 63 55 72 51ZM43 69V80M57 69V80'],
- ['M5 6 34 26 50 17 66 26 95 6 88 51 69 64 50 94 31 64 12 51Z','M11 23 50 40 89 23 71 58 50 82 29 58Z','M25 34 49 49 75 34 60 57 55 74H45L40 57Z'],
- ['M14 43 4 12 32 27 50 4 68 27 96 12 86 43 94 70 50 95 6 70Z','M18 38H82V72L50 87 18 72Z','M39 44 31 72M64 44 56 72M26 51H75M24 65H72'],
- ['M4 26 18 9 40 23 50 4 60 23 82 9 96 26 76 47 95 68 73 93 50 78 27 93 5 68 24 47Z','M50 12 87 49 50 88 13 49Z','M50 26 72 50 50 74 28 50ZM50 39 60 50 50 61 40 50Z']
 ]
 export const names=designs.map(d=>d[0])
 const crests=[
@@ -37,15 +26,16 @@ const crests=[
  'M9 49 2 23 22 33 32 12 50 20 68 12 78 33 98 23 91 49'
 ]
 export function sprite(chapter:number,boss:boolean,color:string){
- const [body,armor,core]=boss?bosses[chapter]:designs[chapter].slice(1)
- const shell=boss?'#ff4875':color
+ if(boss)return guardian(chapter)
+ const [body,armor,core]=designs[chapter].slice(1)
+ const shell=color
  return `<svg aria-hidden="true" viewBox="0 0 100 100" stroke="#0b1430" stroke-linejoin="round" stroke-linecap="round">
  <path fill="${shell}" stroke-width="6" d="${body}"/>
  <path fill="#304068" stroke-width="5" d="${armor}"/>
- <path d="${crests[chapter]}" fill="${boss?'#ffd144':color}" stroke-width="4"/>
- <path d="${boss?'M7 55 23 68 18 86 4 70ZM93 55 77 68 82 86 96 70Z':'M23 78 13 91H27M77 78 87 91H73'}" fill="${shell}" stroke-width="5"/>
- <path fill="#fff4ae" fill-rule="evenodd" stroke="${boss?color:'#fff8c9'}" stroke-width="4" d="${core}"/>
+ <path d="${crests[chapter]}" fill="${color}" stroke-width="4"/>
+ <path d="M23 78 13 91H27M77 78 87 91H73" fill="${shell}" stroke-width="5"/>
+ <path fill="#fff4ae" fill-rule="evenodd" stroke="#fff8c9" stroke-width="4" d="${core}"/>
  <g stroke-width="3">
  <path d="M29 41Q50 36 71 41L69 55Q50 62 31 55Z" fill="#251a38"/>
- <path stroke="${boss?'#ff765b':'#fff9b0'}" stroke-width="5" d="${boss?'M37 45 45 49M63 45 55 49':chapter%2?'M37 50 41 45 45 50M55 50 59 45 63 50':'M40 45V51M60 45V51'}"/></g></svg>`
+ <path stroke="#fff9b0" stroke-width="5" d="${chapter%2?'M37 50 41 45 45 50M55 50 59 45 63 50':'M40 45V51M60 45V51'}"/></g></svg>`
 }

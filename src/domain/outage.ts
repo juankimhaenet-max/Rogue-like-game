@@ -15,7 +15,7 @@ export function targetName(t:GridTarget){
 export function normalizeOutage(r:Run){
  const o=r.outage
  if(!o||o.cycle!==r.cycles||!Number.isInteger(o.difficulty)||!difficulties[o.difficulty]||
-  o.boss!==nextBoss(r.best-o.difficulty*endStage)||o.boss<1||o.boss>endStage||
+  o.difficulty!==Math.floor(r.best/endStage)||o.boss!==nextBoss(r.best%endStage)||
   !Number.isInteger(o.count)||o.count<1||o.count>cutLimit||typeof o.sortie!=='string'||!o.sortie)r.outage=null
  if(typeof r.lastSortie!=='string')r.lastSortie=''
 }

@@ -4,6 +4,7 @@ import {paintLane} from './presentation/lane'
 import {refreshEquipment,weaponOf} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
+import {cutMeter,cutMission,launchMessage,cutSummary} from './presentation/powerUI'
 import {advance,resume} from './application/expedition'
 import {checkpoint,settleSortie} from './application/sortie'
 import {readLocal,commitLocal} from './infrastructure/local'
@@ -389,7 +390,7 @@ function start(){
  dress(save)
  releaseTouch()
  game=new Game(save.up,sound,hero,0,save)
- game.msg(heroes[hero].name+' · '+game.mission.story[0]+' 출격')
+ game.msg(launchMessage(game))
  game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing;tools();keys.clear()
 }
 function finish(g:Game){
@@ -402,20 +403,20 @@ function finish(g:Game){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
- show('<small>'+(testing?'TEST　 /　 ':'')+'작전 정산 · '+g.location+'</small><h2>'+(g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료')+'</h2><p>'+clock(g.t)+'　 /　 Lv.'+g.lv+'　 /　 '+g.kills+' 처치<br>복구 지점 '+g.relayCount+' / 3 · 전장 골드 +'+Math.round(g.rewardBonus*100)+'%</p><h3>◆ +'+amount+' G　 보유 '+save.gold+' G</h3><p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),button('다시 출격',start,'primary'),button('메인 화면',home))
+ show('<small>'+(testing?'TEST　 /　 ':'')+'작전 정산 · '+g.location+'</small><h2>'+(g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':'작전 종료')+'</h2><p>'+clock(g.t)+'　 /　 Lv.'+g.lv+'　 /　 '+g.kills+' 처치<br>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</p>'+cutSummary(g)+'<h3>◆ +'+amount+' G　 보유 '+save.gold+' G</h3><p>'+drops+'</p>'+(opened.length?'<p>해금 완료　'+opened.join(' · ')+'</p>':''),button('다시 출격',start,'primary'),button('메인 화면',home))
  panel.className='debrief'
 }
 function pause(){
  if(!game||game.choices.length)return
- paused=!paused;panel.hidden=!paused;releaseTouch()
- if(paused){music.pause();show('<small>'+heroes[game.hero].name+' · '+game.location+'</small><h2>일시 정지</h2><p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
+ paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
+ if(paused){music.pause();show('<small>'+heroes[game.hero].name+' · '+game.location+'</small><h2>일시 정지</h2>'+cutSummary(game,true)+'<p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
  else if(!muted&&!location.search.includes("bench"))music.play()
 }
 function summary(g:Game){
  const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
  const ranks=g.circuit.rank.map((n,i)=>n?skills[i].name+' Lv.'+n:'').filter(Boolean)
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return ['무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3','복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
+ return ['무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
 }
 function choice(g:Game){
  const c=g.circuit,skill=g.choices[0]>=12
@@ -457,6 +458,10 @@ function tools(){
  for(let n of [1,2,5,10,30])add((speed===n?'●':'')+'×'+n,()=>speed=n)
  debug.append(document.createElement('br'))
  for(let n of [0,5,10,15,20,25,29,30])add(clock(n*WAVE_SECONDS),()=>g!.seek(n))
+ add('다음 전원',()=>{
+  const next=g!.relay&&g!.t<g!.relay.start?g!.relay.start:g!.nextRelay
+  if(Number.isFinite(next))g!.seek(next/WAVE_SECONDS)
+ })
  debug.append(document.createElement('br'))
  add('무적 '+(g.god?'ON':'OFF'),()=>g!.god=!g!.god);add('자동 선택 '+(g.auto?'ON':'OFF'),()=>g!.auto=!g!.auto)
  add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.nextLevelAt=0;g!.xp=g!.need});add('무기 MAX',()=>{for(let i=0;i<6;i++)if(canEquipWeapon(g!.hero,i))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
@@ -518,7 +523,16 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',()=>{
  if(!testing&&!blocked&&!accountBusy&&!account?.conflict&&attached===save&&autosave>0){persist();autosave=0}
 })
-const pauseButton=button('Ⅱ',pause,'pauseBtn');pauseButton.setAttribute('aria-label','일시 정지');$('main').append(pauseButton)
+const pauseButton=button('Ⅱ',()=>{if(!paused&&panel.hidden)pause()},'pauseBtn')
+pauseButton.setAttribute('aria-label','일시 정지')
+// Chromium can suppress the first synthetic click after a fast stick drag.
+pauseButton.addEventListener('touchend',e=>{
+ const touch=e.changedTouches[0]
+ if(!touch||document.elementFromPoint(touch.clientX,touch.clientY)!==pauseButton)return
+ e.preventDefault()
+ if(!paused&&panel.hidden){sound(450);pause()}
+},{passive:false})
+$('main').append(pauseButton)
 let last=performance.now(),acc=0,count=0,stamp=last,prev=0
 function frame(now:number){
  requestAnimationFrame(frame)
@@ -544,7 +558,7 @@ function frame(now:number){
  const slots=(a:number,b:number)=>g.levels.map((v,i)=>v&&i>=a&&i<b?'<span '+(i<6?'style="border-color:'+colors[weapons[i].rarity]+'" ':'')+'title="'+(g.evolutions.has(i)?recipes[i].name:items[i].name)+'">'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?'★':v)+'</span>':'').filter(Boolean).concat(Array(6).fill('<span>·</span>')).slice(0,6).join('')
  const bossPhase=g.t>=30*WAVE_SECONDS
  const remaining=Math.max(0,Math.ceil((bossPhase?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))
- hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+g.location+'<div>'+g.objective+'</div></div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label></div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
+ hud.innerHTML='<div class="hud-zone" data-hero="'+g.hero+'" data-chapter="'+g.mission.chapter+'">'+cutMission(g)+'</div><div class="hud-status"><label>Lv.'+g.lv+' · 다음 '+(g.lv%2?'무기':'스킬')+'<progress aria-label="경험치" max="'+g.need+'" value="'+g.xp+'"></progress></label><label>체력 '+Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max)+(g.circuit.shield?' <em>방어 '+Math.ceil(g.circuit.shield)+'</em>':'')+'<progress class="health" aria-label="체력" max="'+g.max+'" value="'+Math.max(0,g.hp)+'"></progress></label>'+cutMeter(g)+'</div><div class="hud-clock"><small>'+(bossPhase?'최종 보스':('웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30'))+'</small><b>'+clock(remaining)+'</b>'+(boss?'<div class="hud-boss">'+g.foeName(boss.id)+'<progress aria-label="보스 체력" max="'+boss.max+'" value="'+Math.max(0,boss.hp)+'"></progress></div>':'')+'</div><div class="hud-score"><b>'+icon('coin')+g.gold+' G</b><small>'+g.kills+' 처치</small></div><div class="hud-items"><div>'+slots(0,6)+'</div><div>'+slots(6,12)+'</div></div><output>'+(testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')+'</output><h3>'+(g.until>g.t?g.notice:'')+'</h3>'
 }
 home();requestAnimationFrame(frame)
 if(location.protocol!=='file:'&&localStorage.getItem('neonrush:resume')&&!location.search.includes('bench')){

@@ -6,6 +6,7 @@ import {level,sector,endStage,position,climbed} from './campaign'
 import {activeCuts,reducedHp} from './outage'
 
 export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
+export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?590:400))
 export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),s.run.pilot,s.run.weapon,s.run.skills.join(','),...s.load].join('/')
 function equipmentKey(s:Profile){
  const gun=s.bag.find(x=>x.uid===s.load[0])
@@ -58,7 +59,7 @@ export class Encounter{
   const {boss,chapter,part,hpScale}=this.stage
   const e=new Bot(boss?(part===30?10:9):(this.spawned+chapter)%3,0)
   e.x=this.g.x+(this.spawned?365:388);e.y=0
-  this.baseHp=Math.round(hpScale*(boss?(part===30?590:400):28+e.id*4))
+  this.baseHp=boss?bossMaxHp(this.stage):Math.round(hpScale*(28+e.id*4))
   e.max=e.hp=reducedHp(this.baseHp,this.cuts)
   this.motion.set(e,{walking:true,charging:false,attack:-1,hit:-1})
   e.dash=1.5

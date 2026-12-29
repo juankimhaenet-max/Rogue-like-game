@@ -1,6 +1,7 @@
 import type {Bot} from '../game'
 import type {Encounter} from '../domain/encounter'
 import {names,sprite} from './monsters'
+import {perCut} from '../domain/outage'
 import './enemyMotion.css'
 
 type Actor={unit:HTMLDivElement,body:HTMLElement,bar:HTMLElement,title:HTMLElement,attack:number,hit:number}
@@ -11,6 +12,10 @@ function spawn(root:HTMLElement,f:Encounter,e:Bot){
  const {stage}=f,unit=document.createElement('div')
  unit.className='unit foe'
  unit.dataset.size=stage.boss?'boss':'normal'
+ if(f.cuts){
+  unit.dataset.cuts=String(f.cuts)
+  unit.style.setProperty('--missing',f.cuts*perCut+'%')
+ }
  unit.dataset.step=stage.boss?'heavy':['scuttle','flutter','hover'][e.id]
  unit.style.height=(stage.boss?33:21+e.id*2)+'%'
  unit.innerHTML='<div class="foe-body"><div class="foe-shell">'+sprite(stage.chapter,stage.boss,stage.story[3])+'</div></div><div class="mob-hp"><div></div></div><b></b>'
@@ -76,7 +81,7 @@ export function paintEnemies(root:HTMLElement,f:Encounter|undefined,x:number){
   }
   const motion=g.t-pose.attack<(stage.boss?.38:.24)?'attack':pose.charging?'charge':pose.walking?'move':'idle'
   if(unit.dataset.motion!==motion)unit.dataset.motion=motion
-  bar.style.width=Math.max(0,100*e.hp/e.max)+'%'
+  bar.style.width=Math.max(0,(100-f.cuts*perCut)*e.hp/e.max)+'%'
   const name=i?'':stage.boss?(stage.part===30?'':'정예 · ')+stage.story[1]:names[stage.chapter]
   if(title.textContent!==name)title.textContent=name
  })

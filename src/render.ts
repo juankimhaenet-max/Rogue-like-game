@@ -1,4 +1,5 @@
 import {enemyStamp,floorPlan} from './presentation/arena'
+import {powerPainter} from './presentation/powerField'
 import {Application,Texture,Sprite} from 'pixi.js'
 export const app=new Application()
 await app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222})
@@ -113,6 +114,7 @@ function picture(id:number){
 export const portrait=(id:number)=>picture(id?13+id:11)
 export const enemyPortrait=picture
 export const view={width:640,height:1100}
+export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view)
 const surface=document.querySelector('main')!
 function resize(){
  const {width,height}=surface.getBoundingClientRect()

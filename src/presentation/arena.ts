@@ -3,7 +3,10 @@ import {sprite} from './monsters'
 import {rules} from '../domain/campaign'
 
 export function enemyStamp(c:CanvasRenderingContext2D,area:number,boss:boolean){
- const svg=new DOMParser().parseFromString(sprite(area,boss,rules.chapters[area][3]),'image/svg+xml')
+ stamp(c,sprite(area,boss,rules.chapters[area][3]))
+}
+export function stamp(c:CanvasRenderingContext2D,source:string){
+ const svg=new DOMParser().parseFromString(source,'image/svg+xml')
  c.scale(1.6,1.6);c.lineJoin='round';c.lineCap='round'
  svg.querySelectorAll('path').forEach(el=>{
   const path=new Path2D(el.getAttribute('d')!)
@@ -11,7 +14,7 @@ export function enemyStamp(c:CanvasRenderingContext2D,area:number,boss:boolean){
   c.strokeStyle=el.getAttribute('stroke')||'#0b1430'
   c.lineWidth=Number(el.getAttribute('stroke-width')||el.parentElement?.getAttribute('stroke-width')||3)
   if(el.getAttribute('fill')!=='none')c.fill(path,'evenodd')
-  c.stroke(path)
+  if(el.getAttribute('stroke')!=='none')c.stroke(path)
  })
 }
 export function floorPlan(c:CanvasRenderingContext2D,n:number){

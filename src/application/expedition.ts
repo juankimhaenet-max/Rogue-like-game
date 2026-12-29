@@ -1,5 +1,6 @@
 import {canEquipSkill} from '../domain/traits'
 import {simulate} from '../domain/encounter'
+import {activeCuts} from '../domain/outage'
 import {skills,bulk,gearDrop,rating,type Profile} from '../meta'
 import {elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
@@ -36,11 +37,13 @@ export function advance(s:Profile,dt:number){
  const r=s.run,target=sector(r)
  const {trained}=accrue(s,dt)
  const first=r.best<=position(r)
+ const cut=activeCuts(r)
  if(simulate(s,dt)){
   const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
   r.xp+=bonus;s.gold+=bonus/5
   if(first&&target.boss)s.core++
   if(r.cleared===endStage&&first)return difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!'
+  if(cut)return '약화된 보스 격파!  EXP +'+bonus+' · '+bonus/5+' G'+(trained?' · '+trained:'')
   return trained||(bonus?'돌파!  EXP +'+bonus+'　+'+bonus/5+' G':'재돌파 완료')
  }
  return trained
