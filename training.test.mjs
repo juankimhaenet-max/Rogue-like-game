@@ -15,10 +15,10 @@ try{
  for(let i=0;i<6;i++){
   const btn=rows.nth(i)
   for(let j=1;j<=5;j++){
-   assert.equal(await btn.innerText(),50*j+' G')
+   assert.equal(await btn.locator('div').innerText(),String(50*j))
    await btn.tap()
   }
-  assert.equal(await btn.innerText(),"300 G")
+  assert.equal(await btn.locator('div').innerText(),'300')
  }
  const state=await p.evaluate(()=>JSON.parse(localStorage.ag1))
  assert.deepEqual(state.up,[5,5,5,5,5,5])

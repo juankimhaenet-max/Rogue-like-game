@@ -21,7 +21,7 @@ const builds=['민수 · 동네 빵집 + 양은냄비 · 맞받아치기','지�
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,exit:()=>void,tab=0,onTab?:(id:number)=>void){
  const panel=document.querySelector('section')!
  let uid:number|undefined=s.load.find(Boolean)||s.bag[0]?.uid,who=hero,filter=-1,rank=-1,order=0,notice='',preset=0,sheet=false
- const tabs=['장비','조립','대원','유물','특성','도감','스킬','진화','보급']
+ const tabs=['장비','조립','대원','유물','특성','도감','스킬','진화']
  function render(keep=true){
  onTab?.(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
@@ -43,10 +43,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  tabs.forEach((n,i)=>{
  if(i===3||i===0||tab===0)return
  const locked=i===1&&!s.bag.length||i===4&&!s.runs&&!s.best
- btn(n+(locked?' ◇':''),()=>{if(locked)return i===4?'첫 작전을 정산하면 특성이 열립니다.':'보급 탭에서 무료 상자를 먼저 받아 주세요.';tab=i;return ''},el('nav'),false,i===tab)
+ btn(n+(locked?' ◇':''),()=>{if(locked)return i===4?'첫 작전을 정산하면 특성이 열립니다.':'전투에서 장비를 먼저 획득하세요.';tab=i;return ''},el('nav'),false,i===tab)
  })
  btn('복귀 ×',()=>{exit();return 'exit'},el('nav'))
- el('.note').textContent=notice||'전투와 보급에서 장비와 다이아를 얻습니다. 장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.'
+ el('.note').textContent=notice||'전투에서 장비와 다이아를 얻습니다. 장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.'
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
  const spareBySlot=new Map<number,number>()
@@ -112,7 +112,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const b=btn(tile(g)+gear[g.id].name+(stack.length>1?' ×'+stack.length:'')+(tag?'<em>'+tag+'</em>':''),()=>{uid=g.uid;g.fresh=false;sheet=true},grid,false,g.uid===uid)
  b.setAttribute('aria-label',gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+tag)
  }
- if(!inv.length)text('조건에 맞는 장비가 없어요. 기지 보급에서 무료 상자를 받아 보세요.',list)
+ if(!inv.length)text('조건에 맞는 장비가 없어요. 자동 전투나 출격으로 장비를 획득하세요.',list)
  }
  const tools=document.createElement('div');tools.className='bag-tools'
  el('.columns').after(tools)
@@ -173,7 +173,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const temp=structuredClone(s),n=M.bulk(temp)
  text('<h3>일괄 합성</h3>장비는 최고 기본 전투력 기준 · 서바이벌에서만 0.1% 확률로 한 등급 위 장비 획득<br>기준 장비와 같은 부위 일반 3 / 고급 3 / 희귀 4개 → 상위 1개. 영웅부터는 장비 상세에서 수동 확인합니다.<br>예상 '+n+'회 · '+s.bag.length+' → '+temp.bag.length+'개')
  btn('일괄 합성',()=>M.bulk(s)+'회 합성 완료',side,!n)
- btn('보급 시 자동 합성 '+(s.autoFuse?'ON':'OFF'),()=>{s.autoFuse=!s.autoFuse})
+ btn('획득 시 자동 합성 '+(s.autoFuse?'ON':'OFF'),()=>{s.autoFuse=!s.autoFuse})
  text('<h3>영웅 이상</h3>영웅 5 / 전설 6 / 신화 8개와 레드다이아 2 / 5 / 15개를 사용합니다. 조립 장비는 재료에서 제외됩니다. 기준 장비의 종류를 유지합니다.')
  }
  if(tab===2){
@@ -201,12 +201,6 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  text('<h3>진화 회로</h3>첫 스킬 최대 + 두 번째 1단계부터 자동 진화')
  combos.forEach(c=>text(ability(c.a+12)+ability(c.b+12)+'<b>'+c.name+'</b>　'+skills[c.a].name+' MAX + '+skills[c.b].name+'<br>'+c.effect))
  if(tab===7){el('.columns').style.gridTemplateColumns='2fr 3fr';side.style.order='-1';el('.columns').style.gridTemplateColumns='3fr 2fr'}
- }
- if(tab===8){
- text('<h3>일일 기지 보급</h3>무료 상자 3개 · 추가 레드다이아 2 / 다이아 6',list)
- btn('무료 상자 받기',()=>M.freeBox(s),list,s.free===new Date().toDateString())
- text('<h3>작전 보상</h3>누적 '+Math.floor(s.seconds/60)+'분 · '+s.runs+'회 정산<br>30초마다 1개 · 누적 15분마다 1개 · 250처치마다 1개 (최대 10개)<br>엘리트 1개 · 보스 2개 · 승리 4개<br>상자마다 장비와 다이아를 받고, 확률에 따라 레드다이아도 얻습니다.',list)
- text('<h3>업적 · 정산 시 자동 지급</h3>'+['한 판 100처치','한 판 5,000처치','2분 생존','서버 방어망 파괴'].map((x,i)=>(s.ach.includes(i)?'◆ ':'◇ ')+x).join('<br>')+'<br>각 보급 3개 · 레드다이아 1개')
  }
  list.scrollTop=scroll
  }

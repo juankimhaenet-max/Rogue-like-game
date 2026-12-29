@@ -1,7 +1,7 @@
 import {bonus,quote,trainingMax} from './domain/training'
-import {traitText,canEquipWeapon} from './domain/traits'
+import {traitText,canEquipSkill,canEquipWeapon} from './domain/traits'
 import {paintLane} from './presentation/lane'
-import {refreshEquipment} from './domain/encounter'
+import {refreshEquipment,weaponOf} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
 import {advance,resume} from './application/expedition'
@@ -212,7 +212,7 @@ function idle(dt:number,now:number){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
  paintLane(panel,save)
- if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){update(panel,save,now<until?banner:'');syncTraining()}
+ if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){update(panel,save,now<until?banner:'');syncStrip();syncTraining()}
  autosave+=delta
  if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
@@ -223,22 +223,24 @@ dock.setAttribute('aria-label','게임 메뉴')
 panel.parentElement!.append(dock)
 function openBase(tab:number){
  dress(save)
- base(save,hero,i=>save.run.pilot=hero=i,persist,home,tab,t=>menu(t===0?2:t===2?1:t===4?1:t>=5&&t<=7?6:0))
+ base(save,hero,i=>save.run.pilot=hero=i,persist,home,tab,t=>menu(t===0?2:1))
 }
+function openSkills(){skillRoom(panel,save,persist);menu(4)}
 function menu(active:number){
  const lobby=active===3
- const actions=[()=>openBase(8),()=>openBase(2),()=>openBase(0),lobby?ready:home,()=>{skillRoom(panel,save,persist);menu(4)},()=>{vault(save,()=>{persist();menu(5)},home);menu(5)},()=>book(0)]
- const names=['보급','대원','장비',lobby?'시작':'전투','스킬','유물','도감']
+ const actions=[()=>openBase(2),()=>openBase(0),lobby?ready:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
+ const names=['대원','장비',lobby?'시작':'전투','스킬','유물']
  panel.dataset.dock=String(active)
- dock.replaceChildren(...names.map((name,i)=>{
+ dock.replaceChildren(...names.map((name,index)=>{
+  const i=index+1
   const b=button(dockIcon(i,portrait(hero),lobby)+'<span>'+name+'</span>',()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
-   actions[i]?.()
+   actions[index]()
   },i===3?'center-key'+(lobby?' launch':''):'')
-  b.setAttribute('aria-label',['보급 · 기지 · 성장','대원 관리','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물','전투 도감'][i])
+  b.setAttribute('aria-label',['대원 관리','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물'][index])
   if(i===active)b.setAttribute('aria-current','page')
-  if((i===0&&save.free!==new Date().toDateString())||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
+  if(i===5&&readyRelic(save)>=0)b.classList.add('claim')
   return b
  }))
 }
@@ -273,6 +275,13 @@ function home(){
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home))
  update(panel,save,performance.now()<until?banner:'')
+ const guide=button(dockIcon(6,'',false),()=>book(0),'history-key field-guide')
+ guide.setAttribute('aria-label','전투 도감')
+ panel.querySelector('.city-run')!.append(guide)
+ const strip=button('',openSkills,'battle-strip')
+ strip.setAttribute('aria-label','자동 전투 편성 열기')
+ panel.querySelector('article')!.append(strip)
+ syncStrip()
  mountTraining()
  menu(3)
 }
@@ -298,10 +307,22 @@ function book(page:number){
  panel.className='guide';menu(6)
  $('nav').append(...['무기와 진화','패시브','적과 보스'].map((t,i)=>button(t,()=>book(i),i===page?'selected':'')))
 }
-import {gearArt} from './gearArt'
+import {trainingIcon} from './presentation/trainingIcon'
+function syncStrip(){
+ const strip=panel.querySelector<HTMLElement>('.battle-strip')
+ if(!strip)return
+ const r=save.run,ids=r.skills.filter(i=>canEquipSkill(r.pilot,i))
+ const key=[weaponOf(save),...ids.map(i=>i+'-'+Math.floor(r.research[i]/50))].join('/')
+ if(strip.dataset.key===key)return
+ strip.dataset.key=key
+ strip.innerHTML='<b>자동 전투</b><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
+  const i=ids[k]
+  return i==null?'<i>＋</i>':'<i>'+ability(i+12)+'<em>'+Math.floor(r.research[i]/50)+'</em></i>'
+ }).join('')+'<strong>편성 ›</strong>'
+}
 const training=[
- ['공격력','%',2],['최대 체력','',27],['골드 정산','%',53],
- ['이동 속도','%',54],['수집 반경','%',31],['피해 감소','',21]
+ ['공격력','%'],['최대 체력',''],['골드 정산','%'],
+ ['이동 속도','%'],['수집 반경','%'],['피해 감소','']
 ] as const
 function mountTraining(){
  const list=document.createElement('div')
@@ -317,10 +338,10 @@ function mountTraining(){
   modes.append(mode)
  }
  list.append(modes)
- training.forEach(([name,,pic],i)=>{
+ training.forEach(([name],i)=>{
   const row=document.createElement('div')
   row.className='training-row'
-  row.innerHTML=gearArt(pic)+'<div><b>'+name+'</b> <small></small><div class="bonus"></div></div>'
+  row.innerHTML=trainingIcon(i)+'<div><b>'+name+'</b> <small></small><div class="bonus"></div></div>'
   const buy=button('',()=>{
    const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count))
    if(blocked||!n||price>save.gold)return
@@ -344,9 +365,11 @@ function syncTraining(){
   if(row.dataset.level===lv+"-"+count)return
   row.dataset.level=lv+"-"+count
   row.querySelector('small')!.textContent='Lv.'+lv+'/'+trainingMax
-  const label=(l:number)=>i===5&&l>5?'5 + '+Number((bonus(i,l)-5).toFixed(4))+'%':Number(bonus(i,l).toFixed(4))+unit
+  let digits=2
+  while(n&&digits<4&&bonus(i,lv).toFixed(digits)===bonus(i,lv+n).toFixed(digits))digits++
+  const label=(l:number)=>i===5&&l>5?'5 + '+Number((bonus(i,l)-5).toFixed(digits))+'%':Number(bonus(i,l).toFixed(digits))+unit
   row.querySelector('.bonus')!.textContent='+'+label(lv)+(max?'':' → +'+label(lv+n))
-  buy.innerHTML=max?'최대 달성':icon('coin')+price+' G'
+  buy.innerHTML=max?'최대 달성':'<strong>강화</strong><div>'+icon('coin')+price+'</div>'
   buy.setAttribute('aria-label',name+' Lv.'+lv+(max?' 최대 달성':' 강화 '+price+' G'))
  })
 }
@@ -517,3 +540,5 @@ import './presentation/finish.css'
 
 import {skillRoom} from './presentation/skillRoom'
 import './presentation/skillRoom.css'
+
+import './presentation/arcadeLobby.css'

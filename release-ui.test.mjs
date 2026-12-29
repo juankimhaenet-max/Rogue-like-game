@@ -26,8 +26,9 @@ try{
  assert.equal(positions.size,10)
  for(const [width,height] of [[320,568],[390,844],[430,932]]){
   await p.setViewportSize({width,height})
-  for(const i of [0,1,2,5,6,3]){
-   await p.locator('.town-dock button').nth(i).tap()
+  for(const i of [6,0,1,3,4,2]){
+   if(i===6)await p.locator('.field-guide').tap()
+   else await p.locator('.town-dock button').nth(i).tap()
    const bad=await p.locator('section article,.collection,.entries,.catalog,.detail,.town-dock').evaluateAll(a=>a.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
    assert.deepEqual(bad,[],width+' tab '+i+' '+bad)
    if(i===6){

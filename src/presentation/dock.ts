@@ -1,5 +1,5 @@
 const art=[
- '<path fill="#b46738" d="M5 19h38v22H5z"/><path fill="#ffb735" d="M4 26V15Q4 8 12 8h24q8 0 8 7v11Z"/><path fill="#fff296" d="M11 9h5v31h-5zm21 0h5v31h-5z"/><path fill="#ffec62" d="M19 22h10v10H19z"/>',
+ '',
  '',
  '<path fill="#ff734a" d="M7 41V22Q7 9 24 9t17 13v19Z"/><path fill="none" d="M18 10V5h12v5"/><path fill="#ffa633" d="M11 28h26v13H11z"/><path fill="#ffe776" d="m24 12 3 5 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z"/>',
  '<path fill="#fff9d2" d="M5 6 15 8 40 34 34 40 8 15Z"/><path fill="#ff6142" d="m26 37 11-11 4 4-11 11Z"/><path fill="#b1eaf8" d="M43 6 33 8 7 35 13 41 40 15Z"/><path fill="#ff6142" d="M9 26 23 40 18 44 5 30Z"/>',

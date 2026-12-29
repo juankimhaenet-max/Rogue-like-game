@@ -39,7 +39,7 @@ export function vault(s:Profile,save:()=>void,exit:()=>void){
  <div class="actions"><button data-do="lv" class="primary" ${v.lv===5||(!v.lv?s.alloy<3:s.gold<30*v.lv||s.alloy<4*v.lv)?'disabled':''}>${!v.lv?'복원 · 다이아 3':v.lv===5?'최대 강화':'강화 · '+30*v.lv+' G / 다이아 '+4*v.lv}</button>
  <button data-do="equip" ${!v.lv?'disabled':''}>${equipped?'해제':'장착'}</button></div>
  ${v.lv?'<button data-do="rank" '+(v.rank>=4||s.gold<50||s.alloy<4||s.core<1?'disabled':'')+'>'+(v.rank>=4?'최대 승급':'승급 · 50 G / 다이아 4 / 레드다이아 1')+'</button>':''}
- <div role="status">${message||'출격 보급과 기지의 무료 상자에서 다이아 획득'}</div></div></article>`
+ <div role="status">${message||'자동 전투와 출격 정산에서 다이아 획득'}</div></div></article>`
  const list=panel.querySelector('.collection')!
  list.scrollTop=scroll
  panel.querySelectorAll('button').forEach(b=>b.onclick=()=>{
