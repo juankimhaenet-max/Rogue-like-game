@@ -2,6 +2,7 @@ import {freshGoals,recordBattle} from './domain/goals'
 import {trainingMax} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {unpack} from './infrastructure/profileCodec'
+import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
 import sets from './data/sets.json'
@@ -76,6 +77,7 @@ export function migrate(raw:string|null){
    (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
  if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
  if(position(r)>r.best)throw Error('미해금 난이도')
+ normalizeOutage(r)
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
 }

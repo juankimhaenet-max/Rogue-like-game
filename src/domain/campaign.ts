@@ -5,8 +5,11 @@ export {rules}
 export const endStage=rules.length*rules.chapters.length
 export const difficulties=rules.difficulties
 export const allStages=endStage*difficulties.length
+export const bossInterval=5
+export type GridTarget={difficulty:number,boss:number,cycle:number}
+export type Outage=GridTarget&{count:number,sortie:string}
 export function fresh(){
- return {difficulty:0,sinceRebirth:null as number|null,cleared:0,best:0,cycles:0,xp:0,peak:0,last:0,seconds:0,progress:0,attempt:0,stuck:false,
+ return {difficulty:0,outage:null as Outage|null,lastSortie:'',sinceRebirth:null as number|null,cleared:0,best:0,cycles:0,xp:0,peak:0,last:0,seconds:0,progress:0,attempt:0,stuck:false,
   weapon:-1,trainingTarget:0,research:Array<number>(40).fill(0),skills:[] as number[],pilot:0}
 }
 export type Run=ReturnType<typeof fresh>
@@ -35,7 +38,7 @@ export function sector(r:Run){
  const late=Math.max(0,n-rules.lateGrowth.after)/(endStage-rules.lateGrowth.after)
  const hpScale=r.difficulty===0?(1+rules.lateGrowth.extra*late*late)*Math.pow(1.009,n-1)
    :difficulty.hp[0]*Math.pow(difficulty.hp[1]/difficulty.hp[0],fraction)
- const boss=n%5===0,required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1)))
+ const boss=n%bossInterval===0,required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1)))
  return {n,chapter,boss,difficulty,hpScale,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
 }
 export function output(r:Run,power:number){
@@ -43,7 +46,7 @@ export function output(r:Run,power:number){
 }
 export function rebirth(r:Run){
  if(!canRebirth(r))return false
- r.cycles++;r.sinceRebirth=0;r.cleared=r.attempt=r.progress=0;r.stuck=false
+ r.cycles++;r.outage=null;r.sinceRebirth=0;r.cleared=r.attempt=r.progress=0;r.stuck=false
  return true
 }
 export function elapsed(r:Run,now:number){

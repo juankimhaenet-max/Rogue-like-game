@@ -5,12 +5,13 @@ import {refreshEquipment,weaponOf} from './domain/encounter'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
 import {advance,resume} from './application/expedition'
+import {checkpoint,settleSortie} from './application/sortie'
 import {readLocal,commitLocal} from './infrastructure/local'
 import {ability} from './ability'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS} from './run'
 import {base,describe} from './base'
-import {rating,initial,migrate,settle,heroes,skills,combos,colors,grades,Profile} from './meta'
+import {rating,initial,migrate,heroes,skills,combos,colors,grades,Profile} from './meta'
 import {dress,portrait,enemyPortrait} from './render'
 import unlocks from './data/unlocks.json'
 import weapons from './data/weapons.json'
@@ -392,11 +393,12 @@ function start(){
  game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing;tools();keys.clear()
 }
 function finish(g:Game){
- let amount=Math.floor(g.gold*(1+bonus(2,save.up[2])/100+g.rewardBonus+(g.circuit.v.gold||0)/100))
- save.gold+=amount;save.best=Math.max(save.best,g.t);if(g.won)save.wins++
+ if(g!==game)return
+ const result=settleSortie(save,g)
+ if(!result)return
+ const {amount,rewards}=result
  const opened=unlock(save)
- g.circuit.rank.forEach((n,i)=>{if(n&&!save.known.includes(i))save.known.push(i)})
- const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+'<br>출격 스킬은 이번 판에만 적용됩니다.'+(goals(save).some(t=>t.ready)?'<br>🏆 업적 탭에서 보상을 받으세요.':'')
+ const drops=rewards+'<br>출격 스킬은 이번 판에만 적용됩니다.'+(goals(save).some(t=>t.ready)?'<br>🏆 업적 탭에서 보상을 받으세요.':'')
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
@@ -527,8 +529,13 @@ function frame(now:number){
  let g=game;pauseButton.hidden=!g||!panel.hidden;if(!g||paused||!panel.hidden)return
  acc+=dt*speed
  while(acc>=1/60){
+ const cuts=g.relayCount
  if(g.drive||g.target&&location.search.includes("bench"))g.tick(1/60,Math.cos(g.t),Math.sin(g.t));else if(touch&&Math.hypot(tx,ty)>5)g.tick(1/60,tx,ty);else g.tick(1/60,held('D','Right')-held('A','Left'),held('S','Down')-held('W','Up'));acc-=1/60
  if(g.won||g.hp<=0||g.timedOut){finish(g);return}
+ if(g.relayCount!==cuts&&checkpoint(save,g)){
+  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+  persist()
+ }
  if(g.choices.length){choice(g);acc=0;break}
  }
  if(g.target)g.wave();g.paint()

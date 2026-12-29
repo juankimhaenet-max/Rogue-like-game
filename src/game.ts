@@ -1,4 +1,5 @@
 import {sector} from './domain/campaign'
+import {targetFor,storedCuts} from './domain/outage'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
@@ -55,6 +56,10 @@ export class Game{
  circuit:Circuit;elite=0;bossKills=0
  relay?:Point&{until:number,held:number}
  relayCount=0
+ readonly powerTarget:ReturnType<typeof targetFor>
+ readonly previousCuts:number
+ readonly sortieId:string
+ readonly sortieIndex:number
  nextRelay=45
  readonly mission:ReturnType<typeof sector>
  readonly arena:typeof arenas[number]
@@ -72,6 +77,10 @@ export class Game{
  }
  constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial(),readonly campaignMode=false){
  this.mission=sector(profile.run)
+ this.powerTarget=campaignMode?null:targetFor(profile.run)
+ this.previousCuts=storedCuts(profile.run,this.powerTarget)
+ this.sortieIndex=profile.runs+1
+ this.sortieId=campaignMode?'':this.sortieIndex+'-'+Date.now().toString(36)
  const m=this.mission
  this.arena=arenas[m.chapter]
  this.stage=Number(!!stage||m.chapter===3)
