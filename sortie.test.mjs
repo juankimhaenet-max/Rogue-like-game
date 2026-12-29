@@ -16,7 +16,8 @@ for(let i=0;i<m.allStages;i++){
  assert.equal(g.mission.difficulty.name,m.difficulties[s.run.difficulty].name)
  assert(g.arena&&g.threat>=1)
 }
-const g=new m.Game(s.up,()=>{},0,0,s)
+// The continuous hold mechanic is specific to the power district.
+const g=new m.Game(s.up,()=>{},0,0,m.initial())
 g.hp=50
 for(const t of [45,135,225]){
  g.t=t;g.updateRelay(.1)

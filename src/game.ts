@@ -1,5 +1,6 @@
 import {sector} from './domain/campaign'
-import {targetFor,storedCuts} from './domain/outage'
+import {targetFor,storedCuts,perCut} from './domain/outage'
+import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {canEquipWeapon,weaponKinds} from './domain/traits'
@@ -54,13 +55,18 @@ export class Game{
  powerRank(n:number){return this.campaignMode?n:[0,1,3,5][n]??5}
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
- relay?:Point&{until:number,held:number}
+ relay?:PowerRelay
+ discharge?:Point&{born:number,color:number}
  relayCount=0
  readonly powerTarget:ReturnType<typeof targetFor>
  readonly previousCuts:number
  readonly sortieId:string
  readonly sortieIndex:number
- nextRelay=45
+ private relaySlot=0
+ private cutSlots=0
+ get nextRelay(){return powerGrid.times[this.relaySlot]??Infinity}
+ get station(){return powerGrid.stations[this.mission.chapter]}
+ get bestCuts(){return Math.max(this.previousCuts,this.relayCount)}
  readonly mission:ReturnType<typeof sector>
  readonly arena:typeof arenas[number]
  readonly threat:number
@@ -68,7 +74,7 @@ export class Game{
  get location(){const m=this.mission;return m.difficulty.name+' '+(m.chapter+1)+'-'+m.part+' · '+m.story[0]}
  foeName(id:number){return id===10?this.mission.story[1]:E[id].name}
  get objective(){
-  if(this.relay)return '복구 지점 · '+Math.ceil(this.relay.until-this.t)+'초 남음'
+  if(this.relay)return this.relay.hint
   if(this.t>=30*WAVE_SECONDS)return this.boss&&this.boss.hp<=this.boss.max/2?'폭주 · 연속 공격 주의':'최종 보스 처치'
   const next=events[this.event]
   if(!next)return ''
@@ -99,7 +105,7 @@ export class Game{
  this.enemies.push(e)
  if(id>=8)this.msg(this.foeName(id)+' 출현')
  }
- seek(m:number){this.t=m*WAVE_SECONDS;this.relay=undefined;this.nextRelay=45+90*Math.max(0,Math.ceil((this.t-45)/90));this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
+ seek(m:number){this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.relaySlot=powerGrid.times.filter(t=>t<this.t).length;this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[];this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20;this.formation=-1;this.boomerang=undefined}
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
@@ -210,22 +216,39 @@ export class Game{
  }
  hurt(d:number){this.circuit.hurt(d*Math.sqrt(this.threat))}
  updateRelay(dt:number){
-  if(this.target||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
-  if(this.t>=this.nextRelay){
-   const a=(this.mission.n+this.nextRelay/90)*2.4
-   this.relay={x:this.x+Math.cos(a)*202,y:this.y+Math.sin(a)*248,until:this.t+18,held:0}
-   this.nextRelay+=90
-   this.msg('복구 지점 · 초록 원 안에서 1초 버티기')
+  if(this.discharge&&this.t-this.discharge.born>.85)this.discharge=undefined
+  if(this.target||this.campaignMode||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
+  if(!this.relay){
+   while(this.relaySlot<powerGrid.times.length&&
+    (this.t>=this.nextRelay+powerGrid.duration||(this.cutSlots&(1<<this.relaySlot))))this.relaySlot++
+   if(this.t+1e-8<this.nextRelay-powerGrid.preview)return
+   this.relay=new PowerRelay(this.mission.chapter,this.relaySlot++,this,this.mission.n)
+   this.sound(595)
   }
   const r=this.relay
-  if(!r)return
-  if(this.t>=r.until){this.relay=undefined;return}
-  r.held=dist(this,r)<=75**2?r.held+dt:0
-  if(r.held>=1){
-   this.relay=undefined;this.relayCount++;this.gold+=35
-   this.circuit.heal(this.max*.2);this.ring(r,5,0x64ffc8,.7)
-   this.msg('복구 성공 · 체력 회복 + 35 G');this.sound(820)
+  const result=r.update(this.t,this,dt)
+  if(!result)return
+  if(result==='step'){this.sound(690);return}
+  this.relay=undefined
+  if(result==='expired'){
+   this.msg(Number.isFinite(this.nextRelay)?'차단 시간 종료 · 다음 전원 '+Math.ceil(this.nextRelay-this.t)+'초 후':'차단 시간 종료 · 최종 보스에 대비하세요')
+   return
   }
+  this.cutSlots|=1<<r.slot
+  this.relayCount++;this.gold+=35
+  this.circuit.heal(this.max*.2)
+  const color=parseInt(r.spec.color.slice(1),16)
+  this.discharge={x:r.x,y:r.y,born:this.t,color}
+  this.ring(r,5,color,.7)
+  // Clear space around the player without changing elite/boss HP or attack patterns.
+  this.hostile=this.hostile.filter(p=>dist(this,p)>260**2)
+  for(const e of this.enemies)if(e.id<8&&dist(this,e)<260**2){
+   const a=angle(this,e)
+   e.x+=Math.cos(a)*120;e.y+=Math.sin(a)*120
+   e.stop=Math.max(e.stop,this.t+.55)
+  }
+  this.msg('전원 차단!  +35 G · 체력 회복'+(this.powerTarget?' · 자동 보스 HP −'+this.bestCuts*perCut+'%':''))
+  this.sound(820)
  }
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return

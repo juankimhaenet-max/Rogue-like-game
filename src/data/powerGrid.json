@@ -1,0 +1,15 @@
+{
+ "times":[45,135,225],"preview":10,"duration":18,
+ "stations":[
+  {"kind":"plug","name":"불꽃 플러그","hint":"플러그 원 안에서 1초 버티기","color":"#ff6652","light":"#ffd581","metal":"#4e506d","radius":75,"hold":1},
+  {"kind":"rail","name":"빙결 선로","hint":"선로 스위치 1 → 2 순서로 밟기","color":"#51caff","light":"#c2faff","metal":"#396bb5","radius":63,"hold":0},
+  {"kind":"scan","name":"예측 렌즈","hint":"렌즈를 밟고 큰 원 밖으로 탈출","color":"#69ec68","light":"#d7ff8a","metal":"#28886b","radius":69,"hold":0},
+  {"kind":"valve","name":"해구 밸브","hint":"불빛을 따라 밸브 반 바퀴 돌기","color":"#ffb435","light":"#fff4a0","metal":"#b3663e","radius":58,"hold":0},
+  {"kind":"belt","name":"냉각 칩","hint":"움직이는 칩 2개 모두 밟기","color":"#19deeb","light":"#bcffff","metal":"#236ba2","radius":62,"hold":0},
+  {"kind":"erase","name":"명령 소각기","hint":"지우개를 얻고 명령 3개 지우기","color":"#ff6638","light":"#ffe166","metal":"#9d3156","radius":53,"hold":0},
+  {"kind":"memory","name":"기억 등불","hint":"기억을 잡아 비석으로 운반","color":"#88d7ff","light":"#edffff","metal":"#4674b9","radius":63,"hold":0},
+  {"kind":"orbit","name":"위성 그림자","hint":"움직이는 위성 안에서 총 1.5초","color":"#ba91ff","light":"#f1eaff","metal":"#6e62be","radius":68,"hold":1.5},
+  {"kind":"mirror","name":"복제 플러그","hint":"전선이 이어진 플러그에 1초 서기","color":"#e473ff","light":"#ffd8fa","metal":"#7847ad","radius":61,"hold":1},
+  {"kind":"crown","name":"왕관 코어","hint":"회전 봉인 2개를 풀고 왕관에 1초","color":"#ff3964","light":"#ff9bf9","metal":"#762da0","radius":61,"hold":1}
+ ]
+}
