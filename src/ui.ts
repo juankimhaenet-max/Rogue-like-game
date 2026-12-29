@@ -262,6 +262,7 @@ function idle(dt:number,now:number){
  autosave+=delta
  if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
+import {warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
 const dock=document.createElement('nav')
 dock.className='town-dock'
@@ -355,6 +356,7 @@ function home(){
  syncStrip()
  mountTraining()
  menu(3)
+ warmMenuArt()
 }
 function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){

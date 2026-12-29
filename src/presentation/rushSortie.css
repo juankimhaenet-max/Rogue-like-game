@@ -133,7 +133,7 @@ body main section.rewards.loot{--accent:#ffdb4a;--base:#39305b;--surface:#191442
 body main section.rewards.skillpick{--accent:#63f8ff;--base:#25295c;--surface:#161345}
 body main section.rewards:is(.loot,.skillpick) .pick-title{
  position:relative;margin:-3cqw -3cqw 3cqw;padding:4cqw 3.2cqw;min-height:18.7cqw;
- background:linear-gradient(90deg,#110e3a99,#16124155 68%,#16124100),url('./rush-banners.webp') 100% 0/200% 200%;
+ background:linear-gradient(90deg,#110e3a99,#16124155 68%,#16124100),var(--menu-art) 100% 0/200% 200%;
  box-shadow:0 1px #09072d;border-bottom:2px solid color-mix(in srgb,var(--accent) 60%,transparent)
 }
 body main section.rewards.skillpick .pick-title{background-position:0 100%}

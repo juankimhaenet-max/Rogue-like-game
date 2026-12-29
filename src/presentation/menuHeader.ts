@@ -2,6 +2,26 @@ import {icon} from '../lobby'
 import type {Profile} from '../meta'
 import {lobbyIcon,walletGem} from './lobbyArt'
 
+// The offline HTML embeds these sheets directly. On the web, use the idle time in
+// the lobby to load the same URLs as CSS without delaying the title or sign-in.
+let warmed=false
+export function warmMenuArt(){
+ const connection=(navigator as Navigator&{connection?:{saveData?:boolean}}).connection
+ if(warmed||connection?.saveData||location.protocol==='file:')return
+ warmed=true
+ for(const url of [
+  new URL('./rush-banners.webp',import.meta.url),
+  new URL('./keepsakes.webp',import.meta.url),
+  new URL('./talents.webp',import.meta.url)
+ ]){
+  const image=new Image()
+  image.fetchPriority='low'
+  image.decoding='async'
+  image.src=url.href
+  void image.decode().catch(()=>{warmed=false})
+ }
+}
+
 type Page='goals'|'equipment'|'skills'|'vault'
 const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
 export const amount=(n:number)=>n>=1000000?compact.format(n):n.toLocaleString('ko-KR')

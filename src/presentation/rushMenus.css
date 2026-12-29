@@ -1,3 +1,4 @@
+:root{--menu-art:url('./rush-banners.webp');--tool-art:url('./signature-icons.webp')}
 :where(.rush-panel,.swap-hero) span{display:inline;background:none;line-height:inherit;color:inherit;text-align:inherit;font:inherit;width:auto;margin:0;border:0}
 /* Shared mobile frame. The dock remains a sibling of the active menu. */
 body main>section.rush-panel[data-dock]{
@@ -19,7 +20,7 @@ body main>section.rush-panel[data-dock]>article{
 body main .rush-panel .menu-art{
  position:relative;inset:auto;isolation:isolate;margin:0 calc(-1 * var(--pad));height:clamp(68px,min(25.7cqw,12.8dvh),132px);padding:0 5cqw;
  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1.5cqw;overflow:hidden;
- border-bottom:2px solid #151036;background:#111034 url('./rush-banners.webp') no-repeat 0 0/200% 200%
+ border-bottom:2px solid #151036;background:#111034 var(--menu-art) no-repeat 0 0/200% 200%
 }
 body main .rush-panel .menu-art.equipment{background-position:100% 0}
 body main .rush-panel .menu-art.skills{background-position:0 100%}
@@ -340,7 +341,7 @@ body main .vault.rush-panel .record .group{background:#1a1746!important;font-siz
 }
 
 
-.lobby-icon.signature-art{background:url('./signature-icons.webp') no-repeat 0 0/300% 200%}
+.lobby-icon.signature-art{background:var(--tool-art) no-repeat 0 0/300% 200%}
 body dialog.swap-hero button:not([aria-pressed=true]) span :is(b,small){color:white!important;text-shadow:0 1px #101037}
 body dialog.swap-hero button:not([aria-pressed=true]) span small{color:#c4fbff!important}
 body dialog.gear-inspect{background:linear-gradient(#343678,#201e51)!important}

@@ -14,6 +14,9 @@ try{
  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
  await p.goto(url)
  await tap('게스트로 시작');await main()
+ if(url.startsWith('http')){
+  await p.waitForFunction(()=>['rush-banners','talents','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
+ }
  await p.evaluate(()=>{localStorage.ag1=JSON.stringify({
   characters:['민수','지우','소미'],gold:999999999,core:5000000,alloy:920000,
   bag:Array.from({length:58},(_,id)=>({id,uid:id+1,lv:0,rank:id%7})),load:[2,8,15,22,26,31,41,46],
