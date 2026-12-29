@@ -412,7 +412,7 @@ function summary(g:Game){
  const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
  const ranks=g.circuit.rank.map((n,i)=>n?skills[i].name+' Lv.'+n:'').filter(Boolean)
  const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return ['짝수 레벨 · 무기 강화 / 홀수 레벨 · 스킬 선택','무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3','복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
+ return ['무기·패시브는 드롭으로 획득 · 출격 최대 Lv.3','복구 지점 '+g.relayCount+' / 3 · 초록 원 안에서 1초 유지',clock(g.t)+'　·　Lv.'+g.lv+'　·　'+g.kills+' 처치',build.join(' · '),ranks.join(' · '),evolved.join(' · ')].filter(Boolean).join('<br>')
 }
 function choice(g:Game){
  const c=g.circuit,skill=g.choices[0]>=12
@@ -420,7 +420,7 @@ function choice(g:Game){
  const pick=()=>{g.choose(x);panel.hidden=true}
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const i=x-12,d=skills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
- const next=level+1,kind=skill?grades[d.rarity]+' 스킬':x<6?'무기':'패시브'
+ const next=level+1,kind=skill?grades[d.rarity]:'무기'
  const recipe=skill?undefined:recipes.find(r=>r.weapon===x||r.passive+6===x)
  const partner=recipe?(x<6?recipe.passive+6:recipe.weapon):-1
  const recommend=skill?c.recommend(i):!!g.levels[partner]
@@ -428,19 +428,24 @@ function choice(g:Game){
  const hint=recipe?(g.levels[partner]?'보유 중 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
  combosForSkill.map(q=>skills[q.a===i?q.b:q.a].name+' → '+q.name).join(' / ')
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):'신규 · Lv.1'
- const color=skill?colors[d.rarity]:x<6?'#71e8ff':'#aaff81'
- const html='<div class="pick-art" style="--tint:'+color+'">'+ability(x)+'<small>'+kind+'</small></div>'+
+ const color=skill?colors[d.rarity]:'var(--accent)'
+ const html='<div class="pick-art">'+ability(x)+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?describe(i,level):item.desc)+'</div>'+(hint?'<em>'+hint+'</em>':'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
  (recommend?'<small>추천</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
+ card.style.setProperty('--tint',color)
+ if(skill)card.dataset.rarity=String(d.rarity)
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card
  })
- show('<small>Lv. '+g.lv+'　·　'+(skill?'홀수 레벨':'짝수 레벨')+'</small><h2>'+(skill?'스킬 선택':'무기 강화')+'</h2><p>'+(skill?'이번 판에 사용할 스킬을 고르세요.':'몬스터가 떨어뜨린 무기와 패시브는 자동 장착됩니다.')+'</p>',...cards)
+ const mark=skill
+  ? '<path d="M14 1Q15 12 26 14Q15 16 14 27Q12 16 2 14Q12 12 14 1M24 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>'
+  : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
+ show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><h2>'+(skill?'스킬 선택':'무기 강화')+'</h2><div class="pick-level">Lv. '+g.lv+'</div></div>',...cards)
  panel.className=skill?'skillpick rewards':'loot rewards'
- if(skill&&c.rolls>0)panel.firstElementChild!.append(button('새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers();choice(g)}))
+ if(skill&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers();choice(g)}))
 }
 function tools(){
  let g=game;if(!g)return

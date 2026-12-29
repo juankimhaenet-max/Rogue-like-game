@@ -29,6 +29,19 @@ await p.locator('.hud-items>div:first-child span[title]').nth(1).waitFor({timeou
 for(const name of ['picks','circuits']){
  if(!await p.locator('.pick').first().isVisible())await tap('레벨업')
  await p.locator('.pick').first().waitFor()
+ const box=await p.locator('.rewards article').boundingBox()
+ const title=await p.locator('.pick-title').boundingBox()
+ assert(await p.locator('.pick-level').evaluate(e=>e.scrollWidth<=e.clientWidth&&e.getBoundingClientRect().right<=e.closest('article').getBoundingClientRect().right))
+ assert(title.y>=box.y&&title.y+title.height<=box.y+box.height)
+ assert.doesNotMatch(await p.locator('.rewards').innerText(),/홀수|짝수/)
+ const palette=await p.locator('.pick').evaluateAll(cards=>cards.map(card=>{
+  const badge=card.querySelector('.pick-art small')
+  return [badge.textContent,getComputedStyle(badge).backgroundColor,getComputedStyle(card).borderTopColor]
+ }))
+ for(const [label,badge,border] of palette){
+  assert.equal(badge,border)
+  assert.equal(badge,({'무기':'rgb(255, 189, 73)','일반':'rgb(203, 212, 221)','고급':'rgb(119, 255, 168)','희귀':'rgb(114, 186, 255)','영웅':'rgb(215, 160, 255)'})[label])
+ }
  await p.screenshot({path:'reports/'+name+'.png'})
  const n=await p.locator('.pick .ability').count()
  assert([2,3].includes(n))
