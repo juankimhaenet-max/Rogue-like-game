@@ -7,15 +7,27 @@ function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
  paint(a.getContext('2d')!);let t=Texture.from(a);t.source.scaleMode='linear';return t
 }
 const tile=texture(384,c=>{
+ c.fillStyle='#181c34';c.fillRect(0,0,384,384)
  for(let i=0;i<16;i++){
- let x=i%4*96,y=Math.floor(i/4)*96
- c.fillStyle=['#101f30','#102134','#132437'][i%3];c.fillRect(x,y,94,94)
- c.fillStyle='#20364a';c.fillRect(x,y,94,2);c.fillRect(x+6,y+6,3,3)
- if(i%5===0)for(let j=0;j<7;j++)c.fillRect(x+24,y+25+j*6,48,3)
+  const x=i%4*96,y=Math.floor(i/4)*96
+  c.fillStyle=['#292e50','#282d4b','#262b49'][i%3]
+  c.beginPath();c.roundRect(x+1,y+1,94,94,7);c.fill()
+  c.fillStyle='#393e61';c.fillRect(x+8,y+2,80,2)
+  for(const dx of [9,84])for(const dy of [10,84])c.fillRect(x+dx,y+dy,3,3)
+  if(i%5===0){
+   c.fillStyle='#1b203b';c.fillRect(x+19,y+20,58,56)
+   for(let j=0;j<6;j++){c.fillStyle='#343959';c.fillRect(x+20,y+23+j*8,56,5)}
+   c.fillStyle='#468394';c.fillRect(x+26,y+80,14,3)
+  }
  }
- c.fillStyle='#224555';c.fillRect(181,0,3,384);c.fillRect(187,0,1,384)
- c.fillStyle='#38828c';c.fillRect(181,40,3,23)
- c.font='bold 36px monospace';c.fillStyle='#21384b';c.fillText('07',312,352)
+ c.fillStyle='#191e38';c.fillRect(182,0,20,384)
+ for(const x of [184,196]){
+  c.fillStyle='#454775';c.fillRect(x,0,4,384)
+  c.fillStyle='#567f9a';c.fillRect(x,42,4,36)
+ }
+ c.fillStyle='#484e73';c.font='bold 32px monospace';c.fillText('07',315,347)
+ c.fillStyle='#706246'
+ for(let j=0;j<4;j++){c.save();c.translate(306+j*14,356);c.transform(1,0,-.5,1,0,0);c.fillRect(0,0,8,7);c.restore()}
 })
 import {bot,effects} from './art'
 import atlasURL from './crew.png'
@@ -34,14 +46,14 @@ icons.push(texture(128,c=>{
  c.setLineDash([9,8]);c.beginPath();c.arc(64,64,54,0,Math.PI*2);c.stroke()
 }))
 const sea=texture(384,c=>{
- c.fillStyle='#07192b';c.fillRect(0,0,384,384)
+ c.fillStyle='#1b2341';c.fillRect(0,0,384,384)
  for(let x=0;x<384;x+=96)for(let y=0;y<384;y+=96){
- c.strokeStyle='#123345';c.lineWidth=2;c.strokeRect(x+3,y+3,90,90)
- c.fillStyle='#184258';c.fillRect(x+9,y+10,16,3)
+ c.strokeStyle='#303e60';c.lineWidth=2;c.strokeRect(x+3,y+3,90,90)
+ c.fillStyle='#435987';c.fillRect(x+9,y+10,16,3)
  }
- c.strokeStyle='#175364';c.lineWidth=4
+ c.strokeStyle='#286077';c.lineWidth=4
  for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,220+i*9);c.lineTo(120,220+i*9);c.lineTo(200,140+i*9);c.lineTo(300,140+i*9);c.lineTo(384,220+i*9);c.stroke()}
- c.fillStyle='#378293';c.font='bold 19px monospace';c.fillText('B-12',30,166)
+ c.fillStyle='#407a99';c.font='bold 19px monospace';c.fillText('B-12',30,166)
  for(let k=0;k<30;k++){c.fillStyle='#3ab4bb55';c.fillRect(k*71%380,k*139%380,3,3)}
 })
 export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark }

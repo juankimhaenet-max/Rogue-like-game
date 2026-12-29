@@ -1,0 +1,155 @@
+/* Shared palette for the loadout screens and the combat overlays. */
+body{
+ --night:#20223b;--edge:#14162c;--well:#303450;--paper:#f6f7ff;--muted:#d6dcff;
+ --tile:linear-gradient(150deg,#7079a6,#50577f);--gold:#ffcf60;
+ --raise:inset 0 2px #ffffff43,inset 0 -3px #11153755,0 2px #10112480;
+ background:radial-gradient(ellipse at top,#41486c,#121422)
+}
+body main{background:#242742}
+body main>section:not(.home){background:#151734bd;scrollbar-color:#7880ac #242744}
+body main>section[data-dock]:not(.home){background:#272941;padding:0}
+body main>section:not(.home) article,body dialog.swap-hero{
+ color:var(--paper)!important;background:linear-gradient(#363c61,#262943)!important;
+ border:2px solid var(--edge);box-shadow:var(--raise);scrollbar-color:#7880ac #242744
+}
+body main>section[data-dock]:not(.home) article{
+ width:100cqw;max-width:100%;height:100%;border:0;border-radius:0;
+ padding:2.6cqw;box-shadow:inset 0 3px #858bb5;overflow:auto;overscroll-behavior:contain
+}
+body main>section:not(.home) :is(h2,h3,b,strong),body dialog.swap-hero h3{color:var(--paper)!important;text-shadow:0 1px #161834}
+body main>section:not(.home) :is(small,p,em,.note),body dialog.swap-hero p{color:var(--muted)!important}
+body main>section:not(.home) :is(h2,.sr-head,.top strong){font-size:5.5cqw;letter-spacing:-.04em}
+body main>section:not(.home) button,body dialog.swap-hero button{
+ color:var(--paper)!important;background:var(--tile)!important;box-shadow:var(--raise)!important;
+ border:2px solid var(--edge)!important;text-shadow:0 1px 1px #14152d;border-radius:3cqw
+}
+body main>section:not(.home) button:is(.selected,[aria-pressed=true]){
+ background:linear-gradient(145deg,#51578a,#393d67)!important;border-color:var(--gold)!important;
+ box-shadow:inset 0 0 0 1px #ffde8655,0 2px #13172d!important;color:#ffdf92!important
+}
+body main>section:not(.home) button:is(.primary,.sr-line button,.crew-room .detail button:first-of-type,.record [data-do=equip],.skill-room #sr-sort){
+ background:linear-gradient(#35cb89,#118558)!important;box-shadow:inset 0 2px #80efb1,inset 0 -3px #0b704f,0 2px #14162c!important;color:#fff!important
+}
+body main>section:not(.home) button:disabled,body dialog.swap-hero button:disabled{
+ background:#3d4263!important;color:#c6cee9!important;box-shadow:inset 0 2px #ffffff16!important;opacity:1!important
+}
+body main>section:not(.home) button:not(:disabled):active{filter:brightness(1.16);translate:0 1px}
+body main>section:not(.home) :is(select,.top,.catalog,.detail,.record,.entries>div,.track,.sr-head,.sr-info,.sr-train,.gear-bar,.group){
+ color:var(--paper)!important;background:var(--night)!important;border:1px solid var(--edge);border-radius:3cqw;box-shadow:0 1px #818abb55
+}
+body main>section:not(.home) :is(select,.filters select){background:var(--well)!important;color:#fff!important;border-radius:2cqw}
+body main section.base .top{padding:2cqw;gap:1cqw;align-items:center}
+body main section.base .top b{color:#ffe09a!important;font-size:2.94cqw}
+body main section.base .top strong{white-space:nowrap}
+body main section.base .note{background:transparent;font-size:3cqw}
+body main section.base:not(.gear-screen) nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw;margin:1.6cqw 0}
+body main section.base:not(.gear-screen) nav button{min-height:clamp(32px,5dvh,45px);padding:0;margin:0}
+body main section.base:not(.gear-screen) .columns{display:flex;flex-direction:column;gap:2cqw;min-height:0;flex:1}
+body main section.base:not(.gear-screen) article{display:flex;flex-direction:column;gap:1cqw}
+body main section.base:not(.gear-screen) :is(.catalog,.detail){max-height:none;min-height:0;flex:1;overflow:auto;padding:2cqw}
+body main section.base.crew-room .catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;background:none!important;border:0;padding:0 0 3px;gap:1.5cqw}
+body main section.base.crew-room .catalog button{display:grid;place-items:center;align-content:center;margin:0;gap:.4cqw;padding:1.5cqw 0;line-height:1.3;text-align:center}
+body main section.crew-room .catalog img{float:none;width:min(20cqw,11dvh);height:min(20cqw,11dvh);object-fit:contain;filter:drop-shadow(0 3px #13153180);margin:0}
+.crew-room .catalog b{font-size:4cqw}
+.crew-room .catalog small{font-size:3cqw}
+body main section.base.crew-room .detail{padding:3cqw;line-height:1.6}
+body main section.crew-room .detail h3{font-size:4.5cqw;color:#ffda78!important;margin:0}
+.crew-traits{display:flex;gap:1cqw;margin:1.5cqw 0}
+.crew-traits b{background:#47537f;border-radius:2cqw;padding:1cqw 1.5cqw}
+.crew-tech{color:#85ffcf}
+body main section.gear-screen .top strong{display:block}
+body main section.gear-screen :is(.outfit,.columns,.gear-bar,.filters,.bag-tools,.note){background:transparent!important;border-color:transparent;box-shadow:none}
+body main section.gear-screen .outfit{background:radial-gradient(ellipse at center,#6d75a1,#292d50 69%)!important;border-radius:4cqw}
+body main section.gear-screen .outfit button.empty{background:#242840!important;border:2px dashed #8991be!important;color:#dce2ff!important}
+body main section.gear-screen .outfit button.gear-hero{background:none!important;box-shadow:none!important;border:0!important}
+body main section.gear-screen .gear-hero img{filter:drop-shadow(0 5px #16183670)}
+body main section.gear-screen .gear-hero :is(b,small){background:#333751;border-radius:2cqw;padding:.5cqw 2cqw}
+body main section.gear-screen .filters{background:var(--night)!important}
+body main section.gear-screen .gear-pic{background:#2e3356}
+body main section.gear-screen .gear-summary{background:var(--well);color:white}
+body main section.gear-screen .gear-summary b.gain{color:#80ffcb!important}
+body main section.gear-screen .gear-summary b.loss{color:#ffa8a2!important}
+body main section.skill-room .sr-head{color:#fff}
+body main section.skill-room .sr-info{color:#ffe28c!important}
+body main section.skill-room .sr-tip{background:#214649;color:#a3ffdc}
+body main section.skill-room .sr-train{padding:1cqw 2cqw}
+body main section.skill-room details{background:#494f79;color:white}
+body main section.skill-room .skill-list button b{background:#242947!important;padding:1.5cqw}
+body main section.skill-room .skill-list button[aria-pressed=true] b{background:#956035!important}
+body main section.skill-room .skill-list progress{position:static;vertical-align:middle;accent-color:#62edbc}
+body main section.vault article{display:flex;flex-direction:column}
+body main section.vault .collection{flex:1;min-height:20cqw;max-height:none;align-content:start}
+body main section.vault .collection button{border-color:var(--tier,#919aca)!important}
+body main section.vault .collection button.selected{outline:2px solid var(--gold);outline-offset:-4px}
+body main section.vault .collection button small{color:#fff!important}
+body main section.vault .record{flex:none;max-height:42dvh;overflow:auto;line-height:1.4}
+body main section.vault .record .group{background:#383e62!important}
+body main section.vault .record .funds{color:#ffdf94}
+body main section.vault .record [role=status]{color:#a3ffdc}
+body main section.vault .equipped{color:#ffdb7e}
+body main section.vault .track{border-left:4px solid #ffa935}
+/* Sortie, HUD and battle choices */
+body main section.deploy article{display:flex;flex-direction:column;justify-content:safe center;gap:1.5cqw}
+body main section.deploy :is(#heroes,#maps){flex:none;max-height:none;gap:1.4cqw}
+body main section.deploy #heroes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+body main section.deploy #heroes button{display:flex;flex-direction:column;align-items:center;gap:.6cqw;text-align:center;line-height:1.25;padding:1.4cqw .6cqw}
+body main section.deploy #heroes img{float:none;object-fit:contain;width:min(21cqw,12dvh);height:min(21cqw,12dvh);margin:0}
+body main section.deploy #heroes :is(em,b,small){font-size:2.8cqw;word-break:keep-all}
+body main section.deploy #heroes h3{font-size:4cqw}
+body main section.deploy #maps button{margin:0;font-size:3cqw}
+body main section.deploy article>button{margin:0;flex:none}
+body main section.deploy :is(h2,p){margin:0}
+body main section.deploy button.primary{min-height:46px;font-size:5cqw}
+body main section:is(.debrief,.intermission,.rewards) article{border:2px solid #8a94c6;box-shadow:0 6px #101327,inset 0 2px #ffffff33;border-radius:5cqw}
+body main section:is(.debrief,.intermission) p{padding:2cqw;background:var(--night);border-radius:2cqw;line-height:1.55}
+body main section.debrief h3{color:var(--gold)!important}
+body main section.rewards button.pick{border-radius:3.2cqw;box-shadow:var(--raise)!important}
+body main section.rewards button.pick .pick-art{background:#20233d;border-color:var(--tint)}
+body main section.rewards button.pick :is(strong,.pick-art small){color:#ffe194!important}
+body main section.rewards button.pick em{color:#dceaff!important}
+body main section.rewards button.pick .ticks i{background:#303555;border-color:#191c37}
+body main section.rewards button.pick .ticks i.earned{background:#ffc441}
+body main section.rewards button.pick .ticks i.next{background:#61edba}
+main #hud :is(.hud-status,.hud-clock,.hud-score){
+ background:linear-gradient(#33395bef,#1e213bee);border:1px solid #868fbd;border-radius:3cqw;
+ box-shadow:0 2px 0 #10132699,inset 0 1px #ffffff33;color:#fff
+}
+main #hud .hud-clock b{color:#fff;font-variant-numeric:tabular-nums}
+main #hud .hud-clock small,main #hud .hud-score b{color:#ffda7a}
+main #hud .hud-score small{color:#eff1ff}
+main #hud .hud-score svg{width:3.6cqw;height:3.6cqw;vertical-align:middle}
+main #hud .hud-status label{color:#fff}
+main #hud progress::-webkit-progress-bar{background:#11132a;border-radius:2cqw}
+main #hud progress::-webkit-progress-value{background:linear-gradient(#83faff,#48aaf4);border-radius:2cqw}
+main #hud progress.health::-webkit-progress-value{background:linear-gradient(#adff88,#3bdd90)}
+main #hud .hud-boss progress::-webkit-progress-value{background:linear-gradient(#ff986b,#f64577)}
+main #hud .hud-items span{background:#222644aa;border:1px solid #8b94bd80;color:#dde3ff;border-radius:1.6cqw}
+main #hud .hud-items span:has(svg){background:#333956eb;border-color:#ffdb86;color:#ffebae}
+main button.pauseBtn{background:linear-gradient(#707aa8,#414971);border:2px solid #1b1f40;color:white;box-shadow:var(--raise)}
+@media(max-height:680px){
+ body main section.deploy article{gap:.6cqw;padding:1.5cqw}
+ body main section.deploy #heroes img{height:8dvh}
+ body main section.deploy #heroes button{padding:.8cqw .4cqw}
+ body main section.base.crew-room .catalog img{height:9dvh}
+}
+body main section.base .columns :is(.detail,.catalog)>div{color:var(--muted);border-color:#505778}
+body main section.base.gear-screen .top{padding-right:18cqw}
+body main section.base.gear-screen .top strong{font-size:4.3cqw}
+body main section.base .detail .gear-summary{color:var(--paper)}
+body main section.vault .collection{grid-auto-rows:max-content}
+body main section.vault .collection button{height:auto;min-height:21cqw;padding:1cqw 0;line-height:1.26}
+body main section.vault .collection button small{font-size:2.7cqw}
+body main section.vault .collection button.selected{outline:3px solid #ffcf60;outline-offset:-3px}
+body main section.vault .collection button .keepsake{width:11cqw}
+body main section:not(.home):not([data-dock]){background:#10152aca}
+body main section:not(.home):not([data-dock]) article{box-shadow:0 5px #111329,inset 0 3px #9da9df;border-color:#191b33}
+body main section.skill-room[data-dock] .skill-list button:disabled{color:#e0e4fc!important}
+body main section.skill-room .sr-filter button[aria-pressed=true]{color:#ffda7b!important}
+body main section.skill-room .sr-set button:not(:disabled){background:linear-gradient(#45667e,#315267)!important;border-color:#79eac6!important}
+body main section.skill-room .skill-list button b{color:#fff!important}
+body main #hud .hud-status{width:32%;font-size:2.8cqw}
+main #hud .hud-status em{color:#96e6ff;font:inherit;display:block}
+main #hud .hud-items{background:#1d203ad9;border-color:#7680a9}
+main #hud .hud-score{font-size:2.85cqw}
+main #hud .hud-clock{min-width:23cqw}
+main #hud .hud-clock .hud-boss{width:25cqw}

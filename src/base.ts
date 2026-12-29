@@ -25,8 +25,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  function render(keep=true){
  onTab?.(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
- panel.hidden=false;panel.className=tab===0?'base gear-screen':'base'
- panel.innerHTML='<article><div class="top"><strong>◈　기지  /  '+tabs[tab]+'</strong><b>'+s.gold+' G　 다이아 '+s.alloy+'　 레드다이아 '+s.core+'</b></div><nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note"></div></article>'
+ panel.hidden=false;panel.className=tab===0?'base gear-screen':tab===2?'base crew-room':'base'
+ panel.innerHTML='<article><div class="top"><strong>'+tabs[tab]+'</strong><b>'+s.gold+' G　 다이아 '+s.alloy+'　 레드다이아 '+s.core+'</b></div><nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note"></div></article>'
  const el=(name:string)=>panel.querySelector<HTMLElement>(name)!
  const list=el('.catalog'),side=el('.detail')
  const text=(t:string,parent=side)=>{const p=document.createElement('div');p.innerHTML=t;parent.append(p);return p}
@@ -177,9 +177,9 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  text('<h3>영웅 이상</h3>영웅 5 / 전설 6 / 신화 8개와 레드다이아 2 / 5 / 15개를 사용합니다. 조립 장비는 재료에서 제외됩니다. 기준 장비의 종류를 유지합니다.')
  }
  if(tab===2){
- heroes.forEach((d,i)=>btn('<img src="'+portrait(i)+'">'+d.name+'　'+(s.characters.includes(d.name)?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i)),()=>{who=i},list,false,i===who))
+ heroes.forEach((d,i)=>btn('<img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(s.characters.includes(d.name)?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>',()=>{who=i},list,false,i===who))
  const d=heroes[who],c=s.crew[who],own=s.characters.includes(d.name)
- text('<h3>'+d.name+'　★'+c.star+'　Lv.'+c.lv+'</h3>'+d.story+'<br>'+traitText[who]+'<br>'+legacy(who)+'<br>자동 기술 · '+d.skill+'　주기 '+(6-.28*c.star).toFixed(2)+'초<br>체력 '+d.hp+' · 성장 시 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+c.awake+'/2 '+fmt(d.awake)+'<br>전원 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%')
+ text('<h3>'+d.name+(hero===who?' · 출격 중':'')+'　★'+c.star+'　Lv.'+c.lv+'</h3>'+d.story+'<div class="crew-traits"><b>'+traitText[who]+'</b><b>'+legacy(who)+'</b></div><div class="crew-tech">자동 기술 · '+d.skill+'　주기 '+(6-.28*c.star).toFixed(2)+'초</div>체력 '+d.hp+' · 성장 시 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+c.awake+'/2 '+fmt(d.awake)+'<br>전원 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%')
  text('승성에 다이아를 사용합니다.')
  btn('출격 대원 선택',()=>{select(who);hero=who;return d.name+' 선택 완료'},side,!own)
  btn('Lv.'+c.lv+' → '+Math.min(20,c.lv+1)+' · '+15*c.lv+' G / 다이아 '+2*c.lv,()=>M.train(s,who,'lv'),side,!own||c.lv>=20)

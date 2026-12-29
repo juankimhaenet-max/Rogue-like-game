@@ -10,11 +10,10 @@ main>section.skill-room[data-dock] article{
 .skill-room .sr-line{font-size:4cqw}
 main section.skill-room[data-dock] article button{
  display:flex;align-items:center;justify-content:center;gap:1cqw;margin:0;padding:1cqw;width:auto;height:auto;min-height:0;min-width:0;
- background:#fffdf4!important;color:#492638!important;border:2px solid #633948;border-radius:2.5cqw;box-shadow:0 2px #b58461;
+
  font-size:3cqw;line-height:1.25;text-shadow:none;opacity:1;white-space:normal
 }
-main section.skill-room[data-dock] article button[aria-pressed=true],main section.skill-room[data-dock] .sr-line button{background:#ffcb54!important}
-main section.skill-room[data-dock] article button:disabled{background:#eee1cc!important;box-shadow:none;border-color:#c9ac92}
+
 .skill-room button:disabled svg{filter:grayscale(.75)}
 .sr-arms,.sr-set,.sr-filter{display:grid;grid-template-columns:repeat(6,1fr);gap:1cqw}
 .sr-set{grid-template-columns:repeat(3,1fr)}
@@ -33,12 +32,9 @@ main section.skill-room[data-dock] .skill-list button{width:100%;margin-bottom:1
 .skill-list b{background:#633948;color:white;padding:1.5cqw;border-radius:2cqw}
 .skill-list :disabled b{background:#886f66}
 @media(max-height:670px){main>section.skill-room[data-dock] article{gap:.8cqw;padding:1.5cqw!important}.skill-room .sr-head{padding:1cqw}}
-main .home .command{display:grid!important;grid-template-columns:1fr .72fr 1fr!important;align-items:center}
-main .home .command button{width:100%!important}
-main .home .auto-count{white-space:nowrap}
 main section.skill-room[data-dock] .sr-head small{color:#ffe597!important}
 main section.skill-room[data-dock] .skill-list button b{color:#fff!important}
-main section.skill-room[data-dock] .sr-line button:disabled{color:#674936!important;opacity:1!important}
+
 
 .sr-train{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
 .sr-train select{flex:1;min-width:0;background:#fffdf4;border:2px solid #633948;border-radius:2cqw;font:inherit;color:#492638;padding:1cqw}
