@@ -18,10 +18,10 @@ export function describe(i:number,rank=0){
  return skills[i].desc+' · '+fmt({[skills[i].stat]:gain})
 }
 const builds=['민수 · 동네 빵집 + 양은냄비 · 맞받아치기','지우 · 새벽 냥이 + 쌍둥이체리 · 훌라대회','소미 · 여름 물놀이 + 비밀일기 · 꼬리잡기']
-export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,exit:()=>void,tab=0,onTab?:(id:number)=>void){
+export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,exit:()=>void,tab=0,onTab?:(id:number)=>void,skillsHome?:()=>void){
  const panel=document.querySelector('section')!
  let uid:number|undefined=s.load.find(Boolean)||s.bag[0]?.uid,who=hero,filter=-1,rank=-1,order=0,notice='',preset=0,sheet=false
- const tabs=['장비','조립','대원','유물','특성','도감','스킬','진화']
+ const tabs=['장비','조립','대원','유물','특성','장비 도감','스킬 도감','진화']
  function render(keep=true){
  onTab?.(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
@@ -40,13 +40,13 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  function dropdown(names:string[],value:number,change:(i:number)=>void,where:HTMLElement){
  const e=document.createElement('select');names.forEach(n=>e.add(new Option(n)));e.selectedIndex=value;e.onchange=()=>{change(e.selectedIndex);render(false)};where.append(e)
  }
- tabs.forEach((n,i)=>{
- if(i===3||i===0||tab===0)return
- const locked=i===1&&!s.bag.length||i===4&&!s.runs&&!s.best
- btn(n+(locked?' ◇':''),()=>{if(locked)return i===4?'첫 작전을 정산하면 특성이 열립니다.':'전투에서 장비를 먼저 획득하세요.';tab=i;return ''},el('nav'),false,i===tab)
- })
+ const skillSection=[4,6,7].includes(tab)
+ if(skillSection)btn('편성',()=>{skillsHome?.();return 'exit'},el('nav'))
+ for(const i of skillSection?[4,6,7]:[0,2,1,5]){
+  btn(i===0?'장비창':tabs[i],()=>{tab=i;sheet=false;return ''},el('nav'),false,i===tab)
+ }
  btn('복귀 ×',()=>{exit();return 'exit'},el('nav'))
- el('.note').textContent=notice||'전투에서 장비와 다이아를 얻습니다. 장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.'
+ el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','출격에서 배운 스킬은 ✓로 표시됩니다.','첫 스킬 Lv.5 + 짝 스킬 Lv.1부터 진화합니다.'][tab])
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
  const spareBySlot=new Map<number,number>()
@@ -187,7 +187,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  btn(c.awake===2?'최종 각성 완료':'각성 · Lv.'+10*(1+c.awake)+' / '+(4+3*c.awake)+'성 · 250 G / 다이아 20 / 레드다이아 3',()=>M.train(s,who,'awake'),side,!own||c.awake===2)
  }
  if(tab===4){
- M.talents.forEach((d,i)=>btn(d.branch+'　'+(i%2?'└ ':'')+fmt({[d.stat]:d.value})+'　'+s.tree[i]+'/'+d.max+'　'+(s.tree[i]+1)*100+' G',()=>M.talent(s,i),list,s.tree[i]>=d.max||!!(i%2&&!s.tree[i-1])))
+ M.talents.forEach((d,i)=>btn(d.branch+'　'+(i%2?'└ ':'')+fmt({[d.stat]:d.value})+'　'+s.tree[i]+'/'+d.max+'　'+(s.tree[i]+1)*100+' G',()=>M.talent(s,i),list,(!s.runs&&!s.best)||s.tree[i]>=d.max||!!(i%2&&!s.tree[i-1])))
  text('<h3>특성 배분</h3>각 계열의 첫 항목을 한 번 이상 강화하면 다음 항목이 열립니다. 대기 화면의 영구 강화는 초기화 대상에서 제외됩니다.<br>투자액 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G')
  btn('전체 반환 및 재배분',()=>{if(confirm('특성 투자 골드를 모두 반환할까요?'))M.talent(s,-1)})
  }

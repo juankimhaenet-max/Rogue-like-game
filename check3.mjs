@@ -45,7 +45,7 @@ for(const [i,c] of m.combos.entries()){
  for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
  for(let rank=0;rank<5;rank++)b.take(c.a);b.take(c.b);assert(b.evo.has(i),c.name)
 }
-const p=m.initial();assert(m.freeBox(p));assert(!m.freeBox(p));p.gold=10000
+const p=m.initial();m.loot(p,3);p.gold=10000
 m.talents.forEach((_,i)=>assert(m.talent(p,i)));m.talent(p,-1);assert.equal(p.gold,10000)
 assert.deepEqual(m.migrate(JSON.stringify(p)),p)
 console.log('3-4..10 model pass')

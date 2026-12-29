@@ -4,7 +4,7 @@ import weapons from '../data/weapons.json'
 import {weaponOf} from '../domain/encounter'
 import {canEquipSkill,canEquipWeapon,traitText} from '../domain/traits'
 
-export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void){
+export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:number)=>void){
  const r=s.run,hero=r.pilot
  const level=(i:number)=>Math.floor(r.research[i]/50)
  const allowed=(i:number)=>canEquipSkill(hero,i)
@@ -12,6 +12,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void){
  panel.className='skill-room'
  panel.innerHTML=`<article>
  <div class="sr-head">자동 전투 편성<small>${heroes[hero].name} · ${traitText[hero]}</small></div>
+ <nav class="skill-links"><button aria-pressed="true">편성</button><button>특성</button><button>스킬 도감</button><button>진화</button></nav>
  <div class="sr-line">주 무기<button id="sr-reset">대원 기본값</button></div>
  <div class="sr-arms"></div><div class="sr-info"></div>
  <div class="sr-line">자동 스킬 · 최대 3개<button id="sr-sort">높은 레벨로 편성</button></div>
@@ -23,6 +24,10 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void){
  <div class="sr-filter"><button>전체</button><button>사용 가능</button></div>
  <div class="skill-list"></div></article>`
  const el=(q:string)=>panel.querySelector<HTMLElement>(q)!
+ panel.querySelectorAll<HTMLButtonElement>('.skill-links button').forEach((b,i)=>b.onclick=()=>{
+  if(i)open([0,4,6,7][i])
+  else el('.skill-list').scrollTop=0
+ })
  const target=panel.querySelector('select')!
  skills.forEach((d,i)=>{
   const option=new Option(d.name+' · '+r.research[i]+'/250'+(!allowed(i)?' (근접 불가)':level(i)===5?' (완료)':''),String(i))

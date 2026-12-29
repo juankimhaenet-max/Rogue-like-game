@@ -1,0 +1,32 @@
+body main section.base[data-dock] article>nav,body main section .skill-links,body main section.achievements nav{
+ position:static;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1cqw;flex:none;margin:0;width:100%
+}
+body main section.base[data-dock] article>nav button,body main section.skill-room[data-dock] article .skill-links button,body main section.achievements nav button{
+ grid-column:auto;margin:0;min-height:clamp(32px,5dvh,44px);font-size:3cqw;padding:0;letter-spacing:-.05em;white-space:nowrap
+}
+body main section .skill-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+body main section.base.gear-screen .top{padding:1cqw 2cqw;min-height:9cqw}
+body main section.base.gear-screen .top b{margin:0 0 0 auto}
+body main section.base.gear-screen .top strong{display:block}
+body main section.achievements article{display:flex;flex-direction:column;gap:2cqw}
+.goal-head{display:flex;align-items:center;gap:2cqw;font-size:6cqw}
+.goal-head svg{width:13cqw;filter:drop-shadow(0 3px #161627)}
+.goal-head small{display:block;font-size:3.1cqw}
+main .goal-head button{width:34cqw;margin:0 0 0 auto;font-size:3.7cqw;min-height:12cqw}
+.goal-funds{background:var(--night);color:#ffdc8a;font-size:3.3cqw;padding:2cqw;border-radius:3cqw;text-align:center}
+.achievements nav button{position:relative}
+.achievements nav i{position:absolute;top:-.6cqw;right:0;width:2.8cqw;height:2.8cqw;border:1px solid #431633;background:#ff5164;border-radius:50%}
+.goal-caption{font-size:3.1cqw;color:#cdd8ff;text-align:center}
+.goal-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1;touch-action:pan-y;scrollbar-width:thin}
+.goal-row{display:flex;align-items:center;background:var(--well);box-shadow:var(--raise);padding:3cqw 2cqw;border-radius:3cqw;border:2px solid var(--edge);margin-bottom:1.7cqw;font-size:3.1cqw;line-height:1.65}
+.goal-row.available{background:var(--tile);border-color:#ffcd5c}
+.goal-row>div{flex:1}
+.goal-row b{font-size:4cqw}
+.goal-row progress{position:static;width:26cqw;height:3cqw;accent-color:#67edba;vertical-align:middle}
+main .goal-row button{width:22cqw;font-size:3.4cqw;margin:0;min-height:12cqw}
+main .goal-row small{font-size:3cqw;letter-spacing:0}
+.achievements [role=status]:not(:empty){border-radius:3cqw;padding:2.5cqw;color:#adffde;background:#244546;font-size:3.4cqw;text-align:center}
+@media(max-height:680px){
+ body main section.base.gear-screen .outfit{grid-template-rows:repeat(4,6.3dvh)}
+ body main section.base.gear-screen .outfit :is(.vacant,.gear-pic) svg{height:5dvh;width:5dvh}
+}

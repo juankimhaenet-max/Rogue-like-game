@@ -7,8 +7,8 @@ const art=[
  '<path fill="#b78bff" d="M4 17 13 7H35L44 17 24 42Z"/><path fill="#ffceff" d="M4 17H44L34 7H14Z"/><path fill="#78e4fe" d="m24 7 8 10-8 25-8-25Z"/><path fill="white" stroke-width="1.8" d="m36 1 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>',
  '<path fill="#5bb6ff" d="M4 11H44V41H4Z"/><path fill="#fff6ce" d="M24 12Q17 6 6 7V34Q17 33 24 38Q31 33 42 34V7Q31 6 24 12Z"/><path d="M24 12V37M11 16l8 2m-8 5 8 2m10-6 8-2m-8 9 8-2"/>'
 ]
-export function dockIcon(i:number,face:string,play:boolean){
- if(i===1)return '<img alt="" src="'+face+'">'
+export function dockIcon(i:number,play:boolean){
+ if(i===1)return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="#291c30" stroke-width="3" stroke-linejoin="round"><path fill="#ffac35" d="M13 10H3Q3 26 18 25M35 10H45Q45 26 30 25M21 28h6v10h-6z"/><path fill="#ffda53" d="M10 5h28q0 26-14 26T10 5Z"/><path fill="#e37426" d="M12 44v-6h24v6Z"/><path fill="#fffcbd" stroke-width="1.5" d="m24 9 3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z"/></svg>'
  const shape=i===3&&play?'<path fill="#fff9da" d="M13 8Q13 4 18 7L42 22Q45 24 42 27L18 42Q13 45 13 40Z"/>':art[i]
  return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="#3c2229" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">'+shape+'</svg>'
 }

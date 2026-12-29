@@ -1,3 +1,4 @@
+import {freshGoals,recordBattle} from './domain/goals'
 import {trainingMax} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {unpack} from './infrastructure/profileCodec'
@@ -19,7 +20,7 @@ export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
 export const grades=['일반','고급','희귀','영웅','전설','신화','초월']
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee']
-export function initial(){return {run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>
@@ -54,6 +55,9 @@ export function migrate(raw:string|null){
  s.load=defaults.load.map((_,i)=>s.load[i]??0)
  s.active=[...new Set(s.active)].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
  if(!Number.isFinite(s.gold)||s.gold<0)throw Error('골드 기록 손상')
+ s.goals={...freshGoals(),...old.goals}
+ if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
+ if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
  s.run={...fresh(),...old.run}
  if(!Array.isArray(s.run.research)||s.run.research.length!==skills.length||!Array.isArray(s.run.skills)||s.run.skills.some(i=>!Number.isInteger(i)||!skills[i]))throw Error('연구 기록 손상')
  if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
@@ -66,6 +70,7 @@ export function migrate(raw:string|null){
   ids.add(g.uid)
  }
  if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
+ s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
 }
@@ -216,8 +221,8 @@ export function loot(s:Profile,n:number,h=0,manual=false){
 export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number){
  const minutes=t/60,old=Math.floor(s.seconds/60/rewards.milestone)
  s.seconds+=t;s.runs++
- let n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
- ;[kills>=100,kills>=5000,minutes>=2,won].forEach((ok,i)=>{if(ok&&!s.ach.includes(i)){s.ach.push(i);n+=3;s.core++}})
+ const n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
+ recordBattle(s,kills,t)
  const xp=Math.floor(Math.min(t,300)*10)+Number(won)*2000
  s.run.xp+=xp
  if(won)s.core++
@@ -227,12 +232,6 @@ export function settle(s:Profile,t:number,elite:number,boss:number,won:boolean,h
  if(!bonus)return drops
  s.alloy+=bonus
  return drops+' · 보너스 다이아 +'+bonus
-}
-export function freeBox(s:Profile){
- const date=new Date().toDateString()
- if(s.free===date)return ''
- s.free=date;s.core+=2;s.alloy+=6
- return loot(s,rewards.free)+' · 추가 다이아 6 · 레드다이아 2'
 }
 export function skillGain(id:number,rank:number){
  return skills[id].amount*(id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5])[rank]

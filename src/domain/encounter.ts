@@ -1,3 +1,4 @@
+import {recordBattle} from './goals'
 import {canEquipWeapon} from './traits'
 import {Bot,Game,gridKey} from '../game'
 import {calc,heroes,type Profile} from '../meta'
@@ -113,7 +114,7 @@ export class Encounter{
    const e=g.enemies[i],loss=before[i]-e.hp
    if(loss>=1)this.motion.get(e)!.hit=g.t
    if(loss>=1)this.numbers.push({x:e.x,value:Math.round(loss),life:.52})
-   if(e.hp<=0){g.kills++;g.circuit.death(e);g.enemies.splice(i,1)}
+   if(e.hp<=0){g.kills++;recordBattle(g.circuit.profile,1);g.circuit.death(e);g.enemies.splice(i,1)}
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
   if(g.hp>0&&g.kills===this.goal)return true

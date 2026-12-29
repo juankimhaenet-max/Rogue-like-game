@@ -54,7 +54,8 @@ function read(key:string){
 }
 let testing=false,save=read('ag1') as ReturnType<typeof initial>
 function persist(){
- if(blocked)return
+ let committed=false
+ if(blocked)return false
  const key=saveKey()
  try{
  rating(save)
@@ -65,11 +66,13 @@ function persist(){
  return
  }
  loadedSave=next
+ committed=true
  if(account&&!testing){
  account.stage(save,account.pending?.base??account.revision)
  void account.flush().catch(()=>{})
  }
  }catch{alert('저장 공간을 확인하세요.')}
+ return committed
  }
 const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
 function button(label:string,action:()=>void,cls=''){
@@ -212,7 +215,7 @@ function idle(dt:number,now:number){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
  paintLane(panel,save)
- if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){update(panel,save,now<until?banner:'');syncStrip();syncTraining()}
+ if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){update(panel,save,now<until?banner:'');syncStrip();syncTraining();dock.firstElementChild?.classList.toggle('claim',goals(save).some(t=>t.ready))}
  autosave+=delta
  if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
@@ -221,26 +224,44 @@ const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
 panel.parentElement!.append(dock)
+import {goals} from './domain/goals'
+import {claimGoals} from './application/claimGoals'
+import {achievements} from './presentation/achievements'
+import './presentation/goals.css'
+function openGoals(){
+ achievements(panel,save,ids=>{
+  if(blocked||accountBusy||account?.conflict)return '저장 상태를 먼저 확인하세요.'
+  const before=structuredClone(save)
+  const message=claimGoals(save,ids)
+  if(!persist()){
+   Object.assign(save,before)
+   return '저장할 수 없어 보상을 지급하지 않았어요.'
+  }
+  menu(1)
+  return message
+ })
+ menu(1)
+}
 function openBase(tab:number){
  dress(save)
- base(save,hero,i=>save.run.pilot=hero=i,persist,home,tab,t=>menu(t===0?2:1))
+ base(save,hero,i=>save.run.pilot=hero=i,persist,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
 }
-function openSkills(){skillRoom(panel,save,persist);menu(4)}
+function openSkills(){skillRoom(panel,save,persist,openBase);menu(4)}
 function menu(active:number){
  const lobby=active===3
- const actions=[()=>openBase(2),()=>openBase(0),lobby?ready:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
- const names=['대원','장비',lobby?'시작':'전투','스킬','유물']
+ const actions=[openGoals,()=>openBase(0),lobby?ready:home,openSkills,()=>{vault(save,()=>{persist();menu(5)},home);menu(5)}]
+ const names=['업적','장비',lobby?'시작':'전투','스킬','유물']
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,index)=>{
   const i=index+1
-  const b=button(dockIcon(i,portrait(hero),lobby)+'<span>'+name+'</span>',()=>{
+  const b=button(dockIcon(i,lobby)+'<span>'+name+'</span>',()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
    actions[index]()
   },i===3?'center-key'+(lobby?' launch':''):'')
-  b.setAttribute('aria-label',['대원 관리','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물'][index])
+  b.setAttribute('aria-label',['업적','장비',lobby?'시작 · 서바이벌 출격 준비':'전투 대기화면','자동 전투 스킬','유물'][index])
   if(i===active)b.setAttribute('aria-current','page')
-  if(i===5&&readyRelic(save)>=0)b.classList.add('claim')
+  if((i===1&&goals(save).some(t=>t.ready))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
   return b
  }))
 }
@@ -275,7 +296,7 @@ function home(){
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home))
  update(panel,save,performance.now()<until?banner:'')
- const guide=button(dockIcon(6,'',false),()=>book(0),'history-key field-guide')
+ const guide=button(dockIcon(6,false),()=>book(0),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
  panel.querySelector('.city-run')!.append(guide)
  const strip=button('',openSkills,'battle-strip')
@@ -385,7 +406,7 @@ function finish(g:Game){
  save.gold+=amount;save.best=Math.max(save.best,g.t);if(g.won)save.wins++
  const opened=unlock(save)
  g.circuit.rank.forEach((n,i)=>{if(n&&!save.known.includes(i))save.known.push(i)})
- const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+'<br>출격 스킬은 이번 판에만 적용됩니다.'
+ const drops=settle(save,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)+'<br>출격 스킬은 이번 판에만 적용됩니다.'+(goals(save).some(t=>t.ready)?'<br>🏆 업적 탭에서 보상을 받으세요.':'')
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;music.pause();hud.innerHTML='';debug.hidden=true
@@ -506,6 +527,7 @@ function frame(now:number){
  requestAnimationFrame(frame)
  let dt=Math.min(.15,(now-last)/1000);last=now
  if(!game)idle(dt,now)
+ if(now-stamp>=500&&panel.classList.contains('achievements')&&panel.dataset.goalDay!==new Date().toDateString())openGoals()
  if(now-stamp>=500){fps=Math.round(count*1000/(now-stamp));stamp=now;count=0}count++
  let g=game;pauseButton.hidden=!g||!panel.hidden;if(!g||paused||!panel.hidden)return
  acc+=dt*speed

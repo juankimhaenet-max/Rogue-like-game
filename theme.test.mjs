@@ -16,11 +16,11 @@ const shot=async name=>{
  const bad=await p.locator('section article,.collection,.catalog,.detail,.hud-items,.hud-status,.hud-score').evaluateAll(nodes=>nodes.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
  assert.deepEqual(bad,[],name+' overflow '+bad)
 }
-for(const [i,name] of [[0,'team'],[1,'gear'],[3,'skills'],[4,'vault']]){
+for(const [i,name] of [[0,'goals'],[1,'gear'],[3,'skills'],[4,'vault']]){
  await tap(i);await shot(name)
  if(i===3)assert.equal(await p.locator('.skill-list progress').first().evaluate(e=>getComputedStyle(e).position),'static')
  if(i===4)assert(await p.locator('.collection button').evaluateAll(bs=>bs.every(b=>b.scrollHeight<=b.clientHeight+1)))
- if(i===1){await p.locator('.gear-grid button').first().tap();await shot('gear-detail')}
+ if(i===1){await p.getByText('대원',{exact:true}).tap();await shot('team');await p.getByText('장비창',{exact:true}).tap();await p.locator('.gear-grid button').first().tap();await shot('gear-detail')}
 }
 await tap(2)
 await tap(2)
