@@ -193,15 +193,19 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(tab===2){
  heroes.forEach((d,i)=>btn('<img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(s.characters.includes(d.name)?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>',()=>{who=i},list,false,i===who))
  const d=heroes[who],c=s.crew[who],own=s.characters.includes(d.name)
- const bio=text(`<div class="bio-title"><div><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ★${c.star} Lv.${c.lv}</b></div><span>${hero===who?'선택 중':own?'합류 완료':hint(who)}</span></div>
+ const bio=text(`<div class="bio-title"><div><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ★${c.star} Lv.${c.lv}</b></div><span>${hero===who?'선택 중':own?'합류 완료':'미합류'}</span></div>
  <div class="crew-quote">“${d.line}”</div><p>${d.story}</p>
  <div class="crew-traits"><b>${traitText[who]}</b><b>${legacy(who)}</b></div>
  <div class="crew-tech">${ability(d.weapon)}<div><b>${d.skill} · ${(6-.28*c.star).toFixed(2)}초마다</b><br>${signatures[who].summary}</div></div>`)
  bio.className='crew-bio'
- btn('출격 대원 선택',()=>{select(who);hero=who;return d.name+' 선택 완료'},side,!own)
- btn('Lv.'+c.lv+' → '+Math.min(20,c.lv+1)+' · '+15*c.lv+' G / 다이아 '+2*c.lv,()=>M.train(s,who,'lv'),side,!own||c.lv>=20)
- btn(own?'승성 · 다이아 '+3*c.star:hint(who)+' 해금',()=>M.train(s,who,'star'),side,own?c.star===7:who<3)
- btn(c.awake===2?'최종 각성 완료':'각성 · Lv.'+10*(1+c.awake)+' / '+(4+3*c.awake)+'성 · 250 G / 다이아 20 / 레드다이아 3',()=>M.train(s,who,'awake'),side,!own||c.awake===2)
+ if(!own){
+  btn(hint(who)+' 시 합류',()=>{},side,true).className='crew-gate'
+ }else{
+  btn(hero===who?'현재 출격 대원':d.name+' 선택',()=>{select(who);hero=who;return d.name+' 선택 완료'},side,hero===who).className='primary'
+  btn(c.lv>=20?'Lv.20 · 최고 레벨':'Lv.'+c.lv+' → '+(c.lv+1)+' · '+15*c.lv+' G / 다이아 '+2*c.lv,()=>M.train(s,who,'lv'),side,c.lv>=20)
+  btn(c.star===7?'★7 · 최고 등급':'승성 · 다이아 '+3*c.star,()=>M.train(s,who,'star'),side,c.star===7)
+  btn(c.awake===2?'최종 각성 완료':'각성 · Lv.'+10*(1+c.awake)+' / '+(4+3*c.awake)+'성 · 250 G / 다이아 20 / 레드다이아 3',()=>M.train(s,who,'awake'),side,c.awake===2)
+ }
  text('<details class="crew-growth"><summary>성장 효과 · 각성 '+c.awake+'/2</summary>기본 체력 '+d.hp+' · 성장 시 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+fmt(d.awake)+'<br>전원 공격 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%</details>')
  }
  if(tab===4){

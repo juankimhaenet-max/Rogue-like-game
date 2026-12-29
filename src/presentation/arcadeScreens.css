@@ -27,7 +27,7 @@ body main>section:not(.home) button:is(.selected,[aria-pressed=true]){
  background:linear-gradient(145deg,#51578a,#393d67)!important;border-color:var(--gold)!important;
  box-shadow:inset 0 0 0 1px #ffde8655,0 2px #13172d!important;color:#ffdf92!important
 }
-body main>section:not(.home) button:is(.primary,.sr-line button,.crew-room .detail button:first-of-type,.record [data-do=equip],.skill-room #sr-sort){
+body main>section:not(.home) button:where(.primary,.sr-line button,.record [data-do=equip],.skill-room #sr-sort):not(:disabled){
  background:linear-gradient(#35cb89,#118558)!important;box-shadow:inset 0 2px #80efb1,inset 0 -3px #0b704f,0 2px #14162c!important;color:#fff!important
 }
 body main>section:not(.home) button:disabled,body dialog.swap-hero button:disabled{

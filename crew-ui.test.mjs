@@ -17,6 +17,15 @@ try{
  if(url.startsWith('http')){
   await p.waitForFunction(()=>['rush-banners','talents','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
  }
+ await dock(1);await tap('대원')
+ assert(await p.getByRole('button',{name:'현재 출격 대원'}).isDisabled())
+ for(const [id,gate] of [[1,'50초 생존 시 합류'],[2,'최종 보스 처치 시 합류']]){
+  await p.locator('.crew-room .catalog button').nth(id).tap()
+  const button=p.getByRole('button',{name:gate})
+  assert(await button.isDisabled())
+  assert.equal(await p.locator('.crew-room .detail button').count(),1)
+ }
+ await dock(2);await main()
  await p.evaluate(()=>{localStorage.ag1=JSON.stringify({
   characters:['민수','지우','소미'],gold:999999999,core:5000000,alloy:920000,
   bag:Array.from({length:58},(_,id)=>({id,uid:id+1,lv:0,rank:id%7})),load:[2,8,15,22,26,31,41,46],
@@ -76,6 +85,13 @@ try{
   assert.deepEqual(state.characters,names)
  }
  await dock(1)
+ await tap('대원')
+ await p.locator('.crew-room .catalog button').nth(1).tap()
+ await tap('틴트 선택')
+ assert.equal((await saved()).run.pilot,1)
+ await p.locator('.crew-room .catalog button').first().tap()
+ await tap('키온 선택')
+ assert.equal((await saved()).run.pilot,0)
  await tap('장비 도감')
  assert.equal(await p.locator('.library-row').count(),58)
  await p.getByLabel('도감 수집 상태').selectOption({label:'장착 중'})
