@@ -27,6 +27,13 @@ const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
+function playMusic(){
+ if(muted||location.search.includes('bench'))return
+ // Pause or leave can cancel an in-flight media request on a cold mobile connection.
+ void music.play().catch((e:DOMException)=>{
+  if(e.name!=='AbortError'&&e.name!=='NotAllowedError')console.warn('배경음 재생 실패',e)
+ })
+}
 function sound(f:number){
  if(muted||!audio||speed>2)return
  let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime
@@ -385,7 +392,7 @@ function start(){
  acc=0;prev=0
  panel.replaceChildren();panel.className=''
  delete panel.dataset.dock
- audio??=new AudioContext();audio.resume();music.currentTime=0;if(!muted&&!location.search.includes("bench"))music.play()
+ audio??=new AudioContext();audio.resume();music.currentTime=0;playMusic()
  hero=save.run.pilot
  dress(save)
  releaseTouch()
@@ -410,7 +417,7 @@ function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
  if(paused){music.pause();show('<small>'+heroes[game.hero].name+' · '+game.location+'</small><h2>일시 정지</h2>'+cutSummary(game,true)+'<p>'+summary(game)+'</p>',button('계속하기',pause,'primary'),button('정산 후 종료',()=>finish(game!)));panel.className='intermission'}
- else if(!muted&&!location.search.includes("bench"))music.play()
+ else playMusic()
 }
 function summary(g:Game){
  const build=g.levels.map((n,i)=>n?items[i].name+' '+(g.evolutions.has(i)?'★':'Lv.'+n):'').filter(Boolean)
@@ -473,7 +480,7 @@ onkeydown=e=>{
  keys.add(e.code)
  if(e.code==='F2'&&!accountBusy){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
  if(e.code==='Escape')pause()
- if(e.code==='KeyM'){muted=!muted;music.muted=muted;if(!muted&&game&&!paused)music.play()}
+ if(e.code==='KeyM'){muted=!muted;music.muted=muted;if(!muted&&game&&!paused)playMusic()}
  if(game?.choices.length&&Number(e.key)<=game.choices.length)panel.querySelectorAll('button')[Number(e.key)-1]?.click()
 }
 onkeyup=e=>{keys.delete(e.code)}

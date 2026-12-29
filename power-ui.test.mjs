@@ -8,6 +8,11 @@ try{
  const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
+ // Exercise pause/settle while the deployed page is still fetching the soundtrack.
+ await p.route('**/theme.wav',async route=>{
+  await new Promise(resolve=>setTimeout(resolve,1800))
+  await route.continue().catch(()=>{})
+ })
  p.setDefaultTimeout(6500)
  const now=new Date('2026-05-25T00:00:00Z')
  await p.clock.install({time:now})
