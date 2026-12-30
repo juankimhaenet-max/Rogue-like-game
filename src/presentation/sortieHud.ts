@@ -1,6 +1,8 @@
+import {fieldHighlights} from './highlights'
 import {guardian} from './guardians'
 import {play,pop} from './motion'
 import {celebrate,aqua} from './feedback'
+import {moveArt} from './autoArt'
 import {fusionArt} from './evolution'
 import {ability,kitIcon} from '../ability'
 import {items,type Game} from '../game'
@@ -69,7 +71,7 @@ function mount(hud:HTMLElement,g:Game){
   <div class="hud-items">
    <div data-label="무기"></div><div data-label="패시브"></div>
    <div class="hud-special" aria-label="${pilot.name} 전용기">
-    <div>${ability(g.hero)}</div><b>${pilot.skill}</b><small></small>
+    <div>${moveArt(g.hero,0)}</div><b>${pilot.skill}</b><small></small>
    </div>
   </div><output></output><h3></h3>`
 }
@@ -173,6 +175,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  special.style.setProperty('--charge',String(ready||active?1:Math.max(0,1-wait/g.circuit.pulseInterval)))
  write('.hud-special small',active?'발동!':ready?'준비 완료':wait.toFixed(1)+'초')
  write('output',diagnostics)
+ if(document.querySelector('main>section')?.hasAttribute('hidden'))fieldHighlights(hud,g)
  const notice=g.until>g.t?g.notice:''
  const line=el('h3')
  const h=g.highlight

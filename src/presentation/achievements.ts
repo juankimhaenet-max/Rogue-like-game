@@ -71,7 +71,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
    }
    const showGain=rewardFrom(b,s)
    render(claim(ids),scroll)
-   showGain()
+   showGain(ids==='all'?'업적 일괄 수령!':'업적 달성!',ids==='all')
   })
  }
  render()

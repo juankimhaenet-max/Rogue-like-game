@@ -40,7 +40,8 @@ try{
  await tap('소리 끄기');await tap('소리 켜기')
  assert.equal(await loc('[data-sound=music]').getAttribute('aria-pressed'),'true')
  await back()
- for(const name of ['작전 기록','성장 안내']){
+ for(const name of ['작전 기록','가이드']){
+  if(name==='가이드')await tap('설정')
   await tap(name);await step(150)
   await loc('dialog[open]').evaluate(e=>e.scrollTop=e.scrollHeight)
   await measure('dialog header button')

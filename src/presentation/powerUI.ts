@@ -111,8 +111,7 @@ export function cutSummary(g:Game,paused=false){
 export function powerDetails(r:Run){
  const stage=sector(r)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
- return '<h2>전투 · 서버 전원 차단</h2>'+
-  '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 2분 · 30초부터 장비</p>'+objectiveCard(r)+
+ return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 2분 · 30초부터 장비</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
   (traceRules.interval[r.difficulty]?'<p>AI 예측탄 · 이동 경로에 붉은 원이 표시돼요.<br>'+traceRules.wind+'초 안에 피하면 원 안의 일반 적이 '+traceRules.stun+'초 동안 기절해요.<br>체력 피해를 받으면 '+traceRules.disrupt[r.difficulty]+'초간 회복과 주기적 보호막 −'+traceRules.reduction+'%. 전원을 차단하면 해제돼요.</p>':'')+

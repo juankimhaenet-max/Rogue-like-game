@@ -11,7 +11,7 @@
  padding:.65cqw 2.1cqw .5cqw 1.6cqw;text-shadow:0 2px #100b32;line-height:1.1;font-size:clamp(10px,3.1cqw,15px)
 }
 .city-run .pilot-skill:not([hidden]){display:flex;gap:1cqw;align-items:center}
-.city-run .pilot-skill:before{content:'';width:5.3cqw;aspect-ratio:1;background:var(--tool-art) no-repeat var(--cell) 0/300% 200%}
+body main .city-run .pilot-skill .skill-mark{margin:0;width:5.4cqw;height:5.4cqw;box-shadow:none;border:0}
 .city-run .pilot-skill[data-hero="1"]{--fx:#ffb72f;--cell:50%}
 .city-run .pilot-skill[data-hero="2"]{--fx:#ff82ef;--cell:100%}
 .city-run:has(.city-notice:not(:empty)) .pilot-skill{visibility:hidden}
@@ -21,7 +21,7 @@
 }
 @media(max-height:690px){
  .city-run .pilot-skill{font-size:10px;top:max(51px,13.6cqw);padding-block:.3cqw}
- .city-run .pilot-skill:before{width:4cqw}
+ body main .city-run .pilot-skill .skill-mark{width:4.8cqw;height:4.8cqw}
 }
 .city-run .battle-layer{z-index:3}
 .city-run header,.city-run .route{z-index:4}
@@ -39,7 +39,6 @@
 .pilot-life{top:100%;width:72%;left:14%}
 .life-fill{background:#96ff81}
 .city-run .pilot-unit{z-index:2}
-.city-run .nameplate{top:12%}
 .city-run .route{z-index:5}
 .story-detail .weapon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:6px 0}
 .story-detail .weapon-grid button{font-size:13px;padding:6px}
@@ -50,7 +49,6 @@
 .city-run.boss .unit{max-width:32%}
 .city-run .unit svg{object-fit:contain}
 .city-run .unit b{max-width:34cqw}
-.city-run .nameplate{top:0}
 .city-run .route{min-height:0}
 .city-run .pilot-unit.animated img,.pilot-unit:not(.animated) .runner{display:none}
 .city-run .pilot-unit .runner{position:absolute;width:auto;height:188%;aspect-ratio:1.5;inset:auto auto -67.68% 50%;max-width:none;max-height:none;transform:translateX(-50%);pointer-events:none}

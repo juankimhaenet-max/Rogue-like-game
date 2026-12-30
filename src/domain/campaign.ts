@@ -24,7 +24,7 @@ export function travel(r:Run,d:number,n:number){
 }
 export const climbed=(r:Run)=>r.sinceRebirth??r.cleared
 export const canRebirth=(r:Run)=>r.best>=rules.rebirthAt&&climbed(r)>=rules.rebirthAt
-export function level(r:Run){return 1+Math.floor(Math.sqrt(r.xp/100))}
+export function level(r:Pick<Run,'xp'>){return 1+Math.floor(Math.sqrt(r.xp/100))}
 export const multiplier=(r:Run)=>1+r.cycles*rules.bonus
 export const tier=(power:number)=>rules.thresholds.filter(x=>x<=power).length-1
 export const statWeight=(stats:Record<string,number>)=>Object.entries(stats).reduce((sum,[k,v])=>sum+v*(k==='hp'?4:6),0)

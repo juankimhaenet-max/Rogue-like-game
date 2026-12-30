@@ -1,3 +1,4 @@
+import {clearMoment} from './celebrations'
 import {chatterRandom,makeDeck,voices} from '../domain/dialogue'
 import {play} from './motion'
 
@@ -59,7 +60,7 @@ export function mountDialogue(panel:HTMLElement,id:number){
    {scale:'1',translate:'0 0'}
   ],210)
  }
- talk.onclick=()=>say(true)
+ talk.onclick=()=>{clearMoment();say(true)}
  return (dt:number,notice:boolean)=>{
   speaker.wait=Math.max(0,speaker.wait-dt)
   if(hold>0){

@@ -64,7 +64,7 @@ export class Circuit extends Build{
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12*v.barrier)}
- if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
+ if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('자동 복원 · 다시 일어났어요')}
  return true
  }
  flash(a:P,b:P,c:number){

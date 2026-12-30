@@ -31,7 +31,7 @@ export function journeyGuide(s:Profile){
  if(!canInvest(s))line('전투 특성','전투 1회 정산 + ('+routeHint(gates.talent,60)+')')
  if(pool<gates.gear.length)line('장비 · '+sets[pool].name,routeHint(gates.gear[pool],gates.gearSeconds[pool]))
  if(family>=0)line('유물 · '+families[family].name,routeHint(gates.relics[family],gates.relicSeconds[family]))
- return '<h2>성장 안내</h2>'+supportBrief(s)+
+ return supportBrief(s)+
   '<p class="journey-hint">전투에서 쓰러져도 한 판 최고 차단 기록은 남아요. 챕터 지원은 같은 난이도와 같은 장에서 계속 적용돼요.</p>'+
   '<h3>다음 해금</h3>'+rows.join('')+(rows.length?'':'<p>기본 성장 기능을 모두 해금했어요!</p>')+
   '<p class="journey-hint">장비와 복원한 유물은 함께 써요. 유물 장착은 모드마다 따로 저장돼요.<br>로비에서는 대원을 키우고, 전투에서는 생존 시간으로 스킬을 모으세요.</p>'

@@ -162,7 +162,7 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
     if(!paid){render('보상 상태와 저장 공간을 확인해 주세요.');return}
     if(claimBeta)render(paid.name+' · '+fundsText(paid)+' 수령')
     else{completed=paid;render()}
-    showGain()
+    showGain(claimBeta?'보상 수령!':'베타 보상 획득!')
     return
    }
    render()

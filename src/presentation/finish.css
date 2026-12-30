@@ -61,7 +61,7 @@ main section:not(.home) :is(.pick-info,.entries,.record,.catalog,.detail){overfl
 .ability,.evolved-mark{aspect-ratio:1;border-radius:20%;background-repeat:no-repeat}
 .kit-art{background-image:url('./kit.webp')}
 .kit-art.signature-art{background-color:#191940;background-image:var(--tool-art)}
-.talent-art{background-image:url('./talents.webp')}
+.skill-mark{background-image:radial-gradient(ellipse at 50% 40%,var(--mark),#1c1939 68%);border-radius:20%}
 main .guide .entries .evolved-mark{float:right;width:9cqw;margin:0;border:2px solid #ec9e23}
 main .guide .entries>div{display:flow-root;background:#fff9ed;border:1px solid #cb9967}
 main section:not(.home) .pick .pick-art{background:#513236}

@@ -1,12 +1,13 @@
+import {rewardMoment} from './celebrations'
 import {play,pop} from './motion'
 import {voices} from '../domain/dialogue'
 import {calc,fmt,heroes,type Profile,balance,train} from '../meta'
 import {basePower} from '../domain/campaign'
 import {traitText} from '../domain/traits'
 import {stageGoal,reached} from '../domain/progression'
-import {crewPrice,unlockedCount,upcoming,weaponDamage} from '../domain/pilotGrowth'
+import {autoKits,crewPrice,unlockedCount,upcoming,weaponDamage} from '../domain/pilotGrowth'
 import {amount,payout} from './menuHeader'
-import {ability} from '../ability'
+import {moveArt} from './autoArt'
 import weapons from '../data/weapons.json'
 import signatures from '../data/signatures.json'
 import {equipmentDialog} from './gearStudio'
@@ -36,7 +37,7 @@ export function crewCompare(s:Profile,current:number,i:number){
   <div class="crew-focus"><b>${weapons[i].name}</b>　${traitText[i]}</div>
   <div class="crew-numbers">${compare(0,'기본 전투력','','출전 중')}
    ${compare(1,'전투 체력','','전투 유물 포함')}${compare(2,'자동 스킬',' / 6','고유 무기 +'+n)}</div></div>`+
-   `<div class="crew-info"><div class="crew-tech">${ability(d.weapon)}<div><b>전투 · ${d.skill}　${(6-.28*c.star).toFixed(2)}초</b><br>${signatures[i].summary}</div></div>
+   `<div class="crew-info"><div class="crew-tech">${moveArt(d.id,0)}<div><b>전투 · ${d.skill}　${(6-.28*c.star).toFixed(2)}초</b><br>${signatures[i].summary}</div></div>
    <div class="crew-next"><b>로비 · 고유 무기 +${n} · 피해 +${weaponDamage(n)}%</b><br>${gate}</div></div>`
 }
 export function trainingActions(s:Profile,h:number){
@@ -90,9 +91,17 @@ export function crewDialog(s:Profile,hero:number,change:(index:number,msg:string
    const act=document.createElement('button')
    act.className='crew-raise';act.dataset.upgrade=a.key;act.disabled=a.disabled;act.innerHTML=a.label
    act.onclick=()=>{
+    const count=unlockedCount(s,who)
     if(!train(s,who,a.key)){msg='재화와 조건을 다시 확인하세요.';draw();return}
     msg=d.name+' · '+(a.key==='lv'?'레벨 상승':a.key==='star'?'승성 완료':'각성 완료')
     change(hero,msg);draw()
+    const unlock=count<unlockedCount(s,who)
+    if(unlock||a.key!=='lv'||c.lv%5===0){
+     const title=unlock?'자동 스킬 해금!':a.key==='star'?d.name+' ★'+c.star:a.key==='lv'?d.name+' Lv.'+c.lv:d.name+' 각성!'
+     rewardMoment({key:unlock?'auto-unlock':'crew',area:'sheet',title,tone:d.color,size:unlock||a.key==='awake'?2:1,
+      art:unlock?moveArt(who,count):'<img src="'+portrait(who)+'" alt="">',
+      detail:unlock?d.name+' · '+autoKits[who][count].name:a.key==='star'?'승성 완료':a.key==='awake'?fmt(d.awake):'대원 레벨 상승'})
+    }
    }
    side.append(act)
   }

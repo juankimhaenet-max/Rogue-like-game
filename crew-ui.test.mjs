@@ -16,7 +16,9 @@ try{
  await p.goto(url)
  await tap('게스트로 시작');await main()
  if(url.startsWith('http')){
-  await p.waitForFunction(()=>['rush-banners','talents','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
+  await p.waitForFunction(()=>['rush-banners','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
+  assert.equal(await p.locator('.battle-strip .skill-mark').count(),6)
+  assert(await p.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.includes('/talents')&&r.name.includes('.webp'))))
  }
  await dock(1);await tap('대원')
  assert(await p.getByRole('button',{name:'현재 전투 대원'}).isDisabled())
@@ -76,7 +78,7 @@ try{
   }
  }
  await p.setViewportSize({width:390,height:844})
- const names=['키온','틴트','리프'],weapons=['엔터 키보드','스플래시 붓','스타 기타'],casts=['강제 종료','페인트 샤워','별빛 앙코르']
+ const names=['키온','틴트','리프'],weapons=['엔터 키보드','스플래시 붓','스타 기타'],casts=['퇴근 엔터','삼색 스윙','별빛 코드']
  async function pick(i){
   await dock(1)
   await tap('대원')

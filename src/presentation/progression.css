@@ -12,7 +12,6 @@ body main>section[data-dock]:not(.home):not([hidden])~button.lobby-back{
 body main button.lobby-back svg{height:6.5cqw;width:6.5cqw}
 body main>section.home[data-dock]:not([hidden])~.town-dock{grid-template-columns:repeat(3,1fr) 1.6fr repeat(3,1fr)}
 body main .town-dock button:last-child svg{width:clamp(28px,min(10cqw,5.3dvh),46px);height:auto;filter:drop-shadow(0 2px #130932)}
-body main .home[data-dock] .city-run .history-key.growth-key{right:auto;left:max(14.6cqw,50px);color:#ffe253}
 body main section.home[data-dock] button.battle-strip{gap:.6cqw;padding:0 .65cqw;width:58%}
 body main section.home[data-dock] button.next-step{width:42%;padding:0 1.5cqw;gap:1.2cqw}
 body main .home .battle-strip>i{width:min(6.57cqw,var(--hub-strip)*.72);position:relative}

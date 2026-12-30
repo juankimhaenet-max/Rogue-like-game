@@ -385,14 +385,15 @@ export class Build{
  return true
  }
  get recipes(){return this.rankCap===3?allCombos:combos}
- pairing(i:number){
+ pairing(i:number){return this.pairings(i)[0]}
+ pairings(i:number){
   return this.recipes.flatMap((c,j)=>{
    if(this.evo.has(j)||c.a!==i&&c.b!==i)return []
    const other=c.a===i?c.b:c.a,rank=comboRank(j,this.rankCap)
    if(!this.rank[other]&&!this.allowed(other))return []
    const ready=this.rank[c.a]+Number(c.a===i)>=rank&&this.rank[c.b]+Number(c.b===i)>0
-   return [{...c,other,rank,ready,owned:this.rank[other]>0}]
-  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.owned)-Number(a.owned))[0]
+   return [{...c,index:j,other,rank,ready,owned:this.rank[other]>0}]
+  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.owned)-Number(a.owned))
  }
  allowed(i:number){
  const d=fieldSkills[i]

@@ -177,14 +177,13 @@ main .home[data-dock] .city-run .pilot-unit, main .home[data-dock] .city-run .un
  bottom:max(21%,46px);filter:drop-shadow(0 3px 1px #1b0d55b3)
 }
 main .home[data-dock] .city-run .pilot-unit{height:39%;width:32%}
-main .home .city-run :is(.nameplate,.unit b){
+main .home .city-run .unit b{
  background:#0d0a32dd;color:#fff;padding:.65cqw 1.8cqw .45cqw;font-size:clamp(10px,2.8cqw,14px);
  text-shadow:0 1px 2px #090411;line-height:1.1;border:1px solid #afabff7d
 }
 main .home .city-run .unit b{color:#ffe5dc;border-color:#ee739a}
 main .home .city-run .unit b:empty{display:none}
 main .home .city-run .pilot-life{width:58%;left:21%;height:clamp(5px,1.5cqw,7px);background:#161036;box-shadow:0 1px #06072c}
-main .home .city-run .nameplate{top:12%}
 main .home .city-run .life-fill{background:linear-gradient(#c0ff71,#23e98a)}
 main .home[data-dock] .city-run .route{
  bottom:0;left:0;width:100%;padding:0 3.2cqw;height:clamp(36px,16.5%,55px);display:grid;
@@ -308,7 +307,6 @@ main .home .training-row:has(button:enabled:active){transform:translateY(1px);fi
  main .home .training-modes{padding-top:1.2cqw}
  main .home .training-row .lobby-icon{max-width:11.8cqw}
  main .home[data-dock] .city-run .pilot-unit,main .home[data-dock] .city-run .unit{bottom:max(24%,46px)}
- main .home .city-run .nameplate{display:none}
  main .home[data-dock] .city-run .pilot-unit{height:36%}
  main .home .city-run .battle-layer{top:0}
  main .home .city-run .lane-skill{top:max(30%,52px);font-size:10px}

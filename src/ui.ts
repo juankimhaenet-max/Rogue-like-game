@@ -2,7 +2,7 @@ import {frameReady} from './domain/identity'
 import {avatar,playerCard} from './presentation/playerCard'
 import {weeklyLabel,weeklyRoom,weeklyPause,weeklyResult} from './presentation/weekly'
 import {enterWeekly,finishWeekly} from './application/weekly'
-import {goalStrip,targetCard,bindPins} from './presentation/evolution'
+import {goalStrip,targetCard,bindPins,draftRecipe} from './presentation/evolution'
 import {offerCut,showWeakened} from './presentation/firstCut'
 import {availableCount} from './domain/discovery'
 import {nextSkill,evolutionLibrary,gearLibrary,skillLibrary,skillNote} from './presentation/library'
@@ -50,12 +50,23 @@ const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
 import {celebrate,chosenCard,spot} from './presentation/feedback'
 import {mountScenes} from './presentation/sceneMotion'
+import {rewardMoment,impactAudio,prizePulse,aquaSky} from './presentation/celebrations'
+import {firstCutHighlight,streetHighlights,settlementHighlights,weeklyHighlights} from './presentation/highlights'
+import {playImpact} from './presentation/impact'
 import {motionControl} from './presentation/motion'
 import {dialogueControl,mountDialogue} from './presentation/dialogue'
 import {ranking} from './presentation/ranking'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
+impactAudio(strength=>{
+ if(muted||!volume.fx||speed>2||location.search.includes('bench')||!navigator.userActivation?.hasBeenActive)return
+ if(typeof AudioContext==='undefined')return
+ try{
+  audio??=new AudioContext()
+  if(audio.state==='running')playImpact(audio,strength)
+ }catch{/* Audio may be unavailable in a silent or suspended webview. */}
+})
 function playMusic(){
  if(muted||!volume.music||location.search.includes('bench'))return
  // Pause or leave can cancel an in-flight media request on a cold mobile connection.
@@ -282,7 +293,9 @@ function idle(dt:number,now:number){
  if(ticks<1)return
  const delta=ticks/60
  elapsedIdle=Math.max(0,elapsedIdle-delta)
+ const oldBest=save.run.best,oldXP=save.run.xp,oldGold=save.gold,oldRed=save.core
  const nextItem=save.next,message=advance(save,delta)
+ if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
  if(lobby){paintLane(panel,save);updateDialogue?.(delta,now<until)}
@@ -469,6 +482,10 @@ function home(){
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
    ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
+  const guide=button('<i aria-hidden="true">?</i>가이드',()=>details('growth',save,persist,home,start,()=>book(3)),'help-key')
+  guide.setAttribute('aria-label','가이드')
+  guide.setAttribute('aria-haspopup','dialog')
+  panel.querySelector('header')!.append(guide)
   panel.className='options preferences';menu(-1)
  })
  settings.setAttribute('aria-label','설정')
@@ -506,9 +523,7 @@ function home(){
  rank.className='history-key reserved-rank'
  rank.setAttribute('aria-label','랭킹')
  rank.innerHTML='<svg class="lobby-icon" viewBox="0 0 48 48" aria-hidden="true" stroke="#191535" stroke-width="3" stroke-linejoin="round"><path d="M4 23H17V40H4Z" fill="#c3dbff"/><path d="M31 27H44V40H31Z" fill="#e7a875"/><path d="M16 17H32V40H16Z" fill="#ffd251"/><path d="M24 2L27 8L34 9L29 14L30 21L24 18L18 21L19 14L14 9L21 8Z" fill="#fff57b"/><path d="M21 28L25 25V35" fill="none" stroke-width="3.8"/></svg>랭킹'
- const growth=button(lobbyIcon('bolt')+'성장',()=>details('growth',save,persist,home,start),'history-key growth-key')
- growth.setAttribute('aria-label','성장 안내')
- panel.querySelector('.city-run')!.append(rank,growth)
+ panel.querySelector('.city-run')!.append(rank)
  const week=button(weeklyLabel(save),()=>openWeekly(),'weekly-key')
  week.setAttribute('aria-label','주간 서버')
  week.classList.toggle('earned',save.weekly.unlocked)
@@ -546,7 +561,7 @@ function book(page:number){
   panel.className='base rush-panel combat-book'
   panel.dataset.room=page===5?'6':page===4?'5':'7'
   panel.querySelector('nav')!.append(...tabs)
-  if(page===5)skillLibrary(save,$('.catalog'),$('.detail'),describe)
+  if(page===5)skillLibrary(save,$('.catalog'),$('.detail'),describe,persist)
   else if(page===4)gearLibrary(save,$('.catalog'),$('.detail'))
   else evolutionLibrary(save,$('.catalog'),$('.detail'),persist)
   menu(-1)
@@ -610,6 +625,13 @@ function mountTraining(){
    update(panel,save,performance.now()<until?banner:'')
    syncTraining()
    celebrate(row.querySelector('.lobby-icon'),'Lv.'+save.up[i])
+   prizePulse(row.querySelector('.bonus'))
+   prizePulse(panel.querySelector('.combat-power strong'),80)
+   if(save.up[i]===trainingMax||Math.floor(level/10)<Math.floor(save.up[i]/10)){
+    const major=save.up[i]===trainingMax||Math.floor(level/100)<Math.floor(save.up[i]/100)
+    rewardMoment({area:'street',key:'training',title:name+' Lv.'+save.up[i],detail:save.up[i]===trainingMax?'최고 레벨 달성':'누적 효과 +'+Number(bonus(i,save.up[i]).toFixed(2))+training[i].unit,
+     art:upgradeIcon(i),size:major?1:0,tone:major?undefined:aquaSky})
+   }
   })
   const info=row.querySelector<HTMLElement>('.train-info')!
   info.onclick=()=>{
@@ -702,15 +724,17 @@ function closeWeekly(g:Game){
  },'primary')
  show(weeklyResult(g,result)+(saved?'':'<p>기록을 저장하지 못했어요. 저장 상태를 확인해 주세요.</p>'),retry,button('주간 서버',next),button('로비',home))
  panel.className='server-end debrief'
+ if(saved)weeklyHighlights(result)
 }
 function finish(g:Game){
  if(g!==game)return
  if(g.weekly){closeWeekly(g);return}
+ const personalBest=g.t>save.best
  const result=settleSortie(save,g)
  if(!result)return
  const opened=unlock(save)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
- persist()
+ const saved=persist()
  game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
  // Revisiting the receipt must never settle or credit the sortie twice.
  const renderReport=(offset=0)=>{
@@ -745,6 +769,7 @@ function finish(g:Game){
   if(pass)pass.onclick=()=>openShop({tab:'pass',report:revisit()})
  }
  renderReport()
+ if(saved)settlementHighlights(g,result,opened,personalBest)
 }
 function guideComplete(g:Game){
  g.guided=false
@@ -753,6 +778,7 @@ function guideComplete(g:Game){
   cutSummary(g,true)+'<div class="result-goal">지금 정산해도 약화는 유지돼요.<br>계속하면 전원을 두 개 더 끊을 수 있어요.</div>',
   button('계속 전투',pause,'primary'),button('약화 적용 · 정산하기',()=>finish(g)))
  panel.className='intermission'
+ firstCutHighlight(g)
 }
 function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
  const resume=button('계속하기',pause,'primary')
@@ -807,21 +833,16 @@ function choice(g:Game){
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
  const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=grades[rarity]
- const recipe=skill?undefined:recipeFor(x)
- const partner=recipe?recipe.passive+6:-1
- const pair=skill?c.pairing(i):undefined
+ const link=draftRecipe(g,x)
  const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+g.activeSkills.length+'/2'
- const hint=recipe?(g.levels[partner]?'보유 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
- pair?(pair.ready?'★ 지금 진화 · '+pair.name+'　'+pair.effect:
-  (pair.owned?'보유 · ':'조합 · ')+fieldSkills[pair.other].name+(pair.a===i?' · 내 스킬 Lv.'+pair.rank:' Lv.'+pair.rank)+' → '+pair.name):''
  const debut=skill&&c.debut===i&&!level
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
  const color=colors[rarity]
  const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
- '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+(hint?'<em>'+hint+'</em>':'')+
+ '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+(link?.html||'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
- '<small>'+role+'</small>'+((pair?.ready||recipe&&g.levels[partner]&&next===3)?'<small>진화</small>':next===3?'<small>최대 강화</small>':'')+'</div></div>'
+ '<small>'+role+'</small>'+(link?.badge?'<small>'+link.badge+'</small>':next===3?'<small>최대 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
  const exclusive=skill?d.owner===g.hero:x===g.hero
  if(exclusive){
@@ -847,7 +868,7 @@ function choice(g:Game){
  }
  card.style.setProperty('--tint',color)
  card.dataset.rarity=String(rarity)
- if(pair?.ready)card.classList.add('evolves')
+ if(link?.badge)card.classList.add('evolves')
  if(debut)card.classList.add('debut')
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card

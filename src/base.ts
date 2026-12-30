@@ -1,3 +1,4 @@
+import {rewardMoment} from './presentation/celebrations'
 import {celebrate,aqua,amber,pink} from './presentation/feedback'
 import {pop} from './presentation/motion'
 import {attachReport,menuHeader,amount} from './presentation/menuHeader'
@@ -45,7 +46,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   return '로비 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 후 · 전투 30초 생존'
  }
  let state=''
- let outfitView:{load:number[],power:number}|undefined
+ let outfitView:{load:number[],power:number,set:number}|undefined
  function render(keep=true,refresh=false){
  onTab(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
@@ -69,7 +70,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
    if(result&&s.next>before){
     const piece=sheet?s.bag.find(x=>x.uid===uid):undefined
     const target=panel.querySelector(piece?'.gear-summary .gear-art':'.gear-bar b')
-    celebrate(target,piece?grades[piece.rank]+' 합성':(s.next-before)+'회 합성',piece?M.colors[piece.rank]:amber)
+    celebrate(target,piece?grades[piece.rank]+' 합성':(s.next-before)+'회 합성',piece?colors[piece.rank]:amber)
+    const best=s.bag.filter(g=>g.uid>=before).sort((a,b)=>b.rank-a.rank)[0]
+    if(best)rewardMoment({key:'fusion-gear',title:grades[best.rank]+' 합성!',detail:gear[best.id].name+(s.next-before>1?' · 총 '+(s.next-before)+'회':''),
+     tone:colors[best.rank],art:gearArt(best.id),size:best.rank>=5?2:1})
    }
   })
   return 'exit'
@@ -91,6 +95,9 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   const target=panel.querySelector('.gear-summary .gear-art')
   const bounds=side.getBoundingClientRect(),top=target?.getBoundingClientRect().top??-1
   celebrate(top>=bounds.top?target:panel.querySelector('.studio-top'),'강화 성공',amber)
+  const item=s.bag.find(x=>x.uid===uid)
+  if(item&&(item.lv%5===0||item.lv===balance.gearCaps[item.rank]))rewardMoment({
+   key:'upgrade',title:'장비 +'+item.lv+' 달성!',detail:gear[item.id].name,art:gearArt(item.id),tone:colors[item.rank]})
  }
  if(b.dataset.talent)celebrate(panel.querySelector('[data-talent="'+b.dataset.talent+'"] .ability'),s.tree[Number(b.dataset.talent)]+'단계',aqua)
  }
@@ -158,13 +165,18 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  }
  {
  const last=outfitView
- outfitView={load:s.load.slice(),power:power(v)}
+ outfitView={load:s.load.slice(),power:power(v),set:v.set}
+ if(last&&v.set>=0&&last.set!==v.set){
+  const suit=sets[v.set]
+  rewardMoment({key:'outfit',title:'세트 완성!',detail:suit.name+' · '+suit.title,art:setMark(v.set),size:2})
+ }
  if(last&&!sheet){
   let count=0
   s.load.forEach((id,i)=>{
    if(id!==last.load[i])pop(panel.querySelector('[data-wear="'+i+'"]'),1.12,40*count++)
   })
   const diff=outfitView.power-last.power
+  if(count>1&&diff>0)rewardMoment({key:'equip',title:'전투력 +'+diff.toLocaleString('ko-KR'),detail:'장비 '+count+'개 교체',art:lobbyIcon('cross'),tone:aqua,size:0})
   if(count)celebrate(bar.querySelector('b'),diff?'전투력 '+(diff>0?'+':'')+diff.toLocaleString('ko-KR'):'교체 완료',diff<0?pink:aqua)
  }
  const controls=document.createElement('div');controls.className='filters';list.before(controls)
@@ -243,7 +255,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
     uid=piece.uid;view.slot=view.rank=view.set=-1;view.hideWorn=false;sheet=true
    }
    save();render()
-   if(piece)celebrate(panel.querySelector('.gear-summary .gear-art'),grades[piece.rank]+' 조립',M.colors[piece.rank])
+   if(piece){
+    celebrate(panel.querySelector('.gear-summary .gear-art'),grades[piece.rank]+' 조립',colors[piece.rank])
+    rewardMoment({key:'craft',title:grades[piece.rank]+' 조립!',detail:gear[piece.id].name,art:gearArt(piece.id),tone:colors[piece.rank],size:piece.rank>=5?2:1})
+   }
   })
   return 'exit'
  },tools)

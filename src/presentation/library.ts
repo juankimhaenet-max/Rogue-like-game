@@ -1,3 +1,5 @@
+import {inspectSkill,related} from './skillInspect'
+import {skillColor} from './skillMarks'
 import {emblem,pinButton,bindPins,discoveryLabel} from './evolution'
 import {canPin,compatible} from '../domain/evolutionGoals'
 import {ability,kitIcon} from '../ability'
@@ -45,9 +47,11 @@ function library(list:HTMLElement,group:Category,status:Category,entries:(i:numb
  }
  draw()
 }
-const entry=(art:string,name:string,tag:string,details:string,hint:string,tint:string,preview?:number)=>{
- const node=preview===undefined?'div':'button'
- return `<${node} class="library-row" style="--mark:${tint}" ${preview===undefined?'':'data-try="'+preview+'" aria-haspopup="dialog" aria-label="'+name+' '+tag+' 착용 미리보기"'}>${art}<div><div><b>${name}</b><span>${tag}</span></div>${details}<small>${hint}</small></div></${node}>`
+const entry=(art:string,name:string,tag:string,details:string,hint:string,tint:string,id:number,skill=false)=>{
+ const links=skill?related[id].length:0
+ const action=skill?'data-inspect="'+id+'"':'data-try="'+id+'"'
+ const caption=skill?'성장 효과'+(links?' · 진화 '+links+'종':''):'착용 미리보기'
+ return `<button class="library-row" style="--mark:${tint}" ${action} aria-haspopup="dialog" aria-label="${name} ${tag} ${caption}">${art}<div><div><b>${name}</b><span>${tag}</span>${skill?'<em>'+(links?'진화 '+links+'종':'상세')+' ›</em>':''}</div>${details}<small>${hint}</small></div></button>`
 }
 const builds=[0,1,2].map(i=>sets[i].name+' 8부위 · '+sets[i].desc)
 export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
@@ -80,7 +84,7 @@ export function skillNote(s:Profile){
  const pilot=heroes[s.run.pilot].name,total=skills.filter(d=>pilotSkill(s,d)).length
  return pilot+' 사용 가능 '+total+'종 · '+(progressToNext(s)?'전투 생존 시간으로 추가 해금':'모든 스킬 해금 완료')
 }
-export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string){
+export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string,save:()=>void){
  side.hidden=true
  library(list,{label:'스킬 희귀도',options:['전체 등급',...grades.slice(0,5)]},{label:'스킬 발견 상태',options:['전체 스킬','전투 해금','해금 예정','사용 가능']},(a,b)=>
   skills.filter(d=>{
@@ -91,13 +95,17 @@ export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describ
    const i=d.id,learned=discovered(s,i)
    const hint=d.owner>=0?heroes[d.owner].name+' 전용':!canEquipSkill(s.run.pilot,i)?'리프 근접 불가':d.requires>=0?'선행 · '+skills[d.requires].name:d.exclude>=0?'동시 선택 불가 · '+skills[d.exclude].name:''
    const state=!learned?'전투 '+duration(unlockTime(s,i))+' 더 플레이':s.unseen.includes(i)?'전투 첫 등장 예정':'전투 Lv.3까지'
-   return entry(ability(i+12),d.name,learned?grades[d.rarity]:'잠김',describe(i),state+(hint?' · '+hint:''),colors[d.rarity])
+   return entry(ability(i+12),d.name,learned?grades[d.rarity]:'잠김',describe(i),state+(hint?' · '+hint:''),colors[d.rarity],i,true)
   }),nextSkill(s))
+ list.onclick=e=>{
+  const tile=(e.target as Element).closest<HTMLButtonElement>('[data-inspect]')
+  if(tile)inspectSkill(s,Number(tile.dataset.inspect),save)
+ }
 }
 export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement,save:()=>void){
  list.hidden=true
- const row=(art:string,name:string,formula:string,effect:string,allowed:boolean,action='')=>
-  '<div class="recipe-row"><div>'+art+'</div><div><b>'+name+'</b>'+(!allowed?'<small>다른 대원용</small>':'')+
+ const row=(art:string,name:string,formula:string,effect:string,allowed:boolean,action='',tone='',index=-1)=>
+  '<div class="recipe-row" '+(tone?'data-combo="'+index+'" style="--link:'+tone+'"':'')+'><div>'+art+'</div><div><b>'+name+'</b>'+(!allowed?'<small>다른 대원용</small>':'')+
    '<div>'+formula+'</div><small>'+effect+'</small></div>'+action+'</div>'
  const start=recipes[0].minute*WAVE_SECONDS
  side.innerHTML='<div class="combo-ledger"><b>진화 기록 '+s.evolutionLog.found.length+' / '+allCombos.length+'</b><div class="pinned-summary" role="status"></div><small>재료 카드에 목표 표시 · 등장 확률은 그대로예요.</small><a href="#combo-list">스킬 조합 보기 ↓</a></div><h3>무기 진화</h3><p>무기 Lv.3과 짝 패시브를 모으세요. '+Math.floor(start/60)+'분 '+start%60+'초부터 등장하는 보스의 상자에서 진화해요.</p>'+
@@ -109,7 +117,7 @@ export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement,sav
    const ready=discovered(s,c.a)&&discovered(s,c.b)
    const tag=owner>=0?heroes[owner].name+' 전용 · ':comboRank(i)===2?'전투 전용 · ':''
    return row(ability(c.a+12)+ability(c.b+12)+emblem(i),c.name,skills[c.a].name+' Lv.'+comboRank(i)+' + '+skills[c.b].name,
-    tag+(ready?discoveryLabel(s,i)+' · ':'미해금 · ')+c.effect,compatible(s.run.pilot,i),canPin(s,i)?pinButton(s,i):'')
+    tag+(ready?discoveryLabel(s,i)+' · ':'미해금 · ')+c.effect,compatible(s.run.pilot,i),canPin(s,i)?pinButton(s,i):'',skillColor(c.a),i)
   }).join('')
  bindPins(side,s,save)
  side.querySelector<HTMLAnchorElement>('.combo-ledger a')!.onclick=e=>{e.preventDefault();side.querySelector('#combo-list')!.scrollIntoView({block:'start'})}

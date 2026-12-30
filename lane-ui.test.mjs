@@ -44,7 +44,7 @@ try{
   return count
  })
  const overlap=(a,b)=>a&&b&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y
- const names=['강제 종료','페인트 샤워','별빛 앙코르']
+ const names=['퇴근 엔터','삼색 스윙','별빛 코드']
  for(const [h,width,height] of [[0,320,568],[1,390,844],[2,430,932]]){
   await p.setViewportSize({width,height})
   await stage(h)

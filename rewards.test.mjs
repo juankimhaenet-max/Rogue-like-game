@@ -44,7 +44,7 @@ for(const name of ['picks','circuits']){
   assert.equal(badge,({'전설':'rgb(255, 175, 89)','일반':'rgb(203, 212, 221)','고급':'rgb(119, 255, 168)','희귀':'rgb(114, 186, 255)','영웅':'rgb(215, 160, 255)'})[label])
  }
  await p.screenshot({path:'reports/'+name+'.png'})
- const n=await p.locator('.pick .ability').count()
+ const n=await p.locator('.pick .pick-art>.ability').count()
  assert.equal(n,3)
  assert.equal(await p.locator('.pick .ticks i').count(),3*n)
  if(name==='picks'){

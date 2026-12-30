@@ -1,3 +1,4 @@
+import {clearMoment} from './celebrations'
 import {lively,play,pop} from './motion'
 
 // Watch only the panel boundary. The 60 Hz fight, damage counters and live
@@ -12,6 +13,7 @@ export function mountScenes(panel:HTMLElement){
   const details=!!panel.querySelector('.gear-cover')
   const moved=key!==scene,changed=moved||name!==tab
   const item=details&&!sheet
+  if(moved)clearMoment(true)
   if(moved)panel.parentElement?.querySelectorAll(':scope>.rush-cue').forEach(e=>{
    if((e as HTMLElement).dataset.cue!=='pick'||key!=='field')e.remove()
   })

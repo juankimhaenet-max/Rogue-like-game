@@ -1,11 +1,11 @@
 [
- {"name":"백스페이스","stat":"push","amount":34,"rarity":1,"owner":0,"desc":"키보드로 일반 적을 밀어내요"},
- {"name":"더블 엔터","stat":"repeat","amount":40,"rarity":2,"owner":0,"desc":"세 번째 키보드 공격에 추가 피해"},
- {"name":"덧칠","stat":"coat","amount":24,"rarity":1,"owner":1,"desc":"같은 대상에 물감을 다시 맞히면 추가 피해"},
- {"name":"쌍둥이 펜촉","stat":"twin","amount":42,"rarity":2,"owner":1,"desc":"두 번 쏠 때마다 중심에 물감 한 발 추가"},
+ {"name":"밀어내기 키","stat":"push","amount":34,"rarity":1,"owner":0,"desc":"키보드로 일반 적을 밀어내요"},
+ {"name":"연타 매크로","stat":"repeat","amount":40,"rarity":2,"owner":0,"desc":"세 번째 키보드 공격에 추가 피해"},
+ {"name":"덧칠 브러시","stat":"coat","amount":24,"rarity":1,"owner":1,"desc":"같은 대상에 물감을 다시 맞히면 추가 피해"},
+ {"name":"더블 브러시","stat":"twin","amount":42,"rarity":2,"owner":1,"desc":"두 번 쏠 때마다 중심에 물감 한 발 추가"},
  {"name":"저음 결계","stat":"bass","amount":18,"rarity":1,"owner":2,"desc":"음파에 맞은 일반 적의 이동 속도 감소"},
- {"name":"솔로 파트","stat":"solo","amount":35,"rarity":2,"owner":2,"desc":"마법진 안에 적이 세 마리 이하면 추가 피해"},
- {"name":"취약점 분석","stat":"hunter","amount":16,"rarity":2,"owner":-1,"desc":"엘리트와 보스에게 추가 피해"},
- {"name":"파일 삭제","stat":"execute","amount":10,"rarity":1,"owner":-1,"desc":"남은 체력이 적은 일반 적 즉시 처치"},
- {"name":"비상 전원","stat":"reserve","amount":16,"rarity":2,"owner":-1,"desc":"체력이 30% 이하가 되면 보호막 생성"}
+ {"name":"기타 솔로","stat":"solo","amount":35,"rarity":2,"owner":2,"desc":"마법진 안에 적이 세 마리 이하면 추가 피해"},
+ {"name":"보스 스캔","stat":"hunter","amount":16,"rarity":2,"owner":-1,"desc":"엘리트와 보스에게 추가 피해"},
+ {"name":"즉시 삭제","stat":"execute","amount":10,"rarity":1,"owner":-1,"desc":"남은 체력이 적은 일반 적 즉시 처치"},
+ {"name":"비상 배터리","stat":"reserve","amount":16,"rarity":2,"owner":-1,"desc":"체력이 30% 이하가 되면 보호막 생성"}
 ]

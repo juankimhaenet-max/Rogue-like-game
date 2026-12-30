@@ -1,0 +1,78 @@
+/* Keep recipe colours inside the card. The outside frame always means rarity. */
+body main section.rewards button.pick .pick-info em.fusion-line{
+ display:flex;align-items:center;flex-wrap:wrap;gap:.55cqw 1.1cqw;
+ max-width:100%;border:0;border-left:2px solid var(--link,#bcd1ff);border-radius:1.5cqw;
+ background:linear-gradient(110deg,#100e35b8,#1b173a61);
+ font-size:max(11.75px,3.1cqw);line-height:1.24;text-shadow:none;padding:.75cqw 1.25cqw;
+ color:#efeeff!important;word-break:keep-all;margin:.9cqw 0
+}
+body main section.rewards button.pick .fusion-line .ability{
+ height:clamp(17px,4.9cqw,24px);width:clamp(17px,4.9cqw,24px);
+ flex:none;border-radius:22%;box-shadow:none;float:none;margin:0;padding:0;border:0
+}
+body main .pick-info .fusion-line span,body main .pick-info .fusion-line i{
+ display:inline;position:static;background:none;border:0;color:inherit;text-align:left;
+ padding:0!important;margin:0;font:inherit;float:none;width:auto;height:auto;white-space:normal;box-shadow:none
+}
+body main .pick-info .fusion-line span:last-child{color:var(--link,#ffe79b)}
+body main .pick-info .fusion-line i{font-size:1.25em;color:#fff}
+body main section.rewards .pick.evolves .fusion-line[data-ready=true]{background:#23163e;--link:#fff48f!important}
+body main .pick-info .fusion-result{color:#fff4b6!important;font-size:max(11px,3cqw);line-height:1.3;display:block;text-align:left}
+body main section.rewards .pick.evolves .ticks small:last-child{color:#312040!important;background:#ffe55d;padding:.55cqw 1.4cqw;text-shadow:none;border-radius:1.4cqw}
+body main .base.rush-panel .columns .catalog button.library-row[data-inspect]{
+ border:1px solid #5e61a6;border-left:3px solid var(--mark);width:100%;height:auto;
+ box-shadow:inset 0 1px #ffffff17,0 2px #100f2c;padding:2.35cqw;line-height:1.36;
+ background:linear-gradient(118deg,#383775,#292455)!important;color:#f8f6ff!important;text-shadow:none;
+ margin:.4cqw 0;min-height:17cqw
+}
+body main .base.rush-panel .library-row[data-inspect] em{
+ display:block;flex:none;width:auto;height:auto;position:static;padding:0;color:#a2fcf7;
+ font-style:normal;font-size:max(11.5px,3.3cqw);margin-left:auto;letter-spacing:-.015em
+}
+body main .base.rush-panel .recipe-row[data-combo]:not(:has([aria-pressed=true])){
+ border-inline-start:3px solid var(--link);
+ background:linear-gradient(110deg,color-mix(in srgb,var(--link) 15%,#292558),#22204e 75%)
+}
+body main .base.rush-panel .recipe-row[data-combo]>div:first-child{
+ grid-template-columns:8.4cqw 11.4cqw;gap:.85cqw 1.4cqw
+}
+body main .base.rush-panel .recipe-row[data-combo] .combo-emblem.ability{
+ height:11.4cqw;width:11.4cqw;box-shadow:0 0 8px color-mix(in srgb,var(--link) 50%,transparent)
+}
+body dialog.gear-studio.skill-inspector[open]{font-size:clamp(14px,3.8vw,18px);overflow-x:hidden;overscroll-behavior:contain;word-break:keep-all;text-align:left}
+body dialog.skill-inspector .inspect-lead,body dialog.skill-inspector .fusion-guide>div{
+ display:flex;align-items:center;gap:.82em;line-height:1.3
+}
+body dialog.skill-inspector .inspect-lead .ability{width:3.9em;height:3.9em;flex:none;margin:0;float:none}
+body dialog.skill-inspector .inspect-lead b{font-size:1.32em;color:white}
+body dialog.skill-inspector :is(.inspect-lead,.fusion-guide) small{
+ display:block;letter-spacing:0;margin-top:4px;font-size:max(12px,.9em);font-style:normal;color:#c9dcff
+}
+.skill-inspector .inspect-levels{
+ margin:.8em 0;padding:.68em .8em;border-radius:14px;display:grid;gap:.68em;background:#161340;
+ border:1px solid #574d96
+}
+.skill-inspector .inspect-levels div{display:grid;grid-template-columns:2.8em 1fr;gap:6px}
+body dialog.skill-inspector .inspect-levels b{color:#85ffef}
+body dialog.skill-inspector .inspect-levels div:last-child b{color:#ffe567}
+body dialog.skill-inspector h3{font-size:1.1em;color:#fff3ba;margin:1em 0 .3em}
+body dialog.gear-studio.skill-inspector p{color:#dde0ff;text-align:left;font:inherit;line-height:1.45;margin:.42em 0}
+body dialog.gear-studio.skill-inspector .fusion-guide{
+ border-radius:13px;padding:10px;margin-top:10px;
+ background:linear-gradient(136deg,color-mix(in srgb,var(--link) 18%,#201a4a),#1b1943 76%);border:1px solid #6162a1
+}
+body dialog.gear-studio.skill-inspector .fusion-guide:has([aria-pressed=true]){border-color:#ffd764}
+body dialog.skill-inspector .fusion-guide b{color:#fff394;font-size:1.08em}
+body dialog.skill-inspector .fusion-guide strong{display:block;font-size:1em;color:#fff;margin-top:9px;line-height:1.35}
+body dialog.skill-inspector .combo-link{
+ font-size:1em;line-height:1.15;display:flex;align-items:center;gap:4px;position:static;flex:none;float:none;color:white;
+ width:auto;height:auto;padding:0;border:0;background:none;margin:0
+}
+body dialog.skill-inspector .combo-link i{display:inline;position:static;float:none;background:none;width:auto;height:auto;padding:0;box-shadow:none;border:0;font:inherit}
+body dialog.skill-inspector .combo-link .ability{flex:none;float:none;width:2.28em;height:2.28em;border-radius:22%;margin:0}
+body dialog.skill-inspector .combo-link .combo-emblem{width:2.85em;height:2.85em}
+body dialog.skill-inspector button.pin-combo{
+ display:block;width:100%;min-height:46px;margin:9px 0 0;color:#11284a!important;
+ background:linear-gradient(#92fff3,#39dac0)!important;text-shadow:none
+}
+body dialog.skill-inspector button.pin-combo[aria-pressed=true]{background:linear-gradient(#fff895,#ffbc3e)!important}

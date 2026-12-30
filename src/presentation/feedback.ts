@@ -1,3 +1,4 @@
+import {rewardMoment} from './celebrations'
 import {icon} from '../lobby'
 import {lobbyIcon,walletGem} from './lobbyArt'
 import type {Profile} from '../meta'
@@ -92,10 +93,14 @@ const token=['gold','blue','red','box']
 const tones=[amber,aqua,'#ff5778',mint]
 export function rewardFrom(button:Element,s:Profile){
  const from=spot(button),before=balances(s)
- return ()=>{
+ return (title:string,major=false)=>{
   if(!from||!lively())return
   const gains=balances(s).map((n,i)=>n-before[i])
   if(!gains.some(n=>n>0))return
+  const labels=['G','다이아','레드','장비']
+  const details=gains.flatMap((n,i)=>n>0?['+'+n.toLocaleString('ko-KR')+' '+labels[i]]:[])
+  const summary=details.join(' · ')
+  rewardMoment({key:'claim',title,size:major?2:1,detail:summary.length>26?details[0]+' 외 '+(details.length-1)+'종':summary})
   const box=layer('reward',amber,916)
   sparks(box,from,1.12)
   const art=[icon('coin'),walletGem,walletGem,lobbyIcon('bag')]

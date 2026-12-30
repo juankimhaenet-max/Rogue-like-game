@@ -18,7 +18,16 @@ body main section.home[data-dock] .lobby-top button.face{max-width:calc(var(--hu
 body main .home[data-dock] .city-run :is(.map-open,.history-key){
  zoom:var(--ui-scale);min-height:52px
 }
-body main .home[data-dock] .city-run .history-key{min-width:51px}
+body main .home[data-dock] .city-run .history-key{
+ zoom:1;left:1.25cqw;right:auto;min-width:44px;min-height:44px;width:clamp(44px,10.4cqw,55px);
+ height:clamp(44px,11.4cqw,56px);font-size:clamp(10px,2.76cqw,14px);justify-content:center;gap:1px
+}
+body main .home[data-dock] .city-run .history-key .lobby-icon{
+ width:clamp(24px,6.8cqw,33px);height:clamp(24px,6.8cqw,33px)
+}
+body main .home[data-dock] .city-run .history-key[data-action=story]{
+ top:auto;bottom:calc(clamp(36px * var(--ui-scale),16.5%,55px * var(--ui-scale)) + 4.8cqw)
+}
 body main .home[data-dock] .city-run :is(.city-notice,.lane-skill){zoom:var(--ui-scale)}
 body main .home[data-dock] .city-run .pilot-unit{height:min(36%,23.5cqw)}
 body main .home[data-dock] .city-run .unit{max-height:18.5cqw;max-width:19%}

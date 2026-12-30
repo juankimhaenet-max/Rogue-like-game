@@ -1,6 +1,7 @@
+import {rewardMoment} from './celebrations'
 import {decision} from './decision'
 import {chapterTask} from '../domain/progression'
-import {supportBrief,journeyGuide} from './journey'
+import {guidePage} from './fieldGuide'
 import {goldPerMinute} from '../application/expedition'
 import {stageMap} from './stageMap'
 import {openDetail} from './dock'
@@ -12,7 +13,7 @@ import {grades,heroes,dropTable,type Profile} from '../meta'
 import {bossInterval,endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
 import {status} from '../application/expedition'
 import {portrait} from '../render'
-import {powerDetails,powerTag} from './powerUI'
+import {powerTag} from './powerUI'
 import {perCut} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
 import {play,pop} from './motion'
@@ -27,7 +28,7 @@ export function city(){
  <div class="city-run">
  <div class="horizon"></div><div class="trackway"></div>
  <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}${gateTrack}</button><p></p></header>
- <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
+ <div class="pilot-unit"><img alt=""><div class="pilot-life"><div class="life-fill"></div></div></div>
  <canvas width="1280" height="640" class="lane-trails" aria-hidden="true"></canvas>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
  <div class="pilot-skill" hidden></div>
@@ -56,7 +57,6 @@ export function update(root:HTMLElement,s:Profile,message:string){
   if(img.getAttribute('src')!==url)img.src=url
  }
  picture('.pilot-unit img',portrait(hero.id))
- setText(find('.nameplate'),hero.name)
  panel.dataset.weapon=String(weaponOf(s))
  setText(find('.face em'),'Lv.'+short(t.lv))
  setText(find('.identity b'),'로비 · '+hero.name)
@@ -123,7 +123,7 @@ export function syncLaunch(s:Profile){
  play.setAttribute('aria-description','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
  key.classList.toggle('stored',!!s.run.outage||assisted)
 }
-export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void){
+export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void){
  const r=s.run,t=status(s)
  const dialog=document.createElement('dialog')
  dialog.className='story-detail'
@@ -131,20 +131,10 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  const button=(label:string,fn:()=>void)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;dialog.append(b);return b
  }
- if(action==='growth'){
-  dialog.classList.add('growth-guide','power-info')
-  dialog.innerHTML=journeyGuide(s)
-  button('전원 차단 방법',()=>{dialog.close();details('power',s,save,back,launch)})
-  if(launch)button('전투 시작',()=>{dialog.close();launch()}).className='brief-launch'
- }else if(action==='power'){
-  dialog.classList.add('power-info')
-  dialog.innerHTML=powerDetails(r)
-  dialog.querySelector('.cut-card')?.insertAdjacentHTML('afterend',supportBrief(s))
-  if(launch){
-   const begin=button('전투 시작',()=>{dialog.close();launch()})
-   begin.className='brief-launch'
-   dialog.querySelector('.station-tip.current')!.after(begin)
-  }
+ if(action==='growth'||action==='power'){
+  const exit=(go:()=>void)=>{dialog.close();go()}
+  guidePage(dialog,s,action,
+   launch?()=>exit(launch):undefined,catalogue?()=>exit(catalogue):undefined)
  }else if(action==='map'){stageMap(dialog,r,(d,n)=>{
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
@@ -159,7 +149,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 장비 파밍 · '+(next?grades[grade+1]+'까지 '+(next-r.peak):missing>0?'신화 드롭까지 '+missing:'신화 드롭 해금')+'<br>최고 기본 전투력 '+r.peak.toLocaleString('ko-KR')+' · 초월부터 합성 전용</p>')
  }else{
  dialog.innerHTML='<h2>환생 · '+r.cycles+'회</h2><p>8장 마지막 보스까지 돌파하면 환생할 수 있습니다. 매 회차 실제 전투로 240구역을 돌파해야 합니다. 지도 이동은 횟수에 포함되지 않습니다.</p><b>현재 '+climbed(r)+' / 240　최종 피해 +'+r.cycles*10+'%</b><p>현재 난이도 1-1로 돌아가고 로비 최종 피해가 영구적으로 10%p 증가합니다. 대원, 장비, 고유 무기, 유물과 챕터 지원 기록은 유지됩니다. 이미 깬 구간은 최대 8배속으로 돌파합니다.</p>'
- button('1-1로 돌아가고 환생하기',()=>{dialog.close();decision('switch','환생하기',t.difficulty.name+' 1-1에서 다시 시작해요.\n로비 최종 피해 +'+r.cycles*10+'% → +'+(r.cycles+1)*10+'%\n다음 보스의 일회성 약화는 사라져요.','환생 확정',()=>{if(rebirth(r)){save();back()}})}).disabled=!canRebirth(r)
+ button('1-1로 돌아가고 환생하기',()=>{dialog.close();decision('switch','환생하기',t.difficulty.name+' 1-1에서 다시 시작해요.\n로비 최종 피해 +'+r.cycles*10+'% → +'+(r.cycles+1)*10+'%\n다음 보스의 일회성 약화는 사라져요.','환생 확정',()=>{if(rebirth(r)){save();back();rewardMoment({area:'street',key:'rebirth',title:'환생 ×'+r.cycles,detail:'로비 최종 피해 +'+r.cycles*10+'%',size:2})}})}).disabled=!canRebirth(r)
  }
  const close=button('닫기',()=>dialog.close())
  if(action!=='map'){

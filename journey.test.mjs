@@ -192,7 +192,7 @@ for(const route of ['idle','manual']){
  s.run.best=5
  s.crew[0].lv=3
  const tag=m.stageReward(s,4)
- assert(tag.includes('더블 탭')&&tag.includes('보호막 +5%'))
+ assert(tag.includes('복붙 연타')&&tag.includes('보호막 +5%'))
  assert(!tag.includes('유물')&&!tag.includes('여름'))
  assert.equal(m.stageReward(s,5),'')
 }

@@ -1,3 +1,4 @@
+import {rewardMoment} from './celebrations'
 import {celebrate,amber} from './feedback'
 import {movePreview} from './movePreview'
 import {salvage} from './salvage'
@@ -91,12 +92,16 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
    if(newly)selected=count
    notice=newly?kit[count].name+' 해금! 지금부터 자동으로 사용해요.':hero.name+' Lv.'+crew.lv+' 달성'
    save();draw(newly)
+   if(newly)rewardMoment({key:'auto-unlock',title:'자동 스킬 해금!',detail:hero.name+' · '+kit[count].name,art:moveArt(h,count),tone:hero.color,size:2})
    celebrate(newly?root.querySelector('.move-cell[aria-pressed=true] i'):root.querySelector('.move-profile img'),newly?'스킬 해금':'Lv.'+crew.lv,amber)
   })
   click('.move-forge',()=>{
    if(!forgeWeapon(s,h))return
    notice=weapons[hero.weapon].name+' +'+arm.levels[h]+' 강화 성공 · 로비에서 바로 적용'
    save();draw()
+   const level=arm.levels[h]
+   if(level===weaponRules.cap||level%weaponRules.speedStep===0)rewardMoment({key:'forge',title:'고유 무기 +'+level,
+    detail:weapons[hero.weapon].name+' · 재사용 시간 −'+hasteBonus(level)+'%',art:ability(hero.weapon),tone:hero.color,size:level===weaponRules.cap?2:1})
    celebrate(root.querySelector('.forge-head .ability'),'+'+arm.levels[h],amber)
   })
   key=state()

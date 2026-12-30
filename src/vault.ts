@@ -1,3 +1,4 @@
+import {rewardMoment} from './presentation/celebrations'
 import {celebrate,amber} from './presentation/feedback'
 import {menuHeader,payout} from './presentation/menuHeader'
 import {badge} from './ability'
@@ -132,6 +133,7 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
     if(data.empty)notice=empty>=0?'장착할 유물을 선택하세요.':'유물을 복원한 뒤 장착하세요.'
     draw(true);return
    }
+   const prevLv=val.lv,prevRank=val.rank
    if(data.apply!==undefined){
     const chosen=suggest(s,preview,mode).ids
     if(!chosen.length||!setRelics(s,mode,chosen))return
@@ -151,6 +153,11 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
    const slot=panel.querySelector('.relic-slot[data-relic="'+id+'"]')
    const label=data.do==='rank'?'★ '+val.rank:data.do==='lv'||data.do==='max'?'Lv.'+val.lv:''
    celebrate(slot||panel.querySelector('.relic-info .relic-heading'),label,amber)
+   const rankUp=val.rank>prevRank,restored=!prevLv&&val.lv>0
+   if(data.apply===undefined&&(rankUp||restored||Math.floor(val.lv/5)>Math.floor(prevLv/5))){
+    rewardMoment({key:'relic',title:rankUp?'유물 승급 ★'+val.rank:restored?'유물 복원!':'유물 Lv.'+val.lv,
+     tone:colors[d.grade],art:glyph(id),detail:d.name,size:rankUp?2:1})
+   }
   })
   key=state()
  }

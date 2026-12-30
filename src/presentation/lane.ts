@@ -1,3 +1,4 @@
+import {moveMark} from './skillMarks'
 import {laneMotion} from './laneMotion'
 import {paintAttacks,paintDamage,street} from './laneEffects'
 import {animatePilot} from './runner'
@@ -39,7 +40,7 @@ export function paintLane(panel:HTMLElement,s:Profile){
  if(burst.hidden===active)burst.hidden=!active
  if(active&&f){
   const name=f.auto.kit[slot].name
-  if(burst.textContent!==name){burst.dataset.hero=String(f.g.hero);burst.textContent=name;burst.style.setProperty('--fx',f.auto.kit[slot].color)}
+  if(burst.textContent!==name){burst.dataset.hero=String(f.g.hero);burst.innerHTML=moveMark(f.auto.kit[slot].art)+name;burst.style.setProperty('--fx',f.auto.kit[slot].color)}
  }
  const badge=panel.querySelector<HTMLElement>('.lane-skill')!,skill=f?.technique
  const visible=!!(skill&&f&&f.g.enemies.length&&!f.retry&&f.g.t<=skill.ends)

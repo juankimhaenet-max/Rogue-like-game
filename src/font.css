@@ -21,7 +21,7 @@ body, main *, dialog, dialog * {
   font-weight: var(--ui-weight, 500) !important;
   font-synthesis: none;
 }
-:is(button, b, strong, summary, h3, h4, dt, .identity, .nameplate, .pilot-skill, .lane-skill) {
+:is(button, b, strong, summary, h3, h4, dt, .identity, .pilot-skill, .lane-skill) {
   --ui-weight: 700;
 }
 :is(p, small, .pilot-bubble, .menu-caption, .pick-info em) {
