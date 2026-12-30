@@ -2,7 +2,7 @@ import {recordBattle} from './goals'
 import {laneReach} from './signature'
 import {canEquipWeapon} from './traits'
 import {Bot,Game,gridKey} from '../game'
-import {Build,heroes,type Profile} from '../meta'
+import {Build,heroes,type Profile,awardMythic,mythicRoll,rating} from '../meta'
 import {level,sector,endStage,position,climbed} from './campaign'
 import {activeCuts,reducedHp} from './outage'
 import {LaneSkill} from './bossSkills'
@@ -157,7 +157,11 @@ export class Encounter{
    const e=g.enemies[i],loss=before[i]-e.hp
    if(loss>=1)this.motion.get(e)!.hit=g.t
    if(loss>=1)this.numbers.push({x:e.x,value:Math.round(loss),life:.52})
-   if(e.hp<=0){g.kills++;recordBattle(g.circuit.profile,1);g.circuit.death(e);g.enemies.splice(i,1)}
+   if(e.hp<=0){
+    const profile=g.circuit.profile,id=mythicRoll(profile.run.peak,e.id)
+    if(id!==undefined)awardMythic(profile,id)
+    g.kills++;recordBattle(profile,1);g.circuit.death(e);g.enemies.splice(i,1)
+   }
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
   if(g.hp>0&&g.kills===this.goal)return true
@@ -167,6 +171,7 @@ export class Encounter{
 }
 const fights=new WeakMap<Profile,Encounter>()
 export function refreshEquipment(s:Profile){
+ rating(s)
  const f=fights.get(s)
  if(!f||f.key!==loadoutKey(s))return
  const g=f.g,c=g.circuit

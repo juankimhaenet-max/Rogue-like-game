@@ -16,6 +16,8 @@ const round=n=>Math.round(n*10)/10
 const avg=a=>a.length?round(a.reduce((x,y)=>x+y,0)/a.length):null
 function profile(hero,upgrade){
  const s=m.initial()
+ s.characters=m.heroes.map(h=>h.name)
+ if(process.env.CREW)s.crew[hero]={lv:Number(process.env.CREW),star:4,awake:1}
  s.run.pilot=hero
  s.seconds=Number(process.env.PLAYED||0)
  s.run.difficulty=Number(process.env.DIFFICULTY||0)
@@ -40,6 +42,12 @@ function play(hero,upgrade,n){
   else if(r&&g.t>=r.start-1){
    x=r.escape?200:r.x-g.x;y=r.escape?0:r.y-g.y
    if(x*x+y*y<144)x=y=0
+  }else if(process.env.ROUTE){
+   const route=g.power.route
+   const choice=route&&process.env.ROUTE[route.slot]
+   const node=g.power.finish||(route&&g.t>=route.start&&(
+    route.returning?route.center:choice==='A'?route.attack:choice==='S'?route.shield:null))
+   if(node){x=node.x-g.x;y=node.y-g.y}
   }
   g.tick(1/60,x,y)
   if(g.hp<hp-.01)hits++
@@ -64,12 +72,12 @@ function play(hero,upgrade,n){
   if(frame===18000)cleared=1
  }
  assert(Number.isFinite(g.hp))
- return {hero,upgrade,longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
+ return {hero,upgrade,longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
 }
 if(!process.env.IDLE_ONLY)for(const upgrade of tiers)for(const hero of heroes){
  const runs=Array.from({length:samples},(_,n)=>play(hero,upgrade,n))
  if(process.env.RAW)for(const row of runs)console.log(JSON.stringify(row))
- else console.log(JSON.stringify({hero,upgrade,samples,wins:runs.filter(r=>r.won).length,boss:runs.filter(r=>r.cleared).length,...Object.fromEntries(['t','lv','kills','kills30','kills120','maxWave','hits','close','cuts','casts','ttk','skills','longestGap'].map(k=>[k,avg(runs.map(r=>r[k]).filter(n=>n!=null))]))}))
+ else console.log(JSON.stringify({hero,upgrade,samples,wins:runs.filter(r=>r.won).length,boss:runs.filter(r=>r.cleared).length,finishes:runs.filter(r=>r.finish).length,...Object.fromEntries(['t','lv','kills','kills30','kills120','maxWave','hits','close','cuts','routes','casts','ttk','skills','longestGap'].map(k=>[k,avg(runs.map(r=>r[k]).filter(n=>n!=null))]))}))
 }
 for(const hero of heroes){
  seed=42

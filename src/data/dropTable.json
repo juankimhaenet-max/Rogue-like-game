@@ -1,5 +1,6 @@
 {
   "bonus": 0.18,
   "manualUpgrade": 0.001,
-  "idleLower": 0.02
+  "idleLower": 0.02,
+  "mythic": {"power":9800,"normal":0.000001,"boss":0.03}
 }

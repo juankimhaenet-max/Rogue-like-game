@@ -4,7 +4,7 @@ import {openDetail} from './dock'
 import {encounter,weaponOf,resetFight} from '../domain/encounter'
 import {sprite} from './monsters'
 import weapons from '../data/weapons.json'
-import {grades,heroes,type Profile} from '../meta'
+import {grades,heroes,dropTable,type Profile} from '../meta'
 
 import {endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
 import {status} from '../application/expedition'
@@ -113,11 +113,11 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  dialog.innerHTML='<small>NEON RUSH　 /　작전 기록</small><h2>AI의 세계 지배를 막아라!</h2><p>“뭐? AI가 세계를 지배하기 직전이라고? 내가 구하지!”<br>오픈아이에이, 엠트로픽, Y의 서버를 돌파해 통합 명령을 멈춰라.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
  rules.chapters.map(([title,boss],i)=>'<div class="log">'+sprite(i,true,rules.chapters[i][3])+(i+1)+'. '+title+'　'+(clearedAt(r,r.difficulty)>=(i+1)*rules.length?'해방':i===t.chapter?'진행 중':'대기')+'<br><small>보스 · '+boss+'</small></div>').join('')+
  '<p>자동 전투 중 1분당 약 '+goldPerMinute(s)+' G를 모아요. 구역 돌파 보상은 별도예요.</p><p>접속을 종료해도 최대 12시간 동안 70% 효율로 보상을 모읍니다. 다시 접속하면 자동 수령합니다.</p>'
- const grade=tier(r.peak),next=rules.thresholds[grade+1]
+ const grade=tier(r.peak),next=rules.thresholds[grade+1],missing=dropTable.mythic.power-r.peak
  const entry=button(!canRebirth(r)?'환생 · '+climbed(r)+'/240':'환생 가능 ×'+r.cycles,()=>{dialog.close();details('rebirth',s,save,back)})
  entry.dataset.action='rebirth'
  dialog.querySelector('.log')!.before(entry)
- entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 장비 파밍 · '+(next?grades[grade+1]+'까지 '+(next-r.peak):'합성으로 초월 획득')+'</p>')
+ entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 장비 파밍 · '+(next?grades[grade+1]+'까지 '+(next-r.peak):missing>0?'신화 드롭까지 '+missing:'신화 드롭 해금')+'<br>최고 기본 전투력 '+r.peak.toLocaleString('ko-KR')+' · 초월부터 합성 전용</p>')
  }else{
  dialog.innerHTML='<h2>환생 · '+r.cycles+'회</h2><p>8장 마지막 보스까지 돌파하면 환생할 수 있습니다. 매 회차 실제 전투로 240구역을 돌파해야 합니다. 지도 이동은 횟수에 포함되지 않습니다.</p><b>현재 '+climbed(r)+' / 240　최종 피해 +'+r.cycles*10+'%</b><p>현재 난이도 1-1로 돌아가고 최종 피해가 영구적으로 10%p 증가합니다. 레벨, 장비, 연구, 유물과 최고 기록은 유지됩니다. 이미 깬 구간은 최대 8배속으로 돌파합니다.</p>'
  button('1-1로 돌아가고 환생하기',()=>{if(confirm('현재 스토리 구간과 보스 약화를 초기화하고 환생할까요?')&&rebirth(r)){save();dialog.close();back()}}).disabled=!canRebirth(r)

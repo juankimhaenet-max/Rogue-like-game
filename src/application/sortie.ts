@@ -1,13 +1,19 @@
 import {newlyOpen,awaitingDraft} from '../domain/discovery'
 import type {Game} from '../game'
-import {settleRewards,type Profile} from '../meta'
+import {awardMythic,gear,settleRewards,type Profile} from '../meta'
 import {level} from '../domain/campaign'
 import {recordOutage} from '../domain/outage'
 
-// One monotonic checkpoint per improved record, independent of the sortie rewards.
+// Secure extremely rare drops as soon as a kill happens, even on a farming map.
+// Settlement also calls this for a kill that ended the run on the very same frame.
 export function checkpoint(s:Profile,g:Game){
  if(g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return false
- return recordOutage(s.run,g.powerTarget,g.relayCount,g.sortieId)
+ let changed=recordOutage(s.run,g.powerTarget,g.relayCount,g.sortieId)
+ for(const drop of g.mythicDrops)if(drop.uid===undefined){
+  drop.uid=awardMythic(s,drop.id).uid
+  changed=true
+ }
+ return changed
 }
 
 // The caller commits the entire profile (including the receipt) in a single local write.
@@ -21,9 +27,14 @@ export function settleSortie(s:Profile,g:Game){
  const unlocked=newlyOpen(s,g.t)
  s.unseen=awaitingDraft(s,g.t,g.circuit.presented)
  g.circuit.rank.forEach((n,i)=>{if(n&&!s.known.includes(i))s.known.push(i)})
- const {rewards,xp,items,fused,special}=settleRewards(s,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)
+ const {rewards:regular,xp,items:count,fused,special}=settleRewards(s,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)
+ const drops=g.mythicDrops.map(d=>'신화 '+gear[d.id].name)
+ const secured=new Set(g.mythicDrops.map(d=>d.uid))
+ special.unshift(...drops)
+ const items=count+drops.length
+ const rewards=drops.length?'★ '+drops.join(', ')+' 자동 잠금 · '+regular:regular
  s.run.lastSortie=g.sortieId
  const gains={unlocked,gold:s.gold-gold,blue:s.alloy-alloy,red:s.core-core,xp,before,after:level(s.run),items,fused,special,
-  gear:s.bag.filter(piece=>piece.uid>=next).sort((a,b)=>b.rank-a.rank).slice(0,3)}
+  gear:s.bag.filter(piece=>piece.uid>=next||secured.has(piece.uid)).sort((a,b)=>b.rank-a.rank).slice(0,3)}
  return {amount,rewards,gains}
 }

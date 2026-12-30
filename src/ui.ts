@@ -262,7 +262,7 @@ function idle(dt:number,now:number){
  if(ticks<1)return
  const delta=ticks/60
  elapsedIdle=Math.max(0,elapsedIdle-delta)
- const message=advance(save,delta)
+ const nextItem=save.next,message=advance(save,delta)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
  if(lobby)paintLane(panel,save)
@@ -275,7 +275,7 @@ function idle(dt:number,now:number){
   dock.lastElementChild?.classList.toggle('claim',readyRelic(save)>=0)
  }
  autosave+=delta
- if((message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
+ if(save.next>nextItem||(message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
 import {syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
@@ -692,10 +692,10 @@ function frame(now:number){
  let g=game;pauseButton.hidden=!g||!panel.hidden;if(!g||paused||!panel.hidden)return
  acc+=dt*speed
  while(acc>=1/60){
- const cuts=g.relayCount
+ const cuts=g.relayCount,secured=g.mythicDrops.length
  if(g.drive||g.target&&location.search.includes("bench"))g.tick(1/60,Math.cos(g.t),Math.sin(g.t));else if(touch&&Math.hypot(tx,ty)>5)g.tick(1/60,tx,ty);else g.tick(1/60,held('D','Right')-held('A','Left'),held('S','Down')-held('W','Up'));acc-=1/60
  if(g.won||g.hp<=0||g.timedOut){finish(g);return}
- if(g.relayCount!==cuts&&checkpoint(save,g)){
+ if((g.relayCount!==cuts||g.mythicDrops.length!==secured)&&checkpoint(save,g)){
   if(!testing)save.run.last=Math.max(save.run.last,Date.now())
   persist()
  }

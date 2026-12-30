@@ -32,14 +32,16 @@ assert.equal(rich.run.cleared,0)
 assert.equal(rich.run.best,300)
 assert.equal(rich.run.xp,xp)
 assert.equal(m.multiplier(rich.run),1.1)
-for(let i=0;i<6;i++){
+for(let i=0;i<m.rules.thresholds.length;i++){
  const p=m.initial()
  p.run.peak=m.rules.thresholds[i]
  m.gearDrop(p,true,()=>.2)
  assert.equal(p.bag[0].rank,i)
  m.gearDrop(p,true,()=>0)
- assert.equal(p.bag[1].rank,i+1);assert(p.bag[1].lock)
- const x=m.initial();x.core=20
+ assert.equal(p.bag[1].rank,Math.min(i+1,4));assert.equal(p.bag[1].lock,i<4)
+}
+for(let i=0;i<m.rules.fusion.length;i++){
+ const x=m.initial();x.core=m.rules.cores[i]
  const items=Array.from({length:m.rules.fusion[i]},(_,j)=>m.give(x,j%6,i))
  assert(m.consume(x,items));assert.equal(x.bag[0].rank,i+1)
 }

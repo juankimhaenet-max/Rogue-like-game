@@ -1,4 +1,5 @@
 import type {PowerRelay} from '../domain/powerGrid'
+import {routeColors,routing,type RunPower} from '../domain/powerRoute'
 import {stamp} from './arena'
 import {stationArt} from './gridArt'
 
@@ -143,5 +144,91 @@ export function powerPainter(add:Add,draw:Draw,view:{width:number,height:number}
    draw(dot,end.x,end.y,12,12,gold,0,fade)
   }
  }
- return {ground,guide,flash}
+ // Reuse a single atlas sprite for each choice. Shape and colour both identify the route.
+ const glyph={
+  attack:add(c=>{
+   c.lineJoin='round';c.lineCap='round'
+   const blade=new Path2D('M49 89 L107 23 L140 18 L134 53 L70 109 Z')
+   c.strokeStyle='#290f32';c.lineWidth=14;c.stroke(blade)
+   c.fillStyle='#fffbdf';c.fill(blade)
+   c.fillStyle='#ffb49b';c.fill(new Path2D('M60 99 L140 18 L134 53 L70 109 Z'))
+   for(const [w,col] of [[30,'#290f32'],[15,'#ffcc43']] as const){
+    c.lineWidth=w;c.strokeStyle=col;c.stroke(new Path2D('M28 132 L61 99 M35 77 L83 125'))
+   }
+  }),
+  shield:add(c=>{
+   c.lineJoin='round'
+   const shield=new Path2D('M80 13 Q105 31 139 34 L134 85 Q129 121 80 147 Q31 121 26 85 L21 34 Q55 31 80 13 Z')
+   c.lineWidth=12;c.strokeStyle='#10133e';c.stroke(shield);c.fillStyle='#fff';c.fill(shield)
+   c.fillStyle='#4086ea';c.fill(new Path2D('M80 33 L121 48 L118 81 Q113 111 80 127 Q47 111 42 81 L39 48 Z'))
+   c.fillStyle='#66fffe';c.fill(new Path2D('M80 33 L80 127 Q47 111 42 81 L39 48 Z'))
+   c.fillStyle='#fff';c.fill(new Path2D('M80 49 L99 77 L80 102 L61 77 Z'))
+  }),
+  finish:add(c=>{
+   c.beginPath();c.arc(80,86,51,-1.02,Math.PI+1.02);c.moveTo(80,16);c.lineTo(80,76)
+   c.lineCap='round';c.strokeStyle='#301234';c.lineWidth=34;c.stroke()
+   c.strokeStyle='#fffbdf';c.lineWidth=19;c.stroke()
+  })
+ }
+ function route(power:RunPower,p:Point,t:number){
+  const r=power.route
+  const pulse=Math.sin(t*7)
+  function marker(at:Point,key:keyof typeof glyph,enabled=true){
+   const {x,y}=at,tint=enabled?routeColors[key]:0xa6a0b9,d=2*routing.reach
+   draw(glow,x,y,d*1.8,d*1.8,tint,0,.65)
+   draw(dot,x,y,d,d,ink,0,.96);draw(dot,x,y,d-15,d-15,tint,0,.44)
+   draw(rim,x,y,d*1.09,d*1.09,tint)
+   draw(glyph[key],x,y+pulse*2,d*.72,d*.72,white,0,enabled?1:.52)
+   if(enabled){
+    draw(16,x,y,d+18+pulse*4,d+18+pulse*4,tint,t,.64)
+    for(let i=0;i<3;i++){
+     const a=t*1.6+tau*i/3
+     draw(-1,x+Math.cos(a)*(d*.52),y+Math.sin(a)*(d*.52),10,10,white,a+Math.PI/4)
+    }
+   }
+  }
+  function compass(at:Point,color:number,id:number){
+   const dx=at.x-p.x,dy=at.y-p.y
+   const scale=Math.max(1,Math.abs(dx)/(view.width*.5-59),Math.abs(dy)/Math.max(110,view.height*.5-254))
+   if(scale<=1)return
+   const x=p.x+dx/scale,y=p.y+dy/scale,a=Math.atan2(dy,dx)
+   draw(dot,x,y,60,60,ink);draw(rim,x,y,60,60,color);draw(id,x,y,41)
+   draw(arrow,x+Math.cos(a)*38,y+Math.sin(a)*38,31,31,color,a)
+  }
+  if(power.finish){
+   const at=power.finish
+   segment(p,at,6,gold,.55);marker(at,'finish');compass(at,gold,glyph.finish)
+   return
+  }
+  if(!r||t<r.start-.35)return
+  const c=r.center,active=t>=r.start&&!r.returning
+  if(r.slot===2){
+   // Both gaps rotate with the live hit areas.
+   const gap=2*Math.asin(routing.reach/(2*routing.orbit))
+   for(let half=0;half<2;half++)for(let i=0;i<15;i++){
+    const a=r.angle+half*Math.PI+gap+(i+.5)*(Math.PI-2*gap)/15
+    const x=c.x+Math.cos(a)*routing.orbit,y=c.y+Math.sin(a)*routing.orbit
+    draw(-1,x,y,23,16,0x3f122e,a+Math.PI/2)
+    draw(-1,x,y,20,10,0xff4268,a+Math.PI/2,.85)
+    draw(-1,x,y,16,3,0xffdfbf,a+Math.PI/2)
+   }
+  }
+  for(const key of ['attack','shield'] as const){
+   const node=r[key],color=routeColors[key]
+   if(r.slot===1){
+    const a={x:node.x,y:c.y-97},b={x:node.x,y:c.y+97}
+    segment(a,b,19,ink,.84);segment(a,b,6,color,.75)
+   }
+   segment(c,node,9,ink,.7);segment(c,node,4,color,.82)
+   const dx=node.x-c.x,dy=node.y-c.y
+   draw(arrow,c.x+dx*.47,c.y+dy*.47,33,33,color,Math.atan2(dy,dx),active?.93:.45)
+   marker(node,key,active)
+  }
+  if(r.returning){
+   draw(dot,c.x,c.y,110,110,ink);draw(rim,c.x,c.y,116,116,gold)
+   draw(arrow,c.x,c.y,56,56,gold,Math.atan2(c.y-p.y,c.x-p.x))
+  }
+  compass(c,gold,glyph.finish)
+ }
+ return {ground,guide,flash,route}
 }

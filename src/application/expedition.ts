@@ -2,7 +2,7 @@ import {canEquipSkill} from '../domain/traits'
 import {bonus,slotted} from '../domain/training'
 import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
-import {calc,skills,bulk,gearDrop,rating,type Profile} from '../meta'
+import {calc,skills,bulk,gearDrop,gear,rating,type Profile} from '../meta'
 import {elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
 const dropInterval=180
@@ -49,16 +49,19 @@ export function advance(s:Profile,dt:number){
  const {trained}=accrue(s,dt)
  const first=r.best<=position(r)
  const cut=activeCuts(r)
- if(simulate(s,dt)){
+ const next=s.next,cleared=simulate(s,dt)
+ const mythic=s.next>next?'★ 신화 '+gear[s.bag[s.bag.length-1].id].name+' 자동 잠금':''
+ if(cleared){
   const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
   const gold=Math.floor(bonus/5*incomeRate(s))
   r.xp+=bonus;s.gold+=gold
   if(first&&target.boss)s.core++
-  if(r.cleared===endStage&&first)return difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!'
+  if(r.cleared===endStage&&first)return (mythic?mythic+' · ':'')+(difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!')
+  if(mythic)return mythic
   if(cut)return '약화된 보스 격파!  EXP +'+bonus+' · '+gold+' G'+(trained?' · '+trained:'')
   return trained||(bonus?'돌파!  EXP +'+bonus+'　+'+gold+' G':'재돌파 완료')
  }
- return trained
+ return mythic||trained
 }
 export function status(s:Profile){
  const r=s.run,p=rating(s),lv=level(r)

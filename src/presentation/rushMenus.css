@@ -352,6 +352,18 @@ body main .vault.rush-panel .record .group{background:#1a1746!important;font-siz
 body dialog.swap-hero button:not([aria-pressed=true]) span :is(b,small){color:white!important;text-shadow:0 1px #101037}
 body dialog.swap-hero button:not([aria-pressed=true]) span small{color:#c4fbff!important}
 body dialog.gear-inspect{background:linear-gradient(#343678,#201e51)!important}
+.gear-screen .gear-pic .gear-grade{position:absolute;left:0;bottom:0;width:auto;white-space:nowrap;background:#161238ed;border-radius:4px;padding:1px 2px;color:var(--grade);font:900 clamp(9px,2.4cqw,13px)/1.2 system-ui;letter-spacing:-.05em}
+.rank-guide .drop-odds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.rank-guide .drop-odds div{padding:8px 2px;background:#13103499;border:1px solid #706bb7;border-radius:12px}
+.rank-guide .drop-odds b{display:block;font-size:1.4em;color:#ffe769}
+.rank-guide .rank-ladder{display:grid;grid-template-columns:1fr .9fr 1.5fr 1.2fr;background:#15103f88;border-radius:10px;overflow:hidden;font-size:clamp(11px,3.1cqw,15px)}
+.rank-guide .rank-ladder>*{border-bottom:1px solid #8982df33;padding:.36em 0}
+.rank-guide .rank-ladder>div{background:#6058b7;color:#fff}
+.rank-guide p b{color:#9fffe4}
+body dialog.rank-guide h3{margin:0 0 .5em}
+body dialog.rank-guide p{line-height:1.45;margin:.65em 0;word-break:keep-all}
+body dialog.rank-guide button{position:sticky;bottom:0}
+body dialog.rank-guide .rank-ladder span{font-size:inherit;text-align:center}
 body main .base.rush-panel[data-room="4"] .catalog button{
  display:flex;gap:2cqw;align-items:center;text-align:left;min-height:14cqw;padding:1.6cqw 2cqw;font-size:3.45cqw;margin:0 0 1.8cqw
 }

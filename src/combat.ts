@@ -22,7 +22,7 @@ export class Circuit extends Build{
   const boss=e.id>=8
   const factor=this.g.campaignMode?
    multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
-   (1+this.equipmentPower/100)*(boss?1+(this.v.hunter||0)/100:1)
+   (1+this.equipmentPower/100)*(boss?1+(this.v.hunter||0)/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
   e.hp-=n*factor
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }

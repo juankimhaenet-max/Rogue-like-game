@@ -1,5 +1,7 @@
 {
  "times":[45,135,225],"preview":10,"duration":18,
+ "routing":{"delay":1.2,"seconds":8,"attack":8,"shield":12,"finish":15,"reach":55,"orbit":158,
+  "rounds":["전력 분배","이동 회로","회전 방화벽"]},
  "stations":[
   {"kind":"plug","name":"불꽃 플러그","hint":"플러그 원 안에서 1초 버티기","color":"#ff6652","light":"#ffd581","metal":"#4e506d","radius":75,"hold":1},
   {"kind":"rail","name":"빙결 선로","hint":"선로 스위치 1 → 2 순서로 밟기","color":"#51caff","light":"#c2faff","metal":"#396bb5","radius":63,"hold":0},

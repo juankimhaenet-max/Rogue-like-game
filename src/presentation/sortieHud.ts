@@ -119,7 +119,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  }
  fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t))
  const zone=el('.hud-zone')
- zone.classList.toggle('boss-hint',!!boss&&!g.relay)
+ zone.classList.toggle('boss-hint',!!boss&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
  fragment(zone,cutMission(g))
  const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
  if(inventory.dataset.load!==key){

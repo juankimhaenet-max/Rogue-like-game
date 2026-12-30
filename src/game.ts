@@ -2,6 +2,7 @@ import {Signature,type Shot} from './domain/signature'
 import {sector} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
+import {RunPower,routeColors,routing} from './domain/powerRoute'
 import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
@@ -9,7 +10,7 @@ import {weaponKinds} from './domain/traits'
 import {weaponPower,attackInterval} from './domain/weaponStats'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
-import {initial,heroes,balance,Profile,colors} from './meta'
+import {initial,heroes,balance,Profile,colors,gear,mythicRoll,rating} from './meta'
 import {nextDiscovery} from './domain/discovery'
 import {items,weaponIds,weapon as tool,isWeapon,skillOffset,fieldSkills,allCombos} from './domain/arsenal'
 import {FieldWeapons} from './domain/fieldWeapons'
@@ -72,9 +73,11 @@ export class Game{
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
  relay?:PowerRelay
+ readonly power=new RunPower()
  discharge?:Point&{born:number,color:number}
  cutUntil=0
  relayCount=0
+ readonly mythicDrops:{id:number,uid?:number}[]=[]
  readonly powerTarget:ReturnType<typeof targetFor>
  readonly previousCuts:number
  readonly sortieId:string
@@ -102,6 +105,7 @@ export class Game{
  }
  constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial(),readonly campaignMode=false){
  if(!campaignMode)this.upgrades=Array(6).fill(0)
+ rating(profile,hero)
  this.discovery=nextDiscovery(profile)
  this.mission=sector(profile.run)
  this.powerTarget=campaignMode?null:targetFor(profile.run)
@@ -129,7 +133,10 @@ export class Game{
  e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
  e.max=e.hp=E[id].hp*tuning.hpByClass[id]*(id===10?1:id===9?1+m*.04:1+m*.042+Math.max(0,m-10)**2*.007);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?0:rand()*4
  if(id<8&&!this.inSight(e))e.readyAt=Infinity
- if(id>=9)e.guardian=new GuardianBrain(this.mission.chapter)
+ if(id>=9){
+  e.guardian=new GuardianBrain(this.mission.chapter)
+  if(!this.campaignMode&&!this.target&&this.power.guard)this.circuit.protect(this.max*this.power.guard/100)
+ }
  this.enemies.push(e)
  if(id===8)this.msg(this.foeName(id)+' 출현')
  }
@@ -137,6 +144,7 @@ export class Game{
   this.highlight=undefined
   this.discovery=nextDiscovery(this.circuit.profile,m*WAVE_SECONDS)
   this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
+  this.power.route=undefined;this.power.finish=undefined;this.power.noticeUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
   this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.nextGem=0;this.zones=[];this.hostile=[];this.budget=20
@@ -278,8 +286,28 @@ export class Game{
  if(total)this.msg('전역 보석 회수 · XP +'+total)
  }
  hurt(d:number){return this.circuit.hurt(d*Math.sqrt(this.threat))}
+ private routePower(){
+  const power=this.power
+  if(power.route){
+   const reward=power.advance(this.t,this)
+   if(reward==='blocked'){this.ring(this,3,0xff556e,.38);this.sound(170)}
+   if(reward==='retry')this.sound(460)
+   if(reward==='attack'||reward==='shield'){
+    if(reward==='shield')this.circuit.protect(this.max*routing.shield/100)
+    this.ring(this,5,routeColors[reward],.65)
+    this.sound(power.armed?1250:reward==='shield'?770:950)
+   }
+  }
+  if(power.armed&&this.t>=30*WAVE_SECONDS){
+   const boss=this.boss
+   if(boss&&power.checkFinish(this,boss)){
+    boss.hp=0;this.inv=Math.max(this.inv,.1);this.sound(1320)
+   }
+  }
+ }
  updateRelay(dt:number){
   if(this.discharge&&this.t-this.discharge.born>.85)this.discharge=undefined
+  if(!this.target&&!this.campaignMode)this.routePower()
   if(this.target||this.campaignMode||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
   if(!this.relay){
    while(this.relaySlot<powerGrid.times.length&&
@@ -299,6 +327,7 @@ export class Game{
   }
   this.cutSlots|=1<<r.slot
   this.relayCount++;this.gold+=35
+  this.power.open(r.slot,this,this.t,r.flip)
   this.circuit.heal(this.max*.2)
   const color=parseInt(r.spec.color.slice(1),16)
   this.discharge={x:r.x,y:r.y,born:this.t,color}
@@ -310,7 +339,7 @@ export class Game{
    e.x+=Math.cos(a)*120;e.y+=Math.sin(a)*120
    e.stop=Math.max(e.stop,this.t+.55)
   }
-  this.cutUntil=this.t+2.6
+ this.cutUntil=this.t+routing.delay
   this.sound(820)
  }
  tick(dt:number,dx:number,dy:number){
@@ -379,6 +408,14 @@ export class Game{
  if(!this.idle){this.signature.advance(this,dt);this.field.advance(this,dt)}
  for(let i=this.enemies.length-1;i>=0;i--){
  let e=this.enemies[i];if(e.hp>0)continue
+ if(!this.target&&!this.campaignMode){
+  const id=mythicRoll(this.circuit.profile.run.peak,e.id)
+  if(id!==undefined){
+   this.mythicDrops.push({id})
+   this.ring(e,6,0xff7379,.9);this.sound(1070)
+   this.msg('★ 신화 획득 · '+gear[id].name)
+  }
+ }
  this.kills++;if(!this.target&&e.id<8)this.dropKit(e);this.circuit.death(e);if(e.id===8)this.elite++;if(e.id===9)this.bossKills++;this.gold+=e.id>=8?30:this.kills%75===0?1:0
  if(e.id===10){if(this.hp>0){this.won=true;this.gold+=300}}
  else if(e.id>=8)this.drops.push({x:e.x,y:e.y,chest:e.id===9?e.minute:0,value:0})
@@ -507,6 +544,7 @@ export class Game{
  }
  if(this.relay)powerField.guide(this.relay,this,this.t)
  if(this.discharge)powerField.flash(this.discharge,this.t)
+ if(this.power.route||this.power.finish)powerField.route(this.power,this,this.t)
  // Keep lethal warnings and bosses readable even when all skills overlap.
  if(cast)bossField.ground(cast,this.t)
  for(const e of this.enemies)if(e.id>=8&&e!==leader)this.paintEnemy(e)

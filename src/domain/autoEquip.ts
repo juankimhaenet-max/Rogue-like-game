@@ -10,11 +10,12 @@ export function autoEquip(s:Profile,hero:number){
  for(let pass=0;pass<2;pass++){
   for(let i=0;i<load.length;i++){
    let chosen=load[i]
-   const candidates=new Map<number,typeof s.bag[number]>()
+   const candidates=new Map<string,typeof s.bag[number]>()
    for(const g of s.bag){
     if(gear[g.id].slot!==i)continue
-    const prev=candidates.get(g.id)
-    if(!prev||g.rank*.22+g.lv*.09>prev.rank*.22+prev.lv*.09)candidates.set(g.id,g)
+    // Different ranks can add a passive or an extra wave, even at a lower upgrade level.
+    const key=g.id+'-'+g.rank,prev=candidates.get(key)
+    if(!prev||g.lv>prev.lv)candidates.set(key,g)
    }
    for(const g of candidates.values()){
     load[i]=g.uid

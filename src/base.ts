@@ -12,6 +12,7 @@ import {basePower,level,rules} from './domain/campaign'
 import {dropWait} from './application/expedition'
 import {skillText} from './presentation/skillText'
 import {ability} from './ability'
+import {gearGuide} from './presentation/gearGuide'
 import {gearArt} from './gearArt'
 import * as M from './meta'
 import {dress,portrait} from './render'
@@ -72,7 +73,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   const key=g.rank*slots.length+gear[g.id].slot
   spareBySlot.set(key,(spareBySlot.get(key)||0)+1)
  }
- const forge=(g:M.Gear)=>g.rank<6&&M.spare(s,g)&&s.core>=rules.cores[g.rank]&&(spareBySlot.get(g.rank*slots.length+gear[g.id].slot)||0)+Number(g.id>=48)>=rules.fusion[g.rank]
+ const available=(g:M.Gear)=>(spareBySlot.get(g.rank*slots.length+gear[g.id].slot)||0)+Number(g.id>=48&&M.spare(s,g))
+ const forge=(g:M.Gear)=>g.rank<M.maxRank&&M.spare(s,g)&&s.core>=rules.cores[g.rank]&&available(g)>=rules.fusion[g.rank]
  if(tab===0){
  dress(s)
  if(uid!==undefined&&!s.bag.some(x=>x.uid===uid))uid=s.bag[0]?.uid
@@ -82,9 +84,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const bar=document.createElement('div');bar.className='gear-bar'
  el('.columns').before(bar)
  bar.innerHTML='<b>'+lobbyIcon('cross')+'전투력 '+amount(power(v))+'</b>'
+ btn('등급표',()=>gearGuide(s),bar)
  btn('세트 · 편성',()=>{uid=undefined;sheet=true},bar)
  btn('전체 보기',()=>{filter=rank=-1;sheet=false},bar)
- const tile=(g:M.Gear)=>'<div class="gear-pic" style="--grade:'+colors[g.rank]+'">'+gearArt(g.id)+'<small>+'+g.lv+'</small></div>'
+ const tile=(g:M.Gear)=>'<div class="gear-pic" data-rank="'+g.rank+'" style="--grade:'+colors[g.rank]+'">'+gearArt(g.id)+(g.rank>=M.mythicRank?'<span class="gear-grade">'+grades[g.rank]+'</span>':'')+'<small>+'+g.lv+'</small></div>'
  {
  const outfit=text('',list);outfit.className='outfit';bar.before(outfit)
  const avatar=btn('<img alt="" src="'+portrait(hero)+'"><b>'+heroes[hero].name+' <i> · '+heroes[hero].job+' Lv.'+s.crew[hero].lv+'</i></b><small>대원 변경 ›</small>',()=>{
@@ -180,11 +183,30 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  let max=g.lv
  while(max<cap&&s.gold>=M.price(max+1).gold-M.price(g.lv).gold&&s.alloy>=M.price(max+1).alloy-M.price(g.lv).alloy)max++
  const info=(n:number)=>{let a=M.price(n),b=M.price(g.lv);return (a.gold-b.gold)+' G · 다이아 '+(a.alloy-b.alloy)}
- text('출격 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · 초월 시 충격파')
+ text('출격 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · '+(g.rank>M.mythicRank?'초월 파동 +'+(g.rank-M.mythicRank):'초월부터 파동 발생'))
  for(const n of [...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])])if(n>g.lv)btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>M.upgrade(s,g,n),side,n>max)
  btn('초기화 · '+M.price(g.lv).gold+' G / 다이아 '+M.price(g.lv).alloy+' 반환',()=>M.upgrade(s,g,0),side,!g.lv)
  const mat=M.materials(s,g)
- if(g.rank<6)btn('합성 → '+grades[g.rank+1]+(' · 동일 부위 '+rules.fusion[g.rank]+'개 / 레드다이아 '+rules.cores[g.rank]),()=>{if(confirm(mat.map(x=>gear[x.id].name+' #'+x.uid).join(' + ')+' → '+d.name+' '+grades[g.rank+1]+' (강화 비용 반환)')){if(!M.consume(s,mat))return false;uid=s.next-1}},side,!mat.length)
+ if(g.rank<M.maxRank){
+  const size=rules.fusion[g.rank],cost=rules.cores[g.rank],to=grades[g.rank+1]
+  const why=g.lock?'잠금 해제 후 합성 가능':!M.spare(s,g)?'장착 및 편성 해제 필요':'같은 부위 '+available(g)+'/'+size
+  btn('합성 → '+to+' · '+why+(cost?'<br>레드다이아 '+cost:''),()=>{
+   if(confirm(mat.map(x=>gear[x.id].name+' #'+x.uid).join(' + ')+' → '+d.name+' '+to+' (강화 비용 반환)')){
+    if(!M.consume(s,mat))return false
+    uid=s.next-1;return to+' '+d.name+' 합성 완료'
+   }
+  },side,!forge(g))
+  const batch=M.fusionBatch(s,g),count=batch.length/size
+  if(count>1)btn(to+' '+count+'개 한 번에 합성 · 레드다이아 '+count*cost,()=>{
+   const totals=new Map<string,number>()
+   for(const x of batch)totals.set(gear[x.id].name,(totals.get(gear[x.id].name)||0)+1)
+   const preview=Array.from(totals,([name,n])=>name+' ×'+n).join(', ')
+   if(confirm(grades[g.rank]+' '+slots[slot]+' '+batch.length+'개와 레드다이아 '+count*cost+'개를 사용해 '+to+' '+count+'개를 만들까요?\n소모 장비 · '+preview+'\n강화·잠금·편성·장착·조립 장비는 제외됩니다.')){
+    if(!M.fuseBatch(s,batch))return false
+    uid=s.next-count;return to+' '+count+'개 합성 완료'
+   }
+  })
+ }else text('★ '+grades[g.rank]+' · 최고 등급')
  }
  text('<h3>세트 공명</h3>'+sets.map((q,i)=>q.name+' '+counts[i]+'　'+q.bonus.map((x,j)=>tone(counts[i]>=(j+1)*2?1:0,(j+1)*2+' · '+fmt(x))).join(' / ')).join('<br>')+'<br>2종 이상 2세트 혼합 시 가속 +4% · 치명 +3%')
  const r=text('');dropdown(['편성 A','편성 B','편성 C'],preset,i=>preset=i,r)
@@ -193,16 +215,17 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  btn('비우기',()=>{s.presets[preset]=[]},r)
  }
  if(tab===1){
+ btn('등급표 · 신화 드롭 확률',()=>gearGuide(s),list)
  text('<h3>특수 제작</h3>부품 2개와 레드다이아 2개를 소비합니다. 높은 쪽 등급을 계승하며 최소 희귀입니다. 강화 비용은 반환됩니다.',list)
  craft.forEach((r,i)=>{
  const a=M.parts(s,i),d=gear[r.out]
  btn(gearArt(d.id)+'<b>'+d.name+'</b>　'+r.input.map((id,j)=>tone(a[j]?1:0,gear[id].name)).join(' + ')+'<br>'+fmt(d.pass),()=>{if(confirm(a.map(x=>gear[x!.id].name+' #'+x!.uid).join(' + ')+' → '+grades[Math.max(2,...a.map(x=>x!.rank))]+' '+d.name))return M.consume(s,a as M.Gear[],i)},list,a.some(x=>!x)||s.core<2)
  })
  const temp=structuredClone(s),n=M.bulk(temp)
- text('<h3>일괄 합성</h3>장비는 최고 기본 전투력 기준 · 서바이벌에서만 0.1% 확률로 한 등급 위 장비 획득<br>기준 장비와 같은 부위 일반 3 / 고급 3 / 희귀 4개 → 상위 1개. 영웅부터는 장비 상세에서 수동 확인합니다.<br>예상 '+n+'회 · '+s.bag.length+' → '+temp.bag.length+'개')
+ text('<h3>일괄 합성</h3>같은 부위 일반 3 / 고급 3 / 희귀 4개 → 상위 1개. 영웅부터 장비 상세에서 직접 합성합니다.<br>예상 '+n+'회 · '+s.bag.length+' → '+temp.bag.length+'개')
  btn('일괄 합성',()=>M.bulk(s)+'회 합성 완료',side,!n)
  btn('획득 시 자동 합성 '+(s.autoFuse?'ON':'OFF'),()=>{s.autoFuse=!s.autoFuse})
- text('<h3>영웅 이상</h3>영웅 5 / 전설 6 / 신화 8개와 레드다이아 2 / 5 / 15개를 사용합니다. 조립 장비는 재료에서 제외됩니다. 기준 장비의 종류를 유지합니다.')
+ text('<h3>신화 → 초월 → 불멸 → 영원</h3>초월부터는 합성 전용입니다. 장비창에서 같은 부위의 미강화 영웅·전설 장비를 여러 개 합성할 수 있어요. 잠금·편성·장착·조립 장비는 일괄 합성에서 제외됩니다.')
  }
  if(tab===2){
  heroes.forEach((d,i)=>btn('<img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(s.characters.includes(d.name)?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>',()=>{who=i},list,false,i===who))

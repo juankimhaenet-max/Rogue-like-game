@@ -3,6 +3,7 @@ import {sector,endStage,difficulties,type Run} from '../domain/campaign'
 import {targetFor,targetName,storedCuts,reducedHp,perCut,cutLimit} from '../domain/outage'
 import {bossMaxHp} from '../domain/encounter'
 import {grid} from '../domain/powerGrid'
+import {routing} from '../domain/powerRoute'
 import {stationArt} from './gridArt'
 import {guardian} from './guardians'
 import './power.css'
@@ -13,7 +14,28 @@ const ticks=(count:number)=>'<span class="cut-ticks">'+grid.times.map((_,i)=>'<i
 export function cutMeter(g:Game){
  const r=g.relay
  const state=r?g.t<r.start?'preview':'active':g.relayCount?'saved':'waiting'
- return '<div class="hud-power" data-state="'+state+'">'+plug+'전원 '+g.relayCount+'/'+cutLimit+ticks(g.relayCount)+'</div>'
+ const meter=g.power.count?'<span class="route-count">'+(g.power.armed?'셧다운':'회로 '+g.power.count)+'</span>':ticks(g.relayCount)
+ return '<div class="hud-power" data-state="'+state+'">'+plug+'전원 '+g.relayCount+'/'+cutLimit+meter+'</div>'
+}
+const powerIcon='<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round"><circle cx="24" cy="24" r="22" fill="#171537" stroke="#fec656" stroke-width="2"/><path d="M16 13A14 14 0 1 0 32 13 M24 9V23" stroke="#ffdd55" stroke-width="5"/></svg>'
+const routeIcon='<svg aria-hidden="true" viewBox="0 0 52 48"><g stroke="#1a1138" stroke-width="2.6" stroke-linejoin="round"><path fill="#ff8554" d="M4 34L4 5L11 6L36 30L27 39Z"/><path fill="white" d="M6 8L31 33L12 24Z" stroke="none"/><path fill="#ffd361" d="M17 35L34 18L39 23L33 29L43 39L37 45L27 35L22 40Z"/><path fill="#43c3ff" d="M36 5L51 11L49 26L36 37L23 26L21 11Z"/><path fill="#d2ffff" d="M36 9V32L26 24L25 14Z" stroke="none"/></g></svg>'
+function routeMission(g:Game){
+ const power=g.power,r=power.route
+ const panel=(title:string,tag:string,tip:string,state:string,progress=1)=>
+  '<div class="grid-guide route-guide '+state+'">'+(state==='terminate'?powerIcon:routeIcon)+
+  '<div><strong>'+title+'</strong><b>'+tag+'</b><span>'+tip+'</span></div><i style="width:'+Math.round(progress*100)+'%"></i></div>'
+ if(power.finish)return panel('서버 셧다운','지금!','금색 전원 스위치를 밟으면 승리!','terminate')
+ if(r){
+  const left=Math.ceil(r.until-g.t)
+  const tip=r.returning?r.hint:'<mark>칼날 · 보스 +'+routing.attack+'%</mark>　<mark>방패 · 보호막 '+routing.shield+'%</mark>'
+  return panel(r.returning?'방화벽 접촉':r.name+(r.slot===2?' · 틈으로!':' · 밟기'),left+'초',tip,r.returning||left<=2?'urgent':'choice',(r.until-g.t)/routing.seconds)
+ }
+ if(power.noticeUntil>g.t){
+  if(!power.last)return panel('회로 시간 종료','차단 성공','약화와 회복 보상은 유지돼요','missed')
+  if(power.armed)return panel('셧다운 준비','회로 3/3','최종 보스 HP '+routing.finish+'%에 스위치 개방','terminate')
+  return panel(power.last==='attack'?'칼날 충전!':'방패 충전!','회로 '+power.count+'/3',power.label,power.last)
+ }
+ return ''
 }
 export function cutMission(g:Game){
  const r=g.relay
@@ -22,6 +44,8 @@ export function cutMission(g:Game){
   return '<div class="grid-guide cut-success">'+stationArt(g.mission.chapter)+'<div><strong>전원 차단! '+g.relayCount+'/'+cutLimit+'</strong><b>회복 20% · +35 G</b><span>'+text+'</span></div></div>'
  }
  if(!r){
+  const route=routeMission(g)
+  if(route)return route
   const danger=g.boss?.guardian?.danger
   return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+g.objective+'</div>'
  }
@@ -61,10 +85,16 @@ function objectiveCard(r:Run,attempt?:number){
 }
 export function cutSummary(g:Game,paused=false){
  const card=objectiveCard(g.circuit.profile.run,g.relayCount)
+ const power=g.power
+ const route=power.route
+ const status=power.fired?'서버 셧다운 성공':power.armed&&paused?'셧다운 준비 · 최종 보스 HP '+routing.finish+'% 이하':'전력 회로 '+power.count+'/3'
+ const extra=power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
+  (power.count?'<span>'+power.label+'</span>':'')+
+  (paused&&route?'<span>'+route.hint+'</span>':'')+'</div></div>':''
  const r=g.relay
  const next=r?(g.t<r.start?'시작까지 '+Math.ceil(r.start-g.t)+'초':Math.ceil(r.until-g.t)+'초 남음'):Number.isFinite(g.nextRelay)?'다음 전원 '+Math.ceil(g.nextRelay-g.t)+'초 후':''
- if(!paused||!next)return card
- return card+'<div class="station-tip">'+stationArt(g.mission.chapter)+'<div>'+g.station.name+' · '+next+'<span>'+(r?.hint||g.station.hint)+'</span></div></div>'
+ if(!paused||!next||route)return card+extra
+ return card+extra+'<div class="station-tip">'+stationArt(g.mission.chapter)+'<div>'+g.station.name+' · '+next+'<span>'+(r?.hint||g.station.hint)+'</span></div></div>'
 }
 export function powerDetails(r:Run){
  const stage=sector(r)
@@ -74,6 +104,10 @@ export function powerDetails(r:Run){
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
   '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
+  '<div class="route-summary">'+routeIcon+'<div><b>보너스 · 전력 회로</b><span>차단 후 '+routing.seconds+'초 안에 한쪽을 밟으세요.</span></div></div>'+
+  '<p>칼날은 중간·최종 보스 피해 +'+routing.attack+'%, 방패는 즉시 그리고 보스가 등장할 때마다 최대 체력의 '+routing.shield+'% 보호막을 줘요. 이번 출격에서만 누적돼요.</p>'+
+  '<p>첫 회로는 고정, 두 번째는 이동, 마지막은 회전해요. 붉은 벽에 닿으면 중앙으로 돌아와 다시 도전하세요. 놓쳐도 차단은 유지돼요.</p>'+
+  '<p>세 번 모두 회로를 얻으면 최종 보스 체력 '+routing.finish+'% 이하에서 금색 스위치가 열려요. 밟으면 즉시 승리!</p>'+
   '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>전원 차단마다 다음 스킬 선택지 +1. 로비 자동 강화와 유물은 출격에 적용되지 않아요.<br>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 자동 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
   cards.filter((_,i)=>i!==stage.chapter).join('')+'</details>'
 }

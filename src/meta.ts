@@ -23,8 +23,10 @@ import dropTable from './data/dropTable.json'
 export {slots,sets,gear,skills,combos,craft,relics,heroes,talents,balance,rewards,dropTable}
 export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
-export const grades=['일반','고급','희귀','영웅','전설','신화','초월']
-export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee']
+export const grades=['일반','고급','희귀','영웅','전설','신화','초월','불멸','영원']
+export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
+export const mythicRank=grades.indexOf('신화')
+export const maxRank=grades.length-1
 export function initial(){return {beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
@@ -88,6 +90,7 @@ export function migrate(raw:string|null){
  if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
  s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
  const r=s.run
+ if(!Number.isFinite(r.peak)||r.peak<0)r.peak=0
  if(!Number.isInteger(r.difficulty)||!difficulties[r.difficulty]||!Number.isInteger(r.best)||r.best<0||r.best>allStages||
    (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
  if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
@@ -108,7 +111,7 @@ export function itemStats(x:Gear){
  add(v,d.base,1+.09*x.lv+.22*x.rank);add(v,d.pass)
  if(x.rank>=2||x.lv>=5)add(v,d.extra,1+Math.floor(x.lv/10))
  if(x.rank>=4)add(v,d.pass,.5)
- if(x.rank===6)add(v,{ascend:1})
+ if(x.rank>mythicRank)add(v,{ascend:x.rank-mythicRank})
  return v
 }
 export function setsOn(s:Profile){return sets.map((_,i)=>s.bag.filter(g=>s.load.includes(g.uid)&&gear[g.id].set===i).length)}
@@ -157,12 +160,30 @@ export function upgrade(s:Profile,g:Gear,lv:number){
  g.lv=lv;return true
 }
 export function materials(s:Profile,g:Gear){
- if(g.rank>=6||!spare(s,g))return []
+ if(g.rank>=maxRank||!spare(s,g))return []
  const needed=rules.fusion[g.rank]-1
  const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&x.id<48&&gear[x.id].slot===gear[g.id].slot)
  return list.length>=needed?[g,...list.slice(0,needed)]:[]
 }
-export function parts(s:Profile,i:number){return craft[i].input.map(id=>s.bag.find(x=>x.id===id&&spare(s,x)))}
+// Manual batches only. Every output keeps its own first piece, just like single fusion.
+export function fusionBatch(s:Profile,g:Gear){
+ if(g.rank<3||g.rank>=mythicRank||g.id>=48||g.lv||!spare(s,g))return []
+ const size=rules.fusion[g.rank]
+ const list=[g,...s.bag.filter(x=>x!==g&&x.rank===g.rank&&x.id<48&&!x.lv&&spare(s,x)&&gear[x.id].slot===gear[g.id].slot)]
+ const count=Math.min(Math.floor(list.length/size),Math.floor(s.core/rules.cores[g.rank]))
+ return list.slice(0,count*size)
+}
+export function fuseBatch(s:Profile,arr:Gear[]){
+ if(!arr.length)return false
+ const g=arr[0],list=fusionBatch(s,g),size=rules.fusion[g.rank]
+ if(list.length!==arr.length||list.some((x,i)=>x!==arr[i])||!s.bag.includes(g))return false
+ if(!pay(s,0,0,arr.length/size*rules.cores[g.rank]))return false
+ const used=new Set(arr)
+ s.bag=s.bag.filter(x=>!used.has(x))
+ for(let i=0;i<arr.length;i+=size)give(s,arr[i].id,g.rank+1)
+ return true
+}
+export function parts(s:Profile,i:number){return craft[i].input.map(id=>s.bag.filter(x=>x.id===id&&spare(s,x)).sort((a,b)=>a.rank-b.rank||a.lv-b.lv)[0])}
 export function consume(s:Profile,arr:Gear[],recipe=-1){
  if(!arr.length||new Set(arr).size!==arr.length||arr.some(x=>!s.bag.includes(x)||!spare(s,x)))return false
  const g=arr[0],spec=craft[recipe]
@@ -223,8 +244,19 @@ export function rating(s:Profile,h=s.run.pilot){
  s.run.peak=Math.max(s.run.peak,p)
  return p
 }
+// A real death gets one independent roll, even when that kill gives no regular loot.
+export function mythicRoll(peak:number,enemy:number,rand=Math.random){
+ const table=dropTable.mythic
+ if(!(peak>=table.power)||!Number.isInteger(enemy)||enemy<0||enemy>10)return
+ if(rand()<(enemy>=9?table.boss:table.normal))return Math.floor(rand()*48)
+}
+export function awardMythic(s:Profile,id:number){
+ const piece=give(s,id,mythicRank)
+ piece.lock=true
+ return piece
+}
 export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
- const rank=tier(s.run.peak),rare=manual&&rand()<dropTable.manualUpgrade
+ const rank=Math.min(mythicRank-1,tier(s.run.peak)),rare=manual&&rank<mythicRank-1&&rand()<dropTable.manualUpgrade
  const drop=give(s,Math.floor(rand()*48),rare?rank+1:manual?rank:Math.max(0,rank-Number(rand()<dropTable.idleLower)))
  if(rare)drop.lock=true
  return rare?grades[drop.rank]+' '+gear[drop.id].name:''
