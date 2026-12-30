@@ -20,6 +20,7 @@ export function gearRankPage(s:Profile){
   </table>
   <p><b>대원 스타일</b> · 착용 중인 장비의 최저 등급에 따라 의상과 표정, 고유 무기의 모습이 함께 바뀌어요. 빈 부위는 제외하고, 모두 벗으면 C로 돌아가요. 전설 장비의 의상 표시는 LR이에요.</p>
   <p>같은 부위와 등급의 장비 2개를 합치면 기준 장비가 한 등급 올라요. 이름과 세트는 달라도 돼요. 초월부터는 합성으로만 얻을 수 있어요.</p>
+  ${rules.difficulties.map(({name,bossGear:g})=>g?`<p><b>${name} 로비 보스</b> · ${grades[g.minRank]} 이상 장비를 한 부위 착용할 때마다 주는 피해가 ${g.damage}% 오르고 보스 공격력이 ${g.guard}% 줄어요. 다른 세트를 섞어도 적용돼요.</p>`:'').join('')}
   <div class="mythic-progress"><strong>신화 드롭 ${needed>0?'해금까지 '+needed.toLocaleString('ko-KR'):'해금 완료'}</strong>
    <progress max="${table.power}" value="${Math.min(s.run.peak,table.power)}" aria-label="신화 드롭 해금 진행도"></progress>
    최고 기본 전투력 ${s.run.peak.toLocaleString('ko-KR')} / ${table.power.toLocaleString('ko-KR')}

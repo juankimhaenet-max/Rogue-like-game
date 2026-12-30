@@ -11,7 +11,8 @@ Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
 
-const groups=['base','free','trial','plus']
+const lobby=process.argv.includes('--lobby')
+const groups=lobby?['base']:['base','free','trial','plus']
 const n=Number(process.env.PACE_SAMPLES||3),offset=Number(process.env.PACE_OFFSET||0)
 // Split spare items between scrolls and ascension. Never use worn, locked or
 // preset gear. Prefer promoting the active piece before breaking down spares.
@@ -65,9 +66,12 @@ function run(group,i){
  const trial=group==='trial'||group==='plus',track=group==='free'||group==='plus'
  if(trial)for(const id of ['starter','supplies','pass'])assert(m.redeem(s,id))
  invest(s,track)
- let early,tries=0,cooldown=0
- for(let t=1;t<=5400&&s.run.best<150;t++){
+ let early,tries=0,cooldown=0,through8,through10
+ const limit=lobby?7800:5400,goal=lobby?m.endStage:150
+ for(let t=1;t<=limit&&s.run.best<goal;t++){
   for(let frame=0;frame<10;frame++)m.advance(s,.1)
+  if(lobby&&s.run.best>=m.rules.rebirthAt)through8??=t
+  if(lobby&&s.run.best>=m.endStage)through10??=t
   if(t===600)early={best:s.run.best,levels:m.wornLevels(s),training:s.up.reduce((a,b)=>a+b,0)}
   if(t%15)continue
   if((t===120||m.encounter(s)?.failures>=3&&t>=cooldown)&&tries<8){
@@ -77,6 +81,6 @@ function run(group,i){
   invest(s,track)
  }
  const {chapterFive,clearedFive}=s.beta.pace
- return {i,group,best:s.run.best,entries:tries,wins:s.wins,early,chapterFive,clearedFive}
+ return {i,group,best:s.run.best,entries:tries,wins:s.wins,early,chapterFive,clearedFive,through8,through10}
 }
 for(let i=offset;i<offset+n;i++)for(const g of groups)console.log(JSON.stringify(run(g,i)))

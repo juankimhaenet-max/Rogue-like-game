@@ -8,7 +8,7 @@ const origin='http://127.0.0.1:5188',dev='http://127.0.0.1:5268'
 const functional=process.argv.includes('--functional')
 if(functional)console.log('Functional run: simulations included, win-rate and stage-clear targets excluded')
 const tests=`
- flow.test lane-motion.test signatures.test outage.test release-balance.test
+ flow.test lane-motion.test signatures.test outage.test release-balance.test lobby-balance.test
  campaign.test cloud.test map.test equipment.test skills.test
  theme.test training.test rewards.test sortie.test tempo.test
  phase2 verify lobby-ui.test boss-ui.test welcome.test
@@ -38,7 +38,7 @@ async function run(){
   const name=tests[next++]
   try{
    const args=[name+'.mjs']
-   if(functional&&['endgame.test','release-balance.test'].includes(name))args.push('--functional')
+   if(functional&&['endgame.test','release-balance.test','lobby-balance.test'].includes(name))args.push('--functional')
    await execute(process.execPath,args,{env,timeout:240000,maxBuffer:8*1024*1024})
    console.log('PASS',name)
   }catch(e){

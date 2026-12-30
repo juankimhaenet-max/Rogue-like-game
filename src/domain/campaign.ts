@@ -39,6 +39,18 @@ export function sortiePressure(stage:ReturnType<typeof sector>){
  const fraction=(stage.n-1)/(endStage-1)
  return start+(end-start)*fraction*(.37+.63*fraction)
 }
+// Ease the climb to the first rebirth, then taper back to the full finale.
+// The curve is continuous across chapters and does not change ordinary enemies.
+function easyRelief(n:number){
+ const {start,peak,end}=rules.easyBossRelief
+ return Math.max(0,Math.min((n-start)/(peak-start),(end-n)/(end-peak)))
+}
+export function bossGearBonus(difficulty:typeof difficulties[number],pieces:readonly ({rank:number}|undefined)[]){
+ const rule=difficulty.bossGear
+ if(!rule)return {count:0,damage:0,guard:0}
+ const count=pieces.filter(g=>g&&g.rank>=rule.minRank).length
+ return {count,damage:count*rule.damage,guard:count*rule.guard}
+}
 export function sector(r:Run){
  const n=Math.min(endStage,r.cleared+1),chapter=Math.floor((n-1)/rules.length)
  const difficulty=difficulties[r.difficulty],fraction=(n-1)/(endStage-1)
@@ -51,9 +63,17 @@ export function sector(r:Run){
  const hpScale=baseHp*armor
  const boss=n%bossInterval===0
  const finale=r.difficulty===0&&n%rules.length===0?rules.easyFinale[chapter]:1
- const bossScale=(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale
- const required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1)*armor)*(boss?bossScale:1))
- return {n,chapter,boss,difficulty,hpScale,bossScale,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
+ const relief=r.difficulty===0?easyRelief(n):0
+ const hpFactor=1-rules.easyBossRelief.hp*relief
+ const bossScale=(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale*hpFactor
+ const bossDamage=difficulty.damage*(1-rules.easyBossRelief.damage*relief)
+ // Higher difficulties are calibrated against the measured 10-30 rating.
+ // Enemy HP grows faster than the displayed score. Never use this for combat.
+ const finalScale=difficulty.hp[1]*finish*difficulty.boss[1]
+ const required=Math.round(difficulty.finaleRating
+  ?difficulty.finaleRating*Math.sqrt(hpScale*(boss?bossScale:1)/finalScale)
+  :425*Math.pow(1.0105,n-1)*armor*hpFactor*finale)
+ return {n,chapter,boss,difficulty,hpScale,bossScale,bossDamage,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
 }
 export function output(r:Run,power:number,pilotBonus=1){
  return Math.round(power*multiplier(r)*pilotBonus)

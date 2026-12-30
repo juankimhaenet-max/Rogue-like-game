@@ -1,4 +1,4 @@
-import {temper,wornLevels} from './gearCatalog'
+import {temper,totalLevels,wornPieces} from './gearCatalog'
 import {recruit} from './crewAccess'
 import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
@@ -7,7 +7,7 @@ import {weaponDamage} from './pilotGrowth'
 import {AutoSkills} from './autoSkills'
 import {Bot,Game,gridKey} from '../game'
 import {Build,heroes,type Profile,awardMythic,mythicGear,rating} from '../meta'
-import {level,sector,endStage,position,climbed} from './campaign'
+import {level,sector,endStage,position,climbed,bossGearBonus} from './campaign'
 import {activeCuts,reducedHp} from './outage'
 import {LaneSkill} from './bossSkills'
 
@@ -28,6 +28,7 @@ export class Encounter{
  readonly cuts:number
  readonly technique?:LaneSkill
  baseHp=0
+ private bossDamage=1
  readonly motion=new WeakMap<Bot,{walking:boolean,charging:boolean,attack:number,hit:number}>()
  readonly numbers:DamageText[]=[]
  private readonly ongoing=new WeakMap<Bot,DamageText>()
@@ -63,7 +64,7 @@ export class Encounter{
  }
  equip(s:Profile,build:Build){
   const g=this.g,r=s.run,primary=weaponOf(s)
-  const weapon=s.bag.find(x=>x.uid===s.load[0])
+  const pieces=wornPieces(s),weapon=pieces[0]
   this.gun=weapon?.id??-1
   g.levels.fill(0)
   g.levels[primary]=1
@@ -72,7 +73,14 @@ export class Encounter{
   }
   g.weaponScale=(1+weaponDamage(s.armory.levels[r.pilot])/100)*[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
   // Retain live cooldowns, buffs, shield, spent revives and enemy state.
-  g.circuit.equipmentPower=temper(wornLevels(s))
+  g.circuit.equipmentPower=temper(totalLevels(pieces))
+  if(this.stage.boss){
+   const bonus=bossGearBonus(this.stage.difficulty,pieces)
+   // Rebuild from the unmodified values on every equipment change. The
+   // chapter assist remains a separate multiplier on Circuit.incoming.
+   g.circuit.equipmentPower+=(100+g.circuit.equipmentPower)*bonus.damage/100
+   this.bossDamage=this.stage.bossDamage*(1-bonus.guard/100)
+  }
   g.circuit.outfitRank=build.outfitRank
   g.circuit.v=build.v
   g.circuit.rank=build.rank
@@ -126,7 +134,7 @@ export class Encounter{
     const skill=this.technique
     if(e.x<=stop&&speed>0){
      const base=(e.x-g.x>48?9:10)+this.stage.chapter+Math.floor(this.stage.part/10)
-     if(skill.tick(g.t,scale=>g.circuit.hurt(base*scale*this.stage.difficulty.damage)))pose.attack=g.t
+     if(skill.tick(g.t,scale=>g.circuit.hurt(base*scale*this.bossDamage)))pose.attack=g.t
      pose.charging=skill.phase(g.t)<1
     }
    }else if(e.hp>0&&e.x<=stop&&speed>0&&(e.dash-=dt)<=0){

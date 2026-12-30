@@ -1,8 +1,9 @@
 import {bossRules} from '../domain/sortieBoss'
 import {firstPracticeGold,training,quote} from '../domain/training'
 import {crewGates,nextRecruit} from '../domain/crewAccess'
-import type {Profile} from '../meta'
-import {endStage,position,difficulties} from '../domain/campaign'
+import {grades,type Profile} from '../meta'
+import {endStage,position,difficulties,bossGearBonus} from '../domain/campaign'
+import {wornPieces} from '../domain/gearCatalog'
 import {type Encounter} from '../domain/encounter'
 import {canLevel,canForge,upcoming} from '../domain/pilotGrowth'
 import {chapterTask} from '../domain/progression'
@@ -25,6 +26,13 @@ export function nextStep(s:Profile,fight?:Encounter,arrival=-1):Shortcut{
   const row=fight.lastFailure==='hp'?1:4
   const cost=quote(s.up[row],1,row)
   const full=activeCuts(r)>=cutLimit
+  const rule=fight.stage.difficulty.bossGear
+  if(rule&&full&&fight.lowestHp>16){
+   if(task.boss&&!task.mark.won)return {title,icon:'switch',action:'power',hint:'전투 보스 처치로 지원'}
+   const {count}=bossGearBonus(fight.stage.difficulty,wornPieces(s))
+   if(count<s.load.length&&s.bag.length)
+    return {title,icon:'bag',action:'gear',hint:grades[rule.minRank]+' 이상 장착 '+count+'/'+s.load.length}
+  }
   if(cost.n&&s.gold>=cost.price&&(fight.lowestHp<=16||full))
    return {title,icon:'bolt',action:'train',row,hint:training[row].name+' +1 훈련'}
   if(!full)return {title,icon:'switch',action:'power',hint:'전원 차단으로 약화'}

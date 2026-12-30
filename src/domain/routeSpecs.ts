@@ -1,5 +1,11 @@
 import {bossInterval,endStage,position,sector,type Run} from './campaign'
-import {activeCuts,reducedHp,storedCuts} from './outage'
+import {activeCuts,perCut,storedCuts} from './outage'
+
+// Apply an outage to health before converting it to the rating scale.
+function target(stage:ReturnType<typeof sector>,cuts:number){
+ const hp=1-perCut*cuts/100
+ return Math.round(stage.required*(stage.difficulty.finaleRating?Math.sqrt(hp):hp))
+}
 
 // A route estimate, never an entry requirement. Use the same encounter scale
 // as the map, including the stored outage only for the boss it targets.
@@ -12,8 +18,8 @@ export function routeSpecs(run:Run){
   storedCuts(run,{boss:next,difficulty:run.difficulty,cycle:run.cycles})
  return {
   cleared,stage:here.difficulty.name+' '+(here.chapter+1)+'-'+here.part,
-  required:reducedHp(here.required,activeCuts(run)),isBoss:here.boss,
-  bossStage:(boss.chapter+1)+'-'+boss.part,bossTarget:reducedHp(boss.required,cuts),
+  required:target(here,activeCuts(run)),isBoss:here.boss,
+  bossStage:(boss.chapter+1)+'-'+boss.part,bossTarget:target(boss,cuts),
   cuts
  }
 }

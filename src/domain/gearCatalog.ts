@@ -34,7 +34,8 @@ export function outfitRank(s:Pick<Profile,'bag'|'load'>){
 export function temper(levels:number){
  return +(4*Math.min(5,levels)+.5*Math.max(0,Math.min(35,levels-5))+.075*Math.max(0,levels-40)).toFixed(3)
 }
-export const wornLevels=(s:Pick<Profile,'bag'|'load'>)=>wornPieces(s).reduce((n,g)=>n+(g?.lv||0),0)
+export const totalLevels=(pieces:ReturnType<typeof wornPieces>)=>pieces.reduce((n,g)=>n+(g?.lv||0),0)
+export const wornLevels=(s:Pick<Profile,'bag'|'load'>)=>totalLevels(wornPieces(s))
 export function setsOn(s:Pick<Profile,'bag'|'load'>){
  const counts=sets.map(()=>0)
  for(const g of wornPieces(s))if(g)counts[gear[g.id].set]++

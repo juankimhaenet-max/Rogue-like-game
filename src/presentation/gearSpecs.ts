@@ -1,5 +1,7 @@
 import {effectText,levelOf} from '../domain/relics'
-import {heroes,gear,sets,slots,colors,statNames,relics,pieceDamage,type Profile} from '../meta'
+import {heroes,gear,sets,slots,grades,colors,statNames,relics,pieceDamage,type Profile} from '../meta'
+import {bossGearBonus,difficulties} from '../domain/campaign'
+import {chapterTask,gates} from '../domain/progression'
 import {gearSpecs} from '../domain/gearSpecs'
 import {routeSpecs} from '../domain/routeSpecs'
 import {perCut} from '../domain/outage'
@@ -78,13 +80,22 @@ export function showGearSpecs(s:Profile,h:number,fromLobby=false){
  const skills=autoKits[h].slice(0,unlockedCount(s,h)).map((move,i)=>pair(move.name,num(autoPeriod(s,h,i))+'초')).join('')
  const trainingRows=trainingOrder.map(i=>pair(training[i].name+' Lv.'+s.up[i],plus(bonus(i,s.up[i]),training[i].unit))).join('')
  const route=routeSpecs(s.run)
+ const assisted=!route.cleared&&chapterTask(s).ready
+ const difficulty=difficulties[s.run.difficulty],rule=difficulty.bossGear
+ const gearBonus=bossGearBonus(difficulty,pieces)
+ const guard=assisted?100-(100-gearBonus.guard)*(1-gates.weaken/100):gearBonus.guard
+ const lobbyBoss=rule?pair(grades[rule.minRank]+' 이상 착용',gearBonus.count+' / '+slots.length+'부위')+
+  pair('로비 보스에게 주는 피해',plus(gearBonus.damage))+
+  pair('로비 보스 공격력'+(assisted?' · 지원 포함':''),plus(-guard))+
+  '<p>한 부위당 피해 +'+pct(rule.damage)+' · 보스 공격력 −'+pct(rule.guard)+'<br>장비 효과는 챕터 지원과 곱해서 적용되며 로비 전투력에는 포함되지 않아요.</p>':''
  const targets=section('로비 · '+route.stage,
-  pair('내 전투력',num(power))+(route.cleared?pair('진행 상태','모든 구역 완료'):
+  pair('로비 전투력',num(power))+(route.cleared?pair('진행 상태','모든 구역 완료'):
    pair('권장 전투력',num(route.required))+
    pair('현재 구역',power>=route.required?'권장 달성':num(route.required-power)+' 부족')+
    (route.isBoss?'':pair(route.bossStage+' 보스 권장',num(route.bossTarget)))+
    (route.cuts?pair('전원 차단 반영','보스 체력 −'+route.cuts*perCut+'%'):'')+
-   '<p>구역 난이도와 보스 체력을 기준으로 한 참고치예요. 스킬과 장비 조합에 따라 결과가 달라져요.</p>'),'map')
+   (assisted?pair('챕터 지원','적 공격력 −'+gates.weaken+'% · 보스 +'+gates.extraTime+'초'):'')+
+   '<p>권장 전투력은 참고치예요. 스킬과 장비 조합에 따라 결과가 달라져요.</p>')+lobbyBoss,'map')
  const pages=[
   fromLobby?targets:'',
   section('기본 능력치',common+'<p>현재 장비와 각 모드의 유물·강화를 반영했어요. 전투 중 선택하는 스킬과 일시 효과는 제외해요.</p>','cross'),
