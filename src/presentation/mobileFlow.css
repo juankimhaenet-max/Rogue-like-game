@@ -48,21 +48,31 @@ body main>section.rush-panel[data-dock] .wallet-line:after{
 }
 body dialog.gear-studio.menu-detail[open] button[data-close]{min-height:42px;min-width:42px}
 body main>section:is(.debrief,.intermission) article:has(>.sortie-report){
- display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:minmax(0,1fr) auto;
+ display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:auto minmax(0,1fr);
  gap:2cqw;overflow:hidden;min-height:0;align-items:stretch;
 }
 .sortie-report{
  grid-column:1/-1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
  scrollbar-color:#8e8ee1 transparent;touch-action:pan-y;padding:1px;
 }
+article>.sortie-report>.sortie-banner{
+ margin:0 0 2.5cqw;padding:2cqw 2.3cqw;min-height:21cqw;border-radius:2.4cqw
+}
+.sortie-report .sortie-loadout{max-height:none;overflow:visible}
 body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button{
  margin:0;min-height:clamp(46px,13cqw,61px);width:100%;line-height:1.27;
  font-size:clamp(13px,4cqw,21px);padding:1cqw;
 }
-body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button.primary{grid-area:-2 / 2}
-body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button:not(.primary){grid-area:-2 / 1}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button.primary{grid-area:1 / 2}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button:not(.primary){grid-area:1 / 1}
 body main section.debrief article:has(>.sortie-report+.result-links){
- grid-template-rows:minmax(0,1fr) auto auto
+ grid-template-rows:auto minmax(0,1fr) auto
+}
+body main section.intermission .leave-sortie small{
+ display:block;font-size:max(14px,4.2cqw);line-height:1.16;color:white!important;margin-bottom:.5cqw
+}
+body main>section.intermission article:has(>.sortie-report)>button.leave-sortie{
+ font-size:max(11px,3.1cqw);color:#c3ceff!important;line-height:1.13
 }
 body main section.debrief article>.result-links{grid-column:1/-1;display:flex;margin:0;gap:1.1cqw}
 body main section.debrief article>.result-links button:not(:only-child){

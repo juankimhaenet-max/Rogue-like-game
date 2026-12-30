@@ -25,14 +25,14 @@ main>section.welcome .rush-sky{
 }
 .rush-sky img{display:block;width:100%;height:100%;max-height:none;max-width:none}
 main>section.welcome h1{
- margin:0;position:absolute;left:10%;width:80%;top:max(calc(var(--safe-top) + 1.4cqw),calc(28cqh - 48.35cqw));
+ margin:0;position:absolute;left:17%;width:66%;top:max(calc(var(--safe-top) + 2.8cqw),calc(28cqh - 45.6cqw));
  pointer-events:none;filter:drop-shadow(0 4px 0 #090823) drop-shadow(0 0 14px #346eff73)
 }
 .rush-mark{width:100%;height:auto;display:block;overflow:visible}
 body main>section.welcome .rush-mark text{font-family:Arial,sans-serif!important;font-weight:900!important}
 .welcome-actions{
  position:absolute;bottom:max(calc(var(--safe-bottom) + 10px),3.8cqh);left:50%;transform:translateX(-50%);
- width:min(81cqw,390px);display:grid;gap:clamp(10px,3.2cqw,17px);justify-items:center;
+ width:min(88cqw,max(224px,68cqw),332px);display:grid;gap:clamp(9px,2.65cqw,14px);justify-items:center;
  font-size:clamp(15px,4.3cqw,21px);color:white;isolation:isolate
 }
 .welcome-actions:before{
@@ -41,24 +41,24 @@ body main>section.welcome .rush-mark text{font-family:Arial,sans-serif!important
 }
 body main>section.welcome .welcome-actions button{
  position:relative;box-sizing:border-box;display:flex;align-items:center;justify-content:center;
- margin:0;padding:0 5cqw;min-height:0;height:clamp(47px,min(14.7cqw,7.5cqh),70px);width:100%;
+ margin:0;padding:0 5cqw;min-height:0;height:clamp(45px,min(12cqw,6.1cqh),58px);width:100%;
  border:clamp(2px,.65cqw,3px) solid #100d2d!important;border-radius:clamp(13px,4cqw,21px);
- font-size:clamp(17px,4.8cqw,25px);line-height:1;cursor:pointer;letter-spacing:-.03em;
+ font-size:clamp(15px,4.05cqw,21px);line-height:1;cursor:pointer;letter-spacing:-.03em;
  text-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
  transition:filter .15s,transform .15s
 }
 body main>section.welcome .welcome-actions .entry-google{
  background:white!important;color:#202124!important;
  box-shadow:inset 0 -4px #c4cee6,0 3px #090724!important;
- font-family:Arial,'Malgun Gothic',sans-serif!important;font-size:clamp(16px,4.4cqw,21px);
+ font-family:Arial,'Malgun Gothic',sans-serif!important;font-size:clamp(14px,3.8cqw,18px);
  font-weight:600!important;font-synthesis:weight
 }
 body main>section.welcome .welcome-actions .entry-guest{
  background:linear-gradient(#fff191 0,#ffda40 48%,#ffc42e 49%,#ffb820)!important;color:#2e2140!important;
  box-shadow:inset 0 3px #fffbab,inset 0 -5px #f17b1b,0 3px #090724!important;
 }
-.welcome-actions svg{position:absolute;left:6%;width:clamp(20px,5.8cqw,28px);height:auto}
-.welcome-actions .entry-guest svg{width:clamp(27px,8cqw,39px);left:4.8%;transform:translateY(-8%) rotate(-8deg)}
+.welcome-actions svg{position:absolute;left:6%;width:clamp(18px,4.85cqw,24px);height:auto}
+.welcome-actions .entry-guest svg{width:clamp(23px,6.6cqw,33px);left:4.8%;transform:translateY(-8%) rotate(-8deg)}
 body main>section.welcome .welcome-actions button:hover{filter:brightness(1.05)}
 body main>section.welcome .welcome-actions button:active{transform:translateY(3px);filter:brightness(.94)}
 body main>section.welcome .welcome-actions button:focus-visible{outline:3px solid #70ecff;outline-offset:4px}
@@ -85,7 +85,7 @@ body main>section.welcome .welcome-actions button.entry-back{
  main>section.welcome .rush-sky{height:177.78cqw}
 }
 @container (min-aspect-ratio:54/100){
- main>section.welcome h1{width:75%;left:12.5%}
+ main>section.welcome h1{width:63%;left:18.5%}
  .welcome-actions{bottom:max(calc(var(--safe-bottom) + 6px),2.2cqh);gap:clamp(9px,2.8cqw,14px)}
 }
 @media(max-height:500px) and (orientation:landscape){

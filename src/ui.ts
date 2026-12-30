@@ -342,7 +342,9 @@ function returnToGoal(g:Goal){
  syncTraining()
  const row=list.querySelector<HTMLElement>('[data-stat="'+(g.row??0)+'"]')
  if(!row)return
- list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top-list.querySelector('.training-modes')!.clientHeight-5
+ const box=list.getBoundingClientRect()
+ const y=(row.getBoundingClientRect().top-box.top)*list.offsetWidth/box.width
+ list.scrollTop+=y-list.querySelector('.training-modes')!.clientHeight-5
  row.classList.add('returned')
  row.querySelector<HTMLElement>('[role=button],button:enabled')?.focus({preventScroll:true})
 }
@@ -738,21 +740,29 @@ function guideComplete(g:Game){
   button('계속 전투',pause,'primary'),button('약화 적용 · 정산하기',()=>finish(g)))
  panel.className='intermission'
 }
+function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
+ const resume=button('계속하기',pause,'primary')
+ show('<div class="sortie-report">'+info+'</div>')
+ // Keep focus and reading order in the same order as the top controls.
+ panel.firstElementChild!.prepend(exit,resume)
+ panel.className=weekly?'server-end intermission':'intermission'
+}
 function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
  if(paused&&game.weekly){
   music.pause()
-  show(weeklyPause(game),button('계속하기',pause,'primary'),button('도전 포기',()=>finish(game!)))
-  panel.className='server-end intermission'
+  pausePanel(weeklyPause(game),button('도전 포기',()=>finish(game!)),true)
   return
  }
  if(paused){
   music.pause()
   const info=sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+cutSummary(game,true)+summary(game)
   const close=game.guided&&game.relayCount?'차단 성공 · 정산 후 종료':'정산 후 종료'
-  show('<div class="sortie-report">'+info+'</div>',button('계속하기',pause,'primary'),button(close,()=>finish(game!)))
-  panel.className='intermission'
+  const leave=button(close,()=>finish(game!),'leave-sortie')
+  leave.insertAdjacentHTML('afterbegin','<small aria-hidden="true">로비로 나가기</small>')
+  leave.setAttribute('aria-description','전투 보상을 확인하고 로비로 나가요.')
+  pausePanel(info,leave)
  }
  else playMusic()
 }
@@ -973,3 +983,4 @@ import './presentation/rushMenus.css'
 import './presentation/rushSortie.css'
 import './presentation/skillRoom.css'
 import './presentation/progression.css'
+import './presentation/density.css'

@@ -99,7 +99,10 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
   list.scrollTop=prev
   if(jump){
    const target=list.querySelector<HTMLElement>('.current')?.closest<HTMLElement>('.relic-group')
-   if(target){const {top,bottom}=target.getBoundingClientRect(),box=list.getBoundingClientRect();if(top<box.top||bottom>box.bottom)list.scrollTop+=top-box.top}
+   if(target){
+    const {top,bottom}=target.getBoundingClientRect(),box=list.getBoundingClientRect()
+    if(top<box.top||bottom>box.bottom)list.scrollTop+=(top-box.top)*list.offsetWidth/box.width
+   }
   }
   panel.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.onclick=()=>{
    const data=b.dataset

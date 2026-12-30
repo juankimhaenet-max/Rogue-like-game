@@ -1,0 +1,150 @@
+/* Allocate room to the street, not to the chrome. Leave the playfield, touch
+   coordinates and the device insets in unscaled CSS pixels. */
+main{--ui-scale:.8}
+@container (max-width:359px){
+ main>section,main>#hud,main>.town-dock{--ui-scale:.86}
+}
+body main:has(>section.home[data-dock]){--rail:clamp(53px,min(14.8vw,8.8dvh),68px)}
+body main>section.home[data-dock]{
+ --hub-head:clamp(56px,min(16.4cqw,var(--usable)*.1),80px);
+ --hub-strip:clamp(42px,min(11.4cqw,var(--usable)*.068),55px);
+ --training-space:calc(clamp(42px,11cqw,55px) + 8.2cqw + 3 * clamp(65px,18.85cqw,95px));
+ --hub-stage:max(162px,var(--usable) - var(--rail) - var(--hub-head) - var(--hub-strip) - var(--training-space))
+}
+body main section.home[data-dock] :is(.lobby-top,.operation,.battle-strip,.next-step,.training){
+ zoom:var(--ui-scale);max-width:none
+}
+body main section.home[data-dock] .lobby-top button.face{max-width:calc(var(--hub-head)*.95)}
+body main .home[data-dock] .city-run :is(.map-open,.history-key){
+ zoom:var(--ui-scale);min-height:52px
+}
+body main .home[data-dock] .city-run .history-key{min-width:51px}
+body main .home[data-dock] .city-run :is(.city-notice,.lane-skill){zoom:var(--ui-scale)}
+body main .home[data-dock] .city-run .pilot-unit{height:min(36%,23.5cqw)}
+body main .home[data-dock] .city-run .unit{max-height:18.5cqw;max-width:19%}
+body main .home[data-dock] .city-run.boss .unit{max-height:27cqw;max-width:27%}
+body main .home[data-dock] .city-run .route{zoom:var(--ui-scale)}
+body main .home[data-dock] .city-run .route button.weekly-key{min-height:34px}
+body main .home[data-dock] .city-run .weekly-key:after{height:max(52px,100%)}
+body main section.home[data-dock] .lobby-top b[role]:after{height:52px}
+body main section.home[data-dock] .lobby-top b[role]{font-size:max(13px,3.3cqw)}
+body main section.home[data-dock] .lobby-top button[aria-label="설정"]:after{height:52px}
+body main .home .operation .identity small,body main .home .face em,
+body main .home .next-step small,body main .home .battle-strip strong{font-size:max(12.5px,3cqw)}
+body main .home[data-dock] .training{
+ grid-template-rows:auto repeat(3,minmax(72px,1fr));padding-bottom:2.8cqw;--gap:1.65cqw
+}
+body main .home .training-modes button{height:clamp(51px,13.1cqw,59px);min-width:51px}
+body main .home .training-row .train-info b{font-size:max(14px,3.95cqw)}
+body main .home .training-row .train-info small{font-size:max(12px,3.05cqw)}
+body main .home .training-row .bonus,body main .home .training-row button{font-size:max(13px,3.55cqw)}
+body main>section.home[data-dock]:not([hidden])~.town-dock{grid-template-rows:minmax(0,1fr)}
+body main .town-dock button{min-height:0}
+body main .town-dock button:not(.center-key){font-size:clamp(11px,2.96cqw,15px);gap:.7cqw}
+body main .town-dock button:not(.center-key) :is(svg,img,.lobby-icon){
+ width:clamp(25px,7.6cqw,37px);height:clamp(25px,7.6cqw,37px)
+}
+body main .town-dock button.center-key.launch{font-size:clamp(14px,3.9cqw,19px);margin-top:-2.45cqw}
+body main .town-dock button.center-key.launch svg.rush-go{height:min(4.45cqw,2.2dvh);width:8cqw;flex-shrink:1}
+body main .town-dock .launch.center-key .power-key{font-size:clamp(9px,2.55cqw,13px);margin-top:.35cqw}
+body main .town-dock button[data-notice]::after{width:clamp(10px,3.1cqw,15px)}
+body main .town-dock button.claim:after{font-size:clamp(10px,3cqw,15px);width:3.8cqw;height:3.8cqw}
+
+/* A full-width panel still uses every available pixel. The scrollable portions
+   take the freed space. Tap minima are in physical layout pixels after zoom. */
+body main>section.rush-panel[data-dock]:not(.home)>article,
+body main>section.preferences>article{
+ zoom:var(--ui-scale);max-width:none;
+ --touch:max(calc(42px / var(--ui-scale)),min(11.65cqw,5.9dvh))
+}
+body main>section.preferences>article{width:95%!important}
+body main .rush-panel .menu-art{min-height:calc(50px / var(--ui-scale))}
+body main>section[data-dock]:not(.home):not([hidden])~button.lobby-back{
+ top:calc(var(--top) + max(4px,1cqw));min-height:max(42px,10cqw);width:max(43px,12cqw);
+ font-size:max(10px,2.6cqw);border-radius:2.7cqw
+}
+body main button.lobby-back svg{height:max(19px,5.2cqw);width:max(19px,5.2cqw)}
+body main>section.rush-panel[data-dock] .wallet-line:after{height:var(--touch)}
+body main .base.gear-screen.rush-panel[data-dock] .catalog .gear-grid{
+ grid-template-columns:repeat(auto-fill,minmax(max(calc(41px / var(--ui-scale)),12.6cqw),1fr));gap:1.1cqw
+}
+body main .base.gear-screen.bag-expanded.rush-panel[data-dock] .catalog .gear-grid{gap:.95cqw}
+body main>section.rush-panel[data-dock]:not(.home) article :is(
+ .filters select,.order-actions button,.pass-batch button,.pass-step button,.pack button,
+ .goal-overview button,.goal-row button,.goal-row .goal-go,.move-level,.relic-actions button,.gear-bar button,
+ .relic-lock button,.relic-funds,.relic-builds button,.server-scroll button,.server-go
+),body main>section.preferences[data-dock] article button{
+ min-height:max(calc(43px / var(--ui-scale)),11.6cqw);min-width:calc(41px / var(--ui-scale))
+}
+body main .rush-panel .menu-art .wallet-line{right:max(18.6cqw,60px);height:max(80%,50px);width:calc(100% - max(18.6cqw,60px) - 34%)}
+body main .rush-panel[data-dock] .menu-art .wallet-line>span{font-size:max(12.8px,3.15cqw)}
+body main .rush-panel[data-dock] .menu-art .menu-caption,
+body main .rush-panel[data-dock] article>.note,
+body main .rush-panel[data-dock] .gear-bar span small,
+body main .rush-panel[data-dock] .gear-bar button,
+body main .rush-panel[data-dock] .goal-data,
+body main .rush-panel[data-dock] .goal-row small,
+body main .rush-panel[data-dock] .relic-cell small,
+body main .rush-panel[data-dock] .move-cell small,
+body main .rush-panel[data-dock] .move-level,
+body main .beta-store.rush-panel[data-dock] .order-actions p{font-size:max(12.6px,3.2cqw)}
+body main .rush-panel[data-dock] .gear-flag :is(.gear-grade,small){font-size:max(10.6px,2.5cqw)}
+body main .rush-panel[data-dock] .goal-row button,body main section.beta-store[data-dock] .order-actions button{
+ font-size:max(14px,3.8cqw)
+}
+
+/* HUD only. The pause affordance, input layer and simulated world keep their
+   screen coordinates. */
+body main #hud{
+ zoom:var(--ui-scale);--deck:calc(var(--bottom) / var(--ui-scale) + 2cqw);
+ --roof:calc(var(--top) / var(--ui-scale) + 1.8cqw)
+}
+body main #hud .hud-score{right:calc(3cqw + max(55px,13.2cqw))}
+body main button.pauseBtn{width:max(44px,10.4cqw);height:max(44px,10.4cqw)}
+body main>section:is(.intermission,.debrief,.rewards)>article{
+ zoom:var(--ui-scale);width:min(94%,111cqw)!important;max-width:94%
+}
+body main>section:is(.intermission,.debrief)>article:has(>.sortie-report)>button{
+ min-height:max(calc(45px / var(--ui-scale)),13cqw)
+}
+body main section.debrief article>.result-links button{min-height:max(54px,13.4cqw)}
+body main #hud :is(.hud-face b,.hud-status label,.hud-status em,.hud-power,.hud-clock small,.hud-score small,.hud-special b,.hud-special small,.opener small,.opener div b),
+body main #hud .hud-zone:not(:has(.grid-guide)),body main #hud .hud-zone:not(:has(.grid-guide)) div,
+body main section:is(.debrief,.intermission) article .sortie-report :is(.receipt small,.sortie-help,.sortie-loadout>div,.cross-support span,.cross-support small,.discovery small),
+body main>section.intermission article:has(>.sortie-report)>button.leave-sortie{
+ font-size:max(12.6px,3.15cqw)
+}
+body main #hud .hud-items{left:50%;transform:translateX(-50%);max-width:96%;width:max(350px,96cqw)}
+body main section.rewards article>button:not(.pick){min-height:calc(42px / var(--ui-scale))}
+body main #hud .hud-items [data-label] i{font-size:max(11.8px,3.04cqw)}
+
+body main .server-room.rush-panel[data-dock] article>button.server-go.primary{width:auto;align-self:stretch}
+body main .rush-panel[data-dock] .menu-art :is(.menu-caption,h2){max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body main .rush-panel[data-dock] .menu-art .menu-caption{font-size:max(12px,3.05cqw)}
+/* Dialogs are siblings of main. Keep their close and confirm actions reachable,
+   with the map and practice arena using their own coordinate system. */
+body dialog:is(.player-card,.story-detail:not(.stage-map),.gear-studio,.salvage,.decision)[open]{
+ --sheet-scale:.86;
+ zoom:var(--sheet-scale)
+}
+@media(max-width:359px){
+ body dialog:is(.player-card,.story-detail:not(.stage-map),.gear-studio,.salvage,.decision)[open]{--sheet-scale:.92}
+}
+body dialog.player-card[open],body dialog.menu-detail.gear-studio[open],
+body dialog.story-detail.menu-detail:not(.stage-map)[open],body dialog.salvage.menu-detail[open]{
+ width:min(98vw,450px);max-width:98vw
+}
+body dialog.menu-detail.gear-studio:is(.crew-room,.workshop)[open]{height:min(94dvh,172vw,790px)}
+body dialog:is(.gear-studio,.salvage,.player-card,.story-detail:not(.stage-map),.decision)[open] :is(header button,button[data-close],.brief-launch){
+ min-height:calc(42px / var(--sheet-scale));min-width:calc(42px / var(--sheet-scale))
+}
+body dialog.story-detail.menu-detail:not(.stage-map)[open] header>button{
+ min-height:calc(42px / var(--sheet-scale))
+}
+body dialog.player-card[open] button:not([data-edit]),
+body dialog.story-detail.menu-detail:not(.stage-map)[open] button:not(.brief-launch),
+body dialog.gear-studio.menu-detail[open] button[data-close]{min-height:calc(42px / var(--sheet-scale))}
+body dialog.player-card[open] .card-top button,body dialog.gear-studio.menu-detail[open] button[data-close]{
+ min-width:calc(42px / var(--sheet-scale))
+}
+body dialog.player-card[open] input{font-size:calc(16px / var(--sheet-scale))}
