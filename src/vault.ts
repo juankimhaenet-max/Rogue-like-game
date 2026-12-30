@@ -23,7 +23,8 @@ const guide=(group:number)=>routeHint(gates.relics[group],gates.relicSeconds[gro
 const label=(mode:RelicMode)=>mode==='auto'?'로비':'전투'
 
 const lastSelection=new WeakMap<Profile,{mode:RelicMode,id:number}>()
-export function vault(s:Profile,save:()=>void){
+import type {Goal} from './domain/shopPlan'
+export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
  const panel=document.querySelector('section')!
  panel.hidden=false;panel.className='vault rush-panel'
  const last=lastSelection.get(s)
@@ -68,10 +69,13 @@ export function vault(s:Profile,save:()=>void){
    const gain=statNames[key].replace('%','')+' '+passive(val.lv,val.rank)+(owned&&(!max||val.rank<4)?' → '+passive(fee.target,nextRank):'')
    const modeToggle=owned&&!max?'<button data-bulk aria-pressed="'+bulk+'" aria-label="강화 수량 변경">'+(bulk?'최대':'+1')+' ↻</button>':''
    const button=(k:string,t:string,disabled:boolean,cls='')=>'<button class="'+cls+'" data-do="'+k+'" '+(disabled?'disabled':'')+'>'+t+'</button>'
-   return `<div class="relic-heading">${glyph(id)}<div><b>${d.name} <em>${owned?'Lv.'+val.lv+' ★'+val.rank:grades[d.grade]}</em></b><small>${itemText}</small></div>${modeToggle}</div>
+   const askLevel=relicOpen(s,id)&&!max&&!fee.can
+   const askRank=relicOpen(s,id)&&owned&&val.rank<4&&!canRank(id)
+   const help=askLevel||askRank?'<button class="relic-funds" data-fund="'+(askLevel?'level':'rank')+'" aria-haspopup="dialog">재화 얻기 ›</button>':''
+   return `<div class="relic-heading">${glyph(id)}<div><b>${d.name} <em>${owned?'Lv.'+val.lv+' ★'+val.rank:grades[d.grade]}</em></b><small>${itemText}</small></div>${help}${modeToggle}</div>
    <div class="relic-facts">${max&&val.rank<4?'승급 후':'장착'}　${stats}<br>로비 보유　${gain}</div>
    <div class="relic-duo ${count>=2?'active':''}">${set.name} ${Math.min(2,count)}/2　${set.text}</div>
-   ${!relicOpen(s,id)?'<div class="relic-lock">'+lockIcon+guide(f)+'</div>':
+   ${!relicOpen(s,id)?'<div class="relic-lock">'+lockIcon+guide(f)+'<button data-play>전투 시작</button></div>':
    '<div class="relic-actions">'+
     button(owned&&bulk?'max':'lv',max?'Lv.5 완료':(owned?bulk?'Lv.'+fee.target+' 강화':'강화':'복원')+'<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span>',!fee.can)+
     (owned?button('rank',val.rank>=4?'★4 완료':'승급 ★'+(val.rank+1)+'<span class="pay-row">'+payout(50,4,1)+'</span>',!canRank(id))+
@@ -100,6 +104,13 @@ export function vault(s:Profile,save:()=>void){
   panel.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.onclick=()=>{
    const data=b.dataset
    notice=''
+   if(data.play!==undefined){play();return}
+   if(data.fund){
+    const rank=data.fund==='rank',fee=relicQuote(s,id,bulk)
+    ask({screen:'vault',title:relics[id].name+(rank?' ★'+(s.vault[id].rank+1):' Lv.'+fee.target),
+     cost:rank?{gold:50,blue:4,red:1}:{gold:fee.gold,blue:fee.blue,red:0}})
+    return
+   }
    if(data.bulk!==undefined){bulk=!bulk;draw();return}
    if(data.filter){
     filter=Number(data.filter);preview=-1;swap=false

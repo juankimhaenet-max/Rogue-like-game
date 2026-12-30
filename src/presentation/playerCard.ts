@@ -27,19 +27,22 @@ function connection(account:AccountSave|null,testing:boolean){
  const user=mail?.[1]?mail[0].slice(0,2)+'•••@'+mail[1]:'Google 계정'
  return user+' · '+(account.conflict?'저장 충돌':account.waiting||account.pending?'동기화 대기':'연동됨')
 }
-type Controls={update:(value:Identity)=>boolean,account:()=>void,weekly:()=>void}
+type Edit={name:string,avatar:number,frame:number,preview:number}
+// Keep an unfinished edit in memory only, scoped to the active guest or account.
+const drafts=new WeakMap<Profile,Edit>()
+type Controls={preview:(frame:number)=>void,update:(value:Identity)=>boolean,account:()=>void,weekly:()=>void}
 
 export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,actions:Controls){
  const d=document.createElement('dialog')
  d.className='player-card'
  d.setAttribute('aria-label','내 프로필')
- let draft={...s.identity}
+ let draft={...s.identity},sample=-1
  const on=(selector:string,handler:()=>void)=>{
   const el=d.querySelector<HTMLButtonElement>(selector)
   if(el)el.onclick=handler
  }
  function home(){
-  draft={...s.identity}
+  draft={...s.identity};sample=-1
   const w=s.weekly,history=records(w,weekOf()),score=Math.max(0,...history.flat().map(card=>card?.points??0))
   const rows=[['최고 스테이지 돌파',highestClear(s.run.best)],['최고 기본 전투력',count(s.run.peak)],['전투 승리 / 정산',count(s.wins)+' / '+count(s.runs)],
    ['한 판 최다 처치',count(s.goals.record)],['전투 최장 생존',time(s.best)],['누적 처치',count(s.goals.total)],['발견한 진화',s.evolutionLog.found.length+' / '+allCombos.length],['환생',count(s.run.cycles)+'회']]
@@ -76,20 +79,37 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
    <div class="portrait-caption">테두리와 칭호</div>
    <div class="frame-list">${frames.map((f,i)=>{
     const ok=frameReady(s,i)
-    return `<button data-frame-choice="${i}" ${ok?'':'disabled'}><i style="background:linear-gradient(110deg,${f.tone},${f.shine})"></i>${f.title}${ok?'':'<small>'+(i===5?'트리오 완성':i===4?'러시 패스 플러스':'상점 · 꾸미기')+'</small>'}</button>`
+    return `<button data-frame-choice="${i}" ${ok?'':i===5?'disabled':'data-sample'}><i style="background:linear-gradient(110deg,${f.tone},${f.shine})"></i>${f.title}${ok?'':'<small>'+(i===5?'트리오 완성':i===4?'패스 미리보기':'미리보기')+'</small>'}</button>`
    }).join('')}</div>
    <div class="profile-alert" role="status"></div></div>
+   <div class="frame-sample" hidden></div>
    <div class="profile-commit"><button data-cancel>취소</button><button data-save>변경 저장</button></div>`
   const input=d.querySelector('input')!
   input.value=draft.name
   const message=d.querySelector('.profile-alert')!
   function refresh(){
-   d.querySelector('.draft-art')!.innerHTML=avatar(s,draft.avatar,draft.frame)
+   const shown=sample>=0?sample:draft.frame
+   d.querySelector('.draft-art')!.innerHTML=avatar(s,draft.avatar,shown)
+   const preview=d.querySelector<HTMLElement>('.frame-sample')!
+   preview.hidden=sample<0
+   d.querySelector<HTMLButtonElement>('[data-save]')!.textContent=sample>=0?'미리보기 닫기':'변경 저장'
+   if(sample>=0){
+    preview.innerHTML=avatar(s,draft.avatar,sample)+'<div><b>'+frames[sample].title+'</b><small>미리보기 · 실결제 0원</small></div><button data-open-store>'+(sample===4?'패스 보기':'연출 보기')+' ›</button>'
+    on('[data-open-store]',()=>{
+     drafts.set(s,{name:input.value,avatar:draft.avatar,frame:draft.frame,preview:sample})
+     d.close()
+     actions.preview(sample)
+    })
+   }else preview.replaceChildren()
    for(const b of d.querySelectorAll<HTMLButtonElement>('[data-avatar],[data-frame-choice]')){
-    b.setAttribute('aria-pressed',String(b.dataset.avatar!==undefined?Number(b.dataset.avatar)===draft.avatar:Number(b.dataset.frameChoice)===draft.frame))
+    b.setAttribute('aria-pressed',String(b.dataset.avatar!==undefined?Number(b.dataset.avatar)===draft.avatar:Number(b.dataset.frameChoice)===shown))
     b.onclick=()=>{
      if(b.dataset.avatar!==undefined)draft.avatar=Number(b.dataset.avatar)
-     else draft.frame=Number(b.dataset.frameChoice)
+     else if(b.hasAttribute('data-sample')){
+      sample=sample===Number(b.dataset.frameChoice)?-1:Number(b.dataset.frameChoice)
+     }else{
+      draft.frame=Number(b.dataset.frameChoice);sample=-1
+     }
      refresh()
     }
    }
@@ -97,6 +117,8 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
   refresh()
   on('[data-back]',home);on('[data-cancel]',home)
   on('[data-save]',()=>{
+   if(sample>=0){sample=-1;refresh();return}
+   if(!frameReady(s,draft.frame))return
    const name=input.value.trim()
    if(name&&!validName(name)){
     message.textContent='한글, 영문, 숫자, 공백, - 또는 _를 2~12자로 입력하세요.'
@@ -113,7 +135,13 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
    home()
   })
  }
- home()
+ const pending=drafts.get(s)
+ if(pending){
+  drafts.delete(s)
+  const {name,avatar,frame,preview}=pending
+  draft={...s.identity,name,avatar,frame:s.identity.frame===preview?preview:frame}
+  edit()
+ }else home()
  document.querySelector('main')!.append(d)
  d.addEventListener('close',()=>d.remove(),{once:true})
  d.showModal()

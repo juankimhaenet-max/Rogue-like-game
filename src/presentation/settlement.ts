@@ -30,7 +30,7 @@ function nextGoal(g:Game,opened:string[]){
  return '계정 성장과 장비는 유지돼요. 전투 스킬은 매 판 새로 골라요.'
 }
 
-export function settlement(g:Game,result:Receipt,opened:string[],available:number){
+export function settlement(g:Game,result:Receipt,opened:string[],available:number,passCount=0){
  const {gains:a}=result
  const next=nextDiscovery(g.circuit.profile)
  const discoveries=a.unlocked.map(i=>fieldSkills[i].name)
@@ -47,11 +47,12 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
  const pieces=a.gear.map(v=>'<div class="tiny-gear">'+gearTile(v,swap(v))+'</div>').join('')
  const equipment=a.items?'<button data-result="equipment"><div class="earned-items">'+pieces+'</div><div>장비 '+a.items+'개 획득<small>'+(a.fused?'자동 합성 '+a.fused+'회 · ':'')+'가방 열기 ›</small></div></button>':''
  const awards=available?'<button data-result="goals">'+lobbyIcon('cup')+'업적 보상 '+available+'개 ›</button>':''
- return sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
+ const pass=passCount?'<button data-result="pass">'+lobbyIcon('bag')+'패스 보상 '+passCount+'개 ›</button>':''
+ return '<div class="sortie-report">'+sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
   cutSummary(g)+debriefPin(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
-  '<div class="result-goal">'+nextGoal(g,opened)+defense+trace+'</div>'+
-  (equipment||awards?'<div class="result-links">'+equipment+awards+'</div>':'')
+  '<div class="result-goal">'+nextGoal(g,opened)+defense+trace+'</div></div>'+
+  (equipment||awards||pass?'<div class="result-links">'+equipment+awards+pass+'</div>':'')
 }

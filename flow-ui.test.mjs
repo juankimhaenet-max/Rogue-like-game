@@ -140,6 +140,10 @@ try{
  await tap('정산 후 종료')
  await step(150)
  await snap('receipt')
+ assert(await p.locator('.debrief .result-links button').evaluateAll(boxes=>boxes.length>0&&boxes.every(b=>{
+  const box=b.getBoundingClientRect()
+  return b.scrollWidth<=b.clientWidth+1&&box.top>=0&&box.bottom<=innerHeight&&box.height>=42
+ })))
  assert(await p.locator('.debrief .pay-row>span').evaluateAll(list=>list.length===3&&list.every(el=>parseFloat(getComputedStyle(el).fontSize)>=12)))
  assert(await p.locator('.earned-items .tiny-gear').evaluateAll(list=>list.length>=3&&list.every(el=>el.clientWidth>=22)))
  const receipt=await p.evaluate(()=>JSON.parse(localStorage.agTest))

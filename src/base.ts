@@ -1,18 +1,15 @@
-import {menuHeader,amount} from './presentation/menuHeader'
+import {attachReport,menuHeader,amount} from './presentation/menuHeader'
 import {canInvest,routeHint,gates} from './domain/progression'
 import {decision} from './presentation/decision'
 import {salvage} from './presentation/salvage'
 import {partsFor} from './domain/pilotGrowth'
 import {lobbyIcon} from './presentation/lobbyArt'
 import {crewDialog} from './presentation/crewSheet'
-import {skillLibrary,skillNote} from './presentation/library'
 import {openDetail} from './presentation/dock'
 import {workshop} from './presentation/workshop'
 import {gearTile,signalText,setMark} from './presentation/gearMarks'
 import {arrange,defaultView,equipPlan,compareItems,sortNames} from './domain/autoEquip'
 import {changes,comparison,fitting,sortDialog,setCard} from './presentation/gearStudio'
-import {fieldSkills} from './domain/arsenal'
-import {availableCount} from './domain/discovery'
 import {basePower,level,rules} from './domain/campaign'
 import {crafted,regular,wornPieces,activeSet} from './domain/gearCatalog'
 import {dropWait} from './application/expedition'
@@ -28,31 +25,35 @@ const tone=(r:number,t:string)=>'<span style="color:'+colors[r]+'">'+t+'</span>'
 export function describe(i:number,rank=0){
  return skillText(i,rank+1,balance.sortie.cap)
 }
-export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,launch:()=>void,tab=0,onTab?:(id:number)=>void,skillsHome?:()=>void){
+import type {Goal} from './domain/shopPlan'
+type BaseOptions={tab:number,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,report?:()=>void}
+export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>void,launch:()=>void,options:BaseOptions){
+ const {tab,onTab,skillsHome,ask,resume,report}=options
  const panel=document.querySelector('section')!
- let uid:number|undefined=s.load.find(Boolean)||s.bag[0]?.uid,view=defaultView(),notice='',preset=0,sheet=false
+ const target=tab===0?s.bag.find(g=>g.uid===resume):undefined
+ let uid:number|undefined=target?.uid||s.load.find(Boolean)||s.bag[0]?.uid,view=defaultView(),notice='',preset=0,sheet=!!target
  let undo:{load:number[],applied:string}|undefined
  let updateDialog:(()=>boolean)|undefined
- const title=()=>tab===4?'특성':tab===6?'스킬 도감':'장비'
+ const title=()=>tab===4?'특성':'장비'
  // Don't tear down the filters, scroll position or a comparison sheet on every kill.
- const inventoryState=()=>[s.next,s.core,s.run.best,s.armory.parts,level(s.run),sheet?s.gold:0,sheet?s.alloy:0].join('/')
+ const inventoryState=()=>tab===4?[canInvest(s),Math.floor(s.gold/100)].join('/'):[s.next,s.core,s.run.best,s.armory.parts,level(s.run),sheet?s.gold:0,sheet?s.alloy:0].join('/')
  function dropHint(){
   const left=dropWait(s)
   return '로비 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 후 · 전투 30초 생존'
  }
  let state=''
  function render(keep=true,refresh=false){
- onTab?.(tab)
+ onTab(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
  const detailScroll=refresh&&sheet?panel.querySelector('.detail')?.scrollTop||0:0
  panel.hidden=false;panel.className=tab===0?'base gear-screen':'base'
  panel.classList.add('rush-panel')
  panel.classList.toggle('bag-expanded',tab===0&&view.expanded)
  panel.dataset.room=String(tab)
- const skillSection=[4,6].includes(tab)
- const caption=skillSection?['특성 투자 '+s.tree.reduce((a,n)=>a+n,0)+'회','전투 해금 '+availableCount(s)+' / '+fieldSkills.length][[4,6].indexOf(tab)]:
-  '보유 장비 '+s.bag.length+'개'
+ const skillSection=tab===4
+ const caption=skillSection?'특성 투자 '+s.tree.reduce((a,n)=>a+n,0)+'회':'보유 장비 '+s.bag.length+'개'
  panel.innerHTML='<article>'+menuHeader(skillSection?'skills':'equipment',title(),caption,s)+(skillSection?'<nav></nav>':'')+'<div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note" role="status"></div></article>'
+ attachReport(panel,report)
  const el=(name:string)=>panel.querySelector<HTMLElement>(name)!
  const list=el('.catalog'),side=el('.detail')
  const confirmBuild=(title:string,message:string,action:string,run:()=>string|false)=>{
@@ -82,9 +83,9 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  return e
  }
  if(skillSection){
-  btn('자동 스킬',()=>{skillsHome?.();return 'exit'},el('nav'))
-  for(const i of [4,6])btn(i===4?'전투 특성':'스킬 도감',()=>{tab=i;sheet=false;return ''},el('nav'),false,i===tab)
-  el('.note').textContent=notice||(tab===6?skillNote(s):canInvest(s)?'같은 계열의 앞 특성을 먼저 강화하세요.':routeHint(gates.talent,60)+' + 전투 1회 정산')
+  btn('자동 스킬',()=>{skillsHome();return 'exit'},el('nav'))
+  btn('전투 특성',()=> 'exit',el('nav'),false,true).setAttribute('aria-current','page')
+  el('.note').textContent=notice||(canInvest(s)?'같은 계열의 앞 특성을 먼저 강화하세요.':routeHint(gates.talent,60)+' + 전투 1회 정산')
  }
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
@@ -257,7 +258,21 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  while(max<cap&&s.gold>=M.price(max+1).gold-M.price(g.lv).gold&&s.alloy>=M.price(max+1).alloy-M.price(g.lv).alloy)max++
  const info=(n:number)=>{let a=M.price(n),b=M.price(g.lv);return (a.gold-b.gold)+' G · 다이아 '+(a.alloy-b.alloy)}
  text('전투 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · '+(g.rank>M.mythicRank?'초월 파동 +'+(g.rank-M.mythicRank):'초월부터 파동 발생'))
- for(const n of [...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])])if(n>g.lv)btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>M.upgrade(s,g,n),side,n>max)
+ const upgrades=[...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])].sort((a,b)=>a-b)
+ for(const n of upgrades)if(n>g.lv){
+  const b=btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>{
+   return M.upgrade(s,g,n)?d.name+' +'+n+' 강화 완료':false
+  },side,n>max)
+  b.className='gear-improve'
+ }
+ if(max===g.lv&&g.lv<cap){
+  const next=M.price(g.lv+1),current=M.price(g.lv)
+  const cost={gold:next.gold-current.gold,blue:next.alloy-current.alloy,red:0}
+  btn('강화 재화 얻기 ›',()=>{
+   ask({title:d.name+' +'+(g.lv+1),cost,screen:'gear',item:g.uid})
+   return 'exit'
+  },side).className='gear-funds'
+ }
  btn('초기화 · '+M.price(g.lv).gold+' G / 다이아 '+M.price(g.lv).alloy+' 반환',()=>M.upgrade(s,g,0),side,!g.lv)
  const mat=M.materials(s,g)
  if(g.rank<M.maxRank){
@@ -318,24 +333,35 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  M.talents.forEach((d,i)=>{
   const capped=s.tree[i]>=d.max,locked=!!(i%2&&!s.tree[i-1])
   const title='<div><b>'+d.branch+' · '+fmt({[d.stat]:d.value})+'</b><small>'+s.tree[i]+' / '+d.max+'</small></div>'
-  btn(ability(art[i]+12)+title+'<strong>'+(capped?'완료':locked?'선행 필요':(s.tree[i]+1)*100+' G')+'</strong>',()=>M.talent(s,i),list,!canInvest(s)||capped||locked)
+  const fee=100*(s.tree[i]+1),need=canInvest(s)&&!capped&&!locked&&s.gold<fee
+ const label=capped?'완료':locked?'선행 필요':fee+' G'+(need?'<br>얻기 ›':'')
+ const talent=btn(ability(art[i]+12)+title+'<strong>'+label+'</strong>',()=>{
+  if(need){
+   ask({screen:'talents',row:i,title:d.branch+' · '+fmt({[d.stat]:d.value}),cost:{gold:fee,blue:0,red:0}})
+   return 'exit'
+  }
+  return M.talent(s,i)?d.branch+' 특성 '+s.tree[i]+'단계 달성':false
+ },list,!canInvest(s)||capped||locked)
+ if(need)talent.classList.add('short-talent')
+ if(i===resume)talent.classList.add('last-talent')
  })
  text('<h3>전투 특성</h3>전투에만 적용돼요. 각 계열의 첫 특성을 강화하면 다음 특성이 열립니다. 로비 강화는 유지됩니다.<br>투자액 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G')
- btn('전체 반환 및 재배분',()=>confirmBuild('전투 특성 초기화','투자한 골드 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G를 전부 돌려받아요.\n로비 강화와 자동 스킬은 유지돼요.','초기화',()=>M.talent(s,-1)&&'특성 투자 골드를 돌려받았어요.'),side,!s.tree.some(Boolean))
+ if(!canInvest(s))btn('전투 시작 · '+(s.run.best>=gates.talent?'정산하면 해금':'누적 '+Math.max(0,Math.ceil(60-s.seconds))+'초 남음'),()=>{launch();return 'exit'},side).className='primary'
+ else btn('전체 반환 및 재배분',()=>confirmBuild('전투 특성 초기화','투자한 골드 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G를 전부 돌려받아요.\n로비 강화와 자동 스킬은 유지돼요.','초기화',()=>M.talent(s,-1)&&'특성 투자 골드를 돌려받았어요.'),side,!s.tree.some(Boolean))
  }
- if(tab===6)skillLibrary(s,list,side,describe)
  list.scrollTop=scroll
  if(detailScroll)side.scrollTop=detailScroll
  state=inventoryState()
  }
  render()
+ panel.querySelector('.last-talent')?.scrollIntoView({block:'nearest'})
  return ()=>{
   if(updateDialog&&!updateDialog())updateDialog=undefined
   if(tab===0&&!s.bag.length){
    const hint=panel.querySelector('.next-drop')
    if(hint&&hint.textContent!==dropHint())hint.textContent=dropHint()
   }
-  if(tab!==0||inventoryState()===state)return
+  if(inventoryState()===state)return
   if(CSS.supports('selector(select:open)')&&panel.querySelector('select:open'))return
   if(sheet&&uid!==undefined&&!s.bag.some(g=>g.uid===uid)){sheet=false;notice='자동 합성 결과를 확인하세요.'}
   render(true,true)

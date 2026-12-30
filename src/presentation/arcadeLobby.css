@@ -166,7 +166,7 @@ main .home[data-dock] .city-run .history-key{
  line-height:1.1;color:white;-webkit-text-stroke:3px #100d32;paint-order:stroke fill;text-shadow:0 2px #150739
 }
 main .home[data-dock] .city-run .history-key .lobby-icon{width:clamp(30px,9.8cqw,49px);filter:drop-shadow(0 2px #130932)}
-main .home[data-dock] .city-run .field-guide{right:auto;left:1.8cqw}
+main .home[data-dock] .city-run .reserved-rank{right:auto;left:1.8cqw}
 main .home .city-run .lane-skill{top:26%;left:2cqw}
 main .home .city-run .city-notice:not(:empty){
  top:26%;bottom:auto;left:50%;width:max-content;max-width:94%;transform:translateX(-50%);

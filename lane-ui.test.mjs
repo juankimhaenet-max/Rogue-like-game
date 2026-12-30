@@ -65,7 +65,7 @@ try{
   assert((await label.innerText()).includes(names[h]))
   const box=await label.boundingBox(),street=await city.boundingBox()
   assert(box.x>=street.x&&box.x+box.width<=street.x+street.width+.5,'skill label enters outside the street')
-  for(const side of ['header .map-open','.history-key[data-action="story"]','.field-guide','.lane-skill','.route','.unit b']){
+  for(const side of ['header .map-open','.history-key[data-action="story"]','.reserved-rank','.lane-skill','.route','.unit b']){
    assert(!overlap(box,await city.locator(side).boundingBox()),side+' covers special')
   }
   if(h===0){

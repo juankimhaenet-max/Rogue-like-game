@@ -1,0 +1,111 @@
+main .home .training-row.short button:disabled{pointer-events:none;color:#e5e9ff}
+main .home .training-row.short button:disabled strong{color:#9beaff}
+main .home .training-row.short .train-info[role=button]{cursor:pointer;touch-action:manipulation}
+main .home .training-row.short .train-info:after{content:'';position:absolute;inset:0;z-index:3}
+main .home .training-row.returned{outline:2px solid #ffdf69;outline-offset:-3px}
+body main .achievements.rush-panel .goal-row .goal-go{
+ background:#312c65!important;color:#bdeaff!important;border-color:#8a8cdc;min-height:44px;
+}
+body main section.achievements.rush-panel button.fund-back{margin:0;min-height:44px;color:#9effde!important;flex:none}
+body main .skill-room .move-book button.move-funds{
+ width:26cqw;min-height:max(44px,13.4cqw);display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:.55cqw;background:#211e55!important;color:#8befff!important;font-size:max(12px,3.45cqw);padding:.8cqw;
+}
+body main .skill-room .move-book .move-funds+.move-level{display:none}
+body main .skill-room .move-funds .pay-row{display:flex;gap:1cqw;font-size:3.15cqw;line-height:1;color:white}
+body main .vault.rush-panel[data-dock] .relic-heading button.relic-funds{
+ width:auto;margin-left:auto;min-height:42px;flex:none;padding:1.2cqw 1.65cqw;font-size:max(11px,3.23cqw);
+ background:#242050!important;color:#97f5ff!important
+}
+body main .vault.rush-panel .relic-heading .relic-funds+[data-bulk]{margin-left:0}
+
+/* Make small icon targets generous without increasing the HUD's footprint. */
+body main section.home[data-dock] .lobby-top b[role]:after{
+ inset:auto 0;top:50%;height:clamp(46px,12cqw,54px);transform:translateY(-50%)
+}
+body main section.home[data-dock] .lobby-top button[aria-label="설정"]:after{
+ content:'';position:absolute;inset:auto 0;top:50%;height:46px;transform:translateY(-50%)
+}
+body main .home .city-run .route button.weekly-key:after{
+ inset:auto 0;top:50%;height:max(44px,100%);transform:translateY(-50%)
+}
+body main .home .training-modes button{height:clamp(40px,10.9cqw,48px)}
+body main .home .training-modes{padding-top:1cqw}
+body main>section.rush-panel[data-dock]:not(.home){
+ --touch:clamp(42px,min(11.65cqw,5.9dvh),53px)
+}
+body main>section.rush-panel[data-dock] article>nav>button,
+body main>section.rush-panel[data-dock] .to-gear,
+body main>section.gear-screen.rush-panel[data-dock] .gear-bar button,
+body main>section.gear-screen.rush-panel[data-dock] .bag-tools button,
+body main>section.rush-panel[data-dock] .bag-action,
+body main>section.rush-panel[data-dock] .relic-actions button{min-height:var(--touch)}
+body main>section.rush-panel[data-dock] .gear-funds{color:#9bfff4!important;background:linear-gradient(#315783,#26366f)!important}
+body main>section.rush-panel[data-dock] .gear-bar button{margin:0}
+body main>section.rush-panel[data-dock] .relic-builds button{min-height:var(--touch)}
+body main>section.rush-panel[data-dock] .wallet-line:after{
+ content:'';position:absolute;inset:0;height:max(44px,100%)
+}
+body dialog.gear-studio.menu-detail[open] button[data-close]{min-height:42px;min-width:42px}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report){
+ display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:minmax(0,1fr) auto;
+ gap:2cqw;overflow:hidden;min-height:0;align-items:stretch;
+}
+.sortie-report{
+ grid-column:1/-1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
+ scrollbar-color:#8e8ee1 transparent;touch-action:pan-y;padding:1px;
+}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button{
+ margin:0;min-height:clamp(46px,13cqw,61px);width:100%;line-height:1.27;
+ font-size:clamp(13px,4cqw,21px);padding:1cqw;
+}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button.primary{grid-area:-2 / 2}
+body main>section:is(.debrief,.intermission) article:has(>.sortie-report)>button:not(.primary){grid-area:-2 / 1}
+body main section.debrief article:has(>.sortie-report+.result-links){
+ grid-template-rows:minmax(0,1fr) auto auto
+}
+body main section.debrief article>.result-links{grid-column:1/-1;display:flex;margin:0;gap:1.1cqw}
+body main section.debrief article>.result-links button:not(:only-child){
+ flex-direction:column;justify-content:center;align-items:center;
+ font-size:clamp(11px,3.25cqw,16px);line-height:1.2;gap:.9cqw;min-height:53px;padding-block:1.4cqw
+}
+body main section.debrief article>.result-links button[data-result=equipment]:not(:only-child){flex:1.4}
+body main section.debrief article>.result-links button:not(:only-child) .lobby-icon{height:max(25px,7cqw)}
+body main section.debrief .result-links button[data-result=pass]{background:linear-gradient(#7b397b,#513270)!important;color:#fff09e!important;border-color:#dc8def!important}
+body main .rush-panel [role=button]:focus-visible,body main .home [role=button]:focus-visible{outline:2px solid #fffda4;outline-offset:1px}
+
+body main>section:is(.skill-room,.base[data-room="4"]).rush-panel[data-dock] article>nav{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+}
+body main .town-dock button.field-guide .lobby-icon{width:clamp(30px,9cqw,45px);height:clamp(30px,9cqw,45px)}
+body main>section.combat-book.rush-panel[data-dock] article>nav button{min-width:0}
+body main>section.combat-book.rush-panel[data-room="6"] .note{
+ display:block;position:static;flex:none;min-height:0;padding:1.75cqw 1cqw;margin:0;
+ width:100%;font-size:clamp(11px,3.18cqw,16px);color:#b2eaff;background:#282660;text-align:center;
+}
+
+body main section.rush-panel[data-dock] article>button.back-report{
+ flex:none;margin:0;min-height:42px;width:100%;font-size:clamp(13px,3.65cqw,18px);
+ color:#c5f9ff!important;background:linear-gradient(#363171,#272758)!important;text-align:center
+}
+body main .vault.rush-panel[data-dock] .relic-lock button[data-play]{
+ width:auto;margin-left:auto;flex:none;padding:0 2.5cqw;min-height:42px;color:#9cfff7!important
+}
+body main .rush-panel .catalog button.short-talent strong{color:#9ff4ff!important;line-height:1.2}
+body main .rush-panel .catalog button.last-talent{outline:2px solid #ffe169;outline-offset:-2px}
+
+body main .gear-screen.rush-panel[data-dock] .detail button.gear-improve:enabled{
+ background:linear-gradient(#266573,#1f485e)!important;
+ color:#caffea!important;border-color:#64dfbe;min-height:46px
+}
+body main .gear-screen.rush-panel[data-dock] .detail button.gear-improve:disabled{opacity:.7}
+body main section.home[data-dock] .lobby-top button[aria-label="설정"]{
+ width:max(44px,10cqw);right:max(.15cqw,calc(7cqw - 22px));
+}
+@media(max-height:620px){
+ body main section.intermission .sortie-help{margin:.6cqw auto;font-size:3.18cqw;line-height:1.26}
+}
+
+body main section.debrief .result-links:has(button:nth-child(3)) .earned-items .tiny-gear{
+ width:min(9.15cqw,48px);height:min(9.15cqw,48px)
+}

@@ -19,7 +19,7 @@ await click('로비');await click('장비');await click('조립');await click('�
 await click('창 닫기');await click('대원');await click('Lv.1 →',false)
 await click('로비');await click('유물');await p.locator('[data-do=restoreEquip]').click()
 await click('로비');await click('스킬');await click('전투 특성');await click('공격 · 치명',false)
-await click('스킬 도감');await click('로비');await click('전투 도감');await click('진화');await click('로비')
+await click('로비');await click('전투 도감');await click('스킬 도감');await click('진화');await click('로비')
 const s=await state()
 assert(s.bag.length>=3&&s.load.some(Boolean)&&s.crew[0].lv===2&&s.active[0]===0&&s.tree[0]===1&&s.autoFuse)
 await p.reload();await p.locator('.launch').waitFor()

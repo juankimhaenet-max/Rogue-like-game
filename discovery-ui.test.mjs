@@ -16,7 +16,7 @@ try{
  const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
- await tab(3);await tap('스킬 도감')
+ await tap('전투 도감');await tap('스킬 도감')
  await step(180);await shot('beta-codex')
  const filter=p.getByLabel('스킬 발견 상태')
  assert.match(await p.locator('.note').innerText(),/키온 사용 가능 12종/)
@@ -37,7 +37,7 @@ try{
  await tap('로비')
  await p.reload()
  await p.locator('.launch').waitFor();await step(100)
- await tab(3);await tap('스킬 도감');await step(120)
+ await tap('전투 도감');await tap('스킬 도감');await step(120)
  await shot('beta-opened')
  assert.match(await p.locator('.next-skill').innerText(),/사과줍기/)
  assert.match(await p.locator('.note').innerText(),/키온 사용 가능 13종/)

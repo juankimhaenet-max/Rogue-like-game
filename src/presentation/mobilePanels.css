@@ -1,0 +1,72 @@
+/* Secondary screens share the same action colours and type scale as the lobby. */
+body main>section.options.preferences[data-dock]{
+ padding:var(--top) 0 var(--bottom);background:radial-gradient(ellipse at 60% 5%,#392879,#14113e 55%);
+}
+body main>section.preferences.options[data-dock] article{
+ height:100%;max-height:100%;border:none;background:none!important;box-shadow:none;display:flex;flex-direction:column;
+ gap:2.4cqw;padding:3.5cqw;align-items:stretch;overflow:auto
+}
+body main>section.preferences.options article header{
+ display:flex;align-items:center;justify-content:flex-start;gap:2cqw;position:static;flex:none;
+ padding:1cqw 14cqw 2cqw 0;min-height:58px;background:none;text-align:left;
+}
+.preferences header .lobby-icon{width:12cqw;height:12cqw}
+body main>section.preferences.options article h2{margin:0;font-size:clamp(22px,6.1cqw,32px);line-height:1.25}
+body main>section.preferences.options article :is(small,p){
+ display:block;font-size:clamp(12px,3.45cqw,17px);line-height:1.45;color:#d0d7ff!important;
+ letter-spacing:0;margin:0;word-break:keep-all
+}
+body main>section.preferences.options article header small{color:#84ffd5!important}
+body main>section.preferences.options article button{
+ flex:none;display:flex;align-items:center;justify-content:center;gap:2cqw;width:100%;margin:0;min-height:max(46px,13cqw);
+ padding:1.6cqw;font-size:clamp(14px,4.1cqw,21px);color:#f9fcff!important;
+ background:linear-gradient(#564f9c,#353371)!important;box-shadow:inset 0 2px #a6b5fc59,inset 0 -4px #19164880,0 2px #0b0b2b;
+ border:2px solid #0e1038;border-radius:3.5cqw;
+}
+body main>section.preferences.options article>button.profile{
+ background:linear-gradient(#236489,#234881)!important;border-color:#8ddfff
+}
+body main>section.preferences.options article>button:last-child{
+ margin-top:auto;background:linear-gradient(#fff484,#ffca44 50%,#ffac30 52%)!important;color:#231833!important;text-shadow:none
+}
+.preferences .sound-controls{
+ display:grid;grid-template-columns:1fr 1fr;gap:1cqw;border:1.5px solid #6359ba;
+ border-radius:4cqw;padding:2cqw;background:#262453;flex:none;
+}
+body main>section.preferences.options .sound-controls button{justify-content:space-between;padding-inline:2.4cqw;font-size:max(13px,3.8cqw)}
+.preferences .sound-controls :is(small,button:first-child){grid-column:1/-1}
+.preferences .sound-controls i{
+ background:#16153c;color:#dddfff;font-style:normal;text-shadow:none;min-width:11cqw;text-align:center;
+ border-radius:10cqw;padding:1.1cqw 1.5cqw;font-size:max(12px,3.45cqw);line-height:1.2
+}
+.preferences .sound-controls [aria-pressed=true] i{background:linear-gradient(#91ffd6,#30e9b1);color:#182043}
+body dialog.story-detail.menu-detail:not(.stage-map)[open]{
+ background:linear-gradient(140deg,#363275,#201b50);color:white;max-width:95vw;width:min(93vw,449px);
+ border:2px solid #9895ed;border-radius:18px;box-shadow:0 4px #161035,0 0 0 110vmax #070626bb;
+ padding:0 13px 14px;scrollbar-width:thin;scrollbar-color:#8c8ddc transparent;scroll-padding-top:66px;
+}
+body dialog.story-detail.menu-detail:not(.stage-map)>header{
+ position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;
+ background:linear-gradient(105deg,#343070,#362f77);z-index:5;
+ padding:6px 12px;margin:0 -12px 11px;border-bottom:1px solid #756fc3
+}
+body dialog.story-detail.menu-detail:not(.stage-map) h2{font-size:clamp(18px,5vw,24px);color:#ffe673!important;line-height:1.25;margin:0}
+body dialog.story-detail.menu-detail:not(.stage-map) button:not(.brief-launch){
+ position:static;display:block;min-height:44px;font-size:clamp(13px,3.8vw,17px);
+ color:#f9fbff!important;background:linear-gradient(#5a60ac,#343774)!important;
+ border:1px solid #101032;box-shadow:inset 0 2px #91a2f540,inset 0 -3px #0e0c4a88,0 2px #100b31;
+ border-radius:12px
+}
+body dialog.story-detail.menu-detail:not(.stage-map) header>button{width:auto;min-width:58px;flex:none;margin:0}
+body dialog.story-detail.menu-detail:is([data-page=story],[data-page=rebirth]) :is(p,b,small){
+ color:#e6e8ff!important;line-height:1.5;word-break:keep-all;font-size:clamp(13px,3.66vw,16px);margin:8px 0;
+}
+body dialog.story-detail.menu-detail[data-page=story] .story-heading{color:#9ffff0!important;font-size:1.12em}
+body dialog.story-detail.menu-detail[data-page=story] .log{
+ color:#ffe46d;border:1px solid #63549f;background:#191749;line-height:1.35;overflow:hidden
+}
+body dialog.story-detail.menu-detail[data-page=story] .log>svg{width:42px;height:42px;margin:0 10px 0 0}
+body dialog.story-detail.menu-detail[data-page=story] [data-action=rebirth]{width:100%;margin:11px 0}
+body dialog.stage-map .trail button[data-node]::after{
+ content:'';position:absolute;inset:-3px;border-radius:50%
+}

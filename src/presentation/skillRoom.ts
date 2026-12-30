@@ -16,12 +16,13 @@ export const levelHint=(s:Profile,h:number,i:number)=>{
  return needs.join(' + ')
 }
 
-export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:number)=>void){
+import {pilotGoal,type Goal} from '../domain/shopPlan'
+export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void){
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
-  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button><button>스킬 도감</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article>'
- panel.querySelectorAll('nav button').forEach((b,i)=>{if(i)b.addEventListener('click',()=>open([0,4,6][i]))})
+  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article>'
+ panel.querySelector('nav button:last-child')!.addEventListener('click',()=>open(4))
  const feedback=panel.querySelector<HTMLElement>('.move-feedback')!
  const root=panel.querySelector<HTMLElement>('.move-book')!
  let selected=0,key='',notice=''
@@ -45,8 +46,9 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   const ready=autoOpen(s,h,selected,milestones[selected]),forge=reached(s,gates.forge)
   const nextAt=n+weaponRules.speedStep-n%weaponRules.speedStep
   root.innerHTML=`<div class="move-lead">
-   <button class="move-profile" aria-label="대원 변경"><img src="${portrait(h)}" alt=""><span>변경 ›</span></button>
+   <button class="move-profile" aria-label="대원 변경" aria-haspopup="dialog"><img src="${portrait(h)}" alt=""><span>변경 ›</span></button>
    <div><b>${hero.name} <span>Lv.${crew.lv}</span></b><small>${next?'다음 · '+next.name:'모든 스킬 해금'}</small><small>${next?levelHint(s,h,next.index):'자동 발동 '+count+'종'}</small></div>
+   ${crew.lv<20&&!canLevel(s,h)?'<button class="move-funds" aria-haspopup="dialog">재화 얻기 ›<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span></button>':''}
    <button class="move-level primary" ${canLevel(s,h)?'':'disabled'}>${crew.lv>=20?'최고 레벨':'대원 성장<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span>'}</button>
   </div>
   <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><span>${next?'잠긴 스킬을 눌러 보세요':'적이 사거리에 들면 자동 발동'}</span></div>
@@ -76,7 +78,8 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   root.scrollTop=y
   root.querySelectorAll<HTMLButtonElement>('.move-cell').forEach((b,i)=>b.onclick=()=>{selected=i;feedback.replaceChildren();draw()})
   const click=(c:string,fn:()=>void)=>root.querySelector(c)?.addEventListener('click',fn)
-  click('.move-profile',()=>open(2))
+  click('.move-profile',crewPopup)
+  click('.move-funds',()=>ask(pilotGoal(s,hero.name)))
   click('.to-gear',()=>salvage(s,msg=>{notice=msg;save();draw()}))
   click('.move-converted',()=>{arm.converted=0;save();draw()})
   click('.move-level',()=>{

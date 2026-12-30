@@ -3,10 +3,14 @@ import {displayLook,startPreview} from './fitting'
 import {avatar} from './playerCard'
 import type {Profile} from '../meta'
 import {products,progress,passSteps,readyPass,rewardFor,claimable,itemFor,passPreview,sum,type BetaReward} from '../application/betaShop'
-import {menuHeader,payout} from './menuHeader'
+import {attachReport,menuHeader,payout} from './menuHeader'
 import {packArt} from './storeArt'
 import {lobbyIcon} from './lobbyArt'
+import {destination,enough,fundsText,need,purse,trainingGoal,withReward,type Funds,type Goal} from '../domain/shopPlan'
+import {trainingMax} from '../domain/training'
+import {packImpact,goalLink,passLink,walletChange} from './storeGuide'
 import './betaStore.css'
+import './shopGuide.css'
 
 export const storefront='<svg viewBox="0 0 52 52" aria-hidden="true" stroke="#160932" stroke-width="3" stroke-linejoin="round"><path fill="#ffd44d" d="M8 19H44V45H8Z"/><path fill="#543884" d="M14 27H25V45H14Z"/><path fill="#86faff" d="M30 27H39V36H30Z"/><path fill="#ff486c" d="M9 6H43L49 18Q48 28 38 21Q33 27 26 21Q19 27 14 21Q4 28 3 18Z"/><path fill="#fff8d9" stroke="none" d="M17 8H23L22 18Q20 24 14 20ZM29 8H35L38 20Q32 24 30 18Z"/></svg>'
 
@@ -40,59 +44,94 @@ function passValue(s:Profile){
  return `<div class="pass-value"><b>플러스 보상 · ${preview.count}/${passSteps.length} 달성</b>
  <div>지금 열린 보상${preview.count?value(preview.earned):'<strong>첫 목표 달성 시 개방</strong>'}</div>
  <div>전체 보상${value(preview.total)}</div>
- <small>지난 구간도 받을 수 있어요. 자동 갱신 없이 한 번만 열어요.</small></div>`
+ <small>즉시 지급분은 제외했어요. 달성한 구간은 직접 수령해요.</small></div>`
 }
-export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaReward|undefined,wear:(h:number,mode:'toggle'|'both')=>boolean){
- let tab='shop',position=0,day='',last='',review='',completed:BetaReward|undefined
- let h=s.run.pilot,on=true
+export type Visit={tab?:'shop'|'looks'|'pass',goal?:Goal,frame?:number,report?:()=>void}
+type Navigation=Visit&{back:(g:Goal)=>void,editor:()=>void}
+export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaReward|undefined,wear:(h:number,mode:'toggle'|'both')=>boolean,visit:Navigation){
+ const {tab:initial='shop',goal:g,back,frame}=visit
+ const lobbyGoal=()=>{
+  const i=s.up.findIndex(n=>n<trainingMax)
+  return i<0?undefined:trainingGoal(s,i,1)
+ }
+ let receipt:Funds|undefined
+ let tab:string=initial,position=0,day='',last='',review='',completed:BetaReward|undefined
+ let h=frame&&frame<4?frame-1:s.run.pilot,on=true
  panel.className='rush-panel beta-store'
  panel.hidden=false
- const state=()=>[s.best,s.wins,s.run.best,s.seconds,s.beta.claims.length].join('/')
+ const state=()=>[s.best,s.wins,s.run.best,s.seconds,s.beta.claims.length,s.gold,s.alloy,s.core].join('/')
  function pack(i:number){
   const item=products[i],available=!!rewardFor(s,item.id)
-  const perk=i===2?'러시 크루 칭호 + 타이틀 테두리':item.description
-  const detail=i===2?'<small>즉시 지급 + 패스 '+passSteps.length+'단계</small>':''
-  return `<div class="pack tier-${i}">${packArt(i)}<div><small>${item.daily?'하루 1회 · 기기 자정 초기화':'계정당 1회'}</small><b>${item.name}</b><div>${perk}</div>${detail}${value(item)}</div>
+  const impact=available&&(i<2||g)?packImpact(s,item,g):''
+  const perk=i===2?'러시 크루 칭호 + 테두리':!available?item.daily?'내일 다시 받을 수 있어요':'계정에 지급했어요':impact||item.description
+  const detail=i===2?'<small>'+(impact||('플러스 '+passPreview(s).count+'/'+passSteps.length+'단계 달성'))+'</small>':''
+  return `<div class="pack tier-${i}">${packArt(i)}<div><small>${item.daily?'하루 1회 · 기기 자정 초기화':'계정당 1회'}</small><b>${item.name}</b><div class="pack-perk">${perk}</div>${detail}${value(item)}</div>
     <button class="primary" data-offer="${item.id}" aria-label="${item.name} ${available?'0원 체험':'보유 중'}" ${available?'':'disabled'}>${available?'체험<br>0원':i===2?'활성화':'수령 완료'}</button></div>`
  }
  function passPage(){
   const ids=claimable(s),total=sum(ids.map(id=>itemFor(id)!))
   const intro=s.beta.unlocked?'<div class="pass-active">플러스 활성화 · 프로필 편집에서 러시 크루 칭호 사용 가능</div>':pack(2)+passValue(s)
-  const batch=ids.length?`<div class="pass-batch">${value(total)}<button class="primary" data-claim-beta="collect">${ids.length}개 모두 받기</button></div>`:''
-  return intro+batch+'<div class="track-header"><b>기본</b><b>플러스</b></div>'+tracks(s)
+  const batch=ids.length?`<div class="pass-batch">${value(total)}<button class="primary" data-claim-beta="collect">${ids.length===1?'1개 받기':ids.length+'개 모두 받기'}</button></div>`:''
+  return batch+intro+'<div class="track-header"><b>기본</b><b>플러스</b></div>'+tracks(s)
  }
+
  function checkout(order:BetaReward,confirm:boolean){
-  const extra=looks.findIndex(l=>l.id===order.id)
+  const extra=looks.findIndex(l=>l.id===order.id),pass=order.id==='pass'
   const art=extra>=0?avatar(s,extra,extra+1):confirm?packArt(products.findIndex(p=>p.id===order.id)):lobbyIcon('cup')
+  const before=confirm?purse(s):receipt!,after=withReward(before,order)
+  const impact=g?packImpact(s,order,g):''
   const items=extra>=0?'<div class="try-note">'+looks[extra].effect+'<br>'+looks[extra].title+' 칭호와 테두리 · 능력치 동일</div>':
-    value(order)+(order.id==='pass'?(confirm?passValue(s):'<div class="try-note">플러스 개방 · 프로필에서 러시 크루 장착 가능</div>'):'')
-  const done=extra>=0?'<button class="primary" data-apply-now>연출과 칭호 바로 적용</button>':''
-  return `<div class="checkout" role="region" aria-label="베타 결제">${art}
-   <h3>${confirm?'베타 결제 확인':'체험 완료'}</h3><b>${order.name}</b>${items}
-   <div class="total">베타 무료 · 실결제 0원</div>
-   <p>${confirm?'결제 수단 없이 테스트 보상을 받습니다.<br>실제 청구나 자동 갱신은 없습니다.':'보상을 받았습니다. 실제 청구는 없습니다.'}</p>
-   ${confirm?'<button class="primary" data-confirm>0원으로 체험하기</button><button data-cancel>취소</button>':
-   done+'<button '+(done?'':'class="primary"')+' data-cancel>'+(order.id==='pass'?'패스 보상 보기':done?'나중에 적용':'확인')+'</button>'}</div>`
+    '<div class="immediate">'+(confirm?'즉시 받는 보상':'받은 보상')+value(order)+'</div>'+walletChange(before,after)+
+    (g?'<div class="try-note">'+g.title+' · '+(confirm?impact:enough(need(g,after))?'준비 완료':fundsText(need(g,after))+' 부족')+'</div>':'')+
+    (pass?(confirm?passValue(s):'<div class="try-note">플러스 개방 · 러시 크루 칭호 획득<br>받을 수 있는 패스 보상 '+claimable(s).length+'개</div>'):'')
+  const done=extra>=0?'<button class="primary" data-apply-now>연출과 칭호 바로 적용</button>':
+   pass&&!g?'':g||lobbyGoal()?'<button class="primary" data-use>'+(g?destination(g):'로비 강화')+' 가기 ›</button>':''
+  const close=pass?'패스 보상 보기':extra>=0?'나중에 적용':'확인'
+  return `<div class="checkout" role="region" aria-label="베타 결제">
+   <div class="order-body">
+    <div class="order-head">${art}<div><h3>${confirm?'베타 결제 확인':'체험 완료'}</h3><b>${order.name}</b></div></div>
+    ${items}
+   </div>
+   <div class="order-actions">
+    <div class="total">베타 무료 · 실결제 0원</div>
+    <p>${confirm?'결제 수단 없이 체험해요. 청구나 자동 갱신은 없어요.':'베타 보상을 받았어요. 실제 청구는 없어요.'}</p>
+    ${confirm?'<button class="primary" data-confirm>0원으로 체험하기</button><button data-cancel>취소</button>':
+    done+'<button '+(done?'':'class="primary"')+' data-cancel>'+close+'</button>'}
+   </div></div>`
  }
  function render(message=''){
   day=new Date().toDateString();last=state()
   const order=itemFor(review)||completed
-  const shop=()=>`<button class="featured-look" data-tab="looks">${avatar(s,h,h+1)}<div><small>대원별 연출 · 미리보기</small><b>${looks[h].name}</b></div><strong>입어 보기 ›</strong></button>`+
-   products.map((_,i)=>pack(i)).join('')+
-   '<div class="beta-notice">모든 상품은 무료 테스트용입니다.<br>실제 결제나 구독이 없으며 수령 내역은 베타용으로만 저장됩니다.</div>'
+
+  const shop=()=>{
+   const owned=s.beta.claims.includes(looks[h].id)
+   const look=`<button class="featured-look" data-tab="looks">${avatar(s,h,h+1)}<div><small>${owned?'보유한 연출 · 칭호':'대원별 연출 · 미리보기'}</small><b>${looks[h].name}</b></div><strong>${owned?'꾸미기':'입어 보기'} ›</strong></button>`
+   const notice='<div class="beta-notice">현재 보유 재화를 포함해 계산한 예시예요.<br>베타 전용 · 실제 결제와 정기 구독은 없어요.</div>'
+   const packs=products.map((_,i)=>pack(i)).join('')
+   return (g?packs+passLink(s)+look:passLink(s)+look+packs)+notice
+  }
+  const returnLink=g?goalLink(s,g):frame?'<button class="back-editor" data-editor>‹ 프로필 편집으로 돌아가기</button>':''
   const tabs=[['shop','상품'],['looks','꾸미기'],['pass','러시 패스'],['history','내역']]
   const content=order?checkout(order,!!review):
-   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${label}${k==='pass'&&readyPass(s)?'<i aria-label="받을 보상 있음"></i>':''}</button>`).join('')+'</nav>'+
+   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-label="${label}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${label}${k==='pass'&&readyPass(s)?'<i aria-label="받을 보상 있음"></i>':''}</button>`).join('')+'</nav>'+returnLink+
    '<div class="stock">'+(tab==='pass'?passPage():tab==='looks'?displayLook(s,h,on):tab==='history'?receiptHistory(s):shop())+'</div>'
   panel.innerHTML='<article>'+menuHeader('shop','베타 상점','베타 무료 · 실결제 0원',s)+(message?'<div role="status">'+message+'</div>':'')+content+'</article>'
+  if(!order)attachReport(panel,visit.report)
   const stock=panel.querySelector<HTMLElement>('.stock')
   if(stock)stock.scrollTop=position
   const canvas=panel.querySelector<HTMLCanvasElement>('.look-demo')
   if(canvas)startPreview(canvas,s,h,on)
-  panel.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.onclick=()=>{
+  panel.querySelectorAll<HTMLButtonElement>('button:not(.back-report)').forEach(b=>b.onclick=()=>{
    if(!b.isConnected||b.disabled)return
    const {tab:next,offer,claimBeta,look}=b.dataset
    if(stock)position=stock.scrollTop
+   if(b.hasAttribute('data-editor')){visit.editor();return}
+   if(b.hasAttribute('data-use')||b.hasAttribute('data-go-back')){
+    const goal=g??lobbyGoal()
+    if(goal)back(goal)
+    return
+   }
+   if(b.hasAttribute('data-show-pass')){tab='pass';position=0}
    if(next){tab=next;position=0}
    if(look!==undefined){h=Number(look);on=true}
    if(b.hasAttribute('data-try'))on=!on
@@ -110,10 +149,11 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
    }
    if(claimBeta||b.hasAttribute('data-confirm')){
     b.disabled=true
+    receipt=purse(s)
     const paid=buy(claimBeta||review)
     review=''
     if(!paid){render('보상 상태와 저장 공간을 확인해 주세요.');return}
-    if(claimBeta){render(paid.name+' · 수령 완료');return}
+    if(claimBeta){render(paid.name+' · '+fundsText(paid)+' 수령');return}
     completed=paid
    }
    render()
@@ -121,6 +161,19 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
  }
  render()
  return ()=>{
+  // Idle rewards can arrive while a confirmation is open. Keep the amount
+  // accurate without replacing a confirmation button under the player's thumb.
+  if(review&&last!==state()){
+   last=state()
+   const order=itemFor(review)
+   if(!order||!panel.querySelector('.order-change'))return
+   const money=purse(s)
+   panel.querySelector('.order-change')!.outerHTML=walletChange(money,withReward(money,order))
+   const note=panel.querySelector('.try-note')
+   if(g&&note)note.textContent=g.title+' · '+packImpact(s,order,g)
+   const plus=panel.querySelector('.pass-value')
+   if(plus)plus.outerHTML=passValue(s)
+  }
   if(review||completed||tab==='looks'||tab==='history')return
   if(last!==state()||day!==new Date().toDateString()){
    position=panel.querySelector('.stock')?.scrollTop||0;render()

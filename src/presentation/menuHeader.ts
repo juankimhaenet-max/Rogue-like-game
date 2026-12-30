@@ -35,6 +35,14 @@ export function menuHeader(page:Page,title:string,caption:string,s?:Profile){
  return '<header class="menu-art '+page+'"><h2>'+title+'</h2><div class="menu-caption">'+caption+'</div>'+
   (s?'<div class="pay-row wallet-line" role="button" aria-label="재화 상세" tabindex="0">'+payout(s.gold,s.alloy,s.core,0,true)+'</div>':'')+'</header>'
 }
+export function attachReport(panel:HTMLElement,show?:()=>void){
+ if(!show)return
+ const b=document.createElement('button')
+ b.className='back-report'
+ b.textContent='‹ 전투 정산으로 돌아가기'
+ b.onclick=show
+ panel.querySelector('article>.menu-art')!.after(b)
+}
 export function syncWallet(panel:HTMLElement,s:Profile){
  const row=panel.querySelector<HTMLElement>('.wallet-line')
  if(!row)return
