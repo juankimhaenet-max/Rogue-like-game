@@ -46,7 +46,7 @@ export function workshop(s:Profile,hero:number,change:(msg:string,result?:Gear)=
   })
   const exact=selected.filter((g):g is Gear=>!!g)
   const quote=assemblyQuote(s,index,exact)
-  const result:Gear={uid:s.next,id:item.id,rank:Math.max(2,...exact.map(g=>g.rank)),lv:0,fresh:true,lock:false}
+  const result:Gear={uid:s.next,id:item.id,rank:Math.max(2,...exact.map(g=>g.rank)),lv:s.smith.levels[item.slot],fresh:true,lock:false}
   const delta=swap(result)
   const expected=exact.length===2?'완성':'최소'
   const inputs=spec.input.map((id,k)=>{
@@ -56,24 +56,24 @@ export function workshop(s:Profile,hero:number,change:(msg:string,result?:Gear)=
     '<select aria-label="'+gear[id].name+' 재료" data-part="'+id+'">'+why+choices.map(x=>'<option value="'+x.uid+'" '+(x===g?'selected':'')+'>'+label(x)+'</option>').join('')+'</select>':
     '<small>'+source(s,id)+'</small>'}</div>`
   }).join('')
-  const refund=quote&&(quote.gold||quote.blue)?'강화 환급 · 골드 '+quote.gold.toLocaleString()+' / 다이아 '+quote.blue.toLocaleString():'강화 비용은 전액 반환돼요.'
+  const transfer='재료를 써도 부위 강화는 그대로 남아요.'
   bench.innerHTML=`<div class="product"><div class="tiny-gear">${gearTile(result,delta)}</div><div><b>${item.name}</b>
    <small>${slots[item.slot]} · ${sets[item.set].name} 세트</small>
    <strong data-delta="${Math.sign(delta)}">${expected} ${grades[result.rank]} · ${signalText(delta,false)}</strong></div></div>
    <div class="make-pass">${fmt(itemStats(result))}</div>
    <div class="need-parts">${inputs}</div>
-   <p>높은 재료 등급을 계승해요. 최소 희귀부터 시작하며 강화는 +0이 돼요. ${refund}</p>
+   <p>높은 재료 등급을 계승해요. 최소 희귀부터 시작하며 결과에 해당 부위 강화가 적용돼요.</p>
    <p>장착·잠금·편성 장비는 재료에서 제외돼요.</p>
    <div class="make-utils"><button data-guide>등급표 · 신화 드롭 확률</button><button data-auto aria-pressed="${s.autoFuse}">획득 시 자동 합성 ${s.autoFuse?'ON':'OFF'}</button></div>
-   <p>같은 이름·등급의 일반~희귀 미강화 장비만 자동으로 합쳐요. 장착·잠금·편성·조립 장비는 남겨 둬요.</p>`
+   <p>일반~희귀 중 이름과 등급이 같은 장비만 자동으로 합쳐요. 장착·잠금·편성·조립 장비는 남겨 둬요.</p>`
   bench.scrollTop=top
   make.disabled=!quote||s.core<assemblyCost
   make.textContent=!open?'조립 잠김':!quote?'재료 '+exact.length+' / 2':s.core<assemblyCost?'레드다이아 '+(assemblyCost-s.core)+'개 부족':'조립하기 · 레드다이아 '+assemblyCost+'개'
   make.onclick=()=>{
    if(!quote||make.disabled)return
    const consumeList=exact.map(x=>gear[x.id].name+' '+label(x)).join('\n')
-   const warning=exact.some(x=>x.rank>=4||x.lv>0)?'\n강화 또는 전설 이상 장비가 소모돼요.':''
-   decision('bag',item.name+' 조립',consumeList+warning+'\n레드다이아 '+quote.cost+'개 소모\n'+refund+'\n결과 · '+grades[quote.rank]+' '+item.name+' +0\n'+signalText(delta,false)+' (장착 시)','조립 확정',()=>{
+   const warning=exact.some(x=>x.rank>=4)?'\n전설 이상 장비가 소모돼요.':''
+   decision('bag',item.name+' 조립',consumeList+warning+'\n레드다이아 '+quote.cost+'개 소모\n'+transfer+'\n결과 · '+grades[quote.rank]+' '+item.name+' +'+result.lv+'\n'+signalText(delta,false)+' (장착 시)','조립 확정',()=>{
     if(!sheet.open)return
     if(!consume(s,exact,index)){message='재료나 비용이 바뀌었어요. 다시 확인해 주세요.';draw();return}
     const created=s.bag[s.bag.length-1]

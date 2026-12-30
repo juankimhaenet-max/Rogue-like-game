@@ -19,7 +19,9 @@ import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
 import {setsOn,activeSet} from './domain/gearCatalog'
-import {spare,price,bulk,fuseOne} from './domain/gearForge'
+import {emptySmith,restoreSmith,scrollYield,salvageGold} from './domain/slotUpgrades'
+export * from './domain/slotUpgrades'
+import {spare,bulk,fuseOne} from './domain/gearForge'
 export * from './domain/gearForge'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
@@ -39,14 +41,14 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:5,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
  if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
- if(old.version>4)throw Error('신규 버전 저장')
+ if(old.version>5)throw Error('신규 버전 저장')
  if(old.packed){old.bag=unpack(old.bag);delete old.packed}
  // Keep the alloy and core storage keys for existing local and cloud saves.
  const take=(record:Record<string,number>,key:string)=>{
@@ -61,7 +63,7 @@ export function migrate(raw:string|null){
  old.alloy=diamonds
  old.core=take(old,'core')
  const defaults=initial()
- const s:Profile={...defaults,...old,version:4}
+ const s:Profile={...defaults,...old,version:5}
  if(!Number.isInteger(s.focusRelic)||!relics[s.focusRelic])s.focusRelic=0
  // Builds before callsigns stored unlocks by display name. Crew and pilot IDs are stable.
  const former=[['라온','민수'],['세라','지우'],['노크','소미']]
@@ -100,6 +102,10 @@ export function migrate(raw:string|null){
   if(!Number.isSafeInteger(g.uid)||g.uid<=0||ids.has(g.uid)||!Number.isInteger(g.id)||!gear[g.id]||!Number.isInteger(g.rank)||!balance.gearCaps[g.rank]||!Number.isInteger(g.lv)||g.lv<0)throw Error('장비 기록 손상')
   ids.add(g.uid)
  }
+ if(!Number.isSafeInteger(s.next)||s.next<1)throw Error('장비 관리 번호 손상')
+ for(const id of ids)if(s.next<=id)s.next=id+1
+ if(!Number.isSafeInteger(s.next))throw Error('장비 관리 번호 초과')
+ restoreSmith(s,old.smith,(old.version??0)<5)
  if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
  s.weekly=restoreWeekly(old.weekly,s.bag.some(g=>g.rank===maxRank))
  s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
@@ -159,7 +165,7 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
  return v
 }
 export function give(s:Profile,id:number,rank=0){
- const g={uid:s.next++,id,rank,lv:0,lock:false,fresh:true}
+ const g={uid:s.next++,id,rank,lv:s.smith.levels[gear[id].slot],lock:false,fresh:true}
  if(rank===maxRank)s.weekly.unlocked=true
  s.bag.push(g);if(!s.seen.includes(id))s.seen.push(id);return g
 }
@@ -178,28 +184,29 @@ export function assemblyQuote(s:Profile,index:number,chosen:Gear[]){
  const spec=craft[index]
  if(!spec||!canCraft(s)||chosen.length!==spec.input.length||new Set(chosen).size!==chosen.length)return
  if(chosen.some((x,i)=>!x||spec.input[i]!==x.id||!s.bag.includes(x)||!spare(s,x)))return
- let gold=0,blue=0
- for(const g of chosen){const refund=price(g.lv);gold+=refund.gold;blue+=refund.alloy}
- return {id:spec.out,rank:Math.max(2,...chosen.map(g=>g.rank)),gold,blue,cost:assemblyCost}
+ return {id:spec.out,rank:Math.max(2,...chosen.map(g=>g.rank)),cost:assemblyCost}
 }
 export function salvageQuote(s:Profile,list:Gear[]){
  if(!list.length||new Set(list).size!==list.length)return
  const owned=new Set(s.bag)
- let parts=0,gold=0,blue=0,red=0
+ const scrolls=slots.map(()=>0)
+ let parts=0,gold=0
  for(const g of list){
   if(!owned.has(g)||!spare(s,g))return
-  const refund=price(g.lv)
-  parts+=partsFor(g.rank);gold+=refund.gold;blue+=3*(1+g.rank)+refund.alloy
-  if(g.rank>=3)red++
+  parts+=partsFor(g.rank);gold+=salvageGold(g.rank)
+  scrolls[gear[g.id].slot]+=scrollYield(g.rank)
  }
- return {parts,gold,blue,red}
+ if(scrolls.some((n,i)=>!Number.isSafeInteger(s.smith.scrolls[i]+n))||
+    !Number.isSafeInteger(s.armory.parts+parts)||s.gold+gold>Number.MAX_SAFE_INTEGER)return
+ return {parts,gold,scrolls}
 }
 export function dismantle(s:Profile,list:Gear[]){
  const total=salvageQuote(s,list)
  if(!total)return false
  const used=new Set(list)
  s.bag=s.bag.filter(g=>!used.has(g))
- s.gold+=total.gold;s.alloy+=total.blue;s.core+=total.red;s.armory.parts+=total.parts
+ s.gold+=total.gold;s.armory.parts+=total.parts
+ total.scrolls.forEach((n,i)=>s.smith.scrolls[i]+=n)
  return true
 }
 export function consume(s:Profile,arr:Gear[],recipe=-1){
@@ -207,7 +214,6 @@ export function consume(s:Profile,arr:Gear[],recipe=-1){
  if(recipe===-2)return arr.length===1&&dismantle(s,arr)
  const result=assemblyQuote(s,recipe,arr)
  if(!result||!pay(s,0,0,result.cost))return false
- s.gold+=result.gold;s.alloy+=result.blue
  s.bag=s.bag.filter(x=>!arr.includes(x))
  give(s,result.id,result.rank)
  return true

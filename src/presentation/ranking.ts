@@ -7,10 +7,11 @@ import {portrait} from '../render'
 import {openDetail} from './dock'
 import {equipmentDialog} from './gearStudio'
 import {play} from './motion'
+import {vacancies} from './rankSlots'
 import {showLeague,type LeagueOptions} from './league'
 import './ranking.css'
 
-const titles={stage:'스테이지',power:'전투력',wins:'전투 승리'}
+const titles={stage:'진행도',power:'전투력',wins:'전투 승리'}
 const labels={stage:'최고 스테이지',power:'최고 기본 전투력',wins:'전투 승리'}
 const hint={
  stage:'로비에서 가장 멀리 돌파한 구역이에요. 환생하거나 이전 구역으로 돌아가도 기록은 남아요.',
@@ -70,7 +71,7 @@ function milestone(key:Board,score:number){
 type Online=(key:Board)=>Promise<Standings>
 export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testing:boolean,login:()=>void,options:Omit<LeagueOptions,'testing'|'login'>){
  panel.className='rank-room rush-panel'
- panel.innerHTML=`<article>${menuHeader('goals','랭킹','전체 서버 · TOP 100',s)}
+ panel.innerHTML=`<article>${menuHeader('goals','랭킹','전체 서버 · TOP '+boardSize,s)}
   <nav aria-label="랭킹 종목">${boards.map(k=>'<button data-board="'+k+'">'+titles[k]+'</button>').join('')}<button data-league>검증전</button></nav>
   <div class="rank-toolbar"><b></b><span role="status"></span>
    <button type="button" class="rank-skip" hidden>끝으로</button><button aria-label="랭킹 새로고침">${refresh}</button>
@@ -81,12 +82,21 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
  const content=find('.rank-content'),foot=find('.rank-personal'),bar=find('.rank-toolbar')
  const stamp=bar.querySelector('span')!,reload=bar.querySelector<HTMLButtonElement>('[aria-label="랭킹 새로고침"]')!
  const jump=find('.rank-skip') as HTMLButtonElement
+ const nearEnd=()=>content.scrollTop>(content.scrollHeight-content.clientHeight)*.5
  const refreshJump=()=>{
-  const top=content.scrollTop>content.scrollHeight*.48
+  const top=nearEnd()
   jump.textContent=top?'↑ 처음':'↓ 끝'
   jump.setAttribute('aria-label',top?'첫 순위로 이동':'마지막 순위로 이동')
  }
- jump.onclick=()=>{content.scrollTop=content.scrollTop>content.scrollHeight*.48?0:content.scrollHeight;refreshJump()}
+ jump.onclick=()=>{
+  const last=content.querySelector('.rank-list > :last-child,.league-rows > :last-child')
+  if(nearEnd())content.scrollTop=0
+  else if(last){
+   const rect=content.getBoundingClientRect()
+   content.scrollTop+=(last.getBoundingClientRect().bottom-rect.bottom)*content.offsetHeight/rect.height+8
+  }
+  refreshJump()
+ }
  content.onscroll=refreshJump
  const tabs=[...panel.querySelectorAll<HTMLButtonElement>('[data-board]')]
  const cache=new Map<Board,Standings>(),requests=new Map<Board,Promise<Standings>>()
@@ -100,7 +110,7 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   const mine=scorecard(s)??{stage:0,power:s.run.peak,wins:0,runs:0,pilot:s.run.pilot}
   const title=testing?'테스트 모드': '게스트'
   bar.querySelector('b')!.textContent='내 기기 기록'
-  stamp.textContent=title+' · 랭킹 미등록'
+  stamp.textContent=testing?'테스트 모드':'게스트 · TOP 100 비공개'
   reload.hidden=true
   content.innerHTML=`<div class="rank-poster" data-guest>
    <div><span>${title}</span><h3>${heroes[mine.pilot].name}</h3><small>${labels[key]}</small>
@@ -108,7 +118,7 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
    ${summary(mine,key)}${info(key)}`
   foot.innerHTML=testing?'<p>테스트 기록은 실제 랭킹에 반영되지 않아요.</p>':
    location.protocol==='file:'?'<p>웹 버전에서 Google로 로그인하면 랭킹에 참여할 수 있어요.</p>':
-   '<p>로그인하면 자동 별칭과 전투 기록이 다른 대원에게 보여요.</p><button class="primary">Google로 로그인</button>'
+   '<p>Google 로그인 후 TOP 100을 볼 수 있어요. 순위에는 게임용 별칭과 기록만 표시돼요.</p><button class="primary">Google로 로그인</button>'
   const button=foot.querySelector('button')
   if(button)button.onclick=login
  }
@@ -119,18 +129,15 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
    const [alias,tag]=callsign(row.id).split(' #')
    return `<b>${alias}</b><small>#${tag}</small>`
   }
-  const leading=rows.length===1?`<button class="rank-poster" data-result="0">
-    <div><span>${crown} 1위 ${self?' · 나':''}</span><h3>${callsign(rows[0].id)}</h3>
-    <small>${labels[key]}</small><strong>${short(key,rows[0][key])}</strong></div>
-    ${face(rows[0].pilot)}</button>`:
-   `<div class="rank-podium">${rows.slice(0,3).map((row,i)=>`<button data-result="${i}" data-place="${row.place}">
-    <span>${row.place===1?crown:''}${row.place}위</span>${face(row.pilot)}
-    <div>${name(row)}<strong>${short(key,row[key],1_000_000)}</strong></div></button>`).join('')}</div>`
-  content.innerHTML=rows.length?leading+`<div class="rank-list">${rows.slice(3).map((row,j)=>
-   `<button data-result="${j+3}" class="${me(row)?'is-me':''}"><em>${row.place}</em>${face(row.pilot)}
-    <div>${name(row)}</div><strong>${short(key,row[key])}</strong></button>`).join('')}</div>`+
-    (rows.length===1?summary(rows[0],key):'')+(self&&rows.length<=3?milestone(key,self[key]):'')+info(key):
-   `<div class="rank-empty">${crown}<h3>첫 기록의 주인공은?</h3><span>${target[key]}</span></div>${info(key)}`
+  const head=`<div class="rank-columns"><b>순위</b><b>대원</b><b>${labels[key]}</b></div>`
+  const list=rows.map((row,i)=>
+   `<button data-slot-number="${i+1}" data-result="${i}" data-place="${row.place}" class="${me(row)?'is-me':''}">
+     <em>${row.place===1?crown:''}${row.place}</em>${face(row.pilot)}
+     <div>${name(row)}</div><strong>${short(key,row[key])}</strong>
+    </button>`).join('')
+  const empty=rows.length?'':'<div class="rank-first">'+crown+target[key]+'</div>'
+  content.innerHTML=empty+head+`<div class="rank-list" role="group" aria-label="${titles[key]} TOP ${boardSize}">${list}${vacancies(rows.length)}</div>`+
+   (self&&rows.length<=3?milestone(key,self[key]):'')+info(key)
   content.querySelectorAll<HTMLButtonElement>('[data-result]').forEach(btn=>{
    const row=rows[Number(btn.dataset.result)]
    btn.setAttribute('aria-label',row.place+'위 '+callsign(row.id)+' '+value(key,row[key])+' 기록 보기')
@@ -149,9 +156,9 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   message.textContent=n>(self?.[key]??0)?'최근 기록은 동기화 후 반영돼요.':chase(key,table)
   foot.append(message)
   stamp.textContent=new Date(table.checked).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 조회'
-  bar.querySelector('b')!.textContent=rows.length<boardSize?'참가 '+number(rows.length)+'명':'상위 '+boardSize+'명'
-  jump.hidden=rows.length<=12;refreshJump()
-  play(content.firstElementChild,[{opacity:.45,translate:'0 6px'},{opacity:1,translate:'0 0'}],210)
+  bar.querySelector('b')!.textContent='TOP '+boardSize+(rows.length<boardSize?' · '+number(rows.length)+'명':'')
+  jump.hidden=false;refreshJump()
+  play(content.querySelector('.rank-list')??content.firstElementChild,[{opacity:.45,translate:'0 6px'},{opacity:1,translate:'0 0'}],210)
  }
  async function select(key:Board,fresh=false){
   current=key

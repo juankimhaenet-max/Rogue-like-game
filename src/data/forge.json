@@ -1,0 +1,59 @@
+{
+ "salvageGold": [5,10,20,40,80,160,320,640,1280],
+ "salvageScrolls": [2,4,8,16,32,64,128,256,512],
+ "levelCosts": [
+  {"gold":10,"blue":2,"scrolls":1},
+  {"gold":16,"blue":4,"scrolls":2},
+  {"gold":22,"blue":6,"scrolls":3},
+  {"gold":28,"blue":8,"scrolls":4},
+  {"gold":34,"blue":10,"scrolls":5},
+
+  {"gold":42,"blue":11,"scrolls":7},
+  {"gold":52,"blue":14,"scrolls":7},
+  {"gold":62,"blue":16,"scrolls":7},
+  {"gold":72,"blue":18,"scrolls":8},
+  {"gold":82,"blue":20,"scrolls":8},
+
+  {"gold":89,"blue":22,"scrolls":9},
+  {"gold":100,"blue":24,"scrolls":10},
+  {"gold":111,"blue":26,"scrolls":12},
+  {"gold":122,"blue":29,"scrolls":13},
+  {"gold":133,"blue":31,"scrolls":14},
+
+  {"gold":154,"blue":35,"scrolls":15},
+  {"gold":187,"blue":41,"scrolls":17},
+  {"gold":220,"blue":48,"scrolls":19},
+  {"gold":253,"blue":54,"scrolls":21},
+  {"gold":286,"blue":60,"scrolls":24},
+
+  {"gold":320,"blue":67,"scrolls":27},
+  {"gold":380,"blue":81,"scrolls":32},
+  {"gold":440,"blue":94,"scrolls":37},
+  {"gold":500,"blue":107,"scrolls":42},
+  {"gold":560,"blue":120,"scrolls":48},
+
+  {"gold":638,"blue":136,"scrolls":54},
+  {"gold":774,"blue":163,"scrolls":64},
+  {"gold":910,"blue":190,"scrolls":74},
+  {"gold":1046,"blue":218,"scrolls":84},
+  {"gold":1182,"blue":245,"scrolls":94},
+
+  {"gold":1344,"blue":267,"scrolls":100},
+  {"gold":1627,"blue":306,"scrolls":108},
+  {"gold":1910,"blue":345,"scrolls":116},
+  {"gold":2193,"blue":385,"scrolls":124},
+  {"gold":2476,"blue":424,"scrolls":132},
+
+  {"gold":2772,"blue":467,"scrolls":146},
+  {"gold":3296,"blue":545,"scrolls":167},
+  {"gold":3820,"blue":622,"scrolls":188},
+  {"gold":4344,"blue":699,"scrolls":209},
+  {"gold":4868,"blue":776,"scrolls":230},
+
+  {"gold":5506,"blue":850,"scrolls":246},
+  {"gold":6633,"blue":981,"scrolls":271},
+  {"gold":7760,"blue":1112,"scrolls":296},
+  {"gold":8887,"blue":1243,"scrolls":321},
+  {"gold":10014,"blue":1374,"scrolls":346}
+ ]
+}

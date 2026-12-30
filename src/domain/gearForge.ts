@@ -1,35 +1,19 @@
 import type {Gear,Profile} from '../meta'
-import balance from '../data/balance.json'
 import gear from '../data/gear.json'
 import rules from '../data/campaign.json'
 import {crafted} from './gearCatalog'
 
 export const spare=(s:Profile,g:Gear)=>!g.lock&&!s.load.includes(g.uid)&&!s.presets.some(p=>p.includes(g.uid))
-export const price=(lv:number)=>({gold:5*lv*(lv+1),alloy:lv*(lv+1)/2})
-
-// The only two balances involved in wearable upgrades. A reset uses the
-// negative of the exact same quote, including when the item is at its cap.
-export function upgradeCost(g:Gear,lv:number){
- const a=price(g.lv),b=price(lv)
- return {gold:b.gold-a.gold,alloy:b.alloy-a.alloy}
-}
-export function upgrade(s:Profile,g:Gear,lv:number){
- if(!s.bag.includes(g)||!Number.isInteger(lv)||lv<0||lv>balance.gearCaps[g.rank]||lv===g.lv)return false
- const c=upgradeCost(g,lv)
- if(s.gold<c.gold||s.alloy<c.alloy)return false
- s.gold-=c.gold;s.alloy-=c.alloy;g.lv=lv
- return true
-}
 
 const canUse=(s:Profile,base:Gear,g:Gear)=>g!==base&&g.rank===base.rank&&
- gear[g.id].slot===gear[base.id].slot&&!crafted(g.id)&&spare(s,g)
+ gear[g.id].slot===gear[base.id].slot&&spare(s,g)
 export function catalysts(s:Profile,base:Gear){
  if(base.lock||!rules.fusion[base.rank]||!s.bag.includes(base))return []
  const counts=new Map<number,number>()
  const list=s.bag.filter(g=>canUse(s,base,g))
  for(const g of list)counts.set(g.id,1+(counts.get(g.id)||0))
- // Prefer unenhanced copies of the base, then duplicates over unique pieces.
- return list.sort((a,b)=>a.lv-b.lv||Number(b.id===base.id)-Number(a.id===base.id)||
+ // Prefer exact copies and duplicates. A crafted material requires manual approval.
+ return list.sort((a,b)=>Number(crafted(a.id))-Number(crafted(b.id))||Number(b.id===base.id)-Number(a.id===base.id)||
    counts.get(b.id)!-counts.get(a.id)!||a.uid-b.uid)
 }
 export function materials(s:Profile,g:Gear){
@@ -41,9 +25,7 @@ export function fusionQuote(s:Profile,arr:Gear[]){
  if(!base||base.lock||arr.length!==rules.fusion[base.rank]||new Set(arr).size!==arr.length)return
  const owned=new Set(s.bag)
  if(!owned.has(base)||items.some(g=>!g||!owned.has(g)||!canUse(s,base,g)))return
- let gold=0,alloy=0
- for(const g of items){const refund=price(g.lv);gold+=refund.gold;alloy+=refund.alloy}
- return {gold,alloy,rank:base.rank+1,lv:base.lv}
+ return {rank:base.rank+1,lv:base.lv}
 }
 // The first item stays in place. Equipped slots and saved outfits still
 // reference that UID. Only catalysts disappear, after all checks have passed.
@@ -55,16 +37,15 @@ export function fuseOne(s:Profile,arr:Gear[]){
  const base=arr[0]
  base.rank=quote.rank;base.fresh=true
  if(base.rank===rules.fusion.length)s.weekly.unlocked=true
- s.gold+=quote.gold;s.alloy+=quote.alloy
  return true
 }
 
 // This high-tier batch is always reviewed by the player. Keep the first
 // item in each group and reject stale batches, including a changed first item.
 export function fusionBatch(s:Profile,g:Gear){
- if(!g||g.rank<3||g.rank>=5||crafted(g.id)||g.lv||!spare(s,g)||!s.bag.includes(g))return []
+ if(!g||g.rank<3||g.rank>=5||crafted(g.id)||!spare(s,g)||!s.bag.includes(g))return []
  const size=rules.fusion[g.rank]
- const list=[g,...s.bag.filter(x=>!x.lv&&canUse(s,g,x))]
+ const list=[g,...s.bag.filter(x=>!crafted(x.id)&&canUse(s,g,x))]
  return list.slice(0,Math.floor(list.length/size)*size)
 }
 export function fuseBatch(s:Profile,arr:Gear[]){
@@ -81,46 +62,58 @@ export function fuseBatch(s:Profile,arr:Gear[]){
  return true
 }
 
-export const rapidEligible=(s:Profile,g:Gear)=>g.rank<3&&!g.lv&&!crafted(g.id)&&spare(s,g)
+export const rapidEligible=(s:Profile,g:Gear)=>g.rank<3&&!crafted(g.id)&&spare(s,g)
 type FastRow={id:number,rank:number,count:number}
-type FastPlan={inputs:Gear[],steps:FastRow[],results:FastRow[],total:number}
-// Simulate the entire cascade without cloning the profile. An intermediate
-// result may feed the next step, but only terminal outputs enter the receipt.
-export function rapidPlan(s:Profile){
- const bins=new Map<number,Gear[]>()
- for(const g of s.bag)if(rapidEligible(s,g)){
-  const list=bins.get(g.id)
-  if(list)list.push(g);else bins.set(g.id,[g])
+type FastPlan={inputs:Gear[],steps:FastRow[],results:FastRow[],total:number,mixed:boolean,stamp:string}
+type Stock={id:number,rank:number,piece?:Gear}
+// Automatic fusion protects different sets. Only the explicit mixed-set
+// preview pairs leftovers of different names, after pairing identical copies.
+export function rapidPlan(s:Profile,mixed=false){
+ const plan:FastPlan={inputs:[],steps:[],results:[],total:0,mixed,stamp:''}
+ const tiers:Stock[][]=[[],[],[],[]]
+ for(const g of s.bag)if(rapidEligible(s,g))tiers[g.rank].push({id:g.id,rank:g.rank,piece:g})
+ const steps=new Map<number,FastRow>(),results=new Map<number,FastRow>()
+ const count=(map:Map<number,FastRow>,{id,rank}:Stock)=>{
+  const code=id*4+rank,row=map.get(code)
+  if(row)row.count++
+  else map.set(code,{id,rank,count:1})
  }
- const plan:FastPlan={inputs:[],steps:[],results:[],total:0}
- for(const [id,list] of bins){
-  let carry=0
-  for(let rank=0;rank<3;rank++){
-   const size=rules.fusion[rank],items=list.filter(g=>g.rank===rank)
-   const count=Math.floor((carry+items.length)/size)
-   const use=Math.max(0,count*size-carry)
-   if(carry>count*size)plan.results.push({id,rank,count:carry-count*size})
-   if(count){
-    for(let i=0;i<use;i++)plan.inputs.push(items[i])
-    plan.steps.push({id,rank,count});plan.total+=count
-   }
-   carry=count
+ const combine=(a:Stock,b:Stock)=>{
+  if(a.piece)plan.inputs.push(a.piece)
+  if(b.piece)plan.inputs.push(b.piece)
+  count(steps,a);plan.total++
+  tiers[a.rank+1].push({id:a.id,rank:a.rank+1})
+ }
+ for(let rank=0;rank<3;rank++){
+  const names=new Map<number,Stock>(),slots=new Map<number,Stock>()
+  const pair=(map:Map<number,Stock>,key:number,b:Stock)=>{
+   const a=map.get(key)
+   if(a){combine(a,b);map.delete(key)}else map.set(key,b)
   }
-  if(carry)plan.results.push({id,rank:3,count:carry})
+  // Feed intermediate results first, so an unused original retains its UID.
+  for(let i=tiers[rank].length-1;i>=0;i--){
+   const x=tiers[rank][i]
+   pair(names,x.id,x)
+  }
+  if(mixed)for(const x of names.values())pair(slots,gear[x.id].slot,x)
+  for(const x of (mixed?slots:names).values())if(!x.piece)count(results,x)
  }
+ for(const x of tiers[3])count(results,x)
+ plan.steps=[...steps.values()];plan.results=[...results.values()]
+ plan.stamp=plan.inputs.map(g=>g.uid+'/'+g.rank+'/'+g.id).join(',')
  return plan
 }
 export function bulk(s:Profile,approved?:FastPlan){
- const plan=rapidPlan(s)
+ const plan=rapidPlan(s,approved?.mixed)
  if(!plan.total)return 0
- if(approved&&(plan.inputs.length!==approved.inputs.length||plan.inputs.some((g,i)=>g!==approved.inputs[i])||
+ if(approved&&(approved.stamp!==plan.stamp||plan.inputs.length!==approved.inputs.length||plan.inputs.some((g,i)=>g!==approved.inputs[i])||
     JSON.stringify(plan.steps)!==JSON.stringify(approved.steps)))return 0
  const used=new Set(plan.inputs)
  s.bag=s.bag.filter(g=>!used.has(g))
  // Settlement counts every successful step, including cascaded outputs.
  s.next+=plan.total-plan.results.reduce((n,row)=>n+row.count,0)
  for(const {id,rank,count} of plan.results){
-  for(let i=0;i<count;i++)s.bag.push({uid:s.next++,id,rank,lv:0,lock:false,fresh:true})
+  for(let i=0;i<count;i++)s.bag.push({uid:s.next++,id,rank,lv:s.smith.levels[gear[id].slot],lock:false,fresh:true})
  }
  return plan.total
 }

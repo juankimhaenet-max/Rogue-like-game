@@ -18,7 +18,7 @@ body main .rank-room .rank-toolbar button[hidden]{display:none}
 body main .rank-room :is(.rank-toolbar b,.rank-info,.rank-personal p,.rank-empty span,.rank-loading){
  font-size:max(14px,3.75cqw);line-height:1.44
 }
-body main .rank-room .rank-poster,.rank-room .rank-podium,.rank-room .rank-empty{
+body main .rank-room .rank-poster,.rank-room .rank-empty{
  --tile:radial-gradient(ellipse at 68% 26%,#8645cb70,transparent 56%),
   linear-gradient(110deg,#191143 2%,#211b5a93 43%,#22114d11 89%),
   url('./neon-skyline.webp') center 62%/cover;
@@ -52,44 +52,6 @@ body main .rank-room .rank-poster h3{
 .rank-room .rank-poster img{
  position:absolute;bottom:10%;right:2%;height:79%;width:42%;object-fit:contain;
  filter:drop-shadow(0 4px #21134a) drop-shadow(0 0 7px #ffd68b9e)
-}
-.rank-room .rank-podium{
- display:flex;align-items:end;justify-content:center;padding:4cqw 1.4cqw 0;
- background-position:center 62%;gap:.6cqw
-}
-body main .rank-room .rank-podium button{
- --medal:#cedfff;--plinth:#37519e;position:relative;width:33%;max-width:42%;flex:auto;
- display:grid;align-items:end;justify-items:center;min-width:0;
- border:0;padding:0;margin:0;text-align:center;
- --tile:none;--raise:none;border:0!important;text-shadow:0 2px #141442;color:white;overflow:visible
-}
-body main .rank-room .rank-podium button:first-child{order:2}
-body main .rank-room .rank-podium button:nth-child(2){order:1}
-body main .rank-room .rank-podium button:nth-child(3){order:3}
-body main .rank-room .rank-podium button[data-place="1"]{--medal:#ffed7f;--plinth:#933f34}
-body main .rank-room .rank-podium button[data-place="3"]{--medal:#ffb183;--plinth:#673871}
-.rank-room .rank-podium button span{
- display:inline-flex;align-items:center;gap:.5cqw;justify-content:center;
- color:var(--medal);font-size:max(16px,4.6cqw);text-shadow:0 2px #1c0b42;
- background:#160f42df;border:1.5px solid var(--medal);border-radius:99px;
- padding:.55cqw 2.4cqw
-}
-.rank-room .rank-podium svg{width:6.5cqw}
-.rank-room .rank-podium img{width:94%;height:23cqw;object-fit:contain;filter:drop-shadow(0 3px #170a36) drop-shadow(0 0 6px var(--medal))}
-.rank-room .rank-podium button[data-place="1"] img{height:28cqw}
-.rank-room .rank-podium button>div{
- position:relative;display:grid;align-content:start;width:100%;padding:2.55cqw 0;
- background:linear-gradient(180deg,var(--plinth),#151339);border:2px solid var(--medal);
- border-bottom:none;border-radius:2.4cqw 2.4cqw 0 0;box-shadow:inset 0 2px #ffffff4a
-}
-.rank-room .rank-podium button[data-place="1"]>div{padding-bottom:6.5cqw}
-.rank-room .rank-podium button[data-place="2"]>div{padding-bottom:4cqw}
-.rank-room .rank-podium b{font-size:max(13px,3.6cqw);letter-spacing:-.055em}
-.rank-room .rank-podium strong{--paper:var(--medal);margin-top:1.6cqw;font-size:max(13px,3.75cqw);letter-spacing:-.04em;color:var(--medal)}
-.rank-room .rank-podium small{font-size:max(12px,3.3cqw);color:#d4dcff}
-.rank-room .rank-podium .is-me>div:before{
- content:'나';position:absolute;top:-1.8em;right:1px;background:#68f9da;color:#14123e;
- padding:1px .5em;border-radius:99px;border:1px solid #10113d;text-shadow:none;font-size:max(12px,3.3cqw)
 }
 .rank-list{display:grid;gap:1.45cqw;margin-top:2.1cqw}
 .rank-list:empty{display:none}
@@ -151,14 +113,13 @@ body dialog.rank-detail .score-facts b{color:inherit}
 body dialog.rank-detail .racer small{color:#ffdf6f}
 body main .rank-room .rank-toolbar :is(b,span){white-space:nowrap}
 body main .rank-room .rank-poster>div{display:flex;flex-direction:column;align-items:flex-start}
-.rank-room .rank-podium{padding-top:6cqw}
+
 .rank-room .rank-personal .rank-mine{column-gap:4cqw}
 .rank-room .rank-personal .rank-mine>div{display:flex;flex-wrap:wrap;column-gap:1.3cqw;align-items:center}
 .rank-room .rank-personal .rank-mine b{white-space:nowrap}
 .rank-room .rank-personal button.rank-mine>strong{white-space:nowrap}
 .rank-room .rank-list button strong{white-space:nowrap}
 .rank-room .rank-list .is-me em{--muted:#8efffa}
-.rank-room .rank-list .is-me em:after{content:'나';display:block;font-size:.8em}
 .rank-room .rank-marker{display:grid;gap:1.7cqw;border-radius:2.65cqw;background:linear-gradient(110deg,#443683,#27245c);padding:3cqw 3.3cqw;margin:2.8cqw 0}
 .rank-room .rank-marker div{display:flex;justify-content:space-between;align-items:center;font-size:max(14px,3.9cqw)}
 .rank-room .rank-marker strong{--paper:#ffe277}
@@ -167,7 +128,48 @@ body main .rank-room .rank-poster>div{display:flex;flex-direction:column;align-i
 
 body main .rank-room .rank-toolbar button.rank-skip{flex:0 0 auto;width:auto;padding:0 7px;font-size:13px;white-space:nowrap}
 body main .rank-room .rank-toolbar span{font-size:max(11px,3.1cqw)}
-body main .rank-room .rank-list em{min-width:2.3em}
+/* One continuous roster, including the first three places and tied scores. */
+.rank-room .rank-columns{
+ position:sticky;top:-1cqw;z-index:2;display:grid;grid-template-columns:12% 1fr auto;align-items:center;
+ gap:2cqw;padding:2cqw 3cqw;background:#1d204a;color:#c5d7ff;border:1px solid #555994;
+ font-size:clamp(12px,3.4cqw,16px);border-radius:2.5cqw;text-align:left
+}
+.rank-room .rank-columns b:first-child{text-align:center}
+.rank-room .rank-columns b:nth-child(2){padding-left:4cqw}
+.rank-room .rank-first{padding:2cqw;display:flex;align-items:center;justify-content:center;gap:6px;color:#ffed93;font-size:max(13px,3.65cqw)}
+.rank-room .rank-first svg{width:24px}
+body main .rank-room :is(.rank-list,.league-rows) .rank-vacant{
+ display:grid;grid-template-columns:12% 1fr auto;gap:1.6cqw;align-items:center;
+ padding:1.1cqw 2.4cqw;min-height:max(43px,12.4cqw);border:1px solid #3d3978;border-radius:3cqw;
+ color:#afb6dc;background:#1d1c469c;font-size:max(13px,3.8cqw);pointer-events:none
+}
+body main .rank-room .rank-list .rank-vacant em{min-width:0;color:#b7bfe5;font-size:max(13.5px,4cqw)}
+body main .rank-room :is(.rank-list,.league-rows) .rank-vacant :is(b,strong){color:#a2a6d0;font:inherit;text-align:left}
+body main .rank-room .rank-list .rank-vacant b{margin-left:14cqw}
+body main .rank-room .rank-list .rank-vacant strong{margin-right:3cqw}
+body main .rank-room .league-rows .rank-vacant{grid-template-columns:3em 1fr auto;padding-inline:3cqw}
+body main .rank-room .rank-list button{
+ grid-template-columns:12% 13% minmax(0,1fr) auto;gap:1.6cqw;scroll-margin-top:11cqw;
+ min-height:max(48px,14cqw);padding:1.1cqw 2.4cqw;line-height:1.22
+}
+body main .rank-room .rank-list button em{min-width:0;font-variant-numeric:tabular-nums}
+body main .rank-room .rank-list button strong{font-size:clamp(13px,4cqw,19px);text-align:right}
+body main .rank-room .rank-list button>div{min-width:0;overflow-wrap:anywhere}
+body main .rank-room .rank-list button img{height:11cqw;filter:drop-shadow(0 2px 1px #140f3c)}
+body main .rank-room .rank-list button:is([data-place="1"],[data-place="2"],[data-place="3"]){
+ --tile:linear-gradient(115deg,var(--ribbon),#252352 78%);--edge:var(--medal);min-height:16cqw
+}
+body main .rank-room .rank-list button[data-place="1"]{--medal:#ffdf6e;--ribbon:#82461d}
+body main .rank-room .rank-list button[data-place="2"]{--medal:#c0e3ff;--ribbon:#3c5c92}
+body main .rank-room .rank-list button[data-place="3"]{--medal:#ffae7e;--ribbon:#7d3b59}
+body main .rank-room .rank-list button em{
+ color:var(--medal,#dadfff);font-weight:700;display:grid;place-items:center
+}
+body main .rank-room .rank-list button em svg{width:5.6cqw;height:4.5cqw;margin:0}
+body main .rank-room .rank-list button.is-me{box-shadow:inset 0 0 0 1.5px #4af9f4,0 2px #181332}
+body main .rank-room .rank-list button.is-me small:after{
+ content:"나";margin-left:.4em;padding:0 .35em;color:#102342;background:#67f9ea;text-shadow:none;border-radius:4px
+}
 
 /* Weekly competition. No private account names in the board. */
 body main .rank-room.rush-panel nav:has([data-league]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw}

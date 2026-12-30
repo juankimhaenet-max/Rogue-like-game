@@ -71,14 +71,14 @@ try{
  // A full outfit may be worth more than a rarer unmatched piece.
  const complete=id=>fixture({bag:[...Array.from({length:8},(_,i)=>g(i+1,i*6,1,3)),g(9,id,2)],load:[1,2,3,4,5,6,7,8]})
  await complete(1)
- assert.match(await q('[data-menu="2"]').getAttribute('data-notice'),/\+4$/)
+ assert.match(await q('[data-menu="2"]').getAttribute('data-notice'),/\+11$/)
  await tab(1);await step(150)
- assert.equal(await q('.gear-grid button[data-notice] .gear-pic').getAttribute('data-change'),'4')
+ assert.equal(await q('.gear-grid button[data-notice] .gear-pic').getAttribute('data-change'),'11')
  await complete(3)
  assert.equal(await q('[data-menu="2"][data-notice]').count(),0)
  await tab(1);await step(150)
  assert.equal(await q('.bag-tools [data-notice]').count(),0)
- assert.equal(await q('.gear-grid button .gear-pic[data-change="-44"]').count(),1)
+ assert.equal(await q('.gear-grid button .gear-pic[data-change="-37"]').count(),1)
  console.log('PASS · actionable dots, identical gear, undo, complete set, free and plus, reload')
  assert.deepEqual(errors,[])
 }finally{await b.close()}

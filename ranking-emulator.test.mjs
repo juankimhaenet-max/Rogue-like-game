@@ -111,6 +111,30 @@ try{
  await app.locator('.rank-mine strong').filter({hasText:'6승'}).waitFor()
  await tap('전투력')
  await app.locator('.rank-mine strong').filter({hasText:'20,118'}).waitFor()
+ // Two serial writes to an isolated user exercise migration, salvage and
+ // per-slot upgrades through the actual SDK. Never run on the live project.
+ const saved=await app.evaluate(async uid=>{
+  const {services}=await import('/src/cloud.ts')
+  const {migrate,give,dismantle,upgrade}=await import('/src/meta.ts')
+  const {encode}=await import('/src/infrastructure/profileCodec.ts')
+  const client=await services(),before=await client.read(uid)
+  const profile=migrate(before.payload)
+  profile.gold=800;profile.alloy=250
+  const a=give(profile,0,1),b=give(profile,1,1)
+  profile.load[0]=a.uid
+  if(!dismantle(profile,[b])||!upgrade(profile,a,1))throw Error('slot upgrade failed')
+  for(let i=0;i<205;i++)give(profile,i%48)
+  const revision=await client.write(uid,before.revision,encode(profile))
+  const next=await client.read(uid)
+  if(revision!==next.revision||!JSON.parse(next.payload).packed)throw Error('missing compressed revision')
+  const loaded=migrate(next.payload)
+  loaded.load[0]=loaded.bag.find(g=>g.id===1).uid
+  await client.write(uid,revision,encode(loaded))
+  const result=migrate((await client.read(uid)).payload)
+  return [result.smith.levels[0],result.smith.scrolls[0],result.gold,result.alloy,
+   result.bag.find(g=>g.uid===result.load[0]).lv,result.bag.length]
+ },demo)
+ assert.deepEqual(saved,[1,3,800,248,1,206])
  // Simulate an old two-field client that saved after the initial import.
  // Replacing its progress with an unplayed slot must also remove the card.
  const cleared=await app.evaluate(async({uid,cdn})=>{

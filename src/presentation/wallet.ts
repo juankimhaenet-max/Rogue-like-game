@@ -1,4 +1,5 @@
 import type {Profile} from '../meta'
+import {scrollSummary} from './slotForge'
 import {goals} from '../domain/goals'
 import {claimable,itemFor,products,rewardFor,sum} from '../application/betaShop'
 import {enough,need,purse,supports,withReward,type Goal} from '../domain/shopPlan'
@@ -32,11 +33,12 @@ export function wallet(s:Profile,g:Goal|undefined,go:(way:Way)=>void){
  d.insertAdjacentHTML('beforeend',`
    ${g?'<div class="fund-target">'+g.title+'<small>보유 / 필요</small></div>':''}
    <div class="fund-ledger">${rows}${g?'':'<div><span>무기 부품<small>장비 분해로 획득 · 고유 무기 강화</small></span><strong>'+s.armory.parts.toLocaleString('ko-KR')+'</strong></div>'}</div>
+   ${g?'':'<div class="scroll-summary" aria-label="부위 스크롤">'+scrollSummary(s.smith.scrolls)+'</div>'}
    <div class="fund-links">
    ${route('goals',lobbyIcon('cup'),ready.length?'업적 보상 '+ready.length+'개 확인':'업적 보러 가기',ready.length?money(sum(ready)):'일일 임무와 누적 목표 달성')}
    ${prizes.length?route('pass',lobbyIcon('bag'),'러시 패스 '+prizes.length+'개 확인',money(sum(prizes.map(id=>itemFor(id)!)))):''}
    ${route('battle',lobbyIcon('cross'),'전투 시작','생존과 보스 처치로 보상 획득')}
-   ${!g?route('gear',lobbyIcon('bolt'),'장비 관리','불필요한 장비를 분해해 부품 획득'):''}
+   ${!g?route('gear',lobbyIcon('bolt'),'장비 관리','장비 분해로 부위 스크롤과 부품 획득'):''}
    ${route('shop',lobbyIcon('bag'),packs.length?'0원 체험 팩 비교':'베타 상점',preview)}
    </div>`)
  d.querySelectorAll<HTMLButtonElement>('[data-way]').forEach(b=>b.onclick=()=>{

@@ -28,7 +28,7 @@ try{
    for(let slot=0;slot<8;slot++){
     const uid=s.next++
     s.bag.push({id:slot*6,rank:2,lv:ready?9:slot?2:0,lock:false,fresh:false,uid})
-    s.load[slot]=uid
+    s.load[slot]=uid;s.smith.levels[slot]=s.bag.at(-1).lv;s.smith.scrolls[slot]=4
    }
    Object.assign(s.run,{cleared:269,best:269})
    Object.assign(s,{gold:1200,alloy:100})
@@ -93,7 +93,7 @@ try{
   assert.match(await card.innerText(),/\+14%/)
   assert.match(await card.innerText(),/재도전 시 장비 보너스 \+15%/)
   assert.match(await p.locator('[data-improve]').innerText(),/손도구 \+1 → \+2/)
-  assert.deepEqual(await state(),{...start,gold:start.gold-10,alloy:start.alloy-1,lv:1})
+  assert.deepEqual(await state(),{...start,gold:start.gold-10,alloy:start.alloy-2,lv:1})
   await tap('다시 전투');await step(140)
   await tap('일시 정지');await step(130)
   assert.match(await p.locator('.boss-readiness').innerText(),/\+15%/)

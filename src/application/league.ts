@@ -18,8 +18,8 @@ export function leagueGame(week:number,sound:(frequency:number)=>void=()=>{}){
  course.ranked=true
  s.crew[0]={lv:20,star:4,awake:1}
  for(let k=0;k<8;k++){
-  const g=give(s,k*6+(k+1)%6,8)
-  g.lv=45;s.load[k]=g.uid
+  s.smith.levels[k]=45
+  s.load[k]=give(s,k*6+(k+1)%6,8).uid
  }
  Object.assign(s.run,{pilot:0,difficulty:4,cleared:(course.map.chapter+1)*rules.length-1})
  return new Game([],sound,0,0,s,false,course)

@@ -13,10 +13,30 @@ const m=mod.exports
 
 const groups=['base','free','trial','plus']
 const n=Number(process.env.PACE_SAMPLES||3),offset=Number(process.env.PACE_OFFSET||0)
+// Split spare items between scrolls and ascension. Never use worn, locked or
+// preset gear. Prefer promoting the active piece before breaking down spares.
+function recycle(s){
+ const spares=s.bag.filter(g=>m.spare(s,g)&&g.rank<5)
+ const use=[]
+ for(let slot=0;slot<m.slots.length;slot++){
+  const pieces=spares.filter(g=>m.gear[g.id].slot===slot)
+  const worn=s.bag.find(g=>g.uid===s.load[slot])
+  if(!worn)continue
+  while(!worn.lock&&worn.rank<4){
+   const idx=pieces.findIndex(g=>g.rank===worn.rank)
+   if(idx<0)break
+   assert(m.fuseOne(s,[worn,pieces.splice(idx,1)[0]]))
+  }
+  use.push(...pieces.slice(0,Math.ceil(pieces.length/2)))
+ }
+ if(use.length)assert(m.dismantle(s,use))
+}
+const processed=new WeakMap()
 function invest(s,track){
  m.claimGoals(s,'all')
  if(track)m.redeem(s,'collect')
  m.autoEquip(s,0)
+ if(s.bag.length>1&&processed.get(s)!==s.next){recycle(s);processed.set(s,s.next)}
  if(s.crew[0].lv<6)m.train(s,0,'lv')
  const worn=m.wornPieces(s).filter(Boolean).sort((a,b)=>a.lv-b.lv)
  for(const piece of worn)if(piece.lv<8)m.upgrade(s,piece,piece.lv+1)

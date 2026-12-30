@@ -1,3 +1,4 @@
+import {vacancies} from './rankSlots'
 import {callsign} from '../domain/ranking'
 import {layout,weekCaption} from '../domain/weekly'
 import type {LeagueClient,Ticket,Verified} from '../infrastructure/league'
@@ -68,7 +69,8 @@ export function showLeague(host:HTMLElement,foot:HTMLElement,bar:HTMLElement,opt
     n.textContent=score(row.points)
     line.append(rank,name,n);area.append(line)
    }
-   jump.hidden=rows.length<=8;updated()
+   area.insertAdjacentHTML('beforeend',vacancies(rows.length,true))
+   jump.hidden=false;updated()
   }catch(error){
    if(!connected())return
    stamp.textContent=area.childElementCount?'이전 기록':'연결 대기'

@@ -76,14 +76,14 @@ try{
  await press('[data-do=restoreEquip]')
  assert.equal((await saved()).alloy,free.alloy-3)
  // Upgrade the original item after claiming an achievement instead of accepting a pack.
- await fixture({bag:[{uid:1,id:0,lv:0,rank:0,lock:false}],load:[1,0,0,0,0,0,0,0],gold:0,alloy:0,core:0})
+ await fixture({version:5,smith:{...fresh.smith,scrolls:[1,0,0,0,0,0,0,0]},next:2,bag:[{uid:1,id:0,lv:0,rank:0,lock:false}],load:[1,0,0,0,0,0,0,0],gold:0,alloy:0,core:0})
  await tab(1);await press('.outfit>button:not(.empty):not(.gear-hero)')
  await press('.gear-funds')
  await press('[data-way=goals]')
  await press('[data-all]')
  await press('[data-go-back]')
  assert.match(await loc('.gear-summary').innerText(),/폭주엔터/)
- await loc('.detail button').filter({hasText:/^\+1\s/}).first().tap()
+ await loc('.gear-improve').tap()
  assert.equal((await saved()).bag[0].lv,1)
  assert.equal((await saved()).beta.history.length,0)
  // Use the selected pilot and preview a locked frame with an unsaved name.

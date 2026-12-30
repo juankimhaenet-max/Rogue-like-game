@@ -51,9 +51,9 @@ const m=mod.exports
 }
 
 {
- const q=m.initial()
+ const q=m.initial();q.smith.levels[2]=3
  for(let i=0;i<51000;i++){
-  const g=m.give(q,i%72,4);g.fresh=i%7!==4;g.lock=i%19===2;g.lv=i%13===1?3:0
+  const g=m.give(q,i%72,4);g.fresh=i%7!==4;g.lock=i%19===2
  }
  q.load[0]=1;q.presets[1]=q.load.slice();q.bag.splice(95,30);q.bag.reverse()
  const raw=m.encode(q),old=m.migrate(JSON.stringify({...q,packed:true,bag:q.bag.map(p=>[p.uid,p.id,p.rank,p.lv,+p.lock+2*(+p.fresh)])}))
@@ -93,7 +93,7 @@ const m=mod.exports
   seed=12
   const s=m.initial(),piece=m.give(s,0)
   s.load[0]=piece.uid;s.run.cleared=s.run.best=14;s.run.xp=1300
-  s.gold=100;s.alloy=10
+  s.gold=100;s.alloy=10;s.smith.scrolls[0]=1
   const f=m.encounter(s)
   if(enhance)assert(m.upgrade(s,piece,1))
   if(train)s.up[0]++
@@ -188,7 +188,7 @@ const m=mod.exports
 }
 {
  const s=m.initial()
- const g=m.give(s,0,3);g.lv=8;s.load[0]=g.uid
+ s.smith.levels[0]=8;const g=m.give(s,0,3);s.load[0]=g.uid
  const run=(t,won=true,test=false)=>{
   const game=new m.Game(s.up,()=>{},0,0,s)
   Object.assign(game,{t,won,test})
@@ -208,55 +208,115 @@ const m=mod.exports
 
 
 
-// Wearable upgrades must never touch the red or signature-weapon wallets.
+// Simulate a price paid before a later tuning change. Refund the receipt,
+ // including any post-change purchase, exactly once.
+{
+ const s=m.initial(),g=m.give(s,0)
+ s.gold=100;s.alloy=30;s.smith.scrolls[0]=30
+ assert(m.upgrade(s,g,1))
+ s.smith.paid[0]={gold:12,alloy:3,scrolls:4}
+ const t=m.migrate(m.encode(s))
+ assert(m.upgrade(t,t.bag[0],2));assert(m.upgrade(t,t.bag[0],0))
+ assert.deepEqual([t.gold,t.alloy,t.smith.scrolls[0]],[102,31,33])
+ assert.deepEqual(t.smith.paid[0],{gold:0,alloy:0,scrolls:0})
+}
+// Every wearable upgrade uses three exact resources, never red or weapon parts.
+const costs=JSON.parse((await import('node:fs')).readFileSync('src/data/forge.json','utf8'))
+assert.equal(costs.levelCosts.length,45)
 for(let rank=0;rank<m.grades.length;rank++){
  const s=m.initial(),g=m.give(s,0,rank),cap=m.balance.gearCaps[rank]
- s.gold=100000;s.alloy=100000;s.armory.parts=92;s.core=0
+ s.gold=100000;s.alloy=100000;s.armory.parts=92;s.core=0;s.smith.scrolls[0]=9999
+ const other=m.give(s,1),unrelated=m.give(s,6)
  for(let t=1;t<=cap;t++){
-  const c=m.upgradeCost(g,t)
-  assert.deepEqual(c,{gold:t*10,alloy:t})
+  const c=m.upgradeCost(g,t),{gold,blue,scrolls}=costs.levelCosts[t-1]
+  assert.deepEqual(c,{gold,alloy:blue,scrolls})
+  assert(gold>0&&blue>0&&scrolls>0)
+  const before=[s.gold,s.alloy,s.smith.scrolls[0]]
   assert(m.upgrade(s,g,t));assert.equal(s.core,0)
+  assert.equal(other.lv,t);assert.equal(unrelated.lv,0)
+  assert.deepEqual([s.gold,s.alloy,s.smith.scrolls[0]],[before[0]-gold,before[1]-blue,before[2]-scrolls])
  }
- for(const n of [NaN,Infinity,cap+1,-1,1.5,cap])assert(!m.upgrade(s,g,n))
- assert(m.upgrade(s,g,0));assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts],[100000,100000,0,92])
- s.gold=9;s.core=5000
- assert(!m.upgrade(s,g,1))
- s.gold=10;s.alloy=0
- assert(!m.upgrade(s,g,1));assert.deepEqual([g.lv,s.gold,s.alloy,s.core],[0,10,0,5000])
+ for(const n of [NaN,Infinity,cap+1,-1,1.5,cap,cap-1])assert(!m.upgrade(s,g,n))
+ assert(m.upgrade(s,g,0))
+ assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts,s.smith.scrolls[0]],[100000,100000,0,92,9999])
+ s.core=5000;s.smith.scrolls[1]=999
+ for(const [gold,blue,scroll] of [[9,2,1],[10,1,1],[10,2,0]]){
+  s.gold=gold;s.alloy=blue;s.smith.scrolls[0]=scroll
+  const before=JSON.stringify(s)
+  assert(!m.upgrade(s,g,1));assert.equal(JSON.stringify(s),before)
+ }
 }
 for(let rank=0;rank<m.maxRank;rank++){
- const s=m.initial(),g=m.give(s,0,rank);g.lv=5
+ const s=m.initial()
+ assert.equal(m.rules.fusion[rank],2)
+ s.smith.levels[0]=5
+ const g=m.give(s,0,rank),material=m.give(s,1,rank)
  s.load[0]=g.uid;s.presets[0]=[g.uid]
- const arr=Array.from({length:m.rules.fusion[rank]-1},(_,i)=>m.give(s,i%6,rank))
- const no=[m.give(s,48,rank),m.give(s,7,rank),m.give(s,0,rank+1),m.give(s,1,rank),m.give(s,2,rank)]
- no[3].lock=true;s.presets[1]=[no[4].uid]
+ const no=[m.give(s,7,rank),m.give(s,0,rank+1),m.give(s,1,rank),m.give(s,2,rank)]
+ no[2].lock=true;s.presets[1]=[no[3].uid]
  const rejected=list=>{const before=JSON.stringify(s);assert(!m.consume(s,list));assert.equal(JSON.stringify(s),before)}
- for(const x of [g,...no,{...arr[0]}])rejected([g,x,...arr.slice(1)])
- rejected([g,...arr.slice(1)])
- arr[0].lv=2
- const choose=[g,...arr.reverse()]
- assert.deepEqual(m.fusionQuote(s,choose),{rank:rank+1,lv:5,gold:30,alloy:3})
+ for(const x of [g,...no,{...material}])rejected([g,x])
+ rejected([g]);rejected([g,material,no[1]]);rejected([material,g])
+ const choose=[g,material]
+ assert.deepEqual(m.fusionQuote(s,choose),{rank:rank+1,lv:5})
  assert(m.consume(s,choose))
- assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts],[30,3,0,0])
+ assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts],[0,0,0,0])
  assert.deepEqual(s.bag,[g,...no]);assert.equal(s.load[0],g.uid);assert.equal(s.presets[0][0],g.uid)
+ assert.equal(g.id,0);assert.equal(g.rank,rank+1);assert.equal(g.lv,5)
  rejected(choose)
  const copy=m.migrate(m.encode(s))
  assert.deepEqual(copy.bag,s.bag);assert.equal(copy.weekly.unlocked,rank===m.maxRank-1)
+ assert.equal(m.scrollYield(rank+1),2*m.scrollYield(rank))
+ assert.equal(m.salvageGold(rank+1),2*m.salvageGold(rank))
 }
 {
  const s=m.initial()
+ s.smith.levels[0]=4
  for(let i=0;i<36;i++)m.give(s,0)
  const a=m.give(s,0),b=m.give(s,0),c=m.give(s,0),d=m.give(s,0)
- a.lock=true;s.presets[0]=[b.uid];s.load[0]=c.uid;d.lv=2
+ a.lock=true;s.presets[0]=[b.uid];s.load[0]=c.uid;d.lock=true
  for(let i=0;i<4;i++)m.give(s,48)
  const approved=m.rapidPlan(s)
- assert.equal(approved.total,17);assert.deepEqual(approved.results,[{id:0,rank:3,count:1}])
+ assert.equal(approved.total,31);assert.deepEqual(approved.results,[{id:0,rank:2,count:1},{id:0,rank:3,count:4}])
  s.bag[0].lock=true
  const before=JSON.stringify(s)
  assert.equal(m.bulk(s,approved),0);assert.equal(JSON.stringify(s),before)
- s.bag[0].lock=false;assert.equal(m.bulk(s,approved),17)
- assert.equal(m.bulk(s,approved),0);assert.equal(s.bag.length,9)
+ s.bag[0].lock=false;assert.equal(m.bulk(s,approved),31)
+ assert.equal(m.bulk(s,approved),0);assert.equal(s.bag.length,13)
  assert([a,b,c,d].every(x=>s.bag.includes(x)))
- assert.equal(s.bag.at(-1).rank,3);assert.equal(s.bag.at(-1).id,0)
+ assert.equal(s.bag.at(-1).rank,3);assert.equal(s.bag.at(-1).id,0);assert.equal(s.bag.at(-1).lv,4)
 }
-console.log('9 upgrade caps, 8 material-only fusion tiers, stale selection, saved outfit, disjoint refunds and cascade passed')
+{
+ for(const packed of [false,true]){
+  const s=m.initial()
+  s.version=4;delete s.smith
+  s.bag=Array.from({length:packed?403:3},(_,i)=>({uid:i+1,id:i%3,rank:4,lv:[2,5,3][i]||0,lock:false,fresh:false}))
+  s.next=s.bag.length+1;s.load[0]=1;s.presets[1]=[3];s.gold=2;s.alloy=4
+  const t=m.migrate(m.encode(s))
+  assert.deepEqual([t.version,t.gold,t.alloy,t.smith.levels[0]],[5,92,13,5])
+  assert(t.bag.every(x=>x.lv===5))
+  assert.deepEqual(t.smith.credit,{gold:90,blue:9})
+  assert.deepEqual(m.migrate(m.encode(t)),t)
+  const [a,b]=t.bag
+  assert(m.dismantle(t,[b]))
+  assert.deepEqual([t.smith.scrolls[0],t.gold,t.alloy],[32,172,13])
+  t.gold+=100;t.alloy+=100
+  assert(m.upgrade(t,a,6));assert.equal(m.give(t,1).lv,6)
+  assert(m.upgrade(t,a,0));assert.deepEqual([t.smith.scrolls[0],t.gold,t.alloy],[32,422,128])
+  assert(!m.upgrade(t,a,0));assert.deepEqual(m.migrate(m.encode(t)),t)
+ }
+ for(const bad of [null,{}, {...m.initial().smith,scrolls:[-1]}, {...m.initial().smith,levels:Array(8).fill(46)}])
+  assert.throws(()=>m.migrate(JSON.stringify({version:5,smith:bad})))
+}
+{
+ const s=m.initial()
+ for(const k of [0,1,6,7,12,18])m.give(s,k)
+ assert.equal(m.rapidPlan(s).total,0)
+ const plan=m.rapidPlan(s,true)
+ assert.equal(plan.total,2);assert.equal(m.bulk(s,plan),2)
+ assert.deepEqual(s.bag.map(x=>m.gear[x.id].slot).sort(),[0,1,2,3])
+ const g=s.bag.find(x=>x.rank===1&&m.gear[x.id].slot===0)
+ assert(m.consume(s,[g,m.give(s,48,1)]))
+ assert.equal(g.rank,2)
+}
+console.log('All slot caps, 8 two-item fusion tiers, exact currencies, stale batches, transfers, v4 & packed migration passed')

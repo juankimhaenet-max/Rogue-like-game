@@ -59,7 +59,7 @@ function expand(data:Dictionary){
 }
 export function encode(profile:Profile){
  if(profile.bag.length<200)return JSON.stringify(profile)
- return JSON.stringify({...profile,version:4,bag:compress(profile.bag),packed:'dictionary-1'})
+ return JSON.stringify({...profile,bag:compress(profile.bag),packed:'dictionary-1'})
 }
 export function unpack(raw:unknown):Gear[]{
  // The original v4 saves used one five-integer array per item.

@@ -112,7 +112,7 @@ for(let rank=4;rank<m.maxRank;rank++){
  assert(consume(b,stock));assert.equal(b.core,0)
  assert(b.bag.includes(saved))
  const out=b.bag[0];assert.equal(out,stock[0]);assert.equal(out.rank,rank+1)
- b.gold=b.alloy=20000
+ b.gold=b.alloy=100000;b.smith.scrolls[0]=5000
  const cap=m.balance.gearCaps[out.rank]
  assert(m.upgrade(b,out,cap));assert(!m.upgrade(b,out,cap+1))
  if(out.rank>5)assert.equal(m.itemStats(out).ascend,out.rank-5)
@@ -122,14 +122,14 @@ const stock=initial();stock.core=100
 const first=give(stock,0,4)
 for(let i=1;i<12;i++)give(stock,i%6,4)
 const protectedGear=[give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,48,4),awardMythic(stock,1)]
-protectedGear[0].lock=true;stock.load[0]=protectedGear[1].uid;stock.presets[0]=[protectedGear[2].uid];protectedGear[3].lv=2
+protectedGear[0].lock=true;stock.load[0]=protectedGear[1].uid;stock.presets[0]=[protectedGear[2].uid];protectedGear[3].lock=true
 const batch=m.fusionBatch(stock,first)
 assert.equal(batch.length,12)
 batch[5].lock=true
 assert(!m.fuseBatch(stock,batch));assert.equal(stock.core,100)
 batch[5].lock=false
 assert(m.fuseBatch(stock,batch));assert(!m.fuseBatch(stock,batch))
-assert.equal(stock.core,100);assert.equal(mythics(stock).length,3)
+assert.equal(stock.core,100);assert.equal(mythics(stock).length,7)
 assert(protectedGear.every(x=>stock.bag.includes(x)))
 for(let i=0;i<220;i++)give(stock,i%48,i%9)
 const packed=encode(stock)
@@ -137,7 +137,10 @@ assert(JSON.parse(packed).packed)
 assert.deepEqual(migrate(packed).bag,stock.bag)
 const older=initial()
 give(older,0,5).lv=30;give(older,0,6).lv=35
-assert.deepEqual(migrate(encode(older)).bag,older.bag)
+older.version=4;delete older.smith
+const inherited=migrate(encode(older))
+assert.deepEqual(inherited.bag.map(x=>x.lv),[35,35])
+assert.deepEqual([inherited.gold,inherited.alloy],[4650,465])
 console.log('All grade costs, caps, locked items, batch exclusions, old +35 and large packed saves passed')
 
 // A legitimate endgame loadout, without god mode, debug stats or max-level training.

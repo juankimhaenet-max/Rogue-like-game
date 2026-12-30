@@ -107,9 +107,9 @@ export function autoEquip(s:Profile,hero:number){
  return best.power-current.power
 }
 
-// Full reserve pieces, upgrades, and recipe outputs are never auto-selected.
+// Full reserve pieces and recipe outputs are never auto-selected.
 // Leave a copy of each selected stack, even if another copy is being worn.
 export function duplicateCount(items:Gear[],maxRank:number){
  const g=items[0]
- return g&&!g.lv&&!crafted(g.id)&&g.rank<=Math.min(2,maxRank)?Math.max(0,items.length-1):0
+ return g&&!crafted(g.id)&&g.rank<=Math.min(2,maxRank)?Math.max(0,items.length-1):0
 }

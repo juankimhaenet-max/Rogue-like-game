@@ -28,8 +28,8 @@ const again=()=>m.enterWeekly(s,0,0,()=>{},now)
 const quit=again()
 assert(!m.finishWeekly(s,quit))
 for(let i=0;i<8;i++){
- const piece=m.give(s,i*6+(i+1)%6,8)
- piece.lv=45;s.load[i]=piece.uid
+ s.smith.levels[i]=45
+ s.load[i]=m.give(s,i*6+(i+1)%6,8).uid
 }
 s.crew[0]={lv:20,star:4,awake:1}
 s.run.peak=15000

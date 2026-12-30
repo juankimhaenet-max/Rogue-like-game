@@ -43,9 +43,9 @@ for(const [i,row] of m.regular.entries()){
  assert.deepEqual(bag,new Set(m.regular.slice(0,i+1).flat()))
  assert(bag.has(m.gearFromRoll(r,1)))
 }
+s.smith.levels=s.smith.levels.map((_,k)=>k)
 for(let i=0;i<82;i++){
- const g=m.give(s,i,i%9)
- g.lv=Math.min(i%13,m.balance.gearCaps[g.rank])
+ m.give(s,i,i%9)
  if(i===57){
   s.load=m.regular[0].map(id=>id+1)
   s.presets[1]=s.load.slice();s.bag[24].lock=true
@@ -79,8 +79,9 @@ for(let n=0;n<9;n++){
 }
 for(const [index,r] of m.craft.entries()){
  const p=m.initial()
+ p.smith.levels[m.gear[r.input[0]].slot]=5
  const [a,b]=r.input.map(id=>m.give(p,id,1))
- const third=m.give(p,r.input[0],6);third.lv=5
+ const third=m.give(p,r.input[0],6)
  p.core=2
  const selected=[third,b],reject=list=>{const before=m.encode(p);assert(!m.consume(p,list,index));assert.equal(m.encode(p),before)}
  reject(selected);p.run.best=10
@@ -90,11 +91,11 @@ for(const [index,r] of m.craft.entries()){
  p.presets[0]=[third.uid];reject(selected);p.presets[0]=[]
  p.load[0]=b.uid;reject(selected);p.load[0]=0
  p.core=1;reject(selected);p.core=2
- assert.deepEqual(m.assemblyQuote(p,index,selected),{id:r.out,rank:6,gold:150,blue:15,cost:2})
+ assert.deepEqual(m.assemblyQuote(p,index,selected),{id:r.out,rank:6,cost:2})
  assert(m.consume(p,selected,index))
  assert.equal(p.bag.length,2);assert.equal(p.bag[0],a)
- assert.equal(p.bag[1].id,r.out);assert.equal(p.bag[1].rank,6);assert.equal(p.bag[1].lv,0)
- assert.deepEqual([p.core,p.gold,p.alloy],[0,150,15])
+ assert.equal(p.bag[1].id,r.out);assert.equal(p.bag[1].rank,6);assert.equal(p.bag[1].lv,p.smith.levels[m.gear[r.out].slot])
+ assert.deepEqual([p.core,p.gold,p.alloy],[0,0,0])
  reject(selected)
 }
 console.log('82 gear, 9 full sets, 2214 swaps, 2304 loadouts, migration and protected assembly passed')

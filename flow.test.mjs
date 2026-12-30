@@ -69,8 +69,10 @@ console.log('PASS · upgrades, equipment, forging and retries keep the live enco
 for(const autoFuse of [false,true]){
  const s=m.initial()
  s.autoFuse=autoFuse
- // Auto-fusion is limited to identical spare pieces and never eats upgrades.
- const kept=Array.from({length:3},()=>m.give(s,0));for(const g of kept)g.lv=1
+ // Auto-fusion preserves slot levels, worn items, presets and locks.
+ s.smith.levels[0]=1
+ const kept=Array.from({length:3},()=>m.give(s,0))
+ s.load[0]=kept[0].uid;s.presets[1]=[kept[1].uid];kept[2].lock=true
  for(let i=0;i<3;i++)m.give(s,0)
  const first=s.next
  const g=new m.Game(s.up,()=>{},0,0,s)
@@ -84,9 +86,11 @@ for(const autoFuse of [false,true]){
  assert.equal(report.gains.items+report.gains.fused,s.next-first)
  assert.equal(report.gains.fused>0,autoFuse)
  assert(kept.every(x=>s.bag.includes(x)&&x.lv===1))
+ assert(s.bag.filter(g=>m.gear[g.id].slot===0).every(x=>x.lv===1))
+ assert.equal(s.smith.levels[0],1)
  assert.equal(m.settleSortie(s,g),undefined)
 }
-console.log('PASS · actual settlement protecting enhanced items and a single receipt')
+console.log('PASS · actual settlement protecting three equipped, saved and locked items and a single receipt')
 
 // A fractional pet rank must improve the next volley, not disappear on rounding.
 const supportDamage=[]
