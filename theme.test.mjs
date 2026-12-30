@@ -21,7 +21,7 @@ for(const [i,name] of [[0,'goals'],[1,'gear'],[3,'skills'],[4,'vault']]){
  await tap(i);await shot(name)
  if(i===3)assert.equal(await p.locator('.move-cell i svg').evaluateAll(xs=>xs.filter(e=>e.clientWidth>30).length),6)
  if(i===4)assert(await p.locator('.relic-cell').evaluateAll(bs=>bs.every(b=>b.scrollHeight<=b.clientHeight+1)))
- if(i===1){await p.getByText('대원',{exact:true}).tap();await shot('team');await p.getByText('장비창',{exact:true}).tap();await p.locator('.gear-grid button').first().tap();await shot('gear-detail')}
+ if(i===1){await p.locator('.gear-hero').tap();await shot('team');await p.locator('.crew-room [data-close]').tap();await p.locator('.gear-grid button').first().tap();await shot('gear-detail')}
 }
 await tap(2)
 await tap(2)

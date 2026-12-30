@@ -30,6 +30,6 @@ export function goals(s:Profile){
  add(0,3,'한 번의 전투에서 100마리',g.record,100,0,0,1,3)
  add(1,3,'한 번의 전투에서 5,000마리',g.record,5000,0,0,1,3)
  ;[500,2500,10000,50000,200000,1000000].forEach((n,i)=>add(50+i,3,'누적 '+n.toLocaleString('ko-KR')+'마리 처치',g.total,n,250*(i+1),5*(i+1)))
- ;[1,5,10,20,30,40,50,58].forEach((n,i)=>add(60+i,4,'장비 '+n+'종 발견',seen,n,100*(i+1),3+i,1))
+ ;[1,5,10,20,30,40,50,58,66,74,82].forEach((n,i)=>add(60+i,4,'장비 '+n+'종 발견',seen,n,100*(i+1),3+i,1))
  return tasks
 }

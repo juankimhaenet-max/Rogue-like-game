@@ -1,0 +1,106 @@
+import {calc,fmt,heroes,type Profile,balance,train} from '../meta'
+import {basePower} from '../domain/campaign'
+import {traitText} from '../domain/traits'
+import {stageGoal,reached} from '../domain/progression'
+import {crewPrice,unlockedCount,upcoming,weaponDamage} from '../domain/pilotGrowth'
+import {amount,payout} from './menuHeader'
+import {ability} from '../ability'
+import weapons from '../data/weapons.json'
+import signatures from '../data/signatures.json'
+import {equipmentDialog} from './gearStudio'
+import {openDetail} from './dock'
+import {portrait} from '../render'
+import unlocks from '../data/unlocks.json'
+import './crewSheet.css'
+
+export function crewCompare(s:Profile,current:number,i:number){
+ const d=heroes[i],c=s.crew[i]
+ const stats=(index:number)=>{
+  const sortie=calc(s,index,'sortie')
+  return [basePower(s.run,calc(s,index),s.up),Math.min(balance.maxHP,Math.round(sortie.hp)),unlockedCount(s,index)]
+ }
+ const after=stats(i),before=i===current?after:stats(current)
+ const compare=(k:number,title:string,unit:string,note:string)=>{
+  const delta=after[k]-before[k]
+  const diff=!delta?'동일':(delta>0?'▲ ':'▼ ')+amount(Math.abs(delta))
+  const tone=current===i||!delta?'same':delta>0?'up':'down'
+  return `<div>${title}<b>${amount(after[k])}${unit}</b><small class="${tone}">${current===i?note:diff}</small></div>`
+ }
+ const n=s.armory.levels[i],next=upcoming(s,i)
+ const needs=next?[next.left?'Lv.'+next.level:'',!reached(s,next.stage)?stageGoal(next.stage):''].filter(Boolean).join(' + '):''
+ const gate=next?'다음 · '+next.name+'　'+needs:'자동 스킬 6종 모두 해금'
+ return `<div class="crew-summary">
+  <div class="bio-title"><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ★${c.star} Lv.${c.lv}</b></div>
+  <div class="crew-focus"><b>${weapons[i].name}</b>　${traitText[i]}</div>
+  <div class="crew-numbers">${compare(0,'기본 전투력','','출전 중')}
+   ${compare(1,'전투 체력','','전투 유물 포함')}${compare(2,'자동 스킬',' / 6','고유 무기 +'+n)}</div></div>`+
+   `<div class="crew-info"><div class="crew-tech">${ability(d.weapon)}<div><b>전투 · ${d.skill}　${(6-.28*c.star).toFixed(2)}초</b><br>${signatures[i].summary}</div></div>
+   <div class="crew-next"><b>로비 · 고유 무기 +${n} · 피해 +${weaponDamage(n)}%</b><br>${gate}</div></div>`
+}
+export function trainingActions(s:Profile,h:number){
+ const c=s.crew[h],fee=crewPrice(c.lv),cost=3*c.star
+ const action=(key:string,title:string,effect:string,gold:number,blue:number,red:number,condition='',done=false)=>{
+  const label=done?'완료':condition||[s.gold<gold?'골드':null,s.alloy<blue?'다이아':null,s.core<red?'레드다이아':null].filter(Boolean).join(' · ')
+  const hint=label?label+(!done&&!condition?' 부족':''):effect
+  return {key,disabled:!!label,label:`<div><b>${title}</b><small>${hint}</small></div>${done?'':'<div class="pay-row">'+payout(gold,blue,red)+'</div>'}`}
+ }
+ const lv=10*(c.awake+1),star=4+3*c.awake
+ return [
+  action('lv',c.lv>=20?'최고 레벨':'Lv.'+c.lv+' → '+(c.lv+1),'체력 +1 · 공격 +0.65%',fee.gold,fee.blue,0,'',c.lv>=20),
+  action('star',c.star>=7?'최고 등급':'승성　★'+c.star+' → ★'+(c.star+1),'전용기 대기시간 −0.28초',0,cost,0,'',c.star>=7),
+  action('awake',c.awake>=2?'최종 각성':'각성 '+(c.awake+1)+'단계',fmt(heroes[h].awake),250,20,3,
+   c.lv<lv||c.star<star?'Lv.'+lv+' · ★'+star+' 필요':'',c.awake>=2)
+ ]
+}
+
+const hint=(i:number)=>i===0?'기본 지급':i===1?'50초 생존':i===2?'최종 보스 처치':'다이아 '+balance.shardCost+'개'
+export function crewDialog(s:Profile,hero:number,change:(index:number,msg:string)=>void){
+ const sheet=equipmentDialog('대원 선택 · 성장')
+ sheet.classList.add('crew-room')
+ sheet.insertAdjacentHTML('beforeend','<div class="catalog"></div><div class="detail"></div><div class="crew-hint" role="status"></div>')
+ const list=sheet.querySelector<HTMLElement>('.catalog')!,side=sheet.querySelector<HTMLElement>('.detail')!
+ let who=hero,stamp='',msg=''
+ const key=()=>[s.run.best,s.gold>=crewPrice(s.crew[who].lv).gold,s.gold>=250,s.alloy,s.core,s.armory.levels[who]].join('/')
+ function draw(reset=false){
+  const top=reset?0:side.scrollTop
+  const story=!reset&&side.querySelector<HTMLDetailsElement>('.crew-growth')?.open
+  list.replaceChildren()
+  heroes.forEach((d,i)=>{
+   const joined=s.characters.includes(d.name),b=document.createElement('button')
+   b.setAttribute('aria-pressed',String(i===who))
+   b.innerHTML=' <img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(joined?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>'+(hero===i?'<em class="on-duty">출전</em>':'')
+   b.classList.toggle('missing',!joined)
+   b.onclick=()=>{if(i!==who){who=i;msg='';draw(true);list.children[i].scrollIntoView({block:'nearest'})}}
+   list.append(b)
+  })
+  const d=heroes[who],c=s.crew[who],own=s.characters.includes(d.name)
+  side.innerHTML='<div class="crew-bio">'+crewCompare(s,hero,who)+'</div>'
+  const select=document.createElement('button')
+  select.className=own?'crew-select':'crew-select crew-gate'
+  select.disabled=hero===who||!own
+  select.textContent=own?(hero===who?'현재 전투 대원':d.name+' 선택'):hint(who)+' 시 합류'
+  select.onclick=()=>{
+   if(hero===who||!s.characters.includes(d.name))return
+   hero=who;msg=d.name+' 선택 완료';change(hero,msg);draw()
+  }
+  side.querySelector('.crew-summary')!.after(select)
+  if(own)for(const a of trainingActions(s,who)){
+   const act=document.createElement('button')
+   act.className='crew-raise';act.dataset.upgrade=a.key;act.disabled=a.disabled;act.innerHTML=a.label
+   act.onclick=()=>{
+    if(!train(s,who,a.key)){msg='재화와 조건을 다시 확인하세요.';draw();return}
+    msg=d.name+' · '+(a.key==='lv'?'레벨 상승':a.key==='star'?'승성 완료':'각성 완료')
+    change(hero,msg);draw()
+   }
+   side.append(act)
+  }
+  const legacy=unlocks.characters[who]?.desc||fmt(d.pass)
+  side.insertAdjacentHTML('beforeend','<details class="crew-growth"><summary>대원 이야기와 성장 효과 · 각성 '+c.awake+'/2</summary><div class="crew-quote">“'+d.line+'”</div><p>'+d.story+'</p>'+legacy+'<br>기본 체력 '+d.hp+' · 레벨마다 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+fmt(d.awake)+'<br>전원 공격 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%</details>')
+  if(story)side.querySelector<HTMLDetailsElement>('.crew-growth')!.open=true
+  side.scrollTop=top
+  sheet.querySelector('.crew-hint')!.textContent=msg||(hero===who?'대원을 바꿔도 장비와 유물은 유지돼요.':heroes[hero].name+' 대비 변화 · 장비와 유물 유지')
+  stamp=key()
+ }
+ draw();openDetail(sheet)
+ return ()=>{if(!sheet.open)return false;if(stamp!==key())draw();return true}
+}

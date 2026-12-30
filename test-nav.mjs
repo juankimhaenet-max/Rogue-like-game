@@ -6,5 +6,5 @@ export async function navigate(page,index){
   await page.locator('.launch').waitFor()
   if(index===2)return
  }
- await page.locator('.town-dock button').nth(index).tap()
+ await page.locator('.town-dock button[data-menu]').nth(index).tap()
 }

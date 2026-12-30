@@ -28,7 +28,7 @@ export function city(){
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
  <div class="pilot-skill" hidden></div>
  <div class="lane-skill" hidden></div>
- <div class="route"><div><span></span><button class="power-key" data-action="power">${lobbyIcon('switch')}<span></span></button></div><div class="meter"><div></div></div></div>
+ <div class="route"><div><span></span></div><div class="meter"><div></div></div></div>
  <button class="history-key" data-action="story" aria-label="작전 기록">${lobbyIcon('clock')}기록</button>
  <div class="city-notice" aria-live="polite"></div></div>`
 }
@@ -67,13 +67,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  const counter=fight?(t.boss?'보스 '+Math.ceil(fight.timeLimit-r.attempt)+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
  const retry=(fight?.lastFailure==='hp'?'체력 소진':'시간 초과')+' · '+Math.ceil(fight?.retry||0)+'초 후 재도전'
  setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?retry:counter)
- const key=find('.power-key')
- const assisted=chapterTask(s).ready
- const tag=powerTag(r)
- setText(key.querySelector('span')!,tag)
- key.setAttribute('aria-label','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
- key.classList.toggle('assisted',assisted&&!r.outage&&!done)
- key.classList.toggle('stored',!!r.outage||assisted)
+ syncLaunch(s)
  const route=find('.route')
  route.classList.toggle('weakened',!!cuts)
  route.style.setProperty('--missing',cuts*perCut+'%')
@@ -94,6 +88,16 @@ export function update(root:HTMLElement,s:Profile,message:string){
  if(coin.lastChild?.nodeType===3&&coin.lastChild.textContent!==gold)coin.lastChild.textContent=gold
 }
 
+export function syncLaunch(s:Profile){
+ const play=document.querySelector<HTMLButtonElement>('.town-dock .launch')
+ const key=play?.querySelector<HTMLElement>('.power-key')
+ if(!play||!key)return
+ const assisted=chapterTask(s).ready,tag=powerTag(s.run)
+ const short=tag.replace(' 보스 HP ',' ').replace(' 전원 차단 ›',' 차단').replace(' ›','')
+ if(key.textContent!==short)key.textContent=short
+ play.setAttribute('aria-description','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
+ key.classList.toggle('stored',!!s.run.outage||assisted)
+}
 export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void){
  const r=s.run,t=status(s)
  const dialog=document.createElement('dialog')
@@ -106,6 +110,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  }else if(action==='growth'){
   dialog.classList.add('growth-guide','power-info')
   dialog.innerHTML=journeyGuide(s)
+  button('전원 차단 방법',()=>{dialog.close();details('power',s,save,back,launch)})
   if(launch)button('전투 시작',()=>{dialog.close();launch()}).className='brief-launch'
  }else if(action==='power'){
   dialog.classList.add('power-info')

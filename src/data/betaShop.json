@@ -2,7 +2,7 @@
  "products":[
   {"id":"starter","name":"첫 출근 팩","description":"로비 강화와 첫 장비에","daily":false,"gold":160,"blue":12,"red":1},
   {"id":"supplies","name":"야근 지원 팩","description":"매일 받는 강화 재료","daily":true,"gold":90,"blue":20,"red":2},
-  {"id":"pass","name":"러시 패스 플러스","description":"달성한 구간까지 추가 보상 개방","daily":false,"gold":30,"blue":5,"red":1}
+  {"id":"pass","name":"러시 패스 플러스","description":"러시 크루 테두리 · 16단계 추가 보상","daily":false,"gold":30,"blue":5,"red":1}
  ],
  "steps":[
   {"name":"전투 30초 생존","stat":"best","target":30,"free":[25,3,0],"plus":[50,5,1]},
@@ -12,6 +12,14 @@
   {"name":"최종 보스 첫 처치","stat":"wins","target":1,"free":[100,15,2],"plus":[160,20,3]},
   {"name":"1장 해방","stat":"stage","target":30,"free":[150,18,2],"plus":[220,24,4]},
   {"name":"전투 누적 15분","stat":"seconds","target":900,"free":[180,20,3],"plus":[270,30,5]},
-  {"name":"3장 해방","stat":"stage","target":90,"free":[250,25,4],"plus":[360,40,6]}
+  {"name":"3장 해방","stat":"stage","target":90,"free":[250,25,4],"plus":[360,40,6]},
+  {"name":"5장 해방","stat":"stage","target":150,"free":[350,28,5],"plus":[400,40,7]},
+  {"name":"이지 돌파","stat":"stage","target":300,"free":[500,40,6],"plus":[600,55,8]},
+  {"name":"노말 5장 해방","stat":"stage","target":450,"free":[650,55,7],"plus":[780,60,9]},
+  {"name":"노말 돌파","stat":"stage","target":600,"free":[800,70,8],"plus":[950,80,10]},
+  {"name":"하드 돌파","stat":"stage","target":900,"free":[1200,100,10],"plus":[1400,120,12]},
+  {"name":"헬 돌파","stat":"stage","target":1200,"free":[1600,120,12],"plus":[1850,150,15]},
+  {"name":"AGI 5장 해방","stat":"stage","target":1350,"free":[2100,160,15],"plus":[2400,200,18]},
+  {"name":"AGI 돌파","stat":"stage","target":1500,"free":[3200,250,20],"plus":[3600,300,25]}
  ]
 }

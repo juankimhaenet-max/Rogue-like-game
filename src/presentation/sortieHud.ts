@@ -1,3 +1,4 @@
+import {fusionArt} from './evolution'
 import {ability,kitIcon} from '../ability'
 import {items,type Game} from '../game'
 import {icon} from '../lobby'
@@ -45,14 +46,15 @@ function slots(g:Game,start:number){
 function mount(hud:HTMLElement,g:Game){
  const pilot=heroes[g.hero]
  hud.dataset.pilot=String(g.hero)
+ hud.classList.toggle('weekly-hud',!!g.weekly)
  hud.innerHTML=`<div class="hud-status">
    <div class="hud-face">${face(g.hero)}<b></b></div>
    <div class="hud-bars"><label><b></b><progress class="health" aria-label="체력"></progress></label>
-    <label><b></b><progress aria-label="경험치"></progress></label></div>
+    <label><b></b><progress aria-label="${g.weekly?'회피 횟수':'경험치'}"></progress></label></div>
    <div class="hud-supply"></div><em hidden></em>
   </div>
   <div class="hud-clock"><small></small><b></b></div>
-  <div class="hud-score"><b>${icon('coin')}<i></i></b><small></small></div>
+  <div class="hud-score"><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><strong></strong><progress aria-label="보스 체력"></progress></div>
   <b class="trace-debuff" hidden></b><div class="hud-warning"></div>
   <div class="hud-coach" hidden></div>
@@ -78,7 +80,7 @@ function meter(el:HTMLProgressElement,value:number,max:number){
 }
 function starterTip(el:HTMLElement,g:Game){
  if(el.dataset.done)return
- if(g.t>24||g.test||g.circuit.profile.best>=30||g.lv>2){
+ if(g.weekly||g.guided&&g.t>=3||g.relay||g.t>24||g.test||g.circuit.profile.best>=30||g.lv>2){
   el.hidden=true;el.dataset.done='1';return
  }
  if(g.moving||g.x||g.y)el.dataset.moved='1'
@@ -97,14 +99,14 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   if(node.textContent!==v)node.textContent=v
  }
  const bar=(s:string)=>hud.querySelector<HTMLProgressElement>(s)!
- write('.hud-face b','Lv.'+g.lv)
+ write('.hud-face b',g.weekly?heroes[g.hero].name:'Lv.'+g.lv)
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
  const waiting=g.xp>=g.need?Math.ceil(g.nextLevelAt-g.t):0
  const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬 +1':'스킬'
- write('.hud-bars label:last-child b',waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
+ write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
  starterTip(el('.hud-coach'),g)
  meter(bar('.health'),g.hp,g.max)
- meter(bar('.hud-bars label:last-child progress'),g.xp,g.need)
+ meter(bar('.hud-bars label:last-child progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
  const shield=el('.hud-status em')
  shield.hidden=!g.circuit.shield
  if(!shield.hidden)write('.hud-status em','보호막 '+Math.ceil(g.circuit.shield))
@@ -113,9 +115,9 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  if(!jam.hidden)write('.trace-debuff','회복 −'+traceRules.reduction+'% · '+seconds+'초')
  fragment(el('.hud-supply'),cutMeter(g))
  const final=g.t>=30*WAVE_SECONDS,boss=g.boss
- write('.hud-clock small',final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
- write('.hud-clock b',clock(Math.max(0,Math.ceil((final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))))
- write('.hud-score i',g.gold.toLocaleString('ko-KR'))
+ write('.hud-clock small',g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
+ write('.hud-clock b',clock(Math.max(0,Math.ceil((g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))))
+ write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
  el('.hud-boss').hidden=!boss
  if(boss){
@@ -128,8 +130,8 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  fragment(zone,cutMission(g))
  const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
  if(inventory.dataset.load!==key){
-  fragment(el('[data-label="무기"]'),slots(g,0))
-  fragment(el('[data-label="패시브"]'),slots(g,6))
+  fragment(el('[data-label="무기"]'),g.weekly?'<span>'+kitIcon(g.hero)+'<b>3</b></span><i>'+items[g.hero].name+'</i>':slots(g,0))
+  fragment(el('[data-label="패시브"]'),g.weekly?'주간 서버 · 90초 생존':slots(g,6))
   inventory.dataset.load=key
  }
  const wait=g.signature.remaining(g)
@@ -146,11 +148,12 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  if(h&&h.until>g.t){
   if(line.dataset.skill!==h.name){
    const evolved=h.second!==undefined,owner=fieldSkills[h.first].owner
-   const title=owner>=0&&!evolved?heroes[owner].name+' 전용 해금':evolved?'스킬 진화':'스킬 해금'
+   const debut=h.combo!==undefined&&g.discoveries.has(h.combo)
+   const title=debut?'첫 진화':owner>=0&&!evolved?heroes[owner].name+' 전용 해금':evolved?'스킬 진화':'스킬 해금'
    line.classList.remove('opener')
    line.dataset.skill=h.name
    line.dataset.type=evolved?'evolve':'unlock'
-   line.innerHTML=ability(h.first+12)+(h.second!==undefined?ability(h.second+12):'')+
+   line.innerHTML=(h.combo!==undefined?fusionArt(h.combo):ability(h.first+12))+
     '<em>'+title+'</em><b>'+h.name+'</b>'
   }
   return

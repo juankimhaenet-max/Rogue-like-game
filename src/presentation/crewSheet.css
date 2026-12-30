@@ -1,0 +1,48 @@
+body main section.gear-screen .outfit button.gear-hero{grid-area:1/2/5/3;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0;min-height:0;padding:0;cursor:pointer;touch-action:manipulation}
+body main section.gear-screen .outfit button.gear-hero img{height:80%;width:100%;object-fit:contain}
+body main section.gear-screen .outfit button.gear-hero b{white-space:nowrap}
+body main section.gear-screen .outfit button.gear-hero i{display:inline;float:none;margin:0;padding:0;background:none;border:none}
+body dialog.gear-studio.crew-room .catalog button{position:relative}
+.crew-room .catalog .missing img{filter:saturate(.4) brightness(.74)!important}
+body dialog.gear-studio.crew-room .catalog button em.on-duty{position:absolute;top:.6cqw;right:.65cqw;background:#174545;color:#81ffd8!important;border:1px solid #43e3c4;border-radius:2cqw;line-height:1.25;padding:.4cqw 1.4cqw;font-style:normal;font-size:3cqw}
+body dialog.gear-studio.crew-room .detail .crew-bio .bio-title b{font-size:3.7cqw;white-space:nowrap}
+body dialog.gear-studio.crew-room .crew-bio .bio-title i{position:static;display:inline;font-style:normal;background:none;width:auto;height:auto;float:none;margin:0}
+.crew-focus{margin-top:1.2cqw;text-align:left;line-height:1.4;color:#fded88;font-size:max(11.5px,3.5cqw)}
+.crew-numbers{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:1.4cqw;margin:1.8cqw 0}
+.crew-numbers>div{padding:1.5cqw .6cqw;border-radius:2.6cqw;background:linear-gradient(120deg,#292452,#1e1b49);text-align:center;color:#ceddff;font-size:max(11px,3.2cqw);line-height:1.25}
+body dialog.gear-studio.crew-room .crew-numbers b{font-size:4.8cqw;display:block;color:#ffe97d!important;padding:.5cqw 0}
+body dialog.gear-studio.crew-room .crew-numbers small{font-size:max(10px,2.95cqw);display:block;color:#93f8dc!important}
+body dialog.gear-studio.crew-room .crew-numbers small.down{color:#ffb4a7!important}
+body dialog.gear-studio.crew-room .crew-numbers small.same{color:#d4dcff!important}
+body dialog.gear-studio.crew-room .crew-bio button.crew-select{display:block;width:100%;text-align:center;padding:1.4cqw;margin:0 0 1.8cqw;min-height:44px;font-size:4cqw}
+body dialog.gear-studio.crew-room .crew-bio button.crew-select:disabled{opacity:1;background:#312e63!important;color:#d5e5ff!important;border-color:#7165bf!important}
+.crew-info{font-size:max(11px,3.25cqw);line-height:1.4}
+.crew-info .crew-next{background:#302d69;border-radius:2cqw;padding:1.6cqw 2cqw;margin:1cqw 0;color:#cfddff}
+body dialog.gear-studio.crew-room .detail button.crew-raise{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;min-height:48px;gap:1cqw;
+ margin:1.2cqw 0;padding:1.85cqw 2cqw;text-align:left;font-size:max(12px,3.75cqw);line-height:1.2
+}
+body dialog.gear-studio.crew-room button.crew-raise small{display:block;color:#caf9f6!important;font-size:max(10.5px,3.1cqw);margin-top:.55cqw}
+body dialog.gear-studio.crew-room button.crew-raise .pay-row{display:flex;gap:1.3cqw;font-size:3.25cqw}
+body dialog.gear-studio.crew-room button.crew-raise .pay-row>span{font-size:3.15cqw;display:inline-flex;align-items:center;color:#fff6ad!important;gap:.55cqw;width:auto;height:auto;overflow:visible;margin:0;border:none;padding:0;background:none;line-height:1.1}
+body dialog.gear-studio.crew-room .crew-raise .pay-red svg{filter:hue-rotate(141deg) saturate(1.4)}
+body dialog.gear-studio.crew-room button.crew-raise .pay-row :is(svg,.lobby-icon){width:4.1cqw;height:4.1cqw;float:none;margin:0}
+body dialog.gear-studio.crew-room button.crew-raise .pay-row .unit-text{border:0;min-width:0;clip-path:inset(50%)}
+body dialog.gear-studio.crew-room .detail button.crew-raise:disabled{opacity:.82;filter:none}
+.crew-room .crew-growth{line-height:1.6;text-align:left;font-size:max(11.5px,3.5cqw);padding-inline:2cqw}
+.crew-room .crew-growth summary{min-height:44px;line-height:44px}
+
+body main section.gear-screen.rush-panel .outfit button.gear-hero b{
+ display:block;border:1px solid #afa6ff92;border-radius:99px;padding:.55cqw 2.4cqw;background:linear-gradient(130deg,#413982,#191647);box-shadow:0 2px #110f3d
+}
+body main section.gear-screen.rush-panel .outfit button.gear-hero b span{display:inline;float:none;position:static;width:auto;height:auto;background:none;border:0;color:#ffeb74;padding:0;font-size:4.75cqw}
+body dialog.gear-studio.crew-room .catalog{height:auto;width:100%;margin:0;overflow:visible}
+body dialog.gear-studio.crew-room.menu-detail .catalog button{margin:0;padding:1cqw 0;gap:.35cqw}
+body dialog.gear-studio.crew-room .catalog button :is(b,small){color:#e8edff}
+body dialog.gear-studio.crew-room .catalog button[aria-pressed=true] :is(b,small){color:#16214a!important}
+body dialog.gear-studio.crew-room .catalog button img{width:min(22cqw,10.5dvh);height:min(22cqw,10.5dvh)}
+body dialog.gear-studio.crew-room :is(.detail,.crew-bio,.crew-growth) :is(b,h3){color:#fff7df}
+body dialog.gear-studio.crew-room.menu-detail .crew-bio .bio-title h3{font-size:5.3cqw;color:#ffe771}
+body dialog.gear-studio.crew-room .crew-tech svg{width:11cqw;height:11cqw}
+body dialog.gear-studio.crew-room .crew-growth summary{cursor:pointer;color:#ffde81}
+body dialog.gear-studio.crew-room button.crew-raise:disabled{opacity:.85}

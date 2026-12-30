@@ -38,3 +38,74 @@ main .beta-store .checkout>b{font-size:4.5cqw;color:#a7edff}
 main .beta-store .checkout .total{margin-top:1.5cqw;color:#ffdf67;background:#171543;padding:2.6cqw;border-radius:2.4cqw;font-size:5cqw;width:93%}
 main .beta-store .checkout p{margin:0 0 2cqw;color:#fff;font-size:3.45cqw;line-height:1.45}
 main .beta-store .checkout button{width:85%}
+
+body main section.beta-store button.featured-look[data-tab]{
+ display:flex;gap:2.5cqw;text-align:left;align-items:center;margin:0 0 2.4cqw;min-height:16cqw;padding:1.6cqw 3cqw;
+ background:radial-gradient(ellipse at 100% 85%,#304fab,transparent 66%),linear-gradient(120deg,#7c327f,#251346)!important;
+ border:2px solid #9181ff;border-radius:3.75cqw;box-shadow:inset 0 1px #ffffff55,0 2px #160c36
+}
+.featured-look>div:nth-child(2){flex:1;min-width:0}
+body main section.beta-store .featured-look :is(b,small,strong){display:block;font-size:3.1cqw;line-height:1.5;color:#d3e4ff!important}
+body main section.beta-store .featured-look b{font-size:4.5cqw;color:#ffdc72!important}
+body main section.beta-store .featured-look strong{color:#90ffef!important;font-size:3.45cqw}
+.beta-store .featured-look .avatar-art{width:13cqw;margin:0}
+.beta-store .checkout>.avatar-art{width:26cqw}
+.beta-store nav button{position:relative}
+.beta-store nav button i{position:absolute;top:2px;right:3px;display:block;width:9px;height:9px;background:#ff306e;box-shadow:0 0 4px #fff5a2;border-radius:50%}
+.look-stage{
+ background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--spark) 22%,#262359),#161035 64%);
+ border:1.8px solid var(--tone);border-radius:4.2cqw;padding:2.75cqw;box-shadow:inset 0 0 15px #fee1ff25,0 3px #130e37
+}
+.look-pilots,.equip-look{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.45cqw}
+.equip-look{grid-template-columns:.84fr 1.16fr}
+body main section.beta-store .look-stage button{font-size:max(12px,3.8cqw);min-height:44px;margin:0;letter-spacing:-.035em;padding:.6cqw 1cqw}
+body main section.beta-store .look-stage .look-pilots button[aria-pressed=true]{
+ background:linear-gradient(125deg,#ffffffff,var(--tone))!important;color:#241139!important;text-shadow:none;box-shadow:inset 0 -4px #20104545,0 2px #120e36
+}
+.runway{height:clamp(180px,33dvh,83cqw);isolation:isolate;position:relative;margin:2cqw auto;overflow:hidden;border-radius:2.55cqw;border:1px solid #8880dd;
+ background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--tone) 52%,transparent),transparent 63%),repeating-linear-gradient(133deg,#201340aa 0 12px,#20134255 12px 16px),#211957}
+.runway:before{content:"";position:absolute;inset:60% -10% -25%;transform:perspective(13cqw) rotateX(42deg);
+ background:linear-gradient(90deg,#adbcff44 1px,transparent 1px) 0 0/9cqw 9cqw,linear-gradient(#adbcff55 1px,transparent 1px) 0 0/9cqw 9cqw,#17123b80;border-top:2px solid var(--tone)}
+.runway:after{content:"";z-index:-1;position:absolute;left:23%;bottom:10%;width:54%;height:12%;background:#16133a80;border-radius:50%;border:2px solid var(--tone);box-shadow:0 0 4cqw var(--spark),inset 0 0 4cqw var(--spark)}
+body main section.beta-store .runway canvas.look-demo{
+ position:absolute;inset:auto auto -16.5% 50%;transform:translateX(-50%);height:105%;width:auto;max-width:none;
+ display:block;pointer-events:none;z-index:1;background:transparent
+}
+.look-tile{position:absolute;top:3cqw;left:3cqw;z-index:2;text-align:left}
+body main .beta-store .look-tile b{font-size:5.2cqw;display:block;color:var(--tone)!important;line-height:1.15;-webkit-text-stroke:.75cqw #181437;paint-order:stroke fill}
+body main .beta-store .look-tile small{font-size:3.15cqw;color:#fff5d8!important}
+body main section.beta-store .runway button.try-effect{width:auto;position:absolute;bottom:2.6cqw;right:1.65cqw;z-index:3;min-height:42px;
+ color:#fff!important;border:1px solid #afcbff;background:#251d4ad9!important;font-size:max(11px,3.25cqw);padding-inline:2.4cqw}
+.look-description{display:flex;align-items:center;gap:2.4cqw;padding:2cqw .6cqw;text-align:left}
+body main section.beta-store .look-description .avatar-art{margin:0;width:16.5cqw}
+body main section.beta-store .look-description :is(b,span,small){
+ width:auto;height:auto;display:block;background:none;padding:0;border:0;float:none;line-height:1.48;text-align:left;color:#eef9ff!important;font-size:3.7cqw
+}
+body main section.beta-store .look-description b{font-size:4.35cqw;color:var(--tone)!important}
+body main section.beta-store .look-description small,.try-note{font-size:max(11px,3.1cqw);color:#cdd7ff!important;line-height:1.5}
+.try-note{padding-bottom:1cqw}
+body main section.beta-store .look-stage>button.primary,body main section.beta-store .equip-look button[data-style]:enabled{
+ background:linear-gradient(#fff99d,#ffc23f)!important;color:#251548!important;text-shadow:none;min-height:max(50px,12cqw);box-shadow:inset 0 -4px #df8121,0 2px #110832
+}
+body main section.beta-store .look-stage>button.primary{font-size:4.35cqw}
+.pass-value,.pass-batch,.shop-slip{
+ background:#221944;border-radius:3cqw;border:1.5px solid #7261af;margin:1.7cqw 0;padding:2.4cqw;
+ font-size:3.45cqw;line-height:1.5;color:#e0ddff;text-align:left
+}
+.pass-value{width:100%;box-sizing:border-box}
+.pass-value>div,.pass-batch,.shop-slip{display:flex;align-items:center;gap:1.35cqw;justify-content:space-between}
+body main .beta-store .pass-value b{color:#ffe36f!important;font-size:4cqw}
+body main .beta-store .pass-value small{font-size:3cqw;display:block}
+body main .beta-store .pass-batch .prizes{flex:1}
+body main .beta-store .pass-batch button.primary{width:auto;min-width:27cqw;min-height:44px;font-size:max(11.5px,3.4cqw);padding:1cqw;margin:0}
+body main .beta-store .pass-step>div{flex-wrap:wrap}
+body main .beta-store .pass-step progress{display:block;position:static;flex-basis:100%;width:100%;height:1.5cqw;margin:.55cqw 0;accent-color:#75ffdd}
+body main .beta-store .pass-step button{margin:0}
+body main .beta-store .pass-step button .pay-row{flex-wrap:wrap}
+.shop-slip>div:first-child{flex:1;min-width:0}
+.shop-slip :is(b,small){display:block}
+.shop-slip small{font-size:3cqw}
+body main .beta-store .shop-slip strong{font-size:3.55cqw;color:#78fce1!important}
+.shop-slip .avatar-art{width:11cqw;margin:0}
+.shop-empty{display:grid;justify-items:center;gap:2cqw;padding:8cqw 1cqw}
+.shop-empty .lobby-icon{width:24cqw}

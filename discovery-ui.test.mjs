@@ -13,7 +13,7 @@ try{
  const read=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
  await tab(3);await tap('스킬 도감')

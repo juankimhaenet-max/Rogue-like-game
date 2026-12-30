@@ -1,13 +1,14 @@
 import {grades,colors,dropTable,balance,type Profile} from '../meta'
 import {rules} from '../domain/campaign'
+import {legend} from './gearMarks'
 import {openDetail} from './dock'
 
 export function gearGuide(s:Profile){
  const dialog=document.createElement('dialog'),table=dropTable.mythic
  const pct=(n:number)=>Number((100*n).toFixed(5))+'%'
  const needed=table.power-s.run.peak
- dialog.className='swap-hero gear-inspect rank-guide'
- dialog.innerHTML='<h3>장비 등급 · 합성표</h3><p>최고 기본 전투력 '+s.run.peak.toLocaleString('ko-KR')+'<br><b>'+(needed>0?'신화 드롭 해금까지 '+needed.toLocaleString('ko-KR'):'신화 드롭 해금')+' · 기준 '+table.power.toLocaleString('ko-KR')+'</b></p>'+
+ dialog.className='gear-inspect rank-guide'
+ dialog.innerHTML='<h3>장비 등급 · 합성표</h3>'+legend()+'<p>최고 기본 전투력 '+s.run.peak.toLocaleString('ko-KR')+'<br><b>'+(needed>0?'신화 드롭 해금까지 '+needed.toLocaleString('ko-KR'):'신화 드롭 해금')+' · 기준 '+table.power.toLocaleString('ko-KR')+'</b></p>'+
   '<div class="drop-odds"><div>일반 · 정예<b>'+pct(table.normal)+'</b></div><div>중간 · 최종 보스<b>'+pct(table.boss)+'</b></div></div>'+
   '<p>로비 전투력에는 환생과 고유 무기, 자동 스킬 보정이 더해져요. 드롭 기준은 이 보정을 뺀 최고 기본 전투력이에요.</p>'+
   '<p>전투와 실시간 로비 사냥에서 한 마리 처치할 때마다 한 번 추첨해요. 획득한 신화는 자동으로 잠겨요.</p>'+

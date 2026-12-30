@@ -1,30 +1,96 @@
-import {basePower} from './campaign'
-import {calc,gear,type Profile} from '../meta'
+import {basePower,statWeight} from './campaign'
+import {activeSet,setsOn,wornPieces,crafted} from './gearCatalog'
+import {calc,gear,itemStats,sets,slots,fieldPower,pieceDamage,type Profile,type Gear} from '../meta'
 
-// Score complete loadouts so that replacing a piece cannot silently lose a stronger set bonus.
-export function autoEquip(s:Profile,hero:number){
- const load=s.load.slice()
- const score=()=>basePower(s.run,calc({...s,load},hero),s.up)
- const before=score()
- let best=before
- for(let pass=0;pass<2;pass++){
-  for(let i=0;i<load.length;i++){
-   let chosen=load[i]
-   const candidates=new Map<string,typeof s.bag[number]>()
-   for(const g of s.bag){
-    if(gear[g.id].slot!==i)continue
-    // Different ranks can add a passive or an extra wave, even at a lower upgrade level.
-    const key=g.id+'-'+g.rank,prev=candidates.get(key)
-    if(!prev||g.lv>prev.lv)candidates.set(key,g)
-   }
-   for(const g of candidates.values()){
-    load[i]=g.uid
-    const next=score()
-    if(next>best){best=next;chosen=g.uid}
-   }
-   load[i]=chosen
-  }
+export type Aim='power'|'sortie'
+export const sortNames=['최신순','등급순','강화순','세트순','전투력 변화순','부위순','합성 가능순']
+export const defaultView=()=>({slot:-1,rank:-1,set:-1,sort:0,reverse:false,expanded:false,hideWorn:false})
+export type View=ReturnType<typeof defaultView>
+const raw=(g:Gear)=>statWeight(itemStats(g))
+// A bag can hold thousands of items. Snapshot the eight active pieces and
+// compare one replacement at a time. The regular stat calculation includes a
+// completed set gained or lost and preserves its original addition order.
+export function compareItems(s:Profile,hero:number){
+ const index=new Map(s.bag.map((g,i)=>[g,i]))
+ const worn=s.bag.filter(g=>s.load.includes(g.uid))
+ const current=measure({...s,bag:worn},hero)
+ const cache=new Map<string,number>()
+ const swap=(g:Gear)=>{
+  const slot=gear[g.id].slot,old=s.load[slot]
+  if(old===g.uid)return 0
+  const key=[g.id,g.rank,g.lv].join('/')
+  const seen=cache.get(key)
+  if(seen!==undefined)return seen
+  const bag=worn.filter(x=>x.uid!==old)
+  bag.push(g);bag.sort((a,b)=>index.get(a)!-index.get(b)!)
+  const load=s.load.slice();load[slot]=g.uid
+  const value=basePower(s.run,calc({...s,bag,load},hero),s.up)-current.power
+  cache.set(key,value)
+  return value
  }
- s.load=load
- return best-before
+ return {current,swap}
+}
+export function arrange(s:Profile,view:View,forge:(g:Gear)=>boolean,swap:(g:Gear)=>number){
+ const {slot,rank,set,sort,hideWorn,reverse}=view
+ const rows=s.bag.filter(g=>{
+  const d=gear[g.id]
+  return (slot<0||d.slot===slot)&&(rank<0||rank===g.rank)&&(set<0||set===d.set)&&(!hideWorn||!s.load.includes(g.uid))
+ })
+ const keys=new Map<Gear,number>()
+ for(const g of rows){
+  const d=gear[g.id]
+  const value=[g.uid,g.rank,g.lv,-d.set,sort===4?swap(g):0,-d.slot,sort===6?+forge(g):0][sort]
+  keys.set(g,value)
+ }
+ return rows.sort((a,b)=>(reverse?-1:1)*(keys.get(b)!-keys.get(a)!)||
+  b.rank-a.rank||b.lv-a.lv||gear[a.id].slot-gear[b.id].slot||b.uid-a.uid)
+}
+
+export function measure(s:Profile,hero:number,load=s.load){
+ const state={...s,load}
+ return {load,power:basePower(s.run,calc(state,hero),s.up),damage:fieldPower(state),set:activeSet(setsOn(state))}
+}
+
+// Every buff needs all eight slots. Within a family (or with no set buff),
+// additive piece weights are independent. Evaluate the open optimum and the
+// best complete outfit of EACH family, including simultaneous eight-way swaps.
+export function equipPlan(s:Profile,hero:number,aim:Aim='power'){
+ const equipped=wornPieces(s)
+ const pools=Array.from({length:sets.length+1},()=>slots.map(()=>undefined as Gear|undefined))
+ const weights=new Map<Gear,number>()
+ const better=(g:Gear,prior?:Gear)=>{
+  const own=equipped[gear[g.id].slot]
+  if(!prior)return true
+  const power=weights.get(g)!-weights.get(prior)!,damage=pieceDamage(g)-pieceDamage(prior)
+  const gain=aim==='power'?power||damage:damage||power
+  return gain?gain>0:g===own||prior!==own&&g.uid<prior.uid
+ }
+ for(const g of s.bag){
+  const d=gear[g.id]
+  weights.set(g,raw(g))
+  for(const table of [pools[0],pools[d.set+1]])if(better(g,table[d.slot]))table[d.slot]=g
+ }
+ const current=measure(s,hero)
+ const families=pools.slice(1).map(table=>table.every(Boolean)?measure(s,hero,table.map(g=>g!.uid)):undefined)
+ const open=measure(s,hero,pools[0].map(g=>g?.uid||0))
+ let best=current
+ for(const option of [open,...families]){
+  if(!option)continue
+  const pow=option.power-best.power,damage=option.damage-best.damage
+  const diff=aim==='power'?pow||damage:damage||pow
+  if(diff>0||diff===0&&option.set>=0&&best.set===-1)best=option
+ }
+ return {current,best,families}
+}
+export function autoEquip(s:Profile,hero:number){
+ const {best,current}=equipPlan(s,hero)
+ s.load=best.load.slice()
+ return best.power-current.power
+}
+
+// Full reserve pieces, upgrades, and recipe outputs are never auto-selected.
+// Leave a copy of each selected stack, even if another copy is being worn.
+export function duplicateCount(items:Gear[],maxRank:number){
+ const g=items[0]
+ return g&&!g.lv&&!crafted(g.id)&&g.rank<=Math.min(2,maxRank)?Math.max(0,items.length-1):0
 }

@@ -1,3 +1,4 @@
+import {guideMission} from './firstCut'
 import type {Game} from '../game'
 import {sector,endStage,difficulties,type Run} from '../domain/campaign'
 import {traceRules} from '../domain/serverTrace'
@@ -42,11 +43,18 @@ function routeMission(g:Game){
 export function cutMission(g:Game){
  const r=g.relay
  if(!r&&g.t<g.cutUntil){
+  if(g.weekly)return '<div class="grid-guide cut-success">'+stationArt(g.mission.chapter)+'<div><strong>전원 차단! '+g.relayCount+'/3</strong><b>회복 20%</b><span>차단 +1,500점 · 누적 속도 보너스 +'+g.weekly.quick+'</span></div></div>'
   const text=g.powerTarget?'로비 보스 '+targetName(g.powerTarget)+' · 최대 HP −'+g.bestCuts*perCut+'%'+(g.previousCuts>=g.relayCount?' 유지':''):'파밍 보상 획득'
   return '<div class="grid-guide cut-success">'+stationArt(g.mission.chapter)+'<div><strong>전원 차단! '+g.relayCount+'/'+cutLimit+'</strong><b>회복 20% · +35 G</b><span>'+text+'</span></div></div>'
  }
  if(!r){
-  const route=routeMission(g)
+  if(g.weekly){
+   const trace=g.trace,relay=Number.isFinite(g.nextRelay),alert=trace.mark&&!trace.mark.resolved
+   const event=Math.min(g.nextRelay,trace.next)
+   const hint=alert?'지금 방향을 바꿔요!':g.boss?g.objective:!Number.isFinite(event)?'마지막까지 생존하세요':(relay&&event===g.nextRelay?'전원 가동':'예측탄')+' '+Math.max(0,Math.ceil(event-g.t))+'초 전'
+   return '주간 서버 · '+g.weekly.label+'<div>'+hint+'</div>'
+  }
+  const route=(g.t>=3?guideMission(g):'')||routeMission(g)
   if(route)return route
   const danger=g.boss?.guardian?.danger
   return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+g.objective+'</div>'
@@ -65,12 +73,13 @@ export function cutMission(g:Game){
  const left=Math.max(1,Math.ceil((preview?r.start:r.until)-g.t-1e-8))
  const count=r.goal>1?' · '+r.step+'/'+r.goal:''
  const time=preview?'시작 '+left+'초 전':left+'초'
- const progress=preview?1-left/grid.preview:(r.step+r.fraction)/r.goal
+ const progress=preview?1-left/g.relaySchedule.preview:(r.step+r.fraction)/r.goal
  return '<div class="grid-guide" style="--accent:'+r.spec.color+'"><figure class="station-icon">'+stationArt(r.chapter)+bearing+'</figure>'+
   '<div><strong>'+r.spec.name+count+'</strong><b class="'+(!preview&&left<=5?'urgent':'')+'">'+time+'</b><span>'+hint+'</span></div>'+
   '<i style="width:'+Math.min(100,progress*100)+'%"></i></div>'
 }
 export function launchMessage(g:Game){
+ if(g.weekly)return '90초 생존 · 전원 차단과 예측탄 회피'
  return g.powerTarget?'전원 차단 목표 · 로비 보스 '+targetName(g.powerTarget)+' '+g.mission.story[1]:g.mission.story[0]+' · 파밍 전투'
 }
 function objectiveCard(r:Run,attempt?:number){

@@ -20,10 +20,10 @@ export class PowerRelay{
  held=0
  elapsed=0
  falseSignal=0
- constructor(readonly chapter:number,readonly slot:number,origin:Point,stage:number){
+ constructor(readonly chapter:number,readonly slot:number,origin:Point,stage:number,schedule:Pick<typeof grid,'times'|'duration'>=grid){
   this.spec=grid.stations[chapter]
-  this.start=grid.times[slot]
-  this.until=this.start+grid.duration
+  this.start=schedule.times[slot]
+  this.until=this.start+schedule.duration
   this.sign=(stage+slot)%2===0?1:-1
   this.flip=(stage+slot*2)%3===0?-1:1
   const {kind}=this.spec

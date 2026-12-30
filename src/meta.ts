@@ -1,3 +1,6 @@
+import {defaultIdentity,normalizeIdentity} from './domain/identity'
+import {emptyWeekly,restoreWeekly} from './domain/weekly'
+import {emptyLog,restoreLog} from './domain/evolutionGoals'
 import {emptyBeta,restoreBeta} from './application/betaShop'
 import {freshGoals,recordBattle} from './domain/goals'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
@@ -12,6 +15,7 @@ import {unpack} from './infrastructure/profileCodec'
 import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
+import {crafted,setsOn,activeSet} from './domain/gearCatalog'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
 import skills from './data/skills.json'
@@ -30,7 +34,7 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {identity:defaultIdentity(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>
@@ -70,10 +74,12 @@ export function migrate(raw:string|null){
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
  if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
  s.seconds=Number.isFinite(s.seconds)?Math.max(0,s.seconds):0
+ s.cutGuide=old.cutGuide===true
  s.journey=restoreJourney(old.journey)
  s.fieldRelics=[...new Set(s.fieldRelics??[])].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
  s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]))]:[]
  s.unseen=restoreUnseen(s)
+ s.evolutionLog=restoreLog(s,old.evolutionLog)
  s.beta=restoreBeta(old.beta)
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
@@ -87,6 +93,7 @@ export function migrate(raw:string|null){
   ids.add(g.uid)
  }
  if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
+ s.weekly=restoreWeekly(old.weekly,s.bag.some(g=>g.rank===maxRank))
  s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
  const r=s.run
  if(!Number.isFinite(r.peak)||r.peak<0)r.peak=0
@@ -94,6 +101,7 @@ export function migrate(raw:string|null){
    (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
  if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
  if(position(r)>r.best)throw Error('미해금 난이도')
+ s.identity=normalizeIdentity(s,heroes.map(h=>h.name),old.identity)
  normalizeOutage(r)
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
  return s
@@ -113,11 +121,12 @@ export function itemStats(x:Gear){
  if(x.rank>mythicRank)add(v,{ascend:x.rank-mythicRank})
  return v
 }
-export function setsOn(s:Profile){return sets.map((_,i)=>s.bag.filter(g=>s.load.includes(g.uid)&&gear[g.id].set===i).length)}
+export {setsOn}
 // Gear is shared. Each mode reads its own relic deck.
+export const pieceDamage=(g:Gear)=>Math.min(5,g.lv)*.75+Math.max(0,g.lv-5)*.25+g.rank*1.5
 export function fieldPower(s:Profile){
  let value=0
- for(const g of s.bag)if(s.load.includes(g.uid))value+=Math.min(5,g.lv)*.75+Math.max(0,g.lv-5)*.25+g.rank*1.5
+ for(const g of s.bag)if(s.load.includes(g.uid))value+=pieceDamage(g)
  return value
 }
 export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
@@ -126,9 +135,8 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
  add(v,d.pass)
  if(c.awake)add(v,d.awake,c.awake)
  s.bag.forEach(g=>{if(s.load.includes(g.uid))add(v,itemStats(g))})
- const counts=setsOn(s)
- counts.forEach((n,i)=>sets[i].bonus.forEach((b,j)=>{if(n>=2*(j+1))add(v,b)}))
- if(counts.filter(n=>n>=2).length>=2)add(v,{haste:4,crit:3})
+ const set=activeSet(setsOn(s))
+ if(set>=0)add(v,sets[set].effect)
  add(v,relicStats(s,mode))
  if(mode==='sortie'){
   talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
@@ -138,6 +146,7 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
 }
 export function give(s:Profile,id:number,rank=0){
  const g={uid:s.next++,id,rank,lv:0,lock:false,fresh:true}
+ if(rank===maxRank)s.weekly.unlocked=true
  s.bag.push(g);if(!s.seen.includes(id))s.seen.push(id);return g
 }
 export const spare=(s:Profile,g:Gear)=>!g.lock&&!s.load.includes(g.uid)&&!s.presets.some(p=>p.includes(g.uid))
@@ -155,14 +164,14 @@ export function upgrade(s:Profile,g:Gear,lv:number){
 export function materials(s:Profile,g:Gear){
  if(g.rank>=maxRank||!spare(s,g))return []
  const needed=rules.fusion[g.rank]-1
- const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&x.id<48&&gear[x.id].slot===gear[g.id].slot)
+ const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&!crafted(x.id)&&gear[x.id].slot===gear[g.id].slot)
  return list.length>=needed?[g,...list.slice(0,needed)]:[]
 }
 // Manual batches only. Every output keeps its own first piece, just like single fusion.
 export function fusionBatch(s:Profile,g:Gear){
- if(g.rank<3||g.rank>=mythicRank||g.id>=48||g.lv||!spare(s,g))return []
+ if(g.rank<3||g.rank>=mythicRank||crafted(g.id)||g.lv||!spare(s,g))return []
  const size=rules.fusion[g.rank]
- const list=[g,...s.bag.filter(x=>x!==g&&x.rank===g.rank&&x.id<48&&!x.lv&&spare(s,x)&&gear[x.id].slot===gear[g.id].slot)]
+ const list=[g,...s.bag.filter(x=>x!==g&&x.rank===g.rank&&!crafted(x.id)&&!x.lv&&spare(s,x)&&gear[x.id].slot===gear[g.id].slot)]
  const count=Math.min(Math.floor(list.length/size),Math.floor(s.core/rules.cores[g.rank]))
  return list.slice(0,count*size)
 }
@@ -176,7 +185,21 @@ export function fuseBatch(s:Profile,arr:Gear[]){
  for(let i=0;i<arr.length;i+=size)give(s,arr[i].id,g.rank+1)
  return true
 }
-export function parts(s:Profile,i:number){return craft[i].input.map(id=>s.bag.filter(x=>x.id===id&&spare(s,x)).sort((a,b)=>a.rank-b.rank||a.lv-b.lv)[0])}
+export const assemblyCost=2
+export function ingredients(s:Profile,id:number){
+ return s.bag.filter(x=>x.id===id&&spare(s,x)).sort((a,b)=>a.rank-b.rank||a.lv-b.lv||a.uid-b.uid)
+}
+export function parts(s:Profile,i:number){return craft[i].input.map(id=>ingredients(s,id)[0])}
+// Revalidate the exact pieces approved in the workshop. Never silently
+// substitute a rarer item if an idle drop or auto-fusion changed the bag.
+export function assemblyQuote(s:Profile,index:number,chosen:Gear[]){
+ const spec=craft[index]
+ if(!spec||!canCraft(s)||chosen.length!==spec.input.length||new Set(chosen).size!==chosen.length)return
+ if(chosen.some((x,i)=>!x||spec.input[i]!==x.id||!s.bag.includes(x)||!spare(s,x)))return
+ let gold=0,blue=0
+ for(const g of chosen){const refund=price(g.lv);gold+=refund.gold;blue+=refund.alloy}
+ return {id:spec.out,rank:Math.max(2,...chosen.map(g=>g.rank)),gold,blue,cost:assemblyCost}
+}
 export function salvageQuote(s:Profile,list:Gear[]){
  if(!list.length||new Set(list).size!==list.length)return
  const owned=new Set(s.bag)
@@ -200,21 +223,24 @@ export function dismantle(s:Profile,list:Gear[]){
 export function consume(s:Profile,arr:Gear[],recipe=-1){
  if(!arr.length||new Set(arr).size!==arr.length||arr.some(x=>!s.bag.includes(x)||!spare(s,x)))return false
  if(recipe===-2)return arr.length===1&&dismantle(s,arr)
- const g=arr[0],spec=craft[recipe]
- if(spec&&!canCraft(s))return false
- const check=spec?parts(s,recipe):recipe===-1?materials(s,g):[]
- if(!check.length||arr.length!==check.length||check.some((x,i)=>x!==arr[i]))return false
- if(!pay(s,0,0,spec?2:recipe===-1?rules.cores[g.rank]:0))return false
+ const g=arr[0]
+ const result=recipe>=0?assemblyQuote(s,recipe,arr):undefined
+ if(!result){
+  if(recipe!==-1)return false
+  const check=materials(s,g)
+  if(!check.length||arr.length!==check.length||check.some((x,i)=>x!==arr[i]))return false
+ }
+ if(!pay(s,0,0,result?.cost??rules.cores[g.rank]))return false
  for(const x of arr)upgrade(s,x,0)
  s.bag=s.bag.filter(x=>!arr.includes(x))
- give(s,spec?spec.out:g.id,spec?Math.max(2,...arr.map(x=>x.rank)):g.rank+1)
+ give(s,result?.id??g.id,result?.rank??(g.rank+1))
  return true
 }
 export function bulk(s:Profile){
  let n=0
  for(let r=0;r<3;r++){
  const bins=new Map<number,Gear[]>()
- for(const x of s.bag)if(x.rank===r&&x.id<48&&spare(s,x)){const key=gear[x.id].slot,a=bins.get(key)||[];a.push(x);bins.set(key,a)}
+ for(const x of s.bag)if(x.rank===r&&!crafted(x.id)&&spare(s,x)){const key=gear[x.id].slot,a=bins.get(key)||[];a.push(x);bins.set(key,a)}
  const used=new Set<Gear>()
  for(const a of bins.values())while(a.length>=rules.fusion[r]){
  const g=a.splice(0,rules.fusion[r]);for(const x of g){upgrade(s,x,0);used.add(x)}
@@ -273,7 +299,7 @@ export function mythicRoll(peak:number,enemy:number,rand=Math.random){
  const table=dropTable.mythic
  if(!(peak>=table.power)||!Number.isInteger(enemy)||enemy<0||enemy>10)return
  // Keep the fractional roll until the unlocked set count is known.
- if(rand()<(enemy>=9?table.boss:table.normal))return rand()*48
+ if(rand()<(enemy>=9?table.boss:table.normal))return rand()
 }
 export function mythicGear(s:Profile,enemy:number,rand=Math.random){
  const roll=mythicRoll(s.run.peak,enemy,rand)
@@ -286,7 +312,7 @@ export function awardMythic(s:Profile,id:number){
 }
 export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
  const rank=Math.min(mythicRank-1,tier(s.run.peak)),rare=manual&&rank<mythicRank-1&&rand()<dropTable.manualUpgrade
- const drop=give(s,gearFromRoll(s,rand()*48),rare?rank+1:manual?rank:Math.max(0,rank-Number(rand()<dropTable.idleLower)))
+ const drop=give(s,gearFromRoll(s,rand()),rare?rank+1:manual?rank:Math.max(0,rank-Number(rand()<dropTable.idleLower)))
  if(rare)drop.lock=true
  return rare?grades[drop.rank]+' '+gear[drop.id].name:''
 }

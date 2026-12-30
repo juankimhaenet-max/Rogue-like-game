@@ -1,8 +1,10 @@
-import {dismantle,gear,grades,colors,salvageQuote,spare,type Profile,type Gear} from '../meta'
+import {crafted} from '../domain/gearCatalog'
+import {duplicateCount,compareItems} from '../domain/autoEquip'
+import {dismantle,gear,grades,colors,slots,sets,salvageQuote,spare,type Profile,type Gear} from '../meta'
 import {partsFor} from '../domain/pilotGrowth'
 import {payout,amount} from './menuHeader'
 import {partIcon} from './autoArt'
-import {gearArt} from '../gearArt'
+import {gearTile} from './gearMarks'
 import {openDetail} from './dock'
 import './salvage.css'
 
@@ -12,6 +14,7 @@ export function salvage(s:Profile,apply:(message:string)=>void,piece?:Gear){
  const dialog=document.createElement('dialog')
  dialog.className='salvage'
  dialog.setAttribute('aria-label','장비 분해')
+ const {swap}=compareItems(s,s.run.pilot)
  const stacks=new Map<string,Gear[]>()
  for(const g of piece?[piece]:s.bag){
   if(!spare(s,g))continue
@@ -21,11 +24,17 @@ export function salvage(s:Profile,apply:(message:string)=>void,piece?:Gear){
  }
  const groups=[...stacks.values()].sort(([a],[b])=>a.rank-b.rank||a.lv-b.lv||a.id-b.id)
  const counts=groups.map(()=>Number(!!piece))
- let review=!!piece,scroll=0
+ let review=!!piece,scroll=0,slot=-1,rank=-1,set=-1
  const list=()=>groups.flatMap((group,i)=>group.slice(0,counts[i]))
- const auto=(i:number)=>{
-  const group=groups[i],g=group[0]
-  return g.rank<=1&&g.id<48&&!g.lv?group.length-1:0
+ const totalProtected=s.bag.filter(g=>!spare(s,g)).length
+ const shown=(i:number)=>{
+  const g=groups[i][0],d=gear[g.id]
+  return (rank<0||g.rank===rank)&&(slot<0||d.slot===slot)&&(set<0||d.set===set)
+ }
+ const auto=(i:number)=>shown(i)?duplicateCount(groups[i],rank===2?2:1):0
+ const filters=()=>{
+  const pick=(key:string,label:string,arr:string[],idx:number)=>'<select data-split="'+key+'" aria-label="분해 '+label+'">'+['전체 '+label,...arr].map((v,i)=>'<option value="'+(i-1)+'" '+(idx===i-1?'selected':'')+'>'+v+'</option>').join('')+'</select>'
+  return '<div class="split-filters">'+pick('slot','부위',slots,slot)+pick('rank','등급',grades,rank)+pick('set','세트',sets.map(d=>d.name),set)+'</div>'
  }
  function totals(){
   const items=list(),total=salvageQuote(s,items)
@@ -38,21 +47,32 @@ export function salvage(s:Profile,apply:(message:string)=>void,piece?:Gear){
  function draw(){
   const row=(stack:Gear[],i:number)=>{
    const g=stack[0],d=gear[g.id],selected=counts[i]
-   if(review&&!selected)return ''
-   const art=gearArt(g.id)+'<div><b>'+d.name+' '+(g.lv?'+'+g.lv:'')+'</b>'+
+   if(review?!selected:!shown(i))return ''
+   const art='<div class="tiny-gear">'+gearTile(g,swap(g))+'</div><div><b>'+d.name+' '+(g.lv?'+'+g.lv:'')+'</b>'+
     '<small style="color:'+colors[g.rank]+'">'+grades[g.rank]+' · 부품 '+partsFor(g.rank)+'개</small></div>'
    return '<div class="salvage-row'+(selected?' picked':'')+'">'+(review?art+'<b>× '+selected+'</b>':
     '<button data-pick="'+i+'" aria-pressed="'+!!selected+'">'+art+'</button>'+
     (stack.length>1?'<button aria-label="'+d.name+' 하나 빼기" data-less="'+i+'" '+(selected?'':'disabled')+'>−</button>':'')+
     '<button data-all-stack="'+i+'" aria-label="'+d.name+' 전체 선택">'+(stack.length===1?selected?'✓':'＋':selected+'/'+stack.length)+'</button>')+'</div>'
   }
+  const sensitive=list().filter(g=>g.rank>=3||g.lv>0||crafted(g.id)).length
+  const autoCount=groups.reduce((n,_,i)=>n+auto(i),0)
+  const hint=review?'확정하면 되돌릴 수 없어요. 강화 비용은 전액 돌려드려요.':
+   '장착·잠금·편성 '+totalProtected+'개 보호 · 중복 선택은 같은 장비마다 1개를 남겨요.'
   dialog.innerHTML='<div class="salvage-title"><b>'+(review?'분해할 장비 확인':'장비 분해')+'</b><button data-close>닫기</button></div>'+
-   '<p>'+(review?'분해하면 되돌릴 수 없어요. 강화 비용은 전액 반환돼요.':'착용 · 잠금 · 프리셋 장비는 안전하게 보호돼요.')+'</p>'+
-   (review||!groups.length?'':'<div class="salvage-auto"><button data-spares '+(groups.some((_,i)=>auto(i)>0)?'':'disabled')+'>미강화 일반·고급 중복 선택</button><button data-reset>해제</button></div>')+
-   '<div class="salvage-list">'+(groups.map(row).join('')||'<div class="salvage-empty">'+partIcon+'<b>분해할 여분 장비가 없어요</b>로비 사냥이나 전투 보상으로<br>새 장비를 모아 보세요.</div>')+'</div>'+
+   '<p>'+hint+'</p>'+(review&&sensitive?'<b class="split-alert">강화·제작·영웅 이상 장비 '+sensitive+'개 포함</b>':'')+
+   (review||!groups.length?'':filters()+'<div class="salvage-auto"><button data-spares '+(autoCount?'':'disabled')+'>'+(rank===2?'희귀':rank<0?'일반·고급':grades[rank])+' 미강화 중복 '+autoCount+'개 선택</button><button data-reset>해제</button></div>')+
+   '<div class="salvage-list">'+(groups.map(row).join('')||(groups.length?'<div class="salvage-empty">이 조건의 여분 장비가 없어요.<button data-clear>필터 해제</button></div>':'<div class="salvage-empty">'+partIcon+'<b>분해할 여분 장비가 없어요</b>로비 사냥이나 전투 보상으로<br>새 장비를 모아 보세요.</div>'))+'</div>'+
    '<div class="salvage-receipt"></div><div class="salvage-cta"><button data-cancel>'+(review&&!piece?'다시 선택':'취소')+'</button><button data-take></button></div>'
   dialog.querySelector<HTMLElement>('.salvage-list')!.scrollTop=review?0:scroll
   totals()
+ }
+ dialog.onchange=e=>{
+  const item=e.target as HTMLSelectElement,value=Number(item.value)
+  if(item.dataset.split==='slot')slot=value
+  if(item.dataset.split==='rank')rank=value
+  if(item.dataset.split==='set')set=value
+  scroll=0;draw()
  }
  dialog.onclick=e=>{
   const btn=(e.target as Element).closest('button')
@@ -63,7 +83,7 @@ export function salvage(s:Profile,apply:(message:string)=>void,piece?:Gear){
   if(d.take!==undefined){
    if(!review){review=true;draw();return}
    const items=list(),total=salvageQuote(s,items)
-   if(!total||!dismantle(s,items))return
+   if(!total||!dismantle(s,items)){dialog.close();apply('장비가 변경됐어요. 분해할 장비를 다시 선택하세요.');return}
    dialog.close()
    apply('무기 부품 +'+total.parts+' · 보유 '+s.armory.parts+'개')
    return
@@ -80,7 +100,8 @@ export function salvage(s:Profile,apply:(message:string)=>void,piece?:Gear){
    line.querySelector('[data-all-stack]')!.textContent=n===1?selected?'✓':'＋':selected+'/'+n
    totals();return
   }
-  if(d.spares!==undefined)counts.forEach((_,i)=>counts[i]=auto(i))
+  if(d.clear!==undefined){slot=rank=set=-1;scroll=0}
+  if(d.spares!==undefined)counts.forEach((_,i)=>{if(shown(i))counts[i]=auto(i)})
   if(d.reset!==undefined)counts.fill(0)
   if(d.cancel!==undefined)review=false
   draw()

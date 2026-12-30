@@ -20,8 +20,8 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
-  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button><button>스킬 도감</button><button>진화</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article>'
- panel.querySelectorAll('nav button').forEach((b,i)=>{if(i)b.addEventListener('click',()=>open([0,4,6,7][i]))})
+  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button><button>스킬 도감</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article>'
+ panel.querySelectorAll('nav button').forEach((b,i)=>{if(i)b.addEventListener('click',()=>open([0,4,6][i]))})
  const feedback=panel.querySelector<HTMLElement>('.move-feedback')!
  const root=panel.querySelector<HTMLElement>('.move-book')!
  let selected=0,key='',notice=''

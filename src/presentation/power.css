@@ -87,14 +87,7 @@ body dialog.power-info details{font-size:14px;border-top:1px solid #7069a3;margi
 /* The striped portion is removed from the base health pool, not applied as damage. */
 main .home .city-run .route>div:first-child{display:flex;justify-content:space-between;gap:1cqw;white-space:nowrap}
 main .home .city-run .route{padding:1px 1.6cqw .55cqw;pointer-events:auto}
-main .home .city-run .route .power-key{
- position:relative;margin:0;width:auto;min-height:0;height:auto;background:#474063;border:1px solid #8d79a7;box-shadow:none;
- border-radius:2cqw;color:#ffdd7a;padding:.6cqw 1.5cqw .45cqw;line-height:1.15;font-size:clamp(9px,2.85cqw,14px)
-}
-main .home .city-run .route .power-key:after{content:'';position:absolute;inset:-13px 0}
-:is(.pauseBtn,.power-key){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-main .home .city-run .route .power-key:before{content:'ϟ';font:bold 1.1em Arial;margin-right:.3em}
-main .home .city-run .route .power-key.stored{color:#a0ffdb;background:#184545;border-color:#3ca287}
+.pauseBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .route.weakened .meter,.foe[data-cuts] .mob-hp{isolation:isolate}
 main .home .route.weakened .meter{position:relative;height:1.45cqw}
 main .home .route.weakened .meter div{background:#ff6b8b}

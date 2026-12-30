@@ -16,8 +16,8 @@ try{
  assert.equal(await p.locator('.training-row').count(),6)
  assert.equal(await p.locator('.training').evaluate(e=>e.scrollHeight-e.clientHeight),0)
  await p.locator('.face').tap()
- await p.locator('.gear-hero').waitFor()
- await p.locator('.lobby-back').tap()
+ await p.locator('.player-card[open]').waitFor()
+ await p.locator('.player-card [data-close]').tap()
  await p.locator('.launch').waitFor()
  await p.evaluate(()=>{
   localStorage.ag1=JSON.stringify({gold:972199999,core:1251604,alloy:99999370,up:[9997,2488,301,9800,398,9996],

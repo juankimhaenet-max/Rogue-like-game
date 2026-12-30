@@ -1,3 +1,4 @@
+import {recordCombos} from '../domain/evolutionGoals'
 import {newlyOpen,awaitingDraft} from '../domain/discovery'
 import type {Game} from '../game'
 import {growthMilestones} from '../domain/growthMilestones'
@@ -9,8 +10,9 @@ import {recordOutage} from '../domain/outage'
 // Secure extremely rare drops as soon as a kill happens, even on a farming map.
 // Settlement also calls this for a kill that ended the run on the very same frame.
 export function checkpoint(s:Profile,g:Game){
- if(g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return false
+ if(g.weekly||g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return false
  let changed=recordOutage(s.run,g.powerTarget,g.relayCount,g.sortieId)
+ if(recordCombos(s,g.hero,g.circuit.evo).length)changed=true
  if(recordChapter(s,g.journeyIndex,g.relayCount,g.won))changed=true
  for(const drop of g.mythicDrops)if(drop.uid===undefined){
   const piece=awardMythic(s,drop.id)
@@ -22,7 +24,7 @@ export function checkpoint(s:Profile,g:Game){
 
 // The caller commits the entire profile (including the receipt) in a single local write.
 export function settleSortie(s:Profile,g:Game){
- if(g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return
+ if(g.weekly||g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return
  checkpoint(s,g)
  const {gold,alloy,core,next}=s,before=level(s.run)
  const amount=Math.floor(g.gold*(1+g.rewardBonus+(g.circuit.v.gold||0)/100))

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const steps=JSON.parse(readFileSync(new URL('./src/data/skillUnlocks.json',import.meta.url)))
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const source=['game','meta','application/sortie','application/expedition','domain/arsenal','domain/discovery'].map(f=>"export * from './src/"+f+"'").join(';')
+const source=['game','meta','application/sortie','application/expedition','domain/arsenal','domain/discovery','domain/evolutionGoals'].map(f=>"export * from './src/"+f+"'").join(';')
 const code=await build({stdin:{contents:source,resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=16
@@ -86,6 +86,48 @@ for(const [i,recipe] of m.allCombos.entries()){
  }
 }
 console.log('PASS · 35 sequential unlocks, carryover, prior saves, 27 recipes in both orders')
+
+
+// Markers are private to each pilot. Pinning a goal must not consume or bias the draft.
+{
+ const original=seed,profile=resume(s)
+ const idx=m.recipeKeys.indexOf('40+11')
+ assert(idx>=0&&m.canPin(profile,idx))
+ assert(!m.canPin(profile,idx,1))
+ assert(!m.canPin(profile,-1))
+ const offers=()=>{
+  seed=302
+  const g=play(profile)
+  return Array.from({length:15},()=>g.circuit.offers())
+ }
+ const untargeted=offers()
+ assert(m.pin(profile,idx))
+ assert.deepEqual(offers(),untargeted)
+ assert.equal(m.pinned(profile,0),idx)
+ assert.equal(m.pinned(profile,1),-1)
+ const pilot=play(profile)
+ assert.equal(m.nearFinish(profile,0,pilot.circuit.rank,pilot.circuit.evo),-1)
+ for(const id of [40,40])pilot.choose(m.skillOffset+id)
+ assert.equal(m.nearFinish(profile,0,pilot.circuit.rank,pilot.circuit.evo),idx)
+ pilot.choose(m.skillOffset+11)
+ assert(pilot.discoveries.has(idx))
+ assert.equal(pilot.highlight.combo,idx)
+ assert.notEqual(m.nearFinish(profile,0,pilot.circuit.rank,pilot.circuit.evo),idx)
+ assert(m.checkpoint(profile,pilot))
+ assert(!m.checkpoint(profile,pilot))
+ const loaded=resume(profile)
+ assert(m.found(loaded,idx))
+ assert.equal(m.pinned(loaded),idx)
+ const retry=play(loaded)
+ for(const id of [11,40,40])retry.choose(m.skillOffset+id)
+ assert(!retry.discoveries.has(idx))
+ assert.equal(retry.highlight.combo,idx)
+ assert(m.pin(loaded,idx))
+ assert.equal(m.pinned(loaded),-1)
+ loaded.evolutionLog={pins:['oops','40+11',''],found:['oops','40+11','40+11']}
+ assert.deepEqual(resume(loaded).evolutionLog,{pins:['','',''],found:['40+11']})
+ seed=original
+}
 
 // Check that each new recipe really changes combat, not only the icon.
 function combo(key,pilot=0,type=0){

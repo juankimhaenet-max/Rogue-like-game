@@ -10,7 +10,7 @@ body main>section[data-dock]:not(.home):not([hidden])~button.lobby-back{
  border-radius:3.6cqw;font-size:clamp(11px,3.16cqw,17px);text-shadow:0 2px #14113d;touch-action:manipulation
 }
 body main button.lobby-back svg{height:6.5cqw;width:6.5cqw}
-body main>section.home[data-dock]:not([hidden])~.town-dock{grid-template-columns:1fr 1fr 1.32fr 1fr 1fr 1fr}
+body main>section.home[data-dock]:not([hidden])~.town-dock{grid-template-columns:repeat(3,1fr) 1.6fr repeat(3,1fr)}
 body main .town-dock button:last-child svg{width:clamp(28px,min(10cqw,5.3dvh),46px);height:auto;filter:drop-shadow(0 2px #130932)}
 body main .home[data-dock] .city-run .history-key.growth-key{right:auto;left:max(14.6cqw,50px);color:#ffe253}
 body main section.home[data-dock] button.battle-strip{gap:.6cqw;padding:0 .65cqw;width:58%}
@@ -56,7 +56,7 @@ body main :is(.intermission,.debrief) .cross-support .lobby-icon{width:7cqw}
 
 body dialog.decision.menu-detail[open]{
  display:flex;flex-direction:column;gap:14px;width:min(91vw,430px);
- height:auto;padding:18px;background:linear-gradient(160deg,#38377a,#1b194a);
+ height:fit-content;min-height:0;padding:18px;background:linear-gradient(160deg,#38377a,#1b194a);
  border-radius:19px;border:2px solid #8f94f6;color:#fff;
  box-shadow:inset 0 2px #b5b4ff66,0 5px #12102c,0 0 0 100vmax #090725b0
 }
@@ -70,3 +70,16 @@ body dialog.decision.menu-detail button[data-confirm]{background:linear-gradient
  body dialog:is(.salvage,.decision)[open]{animation:arrive .17s ease-out}
  @keyframes arrive{from{transform:translateY(8px);opacity:.45}}
 }
+
+/* A reserved, disabled rank slot keeps the battle action at the centre. */
+body main .town-dock button.reserved-rank:disabled{opacity:.66;filter:saturate(.52);cursor:default;color:#e1e7ff}
+body main .town-dock button.launch.center-key{margin:-2.3cqw .55cqw 1.1cqw;gap:0;padding:0 0 1cqw;line-height:1;border-radius:4cqw}
+body main .town-dock button.launch.center-key .rush-go{height:min(5.3cqw,2.75dvh);max-width:9.5cqw}
+body main .town-dock .launch.center-key .power-key{
+ background:#481e54;border-radius:3cqw;display:block;white-space:nowrap;padding:.44cqw 1.25cqw .22cqw;
+ color:#fff3a2;text-shadow:none;font-size:clamp(10px,2.85cqw,15px);font-style:normal;line-height:1.14;letter-spacing:-.04em;margin-top:.6cqw
+}
+body main .town-dock .launch.center-key .power-key.stored{background:#163c45;color:#8affdb}
+@media(max-height:650px){body main .town-dock button.launch.center-key .rush-go{height:2.25dvh}}
+body main .base.combat-book[data-room="7"] .detail{scroll-padding:1cqw;overscroll-behavior:contain}
+body main .base.combat-book .detail .recipe-row>div:first-child{align-self:flex-start}

@@ -29,7 +29,7 @@ try{
  await dock(2);await main()
  await p.evaluate(()=>{localStorage.ag1=JSON.stringify({
   characters:['민수','지우','소미'],gold:999999999,core:5000000,alloy:920000,
-  bag:Array.from({length:58},(_,id)=>({id,uid:id+1,lv:0,rank:id%7})),load:[2,8,15,22,26,31,41,46],
+  bag:Array.from({length:82},(_,id)=>({id,uid:id+1,lv:0,rank:id%7})),load:[2,8,15,22,26,31,41,46],
   vault:Array.from({length:30},()=>({lv:2,rank:0})),active:[1,8,16],
   run:{pilot:0,cleared:45,best:45,skills:[1,7,11],research:Array(40).fill(150)}
  })})
@@ -52,7 +52,7 @@ try{
     if(node('article').scrollWidth>node('article').clientWidth+1)bad.push('horizontal scroll')
     if(l.height<44)bad.push('small list '+l.height)
     if(node('.wallet-line')&&node('.wallet-line').children.length!==3)bad.push('wallet')
-    if(node('.town-dock').children.length!==6||box('.town-dock').height!==0)bad.push('dock lost')
+    if(node('.town-dock').children.length!==7||box('.town-dock').height!==0)bad.push('dock lost')
     for(const button of document.querySelectorAll('.lobby-back')){
      const r=button.getBoundingClientRect()
      if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==button)bad.push('dock covered')
@@ -79,8 +79,9 @@ try{
  const names=['키온','틴트','리프'],weapons=['엔터 키보드','스플래시 붓','스타 기타'],casts=['강제 종료','페인트 샤워','별빛 앙코르']
  async function pick(i){
   await dock(1)
-  await p.locator('.gear-hero').tap()
-  await p.locator('dialog.swap-hero button').nth(i).tap()
+  await tap('대원')
+  await p.locator('.crew-room .catalog button').nth(i).tap()
+  if(await p.locator('.crew-select').isEnabled())await p.locator('.crew-select').tap()
   const state=await saved()
   assert.equal(state.run.pilot,i)
   assert.deepEqual(state.characters,names)
@@ -93,8 +94,8 @@ try{
  await p.locator('.crew-room .catalog button').first().tap()
  await tap('키온 선택')
  assert.equal((await saved()).run.pilot,0)
- await tap('장비 도감')
- assert.equal(await p.locator('.library-row').count(),58)
+ await tap('창 닫기');await tap('로비');await tap('전투 도감');await tap('장비')
+ assert.equal(await p.locator('.library-row').count(),82)
  await p.getByLabel('도감 수집 상태').selectOption({label:'장착 중'})
  assert.equal(await p.locator('.library-row').count(),8)
  await p.getByLabel('도감 장비 부위').selectOption({index:1})
@@ -106,10 +107,11 @@ try{
  assert.equal(await p.locator('.library-row').count(),49)
  await p.getByLabel('스킬 발견 상태').selectOption({label:'사용 가능'})
  assert.equal(await p.locator('.library-row').count(),12)
- await tap('진화')
+ assert.equal(await p.getByRole('button',{name:'진화',exact:true}).count(),0)
+ await tap('로비');await tap('전투 도감');await tap('진화')
  assert.equal(await p.locator('.recipe-row').count(),35)
  assert.match(await p.locator('.detail').textContent(),/1분 40초/)
- await tap('자동 스킬')
+ await dock(3)
  assert.equal(await p.locator('.move-cell').count(),6)
   for(const i of [1,2,0]){
   await pick(i)

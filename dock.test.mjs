@@ -12,16 +12,18 @@ try{
  const shot=name=>p.screenshot({path:'reports/'+name+'.png'})
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
  const press=async q=>{await p.locator(q).tap();await step(90)}
 
  const bar=p.locator('.town-dock'),home=p.locator('.lobby-back')
- assert.equal(await bar.locator('button').count(),6)
+ assert.equal(await bar.locator('button').count(),7)
  assert.equal(await p.getByText('보급',{exact:true}).count(),0)
- assert.deepEqual(await bar.locator('button').allInnerTexts(),['업적','장비','전투','스킬','유물','상점'])
+ assert.deepEqual(await bar.locator('button>span').allInnerTexts(),['랭킹','업적','장비','전투','스킬','유물','상점'])
+ assert(await bar.locator('button').first().isDisabled())
+ assert.equal(await bar.locator('.launch .power-key').count(),1)
  assert.notEqual(await p.locator('.battle-strip .ability').first().evaluate(el=>getComputedStyle(el).backgroundImage),'none')
  await press('.battle-strip')
  await p.locator('.move-book').waitFor()
@@ -64,8 +66,10 @@ try{
    })
    assert.deepEqual(check,[],width+' tab '+i+' '+check)
    if(i===1){
-    await press('.gear-hero')
-    await p.locator('.swap-hero').waitFor()
+    assert.equal(await p.locator('button.gear-hero').count(),1)
+    assert.equal(await p.locator('.gear-screen article>nav').count(),0)
+    await tap('대원')
+    await p.locator('.crew-select').waitFor()
    }else if(i===3){
     await press('.wallet-line')
     assert.match(await p.locator('dialog[open]').innerText(),/12,45/)

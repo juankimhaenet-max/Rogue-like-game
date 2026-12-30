@@ -12,6 +12,23 @@ const m=mod.exports
 const {Game,Bot,initial}=m,dt=1/60
 const run=s=>new Game(s.up,()=>{},s.run.pilot,0,s)
 const reload=s=>m.migrate(m.encode(s))
+// Boss damage from gear stacks once with the independent sortie bonus.
+// The last bag piece contributes another 5% in either mode.
+{
+ const t=initial()
+ for(let j=0;j<8;j++)t.load[j]=m.give(t,58+j,0).uid
+ for(const campaign of [false,true]){
+  const g=new Game([],()=>{},0,0,t,campaign),a=g.circuit
+  assert.equal(a.v.boss,23)
+  a.v.hunter=7
+  for(const id of [0,8,9]){
+   const e={id,x:g.x,y:g.y,readyAt:0,hp:1000}
+   a.deal(e,100)
+   assert.equal(e.hp,id<8?900:campaign?877:870)
+  }
+ }
+ t.load[2]=0;assert.equal(run(t).circuit.v.boss,5)
+}
 const story=(best=0)=>{
  const s=initial()
  s.run.best=best;s.run.cleared=best%300;s.run.difficulty=Math.floor(best/300)
@@ -82,26 +99,22 @@ for(const route of ['idle','manual']){
   if(route==='idle')s.run.best=gate
   else s.seconds=m.gates.gearSeconds[i]
   assert.equal(m.itemPool(s),i+1)
-  const all=new Set()
-  for(let id=0;id<48;id++){
-   const d=m.gear[m.gearFromRoll(s,id)]
-   assert.equal(d.slot,m.gear[id].slot)
-   assert(d.set<=i)
-   all.add(d.id)
-  }
-  assert.equal(all.size,8*(i+1))
-  // Every available set is equally likely even when 6 isn't divisible by its count.
-  const seen=Array(i+1).fill(0)
-  for(let j=0;j<480;j++)seen[m.gear[m.gearFromRoll(s,(j+.5)/10)].set]++
-  assert(seen.every(n=>n===480/(i+1)))
+  const all=new Set(),n=8*(i+1)*10
+  // Test ten equally spaced rolls inside each slot and family bucket.
+  const seen=Array(i+1).fill(0),rare=seen.slice()
   s.run.peak=9800
-  const rare=Array(i+1).fill(0)
-  for(let j=0;j<480;j++){
-   const coins=[0,(j+.5)/480]
-   const gearId=m.mythicGear(s,9,()=>coins.shift())
-   assert.equal(m.gear[gearId].slot,Math.floor(j/60))
+  for(let j=0;j<n;j++){
+   const roll=(j+.5)/n,d=m.gear[m.gearFromRoll(s,roll)]
+   assert.equal(d.slot,Math.floor(j*8/n))
+   assert(d.set<=i)
+   assert(!m.craft.some(r=>r.out===d.id))
+   all.add(d.id);seen[d.set]++
+   const coins=[0,roll],gearId=m.mythicGear(s,9,()=>coins.shift())
+   assert.equal(m.gear[gearId].slot,d.slot)
    rare[m.gear[gearId].set]++
   }
+  assert.equal(all.size,8*(i+1))
+  assert(seen.every(n=>n===80))
   assert.deepEqual(rare,seen)
  }
  for(const [i,gate] of m.gates.relics.entries()){
@@ -170,7 +183,7 @@ for(const route of ['idle','manual']){
  const s=initial(),g=run(s)
  g.t=125
  const gained=m.settleSortie(s,g).gains.systems
- assert.deepEqual(gained,['전투 특성','장비 조립','유물 불꽃 축제','장비 여름 물놀이'])
+ assert.deepEqual(gained,['전투 특성','장비 조립','유물 불꽃 축제','장비 '+m.sets[1].name])
  const next=run(s)
  next.t=5
  assert.deepEqual(m.settleSortie(s,next).gains.systems,[])

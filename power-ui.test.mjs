@@ -82,7 +82,7 @@ try{
  await checkBoss()
  await p.reload();await p.locator('.launch').waitFor();await debug();await step(140)
  await checkBoss();await snap('retained')
- await p.locator('.power-key').tap()
+ await tap('성장 안내');await tap('전원 차단 방법')
  assert.equal(await p.locator('.power-info .station-tip').count(),10)
  assert.equal(await p.locator('.power-info').evaluate(d=>d.scrollTop),0)
  await snap('instructions');await tap('닫기')
@@ -92,7 +92,7 @@ try{
  for(let i=0;i<30&&(await stored()).run.cleared===4;i++)await step(1000)
  assert.equal((await stored()).run.cleared,5)
  assert.equal((await stored()).run.outage,null)
- assert.match(await p.locator('.power-key').innerText(),/1-10 전원 차단/)
+ assert.match(await p.locator('.power-key').innerText(),/1-10 차단/)
  await snap('cleared')
  for(let i=0;i<10;i++){
   await debug()

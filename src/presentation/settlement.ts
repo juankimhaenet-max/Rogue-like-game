@@ -1,9 +1,10 @@
+import {debriefPin} from './evolution'
 import {nextDiscovery,duration,unlockTime} from '../domain/discovery'
 import {fieldSkills,allCombos} from '../domain/arsenal'
 import type {Game} from '../game'
 import type {settleSortie} from '../application/sortie'
-import {gearArt} from '../gearArt'
-import {colors,gear,grades} from '../meta'
+import {gearTile} from './gearMarks'
+import {compareItems} from '../domain/autoEquip'
 import {amount,payout} from './menuHeader'
 import {sortieHeader} from './sortieHud'
 import {cutSummary} from './powerUI'
@@ -15,7 +16,13 @@ function nextGoal(g:Game,opened:string[]){
  if(opened.length)return opened.join(' · ')+' 합류! 장비 → 대원에서 선택하세요.'
  if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
  if(g.timedOut)return '보스전 제한은 2분이에요. 장비와 전투 특성을 강화하세요.'
- if(g.hp<=0)return g.t<30?'초록 보석을 모으고 30초를 버티면 장비를 얻어요.':'위험 표시를 피하고 전원을 차단해 체력을 회복하세요.'
+ if(g.hp<=0){
+  if(g.lastImpact==='trace')return '예측탄에 쓰러졌어요. 붉은 원이 뜬 뒤 방향을 바꾸세요.'
+  if(g.lastImpact==='shot')return '적의 탄환에 맞았어요. 탄막과 직각으로 움직여 보세요.'
+  if(g.lastImpact==='boss')return '보스 기술에 쓰러졌어요. 도감에서 패턴을 연습해 보세요.'
+  if(g.lastImpact==='contact'&&g.t>=30)return '적과 부딪혀 쓰러졌어요. 포위되기 전 한쪽으로 길을 내세요.'
+  return g.t<30?'초록 보석을 모으고 30초를 버티면 장비를 얻어요.':'위험 표시를 피하고 전원을 차단해 체력을 회복하세요.'
+ }
  const s=g.circuit.profile
  if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'
  if(s.best<50)return '다음 목표 · 한 판에 50초 생존하면 틴트 합류'
@@ -27,7 +34,7 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
  const {gains:a}=result
  const next=nextDiscovery(g.circuit.profile)
  const discoveries=a.unlocked.map(i=>fieldSkills[i].name)
- const learned=Array.from(g.circuit.evo,i=>allCombos[i].name)
+ const learned=Array.from(g.circuit.evo,i=>(g.discoveries.has(i)?'★ ':'')+allCombos[i].name)
  const progress=(a.systems.length?'<b class="result-unlock">새로 열림 · '+a.systems.join(' / ')+'</b>':'')+
   (discoveries.length?'<b>스킬 해금 · '+discoveries.join(' / ')+'</b>':'')+
   (learned.length?'<div>이번 판 진화 · '+learned.join(' / ')+'</div>':'')+
@@ -36,13 +43,14 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
  const defense=g.circuit.contacts?'<small class="defense-tally">피격 '+g.circuit.contacts+'회 · 보호막 흡수 '+Math.round(g.circuit.absorbed)+' · 체력 피해 '+Math.round(g.circuit.lost)+'</small>':''
  const trace=g.trace.fired?'<small class="defense-tally">예측탄 회피 '+g.trace.avoided+'/'+g.trace.fired+' · 적 '+g.trace.stunned+'마리 기절</small>':''
  const level=a.before===a.after?'Lv.'+a.after:'Lv.'+a.before+' → '+a.after
- const pieces=a.gear.map(v=>'<i style="--tint:'+colors[v.rank]+'" title="'+grades[v.rank]+' '+gear[v.id].name+'">'+gearArt(v.id)+'</i>').join('')
+ const {swap}=compareItems(g.circuit.profile,g.hero)
+ const pieces=a.gear.map(v=>'<div class="tiny-gear">'+gearTile(v,swap(v))+'</div>').join('')
  const equipment=a.items?'<button data-result="equipment"><div class="earned-items">'+pieces+'</div><div>장비 '+a.items+'개 획득<small>'+(a.fused?'자동 합성 '+a.fused+'회 · ':'')+'가방 열기 ›</small></div></button>':''
  const awards=available?'<button data-result="goals">'+lobbyIcon('cup')+'업적 보상 '+available+'개 ›</button>':''
  return sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
-  cutSummary(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
+  cutSummary(g)+debriefPin(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
   '<div class="result-goal">'+nextGoal(g,opened)+defense+trace+'</div>'+
   (equipment||awards?'<div class="result-links">'+equipment+awards+'</div>':'')

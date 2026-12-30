@@ -37,9 +37,11 @@ for(const name of ['picks','circuits']){
  assert.doesNotMatch(await p.locator('.rewards').innerText(),/홀수|짝수/)
  const palette=await p.locator('.pick').evaluateAll(cards=>cards.map(card=>{
   const badge=card.querySelector('.pick-art small')
-  return [badge.textContent,getComputedStyle(badge).backgroundColor,getComputedStyle(card).borderTopColor]
+  const dedicated=card.classList.contains('exclusive')
+  return [badge.textContent,getComputedStyle(badge).backgroundColor,getComputedStyle(dedicated?card.querySelector('.pick-art'):card).borderTopColor,dedicated,getComputedStyle(card).backgroundImage]
  }))
- for(const [label,badge,border] of palette){
+ for(const [label,badge,border,dedicated,paint] of palette){
+  if(dedicated){assert.match(paint,/255, 115, 177/);assert.match(paint,/101, 237, 255/)}
   assert.equal(badge,border)
   assert.equal(badge,({'전설':'rgb(255, 175, 89)','일반':'rgb(203, 212, 221)','고급':'rgb(119, 255, 168)','희귀':'rgb(114, 186, 255)','영웅':'rgb(215, 160, 255)'})[label])
  }

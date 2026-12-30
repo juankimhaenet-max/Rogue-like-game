@@ -1,3 +1,5 @@
+import {fieldMotion} from './presentation/fieldMotion'
+import {paintPilot,portraitPose,atlas} from './presentation/runner'
 import {signaturePainter} from './presentation/signatureArt'
 import floorURL from './presentation/rush-floors.webp'
 import instrumentURL from './presentation/signature-icons.webp'
@@ -13,10 +15,7 @@ function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
  paint(a.getContext('2d')!);let t=Texture.from(a);t.source.scaleMode='linear';return t
 }
 import {bot,effects} from './art'
-import atlasURL from './presentation/crew-neon.webp'
-const atlas=new Image()
-atlas.src=atlasURL
-await Promise.all([atlas.decode(),wardrobeReady])
+await atlas.decode()
 const avatar=(id:number)=>texture(384,c=>{
  const w=atlas.naturalWidth/3
  c.imageSmoothingQuality='high'
@@ -91,7 +90,28 @@ export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view
 const bossTextures:Texture[]=[]
 const skillBase=200
 export const bossField=bossPainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw)
-export const signatureField=signaturePainter(fn=>skillBase+bossTextures.push(texture(256,fn))-1,draw)
+// A single reusable 300 × 200 canvas texture keeps the animated pilot in
+// the same WebGL layer as weapons and foes, including in the offline build.
+const actorSurface=document.createElement('canvas')
+actorSurface.width=300;actorSurface.height=200
+const actorContext=actorSurface.getContext('2d')!
+const actorTexture=Texture.from(actorSurface)
+actorTexture.source.scaleMode='linear'
+const actorId=skillBase+bossTextures.push(actorTexture)-1
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+let lastActor:WeakRef<import('./game').Game>|undefined,actorFrame=-1,heading=1
+export const signatureField=signaturePainter(fn=>skillBase+bossTextures.push(texture(256,fn))-1,draw,g=>{
+ const frame=Math.floor(g.t*60+.001)
+ if(frame!==actorFrame||lastActor?.deref()!==g){
+  const motion=fieldMotion(g,calm.matches)
+  heading=motion.facing
+  paintPilot(actorContext,g,motion)
+  actorTexture.source.update()
+  actorFrame=frame
+  if(lastActor?.deref()!==g)lastActor=new WeakRef(g)
+ }
+ draw(actorId,g.x,g.y+9,222*heading,148,g.inv>0?0xffaca9:0xffffff)
+})
 const surface=document.querySelector('main')!
 function resize(){
  const {width,height}=surface.getBoundingClientRect()
@@ -132,7 +152,6 @@ export function begin(x:number,y:number,stage=0){
 export function end(){for(let i=used;i<pool.length&&pool[i].visible;i++)pool[i].visible=false;app.render()}
 
 import type {Profile} from './meta'
-import {wardrobe,wardrobeReady} from './presentation/wardrobe'
 let current=''
 export function dress(s:Profile){
  const key=s.load.map(uid=>{const g=s.bag.find(a=>a.uid===uid);return g?g.id+'-'+g.rank:'x'}).join('/')
@@ -141,7 +160,9 @@ export function dress(s:Profile){
  for(const [i,id] of [11,14,15].entries()){
   const texture=icons[id],canvas=texture.source.resource as HTMLCanvasElement
   const c=canvas.getContext('2d')!
-  c.clearRect(0,0,384,384);wardrobe(c,atlas,i,s)
+  c.clearRect(0,0,384,384)
+  if(s.load.some(Boolean))portraitPose(c,i,s)
+  else c.drawImage(atlas,i*atlas.width/3,0,atlas.width/3,atlas.height,0,0,384,384)
   texture.source.update();images.delete(id)
  }
 }

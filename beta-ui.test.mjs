@@ -43,7 +43,7 @@ try{
  assert(await p.locator(offer('supplies')).isDisabled())
  await tap('[data-tab="pass"]')
  const reward=kind=>'[data-claim-beta="track-0-'+kind+'"]'
- assert.equal(await p.locator('.pass-step').count(),8)
+ assert.equal(await p.locator('.pass-step').count(),16)
  assert(await p.locator(reward('free')).isDisabled())
  await p.evaluate(()=>{const s=JSON.parse(localStorage.ag1);s.best=s.seconds=60;localStorage.ag1=JSON.stringify(s)})
  await p.reload()

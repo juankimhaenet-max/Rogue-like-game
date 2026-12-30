@@ -73,7 +73,7 @@ function magic(c:C){
 const star='M0 -101L22 -24L91 0L21 19L0 100L-19 23L-95 0L-21 -22Z'
 const note='M-35 29V-70L74 -90L74 38Q68 73 34 71Q-13 67 8 31Q19 16 50 17V-43L-12 -30V50Q-22 92 -61 86Q-105 77 -76 41Q-61 27 -35 29Z'
 // Only the top-down sortie uses these pooled sprites.
-export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
+export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:Game)=>void){
  const sprite=(paint:Stamp)=>bake(c=>{c.translate(128,128);c.lineCap=c.lineJoin='round';paint(c)})
  const swing=[false,true].map(brush=>sprite(c=>swoosh(c,brush)))
  const props=[0,1].map(i=>sprite(c=>{c.scale(4,4);c.translate(-23,0);instrument(c,i)}))
@@ -118,7 +118,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
    draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
    if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
    const theta=a+(progress-.54)*2
-   draw(props[i],x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
+   if(!actor||full)draw(props[i],x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
    if(!reducedMotion)for(let j=0;j<(full?7:rank>=3?5:3);j++){
     const theta=a+(j*.69-1),d=r*(.63+.45*u),s=(i?26:20)*(1-u*.6)
     draw(i?droplets[j%3]:keys[j%2],x+Math.cos(theta)*d,y+Math.sin(theta)*d,s,s,0xffffff,theta+u*2,fade)
@@ -151,6 +151,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
    for(const p of g.shots)draw(droplets[p.ink??2],p.x,p.y,50,50,0xffffff,p.a)
   },
   hero(g:Game){
+   if(actor){actor(g);return}
    const recoil=reduced?.matches?0:Math.max(0,1-(g.t-g.signature.last)*5.5)
    const step=reduced?.matches?0:Math.sin(g.t*(g.moving?16:6))*(g.moving?1:.28)
    const facing=g.facing

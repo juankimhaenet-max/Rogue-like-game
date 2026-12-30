@@ -24,6 +24,7 @@ export class Signature{
  burstAt=-Infinity
  remaining(g:Game){return Math.max(0,this.burstAt+g.circuit.pulseInterval-g.t)}
  last=-1
+ angle=0;aiming=-1;nextAngle=0;backhand=false
  private beats=0
  private effect(g:Game,kind:Cast['kind'],p:Point,angle:number,r:number,rank:number,full=false){
   if(this.casts.length>=24)this.casts.shift()
@@ -63,7 +64,8 @@ export class Signature{
  }
  private cast(g:Game,i:number,first:Bot,rank:number,damage:number,special:boolean){
   const angle=aim(g,first),scale=g.range,full=special||g.evolutions.has(i)
-  this.last=g.t
+  if(!special&&this.last!==g.t)this.backhand=!this.backhand
+  this.last=g.t;this.angle=angle
   const {v,evo}=g.circuit
   if(!special)this.beats++
   if(i===0){
@@ -114,6 +116,7 @@ export class Signature{
    const rank=g.powerRank(g.levels[i])
    if(!rank||!canEquipWeapon(g.hero,i))continue
    g.cd[i]-=dt
+   if(i===g.hero&&fire&&d<=(reach(i,rank,scale)+enemies[first.id].size+12)**2){this.aiming=g.t;this.nextAngle=aim(g,first)}
    if(!fire||g.cd[i]>0||d>(reach(i,rank,scale)+enemies[first.id].size)**2)continue
    g.cd[i]=attackInterval(i,rank,cool)*(!g.campaignMode&&i===2?.9:1)
    this.cast(g,i,first,rank,damage(i),false)

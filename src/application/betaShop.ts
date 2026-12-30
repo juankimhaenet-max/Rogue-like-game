@@ -1,36 +1,70 @@
 import catalog from '../data/betaShop.json'
+import {looks} from '../domain/identity'
 import type {Profile} from '../meta'
 
 export const {products,steps:passSteps}=catalog
-export const emptyBeta=()=>({unlocked:false,claims:[] as string[],daily:''})
+export const stylePacks=looks.map(c=>({...c,daily:false,gold:0,blue:0,red:0}))
+const all=[...products,...stylePacks]
+export const emptyBeta=()=>({unlocked:false,claims:[] as string[],daily:'',history:[] as {id:string,at:number}[]})
 type Beta=ReturnType<typeof emptyBeta>
+type Bundle={gold:number,blue:number,red:number}
+export type BetaReward=Bundle&{id:string,name:string,daily:boolean}
 const steps=passSteps.flatMap((_,i)=>['track-'+i+'-free','track-'+i+'-plus'])
-const allowed=new Set([...steps,...products.filter(p=>!p.daily).map(p=>p.id)])
+const allowed=new Set([...steps,...all.filter(p=>!p.daily).map(p=>p.id)])
+const valid=new Set([...allowed,...all.map(item=>item.id)])
 export function restoreBeta(raw?:Partial<Beta>|null):Beta{
  const claims=Array.isArray(raw?.claims)?[...new Set(raw.claims.filter(id=>allowed.has(id)))]:[]
- return {claims,unlocked:claims.includes('pass'),daily:typeof raw?.daily==='string'?raw.daily:''}
+ const history=Array.isArray(raw?.history)?raw.history.filter(r=>valid.has(r?.id)&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<8640000000000000&&(claims.includes(r.id)||r.id==='supplies')).slice(0,36).map(({id,at})=>({id,at})):[]
+ return {claims,unlocked:claims.includes('pass'),daily:typeof raw?.daily==='string'?raw.daily:'',history}
 }
 export const progress=(s:Profile,stat:string)=>Math.floor(stat==='stage'?s.run.best:stat==='wins'?s.wins:stat==='seconds'?s.seconds:s.best)
-export function rewardFor(s:Profile,id:string,now=new Date()){
- if(s.beta.claims.includes(id))return
- const product=products.find(p=>p.id===id)
- if(product)return product.daily&&s.beta.daily===now.toDateString()?undefined:product
+export function itemFor(id:string):BetaReward|undefined{
+ const product=all.find(p=>p.id===id)
+ if(product)return product
  if(!allowed.has(id))return
  const [,idx,track]=id.split('-')
  const row=passSteps[Number(idx)]
- if(!row||progress(s,row.stat)<row.target||track==='plus'&&!s.beta.unlocked)return
  const [gold,blue,red]=track==='plus'?row.plus:row.free
- return {id,name:row.name,gold,blue,red,daily:false}
+ return {id,name:row.name+' · '+(track==='plus'?'플러스':'기본'),gold,blue,red,daily:false}
+}
+export function rewardFor(s:Profile,id:string,now=new Date()){
+ if(s.beta.claims.includes(id))return
+ const reward=itemFor(id)
+ if(!reward)return
+ if(reward.daily&&Date.parse(s.beta.daily)>=Date.parse(now.toDateString()))return
+ if(!id.startsWith('track-'))return reward
+ const [,idx,track]=id.split('-')
+ const row=passSteps[Number(idx)]
+ if(progress(s,row.stat)<row.target||track==='plus'&&!s.beta.unlocked)return
+ return reward
+}
+export function sum(rewards:Bundle[]){
+ return rewards.reduce((r,a)=>({gold:r.gold+a.gold,blue:r.blue+a.blue,red:r.red+a.red}),{gold:0,blue:0,red:0})
+}
+export const claimable=(s:Profile)=>steps.filter(id=>rewardFor(s,id))
+export const readyPass=(s:Profile)=>steps.some(id=>rewardFor(s,id))
+export function passPreview(s:Profile){
+ const done=passSteps.filter(row=>progress(s,row.stat)>=row.target)
+ const plus=(rows:typeof passSteps)=>sum(rows.map(({plus:[gold,blue,red]})=>({gold,blue,red})))
+ return {count:done.length,earned:plus(done),total:plus(passSteps)}
 }
 
-// A beta claim grants test resources only. It can never serve as a payment receipt.
-export function redeem(s:Profile,id:string,now=new Date()){
+// Beta grants use a local allow-list. A receipt has no real-world value.
+// A batch is committed once by the caller, with the same rollback as a single order.
+export function redeem(s:Profile,id:string,now=new Date()):BetaReward|undefined{
+ if(id==='collect'){
+  const available=claimable(s)
+  if(!available.length)return
+  const items=available.map(key=>redeem(s,key,now)!)
+  return {id,name:'패스 보상 '+items.length+'개',daily:false,...sum(items)}
+ }
  const reward=rewardFor(s,id,now)
  if(!reward)return
  s.gold+=reward.gold;s.alloy+=reward.blue;s.core+=reward.red
  if(reward.daily)s.beta.daily=now.toDateString()
  else s.beta.claims.push(id)
  if(id==='pass')s.beta.unlocked=true
+ s.beta.history.unshift({id,at:now.getTime()})
+ s.beta.history.length=Math.min(s.beta.history.length,36)
  return reward
 }
-export const readyPass=(s:Profile)=>steps.some(id=>rewardFor(s,id))

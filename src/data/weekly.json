@@ -1,0 +1,17 @@
+{
+ "seconds":90,
+ "relay":{"times":[12,37,62],"preview":4,"duration":12},
+ "traces":[4,25,30,50,55,75],
+ "guardian":78,
+ "points":{"survival":1000,"relay":1500,"quick":300,"dodge":400,"hp":1200},
+ "tiers":[
+  {"name":"침투","threat":4.2,"pace":1.03,"cadence":1.55,"crowd":4,"limit":135},
+  {"name":"과부하","threat":10.25,"pace":1.24,"cadence":1.31,"crowd":5,"limit":175},
+  {"name":"폭주","threat":17,"pace":1.41,"cadence":1.1,"crowd":6,"limit":220}
+ ],
+ "formations":[
+  {"name":"협공","hint":"두 방향에서 접근하는 적 사이로 빠져나오세요.","types":[0,1,2,4,6,1]},
+  {"name":"기습","hint":"빠른 돌진이 겹쳐요. 경고선과 직각으로 이동하세요.","types":[1,2,4,0,4,7]},
+  {"name":"포위","hint":"적의 원이 좁아지기 전에 한쪽을 뚫으세요.","types":[0,3,1,6,7,5]}
+ ]
+}

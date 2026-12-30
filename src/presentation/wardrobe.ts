@@ -1,50 +1,42 @@
-import {gear,type Profile} from '../meta'
-import {gearArt,palette as colors} from '../gearArt'
-export const sprites=gear.map(g=>{
- const image=new Image()
- image.width=image.height=168
- image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(gearArt(g.id).replaceAll('="56"','="168"'))
+import type {Gear,Profile} from '../meta'
+import {wornPieces} from '../domain/gearCatalog'
+import sets from '../data/sets.json'
+import gear from '../data/gear.json'
+import {bounds,drawWear} from './wearArt'
+
+// Rasterize only the selected layers. Generating every outfit on startup would
+// allocate hundreds of unused mobile textures, including all the upper ranks.
+export type WearImage={surface:HTMLCanvasElement,bounds:number[]}
+const cache=new Map<string,WearImage>()
+export function wearImage(id:number,rank:number,part:number){
+ const slot=gear[id].slot
+ const key=[id,rank,slot===0?part:0].join('/')
+ const existing=cache.get(key)
+ if(existing)return existing
+ const rect=bounds[slot]
+ const [x,y,w,h]=rect
+ const surface=document.createElement('canvas'),k=4
+ surface.width=w*k;surface.height=h*k
+ const c=surface.getContext('2d')!
+ c.scale(k,k);c.translate(-x,-y)
+ drawWear(c,id,rank,part)
+ const image={surface,bounds:rect}
+ if(cache.size>=72)cache.delete(cache.keys().next().value!)
+ cache.set(key,image)
  return image
-})
-export const wardrobeReady=Promise.all(sprites.map(i=>i.decode()))
-const anchors=[
- [[23,54],[66,58],[61,16],[67,75],[54,52],[68,74],[50,91],[73,61]],
- [[27,55],[51,62],[59,18],[66,65],[50,56],[65,65],[49,91],[72,63]],
- [[39,69],[42,57],[45,18],[71,60],[49,55],[70,59],[51,91],[71,65]]
-]
-export function wardrobe(c:CanvasRenderingContext2D,atlas:HTMLImageElement,hero:number,s:Profile){
- const w=atlas.naturalWidth/3
- c.save();c.scale(3.84,3.84);c.lineJoin='round';c.lineCap='round'
- function path(d:string,fill:string,width=1.6){
-  const p=new Path2D(d);c.fillStyle=fill;c.fill(p)
-  c.strokeStyle='#341f21';c.lineWidth=width;c.stroke(p)
- }
- function layer(slot:number,draw:(color:string,trim:string,stamp:(size:number,x?:number,y?:number)=>void)=>void){
-  const item=s.bag.find(g=>g.uid===s.load[slot])
-  if(!item)return
-  const [x,y]=anchors[hero][slot]
-  c.save();c.translate(x,y)
-  draw(colors[gear[item.id].set],item.id>=48||item.rank>=4?'#ffe554':'#fff6dd',
-   (size,x=0,y=0)=>c.drawImage(sprites[item.id],x-size/2,y-size/2,size,size))
-  c.restore()
- }
- layer(7,(_,__,stamp)=>stamp(33,4,0))
- c.drawImage(atlas,hero*w,0,w,atlas.naturalHeight,0,0,100,100)
- layer(1,(color,trim,stamp)=>{
-  c.scale(.54,.54)
-  path('M-12 -8 -6 -10 0 -3 7 -10 12 -8 11 10 -10 10Z',color)
-  path('M-10 -9 -3 -6 0 3 4 -6 10 -9 6 1 0 6 -6 1Z',trim,1)
-  stamp(10,6,5)
- })
- layer(2,(_,__,stamp)=>{c.rotate(-.12);stamp(20,0,-6)})
- layer(3,(_,__,stamp)=>stamp(12))
- layer(4,(_,__,stamp)=>stamp(10,0,1))
- layer(5,(_,__,stamp)=>stamp(8,-5,5))
- layer(6,(_,__,stamp)=>{
-  for(const dir of [-1,1]){
-   c.save();c.scale(dir,1);stamp(14,15,0);c.restore()
-  }
- })
- layer(0,(_,__,stamp)=>{c.scale(-1,1);stamp(17,8,3)})
- c.restore()
+}
+export function wardrobe(s:Pick<Profile,'bag'|'load'>,h:number){
+ return costume(wornPieces(s),h)
+}
+export function costume(pieces:(Gear|undefined)[],h:number){
+ const layers=pieces.map(g=>g&&wearImage(g.id,g.rank,h))
+ const shirt=pieces[1]
+ return {layers,shirt:shirt?sets[gear[shirt.id].set]:null}
+}
+export type Costume=ReturnType<typeof costume>
+export function wear(c:CanvasRenderingContext2D,layers:Costume['layers'],slot:number,x=0,y=0){
+ const img=layers[slot]
+ if(!img)return
+ const [dx,dy,w,h]=img.bounds
+ c.drawImage(img.surface,x+dx,y+dy,w,h)
 }

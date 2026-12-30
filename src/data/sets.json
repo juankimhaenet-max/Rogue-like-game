@@ -1,8 +1,11 @@
 [
-{"name":"치킨 원정대","bonus":[{"fire":1},{"ember":1},{"spread":1}]},
-{"name":"여름 물놀이","bonus":[{"cold":1},{"slow":1},{"shatter":1}]},
-{"name":"새벽 냥이","bonus":[{"crit":5},{"power":25},{"assassin":1}]},
-{"name":"딸기 소풍","bonus":[{"leech":1},{"heal":20},{"overflow":1}]},
-{"name":"개굴 운동회","bonus":[{"pet":1},{"petRate":25},{"pet":1,"petBolt":1}]},
-{"name":"동네 빵집","bonus":[{"armor":1},{"hp":20},{"barrier":1}]}
+{"name":"불꽃 빌드","title":"연쇄 폭발","desc":"불붙은 적을 쓰러뜨리면 주위로 불꽃이 번져요.","effect":{"fire":1,"spread":1},"main":"#ff562c","shade":"#7a283c","trim":"#ffd04d"},
+{"name":"빙하 수채화","title":"얼음 균열","desc":"냉기 상태의 적에게 주는 피해가 18% 증가해요.","effect":{"cold":1,"shatter":1},"main":"#329fff","shade":"#1640aa","trim":"#64fcff"},
+{"name":"번개 펑크","title":"더블 리프","desc":"치명타를 2번 적중시키면 주위에 음파가 터져요.","effect":{"crit":5,"assassin":1},"main":"#b451ff","shade":"#4b217d","trim":"#f8ed4b"},
+{"name":"피치 팝","title":"하트 코팅","desc":"최대 체력을 넘긴 회복량의 55%를 보호막으로 바꿔요.","effect":{"heal":12,"overflow":1},"main":"#ff5298","shade":"#c61b6a","trim":"#ffe05b"},
+{"name":"민트 디버그","title":"드론 방전","desc":"지원 드론이 합류해 공격할 때마다 전격을 터뜨려요.","effect":{"pet":1,"petBolt":1},"main":"#38e6ad","shade":"#107b82","trim":"#bef946"},
+{"name":"골든 브라스","title":"방음 장벽","desc":"누적 피해 28마다 보호막 12를 얻어요.","effect":{"barrier":1,"hp":12},"main":"#ffbb21","shade":"#47346f","trim":"#fff8cb"},
+{"name":"심야 터미널","title":"강제 종료","desc":"보스에게 주는 피해가 18% 증가해요.","effect":{"boss":18},"main":"#b3e71c","shade":"#272641","trim":"#edff9c"},
+{"name":"오로라 잉크","title":"빛의 번짐","desc":"화상·냉기·중독·출혈·저주 상태인 적에게 피해를 18% 더 줘요.","effect":{"status":18},"main":"#63e6ff","shade":"#855edc","trim":"#ffde78"},
+{"name":"라스트 앙코르","title":"한 곡 더","desc":"피격 후 체력이 30% 이하면 보호막 18을 얻어요. 24초마다 발동해요.","effect":{"reserve":18},"main":"#ff374d","shade":"#302039","trim":"#fff0cd"}
 ]

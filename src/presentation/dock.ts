@@ -16,8 +16,15 @@ export function dockIcon(i:number,play:boolean){
 export function openDetail(dialog:HTMLDialogElement){
  const panel=document.querySelector('section')!
  panel.inert=true
+ const top=()=>Array.from(document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]')).at(-1)
+ const parent=top()
+ if(parent)parent.inert=true
  dialog.classList.add('menu-detail')
  dialog.addEventListener('keydown',e=>{if(e.key==='Escape')dialog.close()})
- dialog.addEventListener('close',()=>{panel.inert=!!document.querySelector('.menu-detail[open]')})
+ dialog.addEventListener('close',()=>{
+  const next=top()
+  panel.inert=!!next
+  if(next)next.inert=false
+ })
  dialog.show()
 }

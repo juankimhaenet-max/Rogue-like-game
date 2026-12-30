@@ -163,9 +163,8 @@ body main section.debrief .result-links button{
 body main section.debrief .result-links button[data-result=equipment]{flex:1.55;background:linear-gradient(#245f85,#193665)!important;border-color:#6bdde9!important}
 body main section.debrief .result-links small{display:block;color:#96ffef!important;font-size:clamp(10px,2.8cqw,14px)}
 .result-links .lobby-icon{width:7cqw}
-.debrief .earned-items{display:flex;padding-left:2.2cqw;flex:none;width:auto}
-.debrief .earned-items i{display:grid;place-items:center;flex:none;width:7.8cqw;height:7.8cqw;margin-left:-1.6cqw;border-radius:1.8cqw;border:1.5px solid #131235;background:var(--tint);transform:rotate(-6deg)}
-main .debrief .earned-items svg{width:7.2cqw;height:7.2cqw;margin:0}
+.debrief .earned-items{display:flex;gap:1cqw;flex:none;width:auto}
+body main section.debrief .result-links button[data-result=equipment]:has(.tiny-gear:nth-child(2)){flex-direction:column;white-space:normal;word-break:keep-all}
 @media(max-height:660px){
  .debrief .receipt{margin:1.4cqw 0;padding:1.7cqw 2cqw}
  .debrief .result-goal{margin:1.5cqw auto}

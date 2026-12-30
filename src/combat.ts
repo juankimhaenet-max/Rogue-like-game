@@ -27,7 +27,7 @@ export class Circuit extends Build{
   const boss=e.id>=8
   const factor=this.g.campaignMode?
    multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
-   (1+this.equipmentPower/100)*(boss?1+(this.v.hunter||0)/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
+   (1+this.equipmentPower/100)*(boss?1+((this.v.hunter||0)+(this.v.boss||0))/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
   e.hp-=n*factor*(this.g.campaignMode&&e.pigmentUntil>this.g.t?1.12:1)
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }
@@ -52,7 +52,7 @@ export class Circuit extends Build{
  }
  hurt(n:number){
  const g=this.g,v=this.v
- if(g.god||g.inv>0||Math.random()*100<Math.min(cap.evade,v.evade||0))return
+ if(g.god||g.inv>0||g.random()*100<Math.min(cap.evade,v.evade||0))return
  const dmg=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
  const absorb=Math.min(this.shield,dmg)
  this.contacts++;this.absorbed+=absorb;this.lost+=Math.min(g.hp,dmg-absorb)
@@ -90,7 +90,7 @@ export class Circuit extends Build{
  if(!canUse(this.hero,kind))return
  const factor=damageFactor(this.hero,kind)
  if(e.hp<=0||!this.g.canHit(e))return
- const g=this.g,v=this.v,t=g.t,z=this.evo,crit=Math.random()*100<Math.min(cap.crit,v.crit||0),element=1+Math.min(1,(v.element||0)/100)
+ const g=this.g,v=this.v,t=g.t,z=this.evo,crit=g.random()*100<Math.min(cap.crit,v.crit||0),element=1+Math.min(1,(v.element||0)/100)
  if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
@@ -150,7 +150,7 @@ export class Circuit extends Build{
  }
  if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-effect.reset(v.reset))}
  if(v.harvest&&g.kills%(g.campaignMode?5:20)===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.ring(g,3,0x55ff89)}}
- if(v.barrier&&Math.random()<.015)this.protect(1)
+ if(v.barrier&&g.random()<.015)this.protect(1)
  }
  status(e:Bot,dt:number){
  const t=this.g.t,v=this.v
@@ -177,7 +177,7 @@ export class Circuit extends Build{
  this.timer=.8/(1+Math.min(1,(v.petRate||0)/100))
  const count=this.count,shotPower=count?volleyPower(v)/count:0
  for(let j=0;j<count;j++){
- const other=j?g.enemies[Math.floor(Math.random()*g.enemies.length)]:null
+ const other=j?g.enemies[Math.floor(g.random()*g.enemies.length)]:null
  const e=other&&g.canHit(other)?other:first
  this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
