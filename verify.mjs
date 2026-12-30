@@ -35,10 +35,10 @@ try{
  const start=Date.now()
  await page.getByText('서버 방어망 파괴 성공').waitFor({timeout:140000})
  console.log('30x seconds',(Date.now()-start)/1000)
- await click('로비');await click('공격력')
+ await click('로비');await page.locator('.training-row[data-stat="0"] button[data-count="1"]').click()
  await page.reload();await click('설정');await click('테스트 모드')
  
- await page.getByRole("button",{name:/공격력.*Lv.1/}).waitFor()
+ await page.locator('.training-row[data-stat="0"][data-level="1"]').waitFor()
  const state=await page.evaluate(()=>[localStorage.getItem('ag1'),JSON.parse(localStorage.agTest)])
  console.log(state);assert(!state[0]||JSON.parse(state[0]).up[0]===0);assert.equal(state[1].up[0],1);assert.deepEqual(errors,[])
 }finally{await browser.close()}

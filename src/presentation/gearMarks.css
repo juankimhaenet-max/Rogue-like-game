@@ -1,5 +1,4 @@
-/* Rank owns the background and rim. The two dark top badges are always the
-   set and the one-piece change, even on a bright gold or emerald tile. */
+/* Rank owns the background and rim. The corner is reserved for recommendations. */
 .gear-pic[data-rank="0"]{--sky:#a8b4c9;--mid:#596782;--deep:#32384f;--rim:#ccd4e3;--foil:#dce7ff}
 .gear-pic[data-rank="1"]{--sky:#85f570;--mid:#279950;--deep:#13503b;--rim:#89fb79;--foil:#d9ffaf}
 .gear-pic[data-rank="2"]{--sky:#70caff;--mid:#2978e2;--deep:#12397f;--rim:#6ec7ff;--foil:#c9f7ff}
@@ -45,7 +44,7 @@ body :is(main .base.gear-screen.rush-panel,.tiny-gear) .gear-pic[data-rank="8"]:
  @keyframes rim-glint{0%,52%{transform:translateX(-100%)}92%,100%{transform:translateX(110%)}}
 }
 body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic svg.gear-art{
- position:absolute;inset:6% 9% auto;width:82%;height:74%;object-fit:contain;filter:drop-shadow(0 1px 1px #140e45a3);
+ position:absolute;inset:1% 4% auto;width:92%;height:77%;object-fit:contain;filter:drop-shadow(0 1px 1px #140e45a3);
  float:none;margin:0;z-index:1;pointer-events:none
 }
 body :is(main,dialog) :is(i.set-stamp,i.swap-signal){
@@ -54,29 +53,54 @@ body :is(main,dialog) :is(i.set-stamp,i.swap-signal){
  background:#131033 var(--art) center/82% 82% no-repeat!important;
  border:1px solid var(--set-tone)!important;border-radius:50%;box-shadow:0 1px 2px #0e0634;
 }
-body :is(main .base.gear-screen,.tiny-gear) .gear-pic :is(i.set-stamp,i.swap-signal){
- position:absolute;display:block;z-index:4;top:0;left:0;width:clamp(13px,32cqw,21px);
- height:clamp(13px,32cqw,21px);margin:0;pointer-events:none
+/* The bottom strip is the same size on every rarity. Leave the art unobstructed. */
+body :is(main .base.gear-screen,.tiny-gear) .gear-pic i.swap-signal{
+ position:absolute;display:block;z-index:4;top:0;left:0;right:auto;width:clamp(12px,28cqw,19px);
+ height:clamp(12px,28cqw,19px);margin:0;pointer-events:none;border-radius:36%
 }
-body :is(main .base.gear-screen,.tiny-gear) .gear-pic i.swap-signal{left:auto;right:0;border-radius:30%}
-body :is(main .base.gear-screen,.tiny-gear) .gear-pic i[data-signal="worn"]{background-color:#003f59!important}
+
+body main .base.gear-screen .gear-grid .gear-pic[data-worn] .gear-flag{
+ background:#062d3bf5;box-shadow:0 -2px 0 #64ffe4
+}
 body :is(main .base.gear-screen,.tiny-gear) .gear-pic .gear-flag{
- position:absolute;bottom:0;left:0;right:0;z-index:5;height:clamp(11px,24cqw,16px);margin:0;
- display:flex;align-items:center;justify-content:space-between;gap:0;background:#0f0c2bf2;
- padding:0 3%;border:0;white-space:nowrap;pointer-events:none
+ position:absolute;bottom:0;left:0;right:0;z-index:5;box-sizing:border-box;
+ display:grid;grid-template-columns:22% minmax(0,1fr) auto;align-items:center;
+ height:clamp(11px,27.5%,18px);margin:0;padding:0 5%;
+ background:#0e0d2bf7;border:0;white-space:nowrap;pointer-events:none
+}
+body :is(main .base.gear-screen,.tiny-gear) .gear-pic .gear-flag i.set-stamp{
+ position:static;display:block;width:clamp(8px,21.5cqw,16px);height:auto;aspect-ratio:1;
+ margin:0;max-height:100%;border-radius:40%;box-shadow:none;background-size:87% 87%!important
 }
 body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic .gear-flag :is(b,small){
- display:block;position:static;margin:0;padding:0;background:none;float:none;width:auto;height:auto;border:0;
- font:900 clamp(8.5px,20cqw,12px)/1 system-ui,sans-serif;letter-spacing:-.075em;
- color:var(--grade)!important;text-shadow:none
+ display:block;position:static;margin:0;padding:0;background:none;float:none;width:auto;height:auto;min-width:0;border:0;
+ font:700 clamp(9px,22cqw,14px)/1 Arial,sans-serif!important;letter-spacing:-.04em;
+ color:var(--grade)!important;text-shadow:none;text-align:center
 }
-body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic .gear-flag small{color:#fff!important;font-family:Arial,sans-serif;letter-spacing:-.035em}
+body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic .gear-flag small{
+ color:#fff!important;font-size:clamp(8px,19cqw,12px)!important;letter-spacing:-.045em
+}
+body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic .gear-flag .gear-grade{
+ justify-self:center
+}
+body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic[data-rank="3"] .gear-flag .gear-grade{
+ font-size:clamp(7.5px,18.5cqw,12px)!important;letter-spacing:-.05em
+}
+body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic:is([data-rank="7"],[data-rank="8"]) .gear-flag .gear-grade{
+ font-size:clamp(7.5px,16cqw,11px)!important;letter-spacing:-.115em;transform:scaleX(.82);min-width:max-content
+}
+body :is(main .base.gear-screen.rush-panel[data-dock] :is(.outfit,.gear-grid),.tiny-gear) .gear-pic[data-rank="8"] .gear-flag .gear-grade{
+ transform:scaleX(.64)
+}
 body main .base.gear-screen.rush-panel[data-dock] .gear-grid em[data-flag],
 body main .base.gear-screen.rush-panel[data-dock] .gear-grid .stack-count{
- top:auto;bottom:25%;padding:0 2px;min-width:0;letter-spacing:-.05em;line-height:1.14;z-index:5;
+ top:auto;bottom:max(28%,12px);padding:0 2px;min-width:0;letter-spacing:-.05em;line-height:1.14;z-index:5;
  font-size:clamp(8.5px,2.38cqw,12px);pointer-events:none
 }
-body main .base.gear-screen.rush-panel .gear-grid em[data-flag=NEW]{background:#b02154;border-color:#ffabbe}
+body main .base.gear-screen.rush-panel[data-dock] .gear-grid button em[data-flag]{
+ top:auto;bottom:max(28%,12px);left:1px;min-width:0;line-height:1.2;padding:0 2px;border-radius:4px
+}
+
 body main .base.gear-screen.rush-panel .gear-grid em[data-flag=합성]{background:#784307;color:#fff8bc!important}
 body main .base.gear-screen.rush-panel .gear-grid em[data-flag=잠금]{background:#423269}
 body dialog.rank-guide .gear-legend>b{color:#fff2ac!important}
@@ -87,8 +111,6 @@ body dialog.rank-guide .gear-legend .set-index{font-size:clamp(11px,3.25vw,14px)
 .gear-legend>div{display:flex;align-items:center;gap:.28em;justify-content:space-between;margin:7px 0}
 .gear-legend .set-index{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em .3em;font-size:.93em}
 .gear-legend .set-index>div{display:flex;align-items:center;gap:.05em;word-break:keep-all}
-body main .gear-screen .gear-summary .set-alert{display:flex;align-items:center;gap:.3em;clear:both;line-height:1.35;color:#75ffdf;background:#163453;padding:.48em .72em;margin-top:.5em;border-radius:.7em}
-body main .gear-screen .gear-summary .set-alert.breaks{color:#ffbfb4;background:#512044}
 
 body :is(.salvage-row,.earned-items) .tiny-gear{
  flex:none;position:relative;margin:0;padding:0;display:block;width:clamp(42px,11vw,52px);height:clamp(42px,11vw,52px)
@@ -96,7 +118,3 @@ body :is(.salvage-row,.earned-items) .tiny-gear{
 body .earned-items .tiny-gear{width:min(11.5cqw,52px);height:min(11.5cqw,52px)}
 body .tiny-gear .gear-pic :is(i.set-stamp,i.swap-signal){transform:none}
 body .tiny-gear .gear-flag{min-width:0;flex:none}
-body .tiny-gear .gear-pic .gear-flag :is(b,small){font-size:clamp(7.5px,20cqw,11px)!important}
-body .tiny-gear .gear-pic .gear-flag b{color:var(--grade)!important}
-
-body main .gear-screen .gear-pic .gear-flag .gear-grade{min-width:16px;text-align:left}

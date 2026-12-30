@@ -5,7 +5,7 @@ import {pilotRating} from '../domain/pilotGrowth'
 import {bonus} from '../domain/training'
 import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
-import {calc,bulk,gearDrop,gear,rating,type Profile} from '../meta'
+import {calc,gearDrop,gear,rating,type Profile} from '../meta'
 import {rules,elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
 const dropInterval=180
@@ -23,11 +23,10 @@ export function accrue(s:Profile,seconds:number){
  const gold=Math.floor(Math.floor(r.seconds/10)*value+1e-7)-Math.floor(Math.floor(before/10)*value+1e-7)
  r.xp+=xp;s.gold+=gold;s.alloy+=units(60);s.core+=units(900)
  const drops=units(dropInterval)
- let fused=0
+ const fused=0
  if(drops){
   rating(s)
   for(let i=0;i<drops;i++)gearDrop(s,false)
-  if(s.autoFuse)fused=bulk(s)
  }
  if(previousLevel!==level(r))refreshEquipment(s)
  return {gold:s.gold-coins,xp,drops,fused,blue:s.alloy-blue,red:s.core-red}

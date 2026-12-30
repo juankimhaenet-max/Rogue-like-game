@@ -8,13 +8,13 @@ new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
 assert.equal(m.gear.length,82)
 assert.equal(m.regular.length,9)
-assert.equal(m.craft.length,10)
+assert.equal(m.models.flat(2).length,82)
 assert.equal(new Set(m.gear.map(d=>d.name)).size,82)
 const random=new Set(m.regular.flat())
 assert.equal(random.size,72)
 for(const [id,d] of m.gear.entries()){
  assert.equal(d.id,id)
- assert.equal(m.crafted(id),!random.has(id))
+ assert(m.models[d.set][d.slot].includes(id))
 }
 const s=m.initial()
 for(const [i,row] of m.regular.entries()){
@@ -39,8 +39,8 @@ for(const [i,row] of m.regular.entries()){
  s.run.best=m.gates.gear[i]
  assert.equal(m.itemPool(s),i+1)
  const r=m.initial();r.seconds=m.gates.gearSeconds[i];assert.equal(m.itemPool(r),i+1)
- const bag=new Set(Array.from({length:8*(i+1)},(_,j)=>m.gearFromRoll(r,(j+.5)/(8*(i+1)))))
- assert.deepEqual(bag,new Set(m.regular.slice(0,i+1).flat()))
+ const n=8*(i+1)*2,bag=new Set(Array.from({length:n},(_,j)=>m.gearFromRoll(r,(j+.5)/n)))
+ assert.deepEqual(bag,new Set(m.models.slice(0,i+1).flat(2)))
  assert(bag.has(m.gearFromRoll(r,1)))
 }
 s.smith.levels=s.smith.levels.map((_,k)=>k)
@@ -48,9 +48,9 @@ for(let i=0;i<82;i++){
  m.give(s,i,i%9)
  if(i===57){
   s.load=m.regular[0].map(id=>id+1)
-  s.presets[1]=s.load.slice();s.bag[24].lock=true
+  s.bag[24].lock=true
   const old=m.migrate(m.encode(s))
-  assert.deepEqual(old.bag,s.bag);assert.deepEqual(old.load,s.load);assert.deepEqual(old.presets,s.presets)
+  assert.deepEqual(old.bag,s.bag);assert.deepEqual(old.load,s.load);assert(!('presets' in old))
  }
 }
 for(let h=0;h<3;h++)for(let k=0;k<9;k++){
@@ -77,25 +77,18 @@ for(let n=0;n<9;n++){
   assert.equal(result[key],Math.max(...table.map(t=>t[key])))
  }
 }
-for(const [index,r] of m.craft.entries()){
+for(const d of m.gear.filter(g=>!random.has(g.id))){
  const p=m.initial()
- p.smith.levels[m.gear[r.input[0]].slot]=5
- const [a,b]=r.input.map(id=>m.give(p,id,1))
- const third=m.give(p,r.input[0],6)
- p.core=2
- const selected=[third,b],reject=list=>{const before=m.encode(p);assert(!m.consume(p,list,index));assert.equal(m.encode(p),before)}
- reject(selected);p.run.best=10
- assert.deepEqual(m.parts(p,index),[a,b])
- reject([b,third]);reject([third,a]);reject([third,third]);reject([{...third},b])
- third.lock=true;reject(selected);third.lock=false
- p.presets[0]=[third.uid];reject(selected);p.presets[0]=[]
- p.load[0]=b.uid;reject(selected);p.load[0]=0
- p.core=1;reject(selected);p.core=2
- assert.deepEqual(m.assemblyQuote(p,index,selected),{id:r.out,rank:6,cost:2})
- assert(m.consume(p,selected,index))
- assert.equal(p.bag.length,2);assert.equal(p.bag[0],a)
- assert.equal(p.bag[1].id,r.out);assert.equal(p.bag[1].rank,6);assert.equal(p.bag[1].lv,p.smith.levels[m.gear[r.out].slot])
+ p.smith.levels[d.slot]=5
+ const a=m.give(p,d.id,1),b=m.give(p,m.regular[d.set][d.slot],1)
+ const reject=list=>{const before=m.encode(p);assert(!m.consume(p,list));assert.equal(m.encode(p),before)}
+ reject([a,a]);reject([{...a},b])
+ a.lock=true;reject([a,b]);a.lock=false
+ b.lock=true;reject([a,b]);b.lock=false
+ p.load[d.slot]=b.uid;reject([a,b]);p.load[d.slot]=a.uid
+ assert(m.consume(p,[a,b]));assert.equal(p.bag[0],a)
+ assert.deepEqual([a.id,a.rank,a.lv,p.load[d.slot]],[d.id,2,5,a.uid])
  assert.deepEqual([p.core,p.gold,p.alloy],[0,0,0])
- reject(selected)
+ reject([a,b])
 }
-console.log('82 gear, 9 full sets, 2214 swaps, 2304 loadouts, migration and protected assembly passed')
+console.log('82 gear, 9 full sets, 2214 swaps, 2304 loadouts, migration and model fusion passed')

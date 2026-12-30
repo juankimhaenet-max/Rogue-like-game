@@ -2,7 +2,7 @@ import type {Profile} from '../meta'
 import sets from '../data/sets.json'
 import families from '../data/relicSets.json'
 import {autoKits,unlockedCount} from './pilotGrowth'
-import {canCraft,canInvest,fieldShield,gates,itemPool,reached,relicOpen} from './progression'
+import {canInvest,fieldShield,gates,itemPool,reached,relicOpen} from './progression'
 
 // Snapshot only at a clear or settlement. A second route to the same reward
 // (stage or accumulated play time) should never announce the unlock twice.
@@ -12,7 +12,6 @@ export function growthMilestones(s:Profile){
  for(let i=1;i<unlockedCount(s,h);i++)list.push('자동 스킬 '+autoKits[h][i].name)
  if(reached(s,gates.forge))list.push('고유 무기 강화')
  if(canInvest(s))list.push('전투 특성')
- if(canCraft(s))list.push('장비 조립')
  for(let i=0;i<families.length;i++)if(relicOpen(s,i*3))list.push('유물 '+families[i].name)
  for(let i=1;i<itemPool(s);i++)list.push('장비 '+sets[i].name)
  return list

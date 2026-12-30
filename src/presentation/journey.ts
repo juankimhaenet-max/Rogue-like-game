@@ -1,5 +1,5 @@
 import {crewGates} from '../domain/crewAccess'
-import {chapterTask,fieldShield,gates,itemPool,canCraft,canInvest,relicOpen,routeHint,stageGoal} from '../domain/progression'
+import {chapterTask,fieldShield,gates,itemPool,canInvest,relicOpen,routeHint,stageGoal} from '../domain/progression'
 import {families} from '../domain/relics'
 import {upcoming} from '../domain/pilotGrowth'
 import {duration,progressToNext} from '../domain/discovery'
@@ -31,7 +31,6 @@ export function journeyGuide(s:Profile){
  if(next)line(heroes[s.run.pilot].name+' · '+next.name,'로비 자동 스킬 · '+levelHint(s,s.run.pilot,next.index))
  if(p)line('전투 스킬 · '+fieldSkills[p.id].name,'전투에서 '+duration(p.remaining)+' 더 생존')
  if(s.run.best<gates.forge)line('고유 무기 강화',stageGoal(gates.forge)+' · 여분 장비를 분해해 부품 획득')
- if(!canCraft(s))line('장비 조립',routeHint(gates.craft,120))
  if(!canInvest(s))line('전투 특성','전투 1회 정산 + ('+routeHint(gates.talent,60)+')')
  if(pool<gates.gear.length)line('장비 · '+sets[pool].name,routeHint(gates.gear[pool],gates.gearSeconds[pool]))
  if(family>=0)line('유물 · '+families[family].name,routeHint(gates.relics[family],gates.relicSeconds[family]))

@@ -3,7 +3,7 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/goals','domain/autoEquip','domain/progression','application/sortie','application/interrupted','application/claimGoals','infrastructure/profileCodec','domain/sortieBoss','domain/relics','application/betaShop','domain/weekly','domain/gearCatalog','domain/bossSkills','presentation/nextStep','domain/lootReport','domain/pilotGrowth','domain/clearTimes'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/goals','domain/autoEquip','domain/progression','application/sortie','application/interrupted','application/claimGoals','infrastructure/profileCodec','domain/sortieBoss','domain/relics','application/betaShop','domain/weekly','domain/gearCatalog','domain/bossSkills','presentation/nextStep','domain/lootReport','domain/pilotGrowth','domain/clearTimes','application/smithing'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=1
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -55,19 +55,19 @@ const m=mod.exports
  for(let i=0;i<51000;i++){
   const g=m.give(q,i%72,4);g.fresh=i%7!==4;g.lock=i%19===2
  }
- q.load[0]=1;q.presets[1]=q.load.slice();q.bag.splice(95,30);q.bag.reverse()
+ q.load[0]=1;q.presets=[[],[3],[]];q.bag.splice(95,30);q.bag.reverse()
  const raw=m.encode(q),old=m.migrate(JSON.stringify({...q,packed:true,bag:q.bag.map(p=>[p.uid,p.id,p.rank,p.lv,+p.lock+2*(+p.fresh)])}))
  const restored=m.migrate(raw)
  assert.deepEqual(restored.bag,q.bag)
  assert.deepEqual(restored.bag,old.bag)
  assert.deepEqual(restored.load,q.load)
- assert.deepEqual(restored.presets,q.presets)
+ assert(!('presets' in restored))
  assert(m.byteSize(raw)<m.cloudLimit)
  assert(m.capacityHint(m.cloudLimit).includes('저장'))
  const bad=JSON.parse(raw)
  bad.bag.stream=bad.bag.stream.slice(0,-4)
  assert.throws(()=>m.migrate(JSON.stringify(bad)))
- console.log('P1.04',q.bag.length,'gear at',m.byteSize(raw),'bytes, sparse reversed IDs, presets and legacy flags')
+ console.log('P1.04',q.bag.length,'gear at',m.byteSize(raw),'bytes, sparse reversed IDs, legacy outfits and flags')
 }
 
 {
@@ -96,26 +96,26 @@ const m=mod.exports
   s.gold=100;s.alloy=10;s.smith.scrolls[0]=1
   const f=m.encounter(s)
   if(enhance)assert(m.upgrade(s,piece,1))
-  if(train)s.up[0]++
+  if(train)s.up[0]+=10
   m.refreshEquipment(s)
   for(let j=0;j<1860&&!f.retry&&s.run.best===14;j++)m.simulate(s,1/60)
   assert.equal(s.run.best,15)
   return +f.g.t.toFixed(2)
  }
  const a=battle(false,false),b=battle(true,false),c=battle(false,true)
- assert(b<a&&c<a);console.log('Lobby 1-15, no upgrade, one gear level, attack training',a,b,c)
+ assert(b<a&&c<a);console.log('Lobby 1-15, no upgrade, one gear level, ten attack steps',a,b,c)
 }
 {
  const s=m.initial();s.run.cleared=s.run.best=14
  for(let j=0;j<3000&&m.encounter(s).failures<3;j++)m.simulate(s,.1)
  const f=m.encounter(s)
  assert.equal(f.failures,3);assert(f.lowestHp>0&&f.lowestHp<100)
- const advice=m.nextStep(s,m.goals(s),f)
+ const advice=m.nextStep(s,f)
  assert.match(advice.title,/3패 · 최저/);assert.equal(advice.action,'power')
  s.gold=100;f.lowestHp=5
- assert.equal(m.nextStep(s,m.goals(s),f).action,'train')
+ assert.equal(m.nextStep(s,f).action,'train')
  m.give(s,0)
- assert.equal(m.nextStep(s,m.goals(s),f).action,'gear')
+ assert.equal(m.nextStep(s,f).action,'gear')
  s.run.cleared=9;assert.equal(m.encounter(s).failures,0)
 }
 {
@@ -251,9 +251,9 @@ for(let rank=0;rank<m.maxRank;rank++){
  assert.equal(m.rules.fusion[rank],2)
  s.smith.levels[0]=5
  const g=m.give(s,0,rank),material=m.give(s,1,rank)
- s.load[0]=g.uid;s.presets[0]=[g.uid]
+ s.load[0]=g.uid
  const no=[m.give(s,7,rank),m.give(s,0,rank+1),m.give(s,1,rank),m.give(s,2,rank)]
- no[2].lock=true;s.presets[1]=[no[3].uid]
+ no[2].lock=true;no[3].lock=true
  const rejected=list=>{const before=JSON.stringify(s);assert(!m.consume(s,list));assert.equal(JSON.stringify(s),before)}
  for(const x of [g,...no,{...material}])rejected([g,x])
  rejected([g]);rejected([g,material,no[1]]);rejected([material,g])
@@ -261,7 +261,7 @@ for(let rank=0;rank<m.maxRank;rank++){
  assert.deepEqual(m.fusionQuote(s,choose),{rank:rank+1,lv:5})
  assert(m.consume(s,choose))
  assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts],[0,0,0,0])
- assert.deepEqual(s.bag,[g,...no]);assert.equal(s.load[0],g.uid);assert.equal(s.presets[0][0],g.uid)
+ assert.deepEqual(s.bag,[g,...no]);assert.equal(s.load[0],g.uid)
  assert.equal(g.id,0);assert.equal(g.rank,rank+1);assert.equal(g.lv,5)
  rejected(choose)
  const copy=m.migrate(m.encode(s))
@@ -272,29 +272,37 @@ for(let rank=0;rank<m.maxRank;rank++){
 {
  const s=m.initial()
  s.smith.levels[0]=4
- for(let i=0;i<36;i++)m.give(s,0)
- const a=m.give(s,0),b=m.give(s,0),c=m.give(s,0),d=m.give(s,0)
- a.lock=true;s.presets[0]=[b.uid];s.load[0]=c.uid;d.lock=true
- for(let i=0;i<4;i++)m.give(s,48)
- const approved=m.rapidPlan(s)
- assert.equal(approved.total,31);assert.deepEqual(approved.results,[{id:0,rank:2,count:1},{id:0,rank:3,count:4}])
- s.bag[0].lock=true
- const before=JSON.stringify(s)
- assert.equal(m.bulk(s,approved),0);assert.equal(JSON.stringify(s),before)
- s.bag[0].lock=false;assert.equal(m.bulk(s,approved),31)
- assert.equal(m.bulk(s,approved),0);assert.equal(s.bag.length,13)
- assert([a,b,c,d].every(x=>s.bag.includes(x)))
- assert.equal(s.bag.at(-1).rank,3);assert.equal(s.bag.at(-1).id,0);assert.equal(s.bag.at(-1).lv,4)
+ const base=m.give(s,0)
+ s.load[0]=base.uid
+ const lock=m.give(s,0,6),preset=m.give(s,1),unrelated=m.give(s,7)
+ lock.lock=true;preset.lock=true
+ for(let i=1;i<2**m.maxRank;i++)m.give(s,1)
+ for(let r=0;r<m.maxRank;r++){
+  const plan=m.planSet(s,0,m.maxRank),pairs=plan.pairs
+  const originals=new Map(s.bag.map(g=>[g.uid,g.rank]))
+  assert.equal(pairs.length,2**(m.maxRank-1-r))
+  assert.equal(new Set(pairs.flatMap(p=>[p.base.uid,p.material.uid])).size,2*pairs.length)
+  assert.equal(pairs[0].base,base)
+  assert(m.applySet(s,plan))
+  assert(!m.applySet(s,plan))
+  for(const g of s.bag)assert(g.rank-originals.get(g.uid)<=1)
+  assert.equal(base.rank,r+1);assert.equal(base.lv,4)
+  assert.equal(s.weekly.unlocked,base.rank===m.maxRank)
+ }
+ assert.equal(m.planSet(s,0,m.maxRank).ready,1)
+ assert.deepEqual(s.bag,[base,lock,preset,unrelated])
+ assert.equal(lock.rank,6);assert.equal(preset.rank,0)
 }
 {
  for(const packed of [false,true]){
   const s=m.initial()
   s.version=4;delete s.smith
   s.bag=Array.from({length:packed?403:3},(_,i)=>({uid:i+1,id:i%3,rank:4,lv:[2,5,3][i]||0,lock:false,fresh:false}))
-  s.next=s.bag.length+1;s.load[0]=1;s.presets[1]=[3];s.gold=2;s.alloy=4
+  s.next=s.bag.length+1;s.load[0]=1;s.presets=[[],[3],[]];s.gold=2;s.alloy=4
   const t=m.migrate(m.encode(s))
-  assert.deepEqual([t.version,t.gold,t.alloy,t.smith.levels[0]],[5,92,13,5])
+  assert.deepEqual([t.version,t.gold,t.alloy,t.smith.levels[0]],[6,92,13,5])
   assert(t.bag.every(x=>x.lv===5))
+  assert(t.bag[2].lock&&!('presets' in t))
   assert.deepEqual(t.smith.credit,{gold:90,blue:9})
   assert.deepEqual(m.migrate(m.encode(t)),t)
   const [a,b]=t.bag
@@ -311,12 +319,74 @@ for(let rank=0;rank<m.maxRank;rank++){
 {
  const s=m.initial()
  for(const k of [0,1,6,7,12,18])m.give(s,k)
- assert.equal(m.rapidPlan(s).total,0)
- const plan=m.rapidPlan(s,true)
- assert.equal(plan.total,2);assert.equal(m.bulk(s,plan),2)
+ const plan=m.planSet(s,0,1)
+ assert.equal(plan.pairs.length,2);assert(m.applySet(s,plan))
  assert.deepEqual(s.bag.map(x=>m.gear[x.id].slot).sort(),[0,1,2,3])
  const g=s.bag.find(x=>x.rank===1&&m.gear[x.id].slot===0)
  assert(m.consume(s,[g,m.give(s,48,1)]))
  assert.equal(g.rank,2)
+}
+{
+ const s=m.initial()
+ const target=m.give(s,0,2),other=[m.give(s,7,4),m.give(s,7,4)]
+ const low=Array.from({length:4},()=>m.give(s,1))
+ const plan=m.planSet(s,0,3)
+ assert.equal(plan.pairs.length,2);assert(plan.pairs.every(p=>!p.goal))
+ low[0].lock=true
+ assert(!m.applySet(s,plan));low[0].lock=false
+ const before=JSON.stringify(s)
+ assert(!m.applySet(s,{...plan,goals:[1,-1,-1,-1,-1,-1,-1,-1]}))
+ assert(!m.applySet(s,{...plan,ranks:plan.ranks.map(()=>2)}))
+ assert(!m.applySet(s,{...plan,pairs:[]}))
+ assert.equal(m.commitSmithing(s,()=>false,()=>m.applySet(s,plan)&&{message:'batch'}).result,undefined)
+ assert.equal(JSON.stringify(s),before)
+ assert(low.every(g=>s.bag.includes(g)))
+ assert(m.applySet(s,plan));assert.equal(target.rank,2)
+ assert(m.applySet(s,m.planSet(s,0,3)));assert.equal(target.rank,2)
+ assert(m.applySet(s,m.planSet(s,0,3)));assert.equal(target.rank,3)
+ assert.deepEqual(s.bag,[target,...other]);assert.equal(m.planSet(s,0,3).pairs.length,0)
+ s.fusionSet=0;s.fusionRank=3;s.autoFuse=true
+ const restored=m.migrate(m.encode(s))
+ assert.deepEqual([restored.fusionSet,restored.fusionRank,restored.autoFuse],[0,3,undefined])
+}
+{
+ const s=m.initial()
+ const left=m.give(s,48),right=m.give(s,7,2)
+ m.give(s,0);m.give(s,6,2);m.give(s,6,3)
+ // Missing model 12 must not consume the two eligible-looking alternatives.
+ const shelf=[m.give(s,13),m.give(s,14)]
+ const goals=s.fusionGoals=[48,7,12,-1,-1,-1,-1,-1]
+ const ranks=s.fusionRanks=[1,4,2,8,8,8,8,8]
+ const clone=m.migrate(m.encode(s))
+ assert.deepEqual(clone.fusionGoals,goals);assert.deepEqual(clone.fusionRanks,ranks)
+ assert(!m.validGoals([7,48,12,-1,-1,-1,-1,-1]))
+ assert(!m.validTargetRanks([1,4,2,8,8,8,8,9]))
+ const run=opts=>m.planSet(s,goals,8,{ranks,...opts})
+ const full=run()
+ assert.deepEqual([full.total,full.ready,full.pairs.length],[3,0,2])
+ const omit=m.pairIds(full.pairs.filter(p=>p.base===left))
+ const reduced=run({omit})
+ assert.equal(reduced.pairs.length,1)
+ assert(!m.applySet(s,reduced))
+ assert(m.applySet(s,reduced,{omit}))
+ assert.deepEqual([left.rank,right.rank,left.fresh,right.fresh],[0,3,true,false])
+ assert.equal(run({kept:omit}).pairs.length,1)
+ assert(m.applySet(s,run()))
+ assert.deepEqual([left.rank,right.rank,run().ready,run().pairs.length],[1,4,2,0])
+ assert(shelf.every(g=>s.bag.includes(g)))
+ const last=m.give(s,12)
+ assert.equal(run().pairs[0].base,last)
+}
+{
+ const s=m.initial(),stack=Array.from({length:4},()=>m.give(s,0))
+ const before=JSON.stringify(s)
+ m.commitSmithing(s,()=>false,()=>m.dismantle(s,stack)&&{message:'split'})
+ assert.equal(JSON.stringify(s),before)
+ m.commitSmithing(s,()=>false,()=>m.consume(s,stack.slice(0,2))&&{message:'single'})
+ assert.equal(JSON.stringify(s),before)
+ s.gold=100;s.alloy=30;s.smith.scrolls[0]=10
+ const paid=JSON.stringify(s)
+ m.commitSmithing(s,()=>false,()=>m.upgrade(s,stack[0],1)&&{message:'upgrade'})
+ assert.equal(JSON.stringify(s),paid)
 }
 console.log('All slot caps, 8 two-item fusion tiers, exact currencies, stale batches, transfers, v4 & packed migration passed')

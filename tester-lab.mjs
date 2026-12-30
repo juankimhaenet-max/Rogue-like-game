@@ -88,7 +88,7 @@ for(const [t,won] of [[301,true],[419,true],[420,false]]){
 {
  const s=m.initial()
  Object.assign(s.run,{best:599,difficulty:1,cleared:299,peak:10600})
- s.seconds=4500;s.autoFuse=true
+ s.seconds=4500
  let count=0,fused=0
  seed=7600
  for(let n=1;n<=1600;n++){

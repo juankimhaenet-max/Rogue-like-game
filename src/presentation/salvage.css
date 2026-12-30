@@ -1,34 +1,36 @@
-body dialog.salvage.menu-detail[open]{
- display:flex;flex-direction:column;gap:9px;color:#fff;width:min(92vw,460px);padding:14px;
- max-height:calc(100dvh - 105px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- border:2px solid #8987eb;background:linear-gradient(160deg,#363577,#191641);
- box-shadow:0 5px #0e0c29,0 0 0 100vmax #09072499;
- font-size:clamp(12px,3.6vw,17px);border-radius:20px;line-height:1.3
+body dialog.smithy .salvage button[data-take]:enabled{
+ color:#081424;text-shadow:0 1px #ffffff5c;border:1.5px solid color-mix(in srgb,var(--accent),white 46%);font-weight:750;
+ background:linear-gradient(116deg,transparent 61%,#ffffff30 61% 69%,transparent 69% 71%,#fff2 71% 74%,transparent 74%),linear-gradient(var(--accent),var(--deep));
+ box-shadow:inset 0 2px #ffffff69,inset 0 -3px var(--cast),0 2px 0 #050d19
 }
-body dialog.salvage.menu-detail button{
- margin:0;width:auto;min-width:42px;min-height:44px;padding:6px 9px;line-height:1.2;
- font:inherit;border-radius:10px;border:1.5px solid #0d0b2e;
- background:linear-gradient(#55579b,#343576)!important;
- box-shadow:inset 0 2px #a6acff80,inset 0 -3px #151143;color:#fff!important;text-shadow:0 1px #1c104e;touch-action:manipulation
+body dialog.smithy .smith-body button:is([data-take],[data-spares],.gear-improve):disabled{
+ opacity:1;filter:none;background:linear-gradient(#192e46,#112238);border-color:#223e59;box-shadow:inset 0 -2px #081424;color:#81a5c2
 }
-body dialog.salvage.menu-detail button:disabled{opacity:.52;filter:grayscale(.65)}
-body dialog.salvage.menu-detail button:not(:disabled):active{transform:scale(.97)}
-body dialog.salvage.menu-detail button[data-take]{background:linear-gradient(#ffe880,#ffb725)!important;color:#1b1534!important;text-shadow:none}
-body dialog.salvage.menu-detail p{margin:0;color:#dddfff;font-size:.92em;line-height:1.37;word-break:keep-all}
-.salvage-title,.salvage-receipt,.salvage-receipt>b,.salvage-auto,.salvage-row,.salvage-row button[data-pick],.salvage-cta{display:flex;align-items:center;gap:6px}
-.salvage-title,.salvage-receipt{justify-content:space-between}
-.salvage-title b{color:#ffde69;font-size:1.35em}
+body dialog.smithy .salvage p{margin:0;color:#dddfff;font-size:.92em;line-height:1.37;word-break:keep-all}
+.salvage-receipt,.salvage-receipt>b,.salvage-auto,.salvage-row,.salvage-row button[data-pick],.salvage-cta{display:flex;align-items:center;gap:6px}
+.salvage-receipt{justify-content:space-between}
 .salvage-auto [data-spares],.salvage-cta [data-take]{flex:1}
 .salvage-list{flex:1 auto;min-height:62px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.salvage-row{border:1.5px solid #595498;border-radius:12px;background:#211f52;padding:5px;margin:0 0 5px}
-.salvage-row.picked{background:#164769;border-color:#5ffedd}
-body dialog.salvage.menu-detail .salvage-row [data-pick]{text-align:left;background:none!important;box-shadow:none;border:0;flex:1;padding:0}
+.salvage-row{
+ border:1px solid #29445e;border-radius:12px;
+ background:linear-gradient(110deg,color-mix(in srgb,var(--loot) 14%,#112238),#0d1c2f 75%);
+ box-shadow:inset 0 1px #ffffff14,0 2px #050d19;padding:6px 8px 6px 6px;margin-bottom:6px
+}
+.smithy .salvage-row.picked{background:linear-gradient(105deg,#63385f,#112238);border-color:#ffc58d;box-shadow:inset 0 0 0 1px #ffa76780}
+.smithy .salvage-row .split-info{min-width:0}
+.smithy .salvage-row .split-info>b{font-weight:700;line-height:1.2}
+.smithy .salvage-row .split-info>small{color:#afc8df;line-height:1.16;padding:1px 0;letter-spacing:-.04em}
+body dialog.smithy .salvage .salvage-row button[data-all-stack]{box-shadow:inset 0 1.5px #ffffff30,inset 0 -2px #0d1c2f63,0 2px #081424}
+body dialog.smithy .salvage .salvage-row.picked button[data-all-stack]{color:#321536;background:linear-gradient(#ffde99,#ff9965);border-color:#ffce93}
+body dialog.smithy .salvage-list{scrollbar-color:#a582ca #081424}
+body dialog.smithy .salvage:not(.forge)>p{text-align:center;color:#afc8df}
+body dialog.smithy .salvage .salvage-row [data-pick]{text-align:left;background:none!important;box-shadow:none;border:0;flex:1;padding:0}
 .salvage-row div{flex:1;text-align:left}
 .salvage-row b,.salvage-row small{display:block;font-weight:400}
 .salvage-row small{font-size:.9em;padding-top:3px}
-body dialog.salvage .salvage-row svg{width:clamp(34px,10vw,52px);height:auto;margin:0;flex:none}
-.salvage-receipt{padding:8px 1px;flex-wrap:wrap;color:gold;border-top:1px solid #8586d0}
-body dialog.salvage .salvage-receipt svg{width:20px;height:20px}
+body dialog.smithy .salvage .salvage-row svg{width:clamp(34px,10vw,52px);height:auto;margin:0;flex:none}
+.salvage-receipt{padding:7px 8px;flex-wrap:wrap;color:gold;border:1px solid #675578;border-radius:10px;background:#081424}
+body dialog.smithy .salvage .salvage-receipt svg{width:20px;height:20px}
 .salvage .pay-red svg{filter:hue-rotate(141deg) saturate(1.4)}
 .salvage-cta [data-cancel]{flex:.52}
 .salvage-empty{display:grid;justify-items:center;align-content:center;text-align:center;gap:12px;padding:15px}
@@ -36,41 +38,41 @@ body dialog.salvage .salvage-receipt svg{width:20px;height:20px}
 body main .skill-room .move-cell{overflow:hidden}
 body main .gear-screen.rush-panel .bag-tools button{min-height:var(--touch)}
 
-body dialog.salvage .salvage-row b{color:#fff!important}
-body dialog.salvage .salvage-receipt b,body dialog.salvage .salvage-empty b{color:#ffdf68!important}
-body dialog.salvage .salvage-receipt .pay-row>span{width:auto;height:auto;overflow:visible;background:none;border:0;color:white;text-align:right;padding:0;line-height:1;gap:4px;font:inherit}
-body dialog.salvage .pay-row .unit-text{border:0;min-width:0}
-body dialog.salvage .salvage-receipt .split-hint{color:#d9d9fc;font-size:.93em}
-body dialog.salvage .salvage-row [data-pick]{border-radius:3px!important}
-body dialog.salvage.menu-detail[open] button:not([data-pick]){box-shadow:inset 0 2px #ffffff45,inset 0 -3px #0e122866,0 2px #080824!important}
+body dialog.smithy .salvage .salvage-row b{color:#fff!important}
+body dialog.smithy .salvage .salvage-receipt b,body dialog.smithy .salvage .salvage-empty b{color:#ffdf68!important}
+body dialog.smithy .salvage .salvage-receipt .pay-row>span{width:auto;height:auto;overflow:visible;background:none;border:0;color:white;text-align:right;padding:0;line-height:1;gap:4px;font:inherit}
+body dialog.smithy .salvage .pay-row .unit-text{border:0;min-width:0}
+body dialog.smithy .salvage .salvage-receipt .split-hint{color:#d9d9fc;font-size:.93em}
+body dialog.smithy .salvage .salvage-row [data-pick]{border-radius:3px!important}
 
-.split-filters{display:grid;grid-template-columns:1fr 1fr 1.24fr;gap:5px}
-.split-filters select{width:100%;min-width:0;max-width:100%;margin:0;min-height:40px;border:1.5px solid #726cbd;background:#242155;color:#fff;font:inherit;font-size:.94em;border-radius:9px;padding:1px 4px}
-body dialog.salvage .split-alert{padding:6px 8px;color:#ffdd78;background:#771e49;border:1px solid #da638b;border-radius:8px}
+.split-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.split-filters select{width:100%;min-width:0;max-width:100%;margin:0;min-height:40px;border:1.5px solid #486a85;background:#112238;color:#fff;font:inherit;font-size:.94em;border-radius:9px;padding:1px 4px}
+body dialog.smithy .salvage .split-alert{padding:6px 8px;color:#ffdd78;background:#771e49;border:1px solid #da638b;border-radius:8px}
 @media(max-height:690px){
- body dialog.salvage.menu-detail[open]{padding:10px;gap:6px;max-height:calc(100dvh - 85px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
- body dialog.salvage.menu-detail button{min-height:38px}
  .salvage-receipt{padding:4px 1px;gap:4px}
 }
 
 /* Keep the final destructive button away from the preceding review tap. */
-body dialog.salvage.split-review.menu-detail .salvage-cta{flex-direction:row-reverse}
-body dialog.salvage.menu-detail .salvage-auto button{padding:5px 6px;min-height:42px}
-body dialog.salvage.menu-detail .salvage-auto [data-reserve][aria-pressed=true]{background:linear-gradient(#206788,#174465)!important;color:#8fffe9!important;border-color:#69d6d0}
-body dialog.salvage.menu-detail.split-review .split-alert{padding:6px;background:#562447;color:#ffe0bc!important;text-align:center;font-size:1em;border-radius:9px}
-body dialog.salvage.menu-detail.split-review:not(.forge) [data-take]{background:linear-gradient(#ffc58d,#ff9352)!important}
-body main .gear-screen.rush-panel[data-dock] .detail button.gear-fuse:enabled{background:linear-gradient(#946eff,#6036be)!important;color:white!important;border-color:#b296ff}
-body main .gear-screen.rush-panel[data-dock] .detail .gear-purse{background:#111b46;padding:8px;border-radius:10px;color:#f9e9a1;text-align:center}
-body main .gear-screen.rush-panel[data-dock] .detail .gear-purse b{color:#89eafa!important}
+body dialog.smithy .salvage.split-review .salvage-cta{flex-direction:row-reverse}
+body dialog.smithy .salvage .salvage-auto button{padding:5px 6px;min-height:42px}
+body dialog.smithy .salvage.split-review .split-alert{padding:6px;background:#562447;color:#ffe0bc!important;text-align:center;font-size:1em;border-radius:9px}
+body dialog.smithy .salvage.split-review:not(.forge) [data-take]:enabled{
+ color:#fff;text-shadow:0 2px #96233c;background:linear-gradient(#ff7b88,#e13955);border-color:#ffac9c;box-shadow:inset 0 2px #fff4,inset 0 -3px #b3264b,0 2px #280d2c
+}
 @media(max-width:355px){
- body dialog.salvage.menu-detail .salvage-auto{gap:3px}
- body dialog.salvage.menu-detail .salvage-auto button{line-height:1.25;font-size:12px}
+ body dialog.smithy .salvage .salvage-auto{gap:3px}
+ body dialog.smithy .salvage .salvage-auto button{line-height:1.25;font-size:12px}
 }
-
-body dialog.salvage.menu-detail[open]:not(.stage-map){
- --sheet-scale:.97;width:min(96vw,454px);font-size:clamp(13px,3.6vw,16px)
+body dialog.smithy .salvage .salvage-row [data-pick]{min-width:0}
+body dialog.smithy .salvage .salvage-row .tiny-gear .gear-flag b{color:var(--grade)!important}
+body dialog.smithy .salvage-receipt:has(.split-hint){justify-content:center}
+body dialog.smithy .salvage-row [data-all-stack]{max-width:28%;padding:4px;overflow-wrap:anywhere}
+body dialog.smithy .salvage .salvage-auto{
+ background:linear-gradient(110deg,#543657ed,#112238a6),url('./neon-skyline.webp') center /cover;
+ padding:5px;border-radius:13px;border:1px solid #a26584
 }
-body dialog.salvage.menu-detail[open]:not(.stage-map) button{min-width:42px;min-height:42px}
-body dialog.salvage.menu-detail[open]:not(.stage-map) p{font-size:clamp(12px,3.3vw,15px)}
-body dialog.salvage.menu-detail[open]:not(.stage-map) .salvage-row [data-pick]{min-width:0}
-body dialog.salvage.menu-detail[open]:not(.stage-map) .salvage-row .tiny-gear .gear-flag b{color:var(--grade)!important}
+body dialog.smithy .salvage .salvage-auto select{border-color:#966889}
+body dialog.smithy .salvage .salvage-auto button[data-spares]:enabled{box-shadow:inset 0 2px #fff6,inset 0 -3px #cd6450,0 2px #28102d}
+body dialog.smithy .salvage .salvage-auto select{flex:0 0 37%}
+body dialog.smithy .salvage .salvage-auto button[data-spares]{min-width:0;letter-spacing:-.04em}
+body dialog.smithy .salvage .salvage-auto button[data-spares]:enabled{background:linear-gradient(#ffcb91,#ff935a);color:#342036;border-color:#ffddaf}

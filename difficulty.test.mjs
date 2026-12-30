@@ -11,7 +11,7 @@ const m=mod.exports,s=m.initial(),r=s.run
 let seed=73
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 r.xp=1e8
-s.up.fill(9999)
+s.up.fill(3000)
 s.crew[r.pilot].lv=20;s.armory.levels[r.pilot]=30
 for(let i=0;i<8;i++)s.load[i]=m.give(s,i*6,5).uid
 for(let d=0;d<5;d++){

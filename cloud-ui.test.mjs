@@ -1,5 +1,7 @@
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+const [attack]=JSON.parse(readFileSync(new URL('./src/data/autoTraining.json',import.meta.url)))
 
 const browser=await chromium.launch({channel:'chrome'})
 const origin=process.env.TEST_ORIGIN||'http://localhost:5173'
@@ -97,15 +99,15 @@ try{
  await click('Google로 로그인')
  await click('게스트 진행도 가져오기')
  
- await page.getByRole('button',{name:/공격력/}).click()
+ await page.locator('.training-row[data-stat="0"] [data-count="1"]').click()
  await page.waitForFunction(async()=>JSON.parse((await fetch('/cloud-fixture').then(r=>r.json())).payload).up[0]===1)
  await page.reload()
  await page.locator('.power-key').filter({hasText:/1-5.*18%/}).waitFor({timeout:6000})
  await click('설정');await click('계정 · 진행도')
  await click('로그아웃')
- await page.getByText(/750 G/).waitFor()
+ await page.getByRole('button',{name:'골드 750',exact:true}).waitFor()
  assert.deepEqual(errors,[])
- assert.equal(JSON.parse(remote.payload).gold,725)
+ assert.equal(JSON.parse(remote.payload).gold,750-attack.price)
  assert.equal(JSON.parse(remote.payload).run.outage.count,3)
  console.log('Google account UI: guest import, progression sync, resume and logout passed against mock services')
 }finally{await browser.close()}

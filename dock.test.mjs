@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
@@ -12,7 +13,7 @@ try{
  const shot=name=>p.screenshot({path:'reports/'+name+'.png'})
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
@@ -21,13 +22,23 @@ try{
  const bar=p.locator('.town-dock'),home=p.locator('.lobby-back')
  assert.equal(await bar.locator('button').count(),7)
  assert.equal(await p.getByText('보급',{exact:true}).count(),0)
- assert.deepEqual(await bar.locator('button>span').allInnerTexts(),['도감','업적','장비','전투','스킬','유물','상점'])
+ assert.deepEqual(await bar.locator('button>span').allInnerTexts(),['업적','장비','유물','전투','스킬','뽑기','상점'])
  assert(await bar.locator('button').first().isEnabled())
  assert(await p.getByRole('button',{name:'랭킹',exact:true}).isEnabled())
- await press('.town-dock .field-guide')
+ const draw=bar.getByRole('button',{name:'뽑기',exact:true})
+ assert(await draw.isDisabled())
+ assert.equal(await bar.locator('button:disabled').count(),1)
+ assert.equal(await bar.locator('button').nth(3).getAttribute('aria-label'),'전투')
+ assert.equal(await bar.locator('.field-guide').count(),0)
+ const here=await draw.boundingBox()
+ await p.touchscreen.tap(here.x+here.width/2,here.y+here.height/2);await step(130)
+ assert(await p.locator('.home .city-run').isVisible())
+ assert.equal(await p.locator('dialog[open],.home .weekly-key,.home .next-step').count(),0)
+ await press('.city-run .field-guide')
  assert.deepEqual(await p.locator('.combat-book nav button').allInnerTexts(),['무기','패시브','스킬','진화','장비','적과 보스'])
  await tap('스킬 도감')
  assert.equal(await p.locator('.library-row').count(),49)
+ assert.equal(await home.getAttribute('aria-label'),'로비')
  await tap('로비')
  assert.equal(await bar.locator('.launch .power-key').count(),1)
  assert.notEqual(await p.locator('.battle-strip .ability').first().evaluate(el=>getComputedStyle(el).backgroundImage),'none')
@@ -52,18 +63,37 @@ try{
    style.setProperty('--top',a+'px');style.setProperty('--bottom',b+'px')
   },[top,bottom])
   await step(120)
-  const initial=await bar.boundingBox()
+  const initial=await bar.boundingBox(),key=await bar.locator('.launch').boundingBox()
+  assert(key.y>=initial.y&&key.y+key.height<=initial.y+initial.height-bottom+.5)
+  assert.equal(await bar.locator('.launch .keyboard-hit').count(),1)
+  assert(!/로비/.test(await p.locator('.identity b').innerText()))
+  const fits=await p.evaluate(()=>{
+   const bounds=s=>document.querySelector(s).getBoundingClientRect()
+   const rank=bounds('.reserved-rank'),guide=bounds('.field-guide'),map=bounds('.map-open')
+   const left=bounds('.battle-strip'),right=bounds('.route')
+   return rank.right<=guide.left&&guide.right<=map.left+.5&&Math.abs(guide.top-rank.top)<1&&
+    guide.width>=44&&guide.height>=44&&Math.abs(left.right-right.left)<1.2&&
+    Math.abs(left.top-right.top)<1&&Math.abs(left.bottom-right.bottom)<1&&
+    !document.querySelector('.city-run .route,.home .next-step,.home .weekly-key')
+  })
+  assert(fits,'shortcut or progress strip overlap '+width)
   for(const i of [0,1,3,4,5]){
    await tab(i);await step(120)
    assert(!(await bar.isVisible())&&await home.isVisible())
+   assert.equal(await home.getAttribute('aria-label'),'전투 준비')
+   assert.equal(await home.locator('svg.battle-ready').count(),1)
+   const ready=await home.boundingBox()
+   for(const dim of ['x','y','width','height'])assert(Math.abs(ready[dim]-key[dim])<.6,[width,i,dim,ready[dim],key[dim]].join(' / '))
    const check=await p.evaluate(()=>{
     const el=s=>document.querySelector(s),rect=s=>el(s).getBoundingClientRect()
-    const a=rect('.menu-art'),w=rect('.wallet-line'),t=rect('.menu-art h2'),h=rect('.lobby-back')
+    const a=rect('.menu-art'),t=rect('.menu-art h2'),h=rect('.lobby-back')
+    const gear=!!el('.gear-screen'),fund=gear?'.stock-wallet':'.wallet-line',w=rect(fund)
     const problems=[]
-    if(w.left<t.right-1||w.right>h.left+1||w.y<a.top||w.bottom>a.bottom+1)problems.push('wallet overlaps')
-    if(a.height>79||h.height<42||h.bottom>a.bottom+2)problems.push('unsafe header')
-    if(el('.wallet-line').children.length!==3)problems.push('wallet')
-    for(const q of ['.lobby-back','.wallet-line']){
+    if(!gear&&(w.left<t.right-1||w.right>a.right+1||w.y<a.top||w.bottom>a.bottom+1))problems.push('wallet overlaps')
+    if(a.height>79||h.height<44||h.y<a.bottom)problems.push('unsafe header or return control')
+    if(!gear&&el(fund).children.length!==3)problems.push('wallet')
+    if(gear&&el(fund).querySelectorAll('span').length<2)problems.push('gear wallet')
+    for(const q of gear?['.lobby-back','.gear-stock']:['.lobby-back',fund]){
      const b=rect(q)
      if(!el(q).contains(document.elementFromPoint(b.x+b.width*.5,b.y+b.height*.5)))problems.push(q+' blocked')
     }
@@ -81,6 +111,10 @@ try{
    }else if(i===3){
     await press('.wallet-line')
     assert.match(await p.locator('dialog[open]').innerText(),/12,45/)
+   }
+   if(await p.locator('dialog[open]').count()){
+    const detail=await p.locator('dialog[open]').last().boundingBox()
+    assert(detail.y+detail.height<=ready.y+1,'detail covers return key')
    }
    await press('.lobby-back')
    assert.equal(await p.locator('dialog[open]').count(),0)

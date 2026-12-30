@@ -20,9 +20,6 @@
 .home .city-run .pilot-unit,.home .unit{bottom:15%;filter:drop-shadow(0 4px 2px #33152150)}
 .home .city-run .pilot-unit{width:32%;left:6%;height:35%}
 .home .city-run .battle-layer{top:4%}
-.home .city-run .route{background:#3b2531ee;border:2px solid #291820;left:8%;width:84%;color:white;text-align:center;padding:.7cqw 3cqw;bottom:.8cqw}
-.home .route>div:first-child{justify-content:center;margin:0 0 .5cqw}
-.home .route .meter div{background:#ffcb39}
 .home .city-run .nameplate,.home .unit b{background:#45272ddd;color:#fff2ce}
 .home .city-run .rack{opacity:.75}
 .home .command{padding:2cqw 3cqw;gap:2cqw;border-top:3px solid var(--cocoa)}
@@ -60,8 +57,6 @@ section.gear-screen article{width:100cqw!important;height:100%;max-height:none;b
 .gear-screen .columns{min-height:110px;flex:1;margin:0;background:#ffefce;border-radius:12px}
 .gear-screen .columns .catalog{height:100%;max-height:none;margin:0;border:2px solid #452734;background:#ffefce;padding:1.5cqw;overscroll-behavior:contain}
 .gear-screen .catalog .gear-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
-.gear-screen .filters{background:#ffefce;top:-1.5cqw}
-.gear-screen .filters select{background:#fff8e7;border-color:#4f2d2a;box-shadow:none;min-height:38px}
 .gear-screen .catalog .gear-grid button{background:none;border:none;box-shadow:none;line-height:1.2;padding:0;font-size:max(10px,2.7cqw);overflow-wrap:anywhere}
 .gear-screen .gear-grid .gear-pic{background:color-mix(in srgb,var(--grade) 70%,white);border:2px solid var(--cocoa);width:100%;display:grid;place-items:center}
 .gear-screen .gear-grid .gear-pic small{right:0;bottom:0}
@@ -69,16 +64,12 @@ section.gear-screen article{width:100cqw!important;height:100%;max-height:none;b
 .gear-screen .bag-tools{display:flex;gap:2cqw}
 .gear-screen .bag-tools button{font-size:3.5cqw;margin:0}
 .gear-screen .note{font-size:3cqw;color:#5a3429}
-.gear-screen .columns .detail{position:absolute;bottom:0;left:0;width:100%;height:auto;max-height:77%;z-index:10;background:#fff8e7;box-shadow:0 0 0 120dvh #271829aa;border:3px solid var(--cocoa);border-radius:20px 20px 0 0;padding:2cqw 3cqw}
-.gear-screen .detail .close-gear{margin-left:auto;position:sticky;top:0;z-index:1;width:20%;display:block}
 @media(max-height:680px){
  .home article:has(.city-run){grid-template-rows:auto auto minmax(190px,1fr) auto auto auto}
  .home .city-run header p{display:none}
- .home .city-run .route{bottom:0;padding:0 1cqw;font-size:11px}
  .home .city-run .nameplate{display:none}
  .home .city-run .pilot-unit,.home .unit{bottom:18%}
  .gear-screen .gear-bar button{min-height:38px}
  .gear-screen .outfit .gear-hero img{height:65%}
 }
 @media(prefers-reduced-motion:reduce){.home .horizon{animation:none}}
-.gear-screen .gear-cover{position:absolute;inset:0;z-index:9;touch-action:none}

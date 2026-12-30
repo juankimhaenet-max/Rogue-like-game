@@ -27,10 +27,10 @@ assert.throws(()=>reload({...updated,armory:{...updated.armory,levels:[0,0,31]}}
 const saved=initial()
 saved.smith.scrolls.fill(500);saved.gold=50000;saved.alloy=5000;saved.core=20
 const all=Array.from({length:9},(_,i)=>m.give(saved,i,i))
-for(let i=0;i<all.length;i++)assert(m.upgrade(saved,all[i],i+1))
+for(let i=0;i<all.length;i++)for(let lv=all[i].lv+1;lv<=i+1;lv++)assert(m.upgrade(saved,all[i],lv))
 const value=JSON.stringify(saved)
 saved.load[0]=all[0].uid
-saved.presets[0]=[all[1].uid];all[2].lock=true
+all[1].lock=true;all[2].lock=true
 for(const g of all.slice(0,3)){
  const before=JSON.stringify(saved)
  assert(!m.dismantle(saved,[all[4],g]))

@@ -1,4 +1,4 @@
-import {regular,crafted,dropSlots} from './gearCatalog'
+import {models,dropSlots} from './gearCatalog'
 import rules from '../data/progression.json'
 import {endStage,allStages,rules as campaign} from './campaign'
 import type {Profile} from '../meta'
@@ -21,13 +21,14 @@ export function stageName(n:number){
 export const stageGoal=(n:number)=>n?stageName(n)+' 돌파':'처음부터'
 export const reached=(s:Profile,n:number)=>s.run.best>=n
 export const itemPool=(s:Profile)=>rules.gear.filter((n,i)=>reached(s,n)||s.seconds>=rules.gearSeconds[i]).length
-// One item per set in each of the eight slots. Roll the slot independently of its set.
+// Slot and set keep their previous odds. Split only the roll inside each model group.
 export function gearFromRoll(s:Profile,roll:number){
  const n=Math.min(1-Number.EPSILON,Math.max(0,roll))*dropSlots,slot=Math.floor(n)
- return regular[Math.floor((n-slot)*itemPool(s))][slot]
+ const pick=(n-slot)*itemPool(s),set=Math.floor(pick)
+ const ids=models[set][slot]
+ return ids[Math.min(ids.length-1,Math.floor((pick-set)*ids.length))]
 }
 export const relicOpen=(s:Profile,id:number)=>s.vault[id]?.lv>0||reached(s,rules.relics[Math.floor(id/3)])||s.seconds>=rules.relicSeconds[Math.floor(id/3)]
-export const canCraft=(s:Profile)=>reached(s,rules.craft)||s.seconds>=120||s.seen.some(crafted)
 export const canInvest=(s:Profile)=>((reached(s,rules.talent)||s.seconds>=60)&&s.runs>0)||s.tree.some(Boolean)
 export const autoOpen=(s:Profile,h:number,i:number,lv:number)=>s.crew[h].lv>=lv&&reached(s,rules.auto[i])
 export function chapterIndex(s:Profile){

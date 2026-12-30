@@ -2,7 +2,7 @@ import {Practice,finishPractice,practiceCard} from './application/practice'
 import {practiceChoice,practiceSummary,updatePractice} from './presentation/practice'
 import {frameReady} from './domain/identity'
 import {avatar,playerCard} from './presentation/playerCard'
-import {weeklyLabel,weeklyRoom,weeklyPause,weeklyResult} from './presentation/weekly'
+import {weeklyRoom,weeklyPause,weeklyResult} from './presentation/weekly'
 import {enterWeekly,finishWeekly} from './application/weekly'
 import {goalStrip,targetCard,bindPins,draftRecipe} from './presentation/evolution'
 import {offerCut,showWeakened} from './presentation/firstCut'
@@ -12,10 +12,12 @@ import {betaStore,storefront,type Visit} from './presentation/betaStore'
 import {lobbyDots} from './presentation/actionDots'
 import {claimable,redeem} from './application/betaShop'
 import {sector} from './domain/campaign'
-import {bonus,quote,trainingMax,training} from './domain/training'
+import {bonus,recommendedTraining,trainingMax,training,trainingPlan} from './domain/training'
+import {lobbyTraining} from './presentation/lobbyTraining'
+import './presentation/lobbyTraining.css'
 import {paintLane} from './presentation/lane'
 import {canForge,canLevel,unlockedCount} from './domain/pilotGrowth'
-import {homeIcon,moveArt,lockIcon} from './presentation/autoArt'
+import {moveArt,lockIcon} from './presentation/autoArt'
 import {encounter,refreshEquipment} from './domain/encounter'
 import {nextStep,showStep} from './presentation/nextStep'
 import {encode,capacityHint,cloudLimit,byteSize} from './infrastructure/profileCodec'
@@ -116,7 +118,10 @@ function backupRun(g:Game,force=false){
   persist()
  }
 }
-function persist(){
+// An accelerated press still journals every purchase. Coalesce its cloud uploads.
+let trainingFlush=0
+function persist(){return commitProfile(false)}
+function commitProfile(series:boolean){
  let committed=false
  if(blocked)return false
  const key=saveKey()
@@ -138,13 +143,21 @@ function persist(){
  }else if(!hint)largeWarning=''
  if(account&&!testing&&bytes<=cloudLimit){
  account.stage(save,account.pending?.base??account.revision)
- void account.flush().catch(()=>{})
+  const owner=account
+  window.clearTimeout(trainingFlush)
+  if(series)trainingFlush=window.setTimeout(()=>{
+   if(account===owner&&!testing&&!blocked&&!owner.conflict)void owner.flush().catch(()=>{})
+  },450)
+  else void owner.flush().catch(()=>{})
  }
  }catch{alert('저장 공간을 확인하세요.')}
  return committed
  }
-function button(label:string,action:()=>void,cls=''){
- const b=document.createElement('button');b.innerHTML=label;b.className=cls;b.onclick=()=>{sound(450);action()};return b
+function button(label:string,action:(()=>void)|null,cls=''){
+ const b=document.createElement('button');b.innerHTML=label;b.className=cls
+ if(action)b.onclick=()=>{sound(450);action()}
+ else b.disabled=true
+ return b
 }
 function show(html:string,...buttons:HTMLElement[]){
  releaseTouch()
@@ -352,7 +365,7 @@ function idle(dt:number,now:number){
  if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
-  if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()
+  if(lobby){update(panel,save,now<until?banner:'');syncStrip();syncTraining()
    if(!save.cutGuide)offerCut(save,persist,()=>start(true))
   }
   else {syncPage?.(tasks);syncWallet(panel,save)}
@@ -365,15 +378,25 @@ function idle(dt:number,now:number){
 }
 import {menuHeader,syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
+import {lobbyReturn} from './presentation/rushGlyphs'
+import {battleReady} from './presentation/keyboardHit'
 let syncDots:ReturnType<typeof lobbyDots>|undefined
 const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
-const toLobby=button(homeIcon+'로비',()=>{
+const toLobby=button('',()=>{
  document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
  panel.inert=false
  home()
 },'lobby-back')
+toLobby.title='자동전투 로비로 돌아가기'
+function syncReturn(prepare:boolean){
+ if(toLobby.classList.contains('prepare-key')===prepare&&toLobby.firstChild)return
+ toLobby.classList.toggle('prepare-key',prepare)
+ toLobby.innerHTML=prepare?battleReady+'<span>전투 준비</span>':lobbyReturn
+ toLobby.setAttribute('aria-label',prepare?'전투 준비':'로비')
+ toLobby.setAttribute('aria-description',toLobby.title)
+}
 panel.parentElement!.append(dock,toLobby)
 mountScenes(panel)
 panel.addEventListener('click',e=>{
@@ -393,9 +416,14 @@ import {claimGoals} from './application/claimGoals'
 import {achievements} from './presentation/achievements'
 import './presentation/goals.css'
 let syncPage:((tasks:ReturnType<typeof goals>)=>void)|undefined
-function saveBuild(){refreshEquipment(save);persist()}
+function saveBuild(){
+ const saved=!!persist()
+ if(saved)refreshEquipment(save)
+ return saved
+}
 function openWallet(g?:Goal){
  wallet(save,g,way=>{
+  document.querySelector<HTMLDialogElement>('dialog.smithy[open]')?.close()
   if(way==='goals')openGoals(g)
   else if(way==='battle')start()
   else if(way==='gear')openBase(0)
@@ -406,18 +434,17 @@ function returnToGoal(g:Goal){
  if(g.screen==='skills')return openSkills()
  if(g.screen==='talents')return openBase(4,g.row)
  if(g.screen==='vault')return openVault()
- if(g.screen==='gear')return openBase(0,g.item)
+ if(g.screen==='gear')return openBase(0,g.item,undefined,true)
  home()
  const list=panel.querySelector<HTMLElement>('.training')!
- list.dataset.count=String(g.count||1)
- syncTraining()
  const row=list.querySelector<HTMLElement>('[data-stat="'+(g.row??0)+'"]')
  if(!row)return
  const box=list.getBoundingClientRect()
  const y=(row.getBoundingClientRect().top-box.top)*list.offsetWidth/box.width
  list.scrollTop+=y-list.querySelector('.training-modes')!.clientHeight-5
  row.classList.add('returned')
- row.querySelector<HTMLElement>('[role=button],button:enabled')?.focus({preventScroll:true})
+ const target=row.querySelector<HTMLElement>('button:enabled')
+ target?.focus({preventScroll:true})
 }
 function openGoals(g?:Goal,report?:()=>void){
  syncPage=achievements(panel,save,ids=>{
@@ -433,11 +460,11 @@ function openGoals(g?:Goal,report?:()=>void){
  },way=>way==='home'?home():start(),g,returnToGoal,report)
  menu(1)
 }
-function openBase(tab:number,item?:number,report?:()=>void){
+function openBase(tab:number,item?:number,report?:()=>void,showTuning=false){
  dress(save)
  syncPage=base(save,hero,i=>{
   save.run.pilot=hero=i
- },saveBuild,start,{tab,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report})
+ },saveBuild,start,{tab,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning})
 }
 let challenge:{client:LeagueClient;entry:Ticket}|undefined
 function openRanking(focus=false){
@@ -497,20 +524,30 @@ function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},openWallet,st
 function menu(active:number){
  const lobby=active===3
  if(!lobby)updateDialogue=undefined
- const actions=[openGoals,()=>openBase(0),start,openSkills,openVault,openShop]
- const names=['업적','장비','전투','스킬','유물','상점']
+ // IDs also drive reward dots and screen state. Keep them independent of position.
+ const entries=[
+  [1,'업적',openGoals],[2,'장비',()=>openBase(0)],[5,'유물',openVault],
+  [3,'전투',start],
+  [4,'스킬',openSkills],[7,'뽑기',null],[6,'상점',openShop]
+ ] as const
  panel.dataset.dock=String(active)
- const guide=button(lobbyIcon('book')+'<span>도감</span>',()=>book(0),'field-guide')
- guide.setAttribute('aria-label','전투 도감')
- dock.replaceChildren(guide,...names.map((name,index)=>{
-  const i=index+1
-  const b=button((i===6?storefront:railIcon(i,lobby))+'<span>'+name+'</span>',()=>{
+ // Only primary dock destinations use the shared bottom slot. Auxiliary pages keep their corner control.
+ const prepare=!lobby&&entries.some(([id])=>id===active)
+ panel.toggleAttribute('data-prepare',prepare)
+ if(!lobby)syncReturn(prepare)
+ dock.replaceChildren(...entries.map(([i,name,action])=>{
+  const icon=i===6?storefront:railIcon(i,lobby)
+  const b=button(icon+'<span>'+name+'</span>',action?()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
-   actions[index]()
-  },i===3?'center-key'+(lobby?' launch':''):'')
+   action()
+  }:null,i===3?'center-key'+(lobby?' launch':''):'')
   b.dataset.menu=String(i)
   b.setAttribute('aria-label',name)
+  if(!action){
+   b.title='뽑기 준비 중'
+   b.setAttribute('aria-description','준비 중')
+  }
   if(i===3&&lobby)b.insertAdjacentHTML('beforeend','<small class="power-key"></small>')
   if(i===active)b.setAttribute('aria-current','page')
   if((i===4&&(canForge(save)||canLevel(save)))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
@@ -547,7 +584,7 @@ function home(){
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
    ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
-  const guide=button('<i aria-hidden="true">?</i>가이드',()=>details('growth',save,persist,home,start,()=>book(3),beginPractice),'help-key')
+  const guide=button('<i aria-hidden="true">?</i>가이드',openGuide,'help-key')
   guide.setAttribute('aria-label','가이드')
   guide.setAttribute('aria-haspopup','dialog')
   panel.querySelector('header')!.append(guide)
@@ -589,29 +626,12 @@ function home(){
  rank.className='history-key reserved-rank'
  rank.setAttribute('aria-label','랭킹')
  rank.innerHTML='<svg class="lobby-icon" viewBox="0 0 48 48" aria-hidden="true" stroke="#191535" stroke-width="3" stroke-linejoin="round"><path d="M4 23H17V40H4Z" fill="#c3dbff"/><path d="M31 27H44V40H31Z" fill="#e7a875"/><path d="M16 17H32V40H16Z" fill="#ffd251"/><path d="M24 2L27 8L34 9L29 14L30 21L24 18L18 21L19 14L14 9L21 8Z" fill="#fff57b"/><path d="M21 28L25 25V35" fill="none" stroke-width="3.8"/></svg>랭킹'
- panel.querySelector('.city-run')!.append(rank)
- const week=button(weeklyLabel(save),()=>openWeekly(),'weekly-key')
- week.setAttribute('aria-label','주간 서버')
- week.classList.toggle('earned',save.weekly.unlocked)
- panel.querySelector('.route>div')!.append(week)
+ const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
+ guide.setAttribute('aria-label','전투 도감')
+ panel.querySelector('.city-run')!.append(rank,guide)
  const strip=button('',openSkills,'battle-strip')
  strip.setAttribute('aria-label','로비 자동 스킬 보기')
- const next=button('',()=>{
-  const action=next.dataset.step
-  if(action==='crew'){
-   const focus=arrivals.get(save)?.pilot??crewGates.indexOf(nextRecruit(save)!)
-   arrivals.delete(save)
-   syncStrip()
-   crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
-  }
-  else if(action==='train')returnToGoal(trainingGoal(save,Number(next.dataset.row),1))
-  else if(action==='goals')openGoals()
-  else if(action==='gear')openBase(0)
-  else if(action==='vault')openVault()
-  else if(action==='skills')openSkills()
-  else details(action!,save,persist,home,start,()=>book(3),beginPractice)
- },'next-step')
- panel.querySelector('article')!.append(strip,next)
+ panel.querySelector('article')!.append(strip)
  showRecruit()
  syncStrip()
  mountTraining()
@@ -649,12 +669,33 @@ function book(page:number){
  })
  panel.querySelector('nav')!.append(...tabs)
 }
-function syncStrip(tasks=goals(save)){
+function openGuide(){
+ const arrival=arrivals.get(save)
+ const pilot=arrival&&arrival.until>performance.now()?arrival.pilot:undefined
+ const step=nextStep(save,encounter(save),pilot)
+ const next=button('',()=>{
+  next.closest('dialog')?.close()
+  const {action}=step
+  if(action==='crew'){
+   const focus=pilot??crewGates.indexOf(nextRecruit(save)!)
+   arrivals.delete(save)
+   home()
+   crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
+  }
+  else if(action==='train')returnToGoal(trainingGoal(save,step.row??0,1))
+  else if(action==='gear')openBase(0)
+  else if(action==='vault')openVault()
+  else if(action==='skills')openSkills()
+  else details(action,save,persist,home,start,()=>book(3),beginPractice)
+ },'next-step')
+ showStep(next,step)
+ details('growth',save,persist,home,start,()=>book(3),beginPractice,next)
+}
+function syncStrip(){
  const strip=panel.querySelector<HTMLElement>('.battle-strip')
  if(!strip)return
  const arrived=arrivals.get(save)
  if(arrived&&arrived.until<performance.now())arrivals.delete(save)
- showStep(panel.querySelector<HTMLButtonElement>('.next-step')!,nextStep(save,tasks,encounter(save),arrivals.get(save)?.pilot))
  const h=save.run.pilot,n=unlockedCount(save),lv=save.crew[h].lv,key=[h,n,lv].join('/')
  if(strip.dataset.key!==key){
   strip.dataset.key=key
@@ -665,111 +706,54 @@ function syncStrip(tasks=goals(save)){
  if(a)strip.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('firing',i<n&&a.g.t-(i?a.last[i]:a.g.signature.burstAt)<.55))
 }
 
-function scrollCue(list:HTMLElement){
- list.classList.toggle('more-upgrades',list.scrollHeight-list.scrollTop>list.clientHeight+2)
-}
-const trainingBounds=new ResizeObserver(items=>items.forEach(item=>scrollCue(item.target as HTMLElement)))
-function mountTraining(){
- const list=document.createElement('div')
- list.className='training'
- list.setAttribute('aria-label','로비 강화')
- list.setAttribute('role','group')
- list.dataset.count='1'
- const modes=document.createElement('div')
- modes.className='training-modes'
- modes.innerHTML='로비 강화<i class="scroll-cue" aria-hidden="true"></i>'
- for(const n of [1,10,100]){
-  const mode=button('×'+n,()=>{list.dataset.count=String(n);syncTraining()})
-  modes.append(mode)
- }
- list.append(modes)
- training.forEach(({name},i)=>{
-  const row=document.createElement('div')
-  row.className='training-row'
-  row.dataset.stat=String(i)
-  row.innerHTML=upgradeIcon(i)+'<div class="train-info"><b>'+name+'</b><small></small><div class="bonus"></div></div>'
-  const buy=button('',()=>{
-   const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count),i)
-   if(blocked||!n||price>save.gold)return
-   save.gold-=price;save.up[i]+=n
-   if(!persist()){
-    save.gold+=price;save.up[i]=level
-    syncTraining();return
-   }
-   row.classList.remove('returned')
-   refreshEquipment(save)
-   update(panel,save,performance.now()<until?banner:'')
-   syncTraining()
-   celebrate(row.querySelector('.lobby-icon'),'Lv.'+save.up[i])
-   prizePulse(row.querySelector('.bonus'))
-   prizePulse(panel.querySelector('.combat-power strong'),80)
-   if(save.up[i]===trainingMax||Math.floor(level/10)<Math.floor(save.up[i]/10)){
-    const major=save.up[i]===trainingMax||Math.floor(level/100)<Math.floor(save.up[i]/100)
-    rewardMoment({area:'street',key:'training',title:name+' Lv.'+save.up[i],detail:save.up[i]===trainingMax?'최고 레벨 달성':'누적 효과 +'+Number(bonus(i,save.up[i]).toFixed(2))+training[i].unit,
-     art:upgradeIcon(i),size:major?1:0,tone:major?undefined:aquaSky})
-   }
-  })
-  row.onclick=e=>{
-   if(!row.classList.contains('short')||buy.contains(e.target as Node))return
-   openWallet(trainingGoal(save,i,Number(list.dataset.count)))
-  }
-  row.onkeydown=e=>{
-   if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}
-  }
-  row.append(buy);list.append(row)
- })
- panel.querySelector('article')!.append(list)
- list.onscroll=()=>scrollCue(list)
- trainingBounds.disconnect()
- trainingBounds.observe(list)
- syncTraining()
-}
+let renderTraining:ReturnType<typeof lobbyTraining>|undefined
 function syncTraining(){
- const count=Number(panel.querySelector<HTMLElement>('.training')?.dataset.count)
- const failure=encounter(save)?.lastFailure
- const firstBoost=save.lesson==='done'&&count===1&&save.run.best<15
-  ?[0,1].find(i=>!save.up[i]&&save.gold>=quote(0,1,i).price):undefined
- const suggest=firstBoost??(failure==='hp'?1:failure==='time'&&save.gold>=quote(save.up[4],count,4).price?4:failure==='time'||save.up.every(lv=>lv===0)?0:-1)
- panel.querySelectorAll('.training-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(count===10**i)))
- panel.querySelectorAll<HTMLElement>('.training-row').forEach((row,i)=>{
-  const {name,unit}=training[i],lv=save.up[i],{n,price}=quote(lv,count,i),max=lv>=trainingMax
-  const buy=row.querySelector('button')!
-  buy.disabled=blocked||max||save.gold<price
-  row.classList.toggle('suggested',suggest===i&&!buy.disabled)
-  const short=!blocked&&!max&&save.gold<price,key=[lv,count,short].join('/')
-  if(row.dataset.level===key)return
-  row.dataset.level=key
-  row.classList.toggle('short',short)
-  const info=row
-  if(short){
-   info.setAttribute('role','button')
-   info.setAttribute('aria-label',name+' 강화에 '+price+' G 필요 · 재화 얻기')
-   info.setAttribute('aria-haspopup','dialog')
-   info.tabIndex=0
-   buy.setAttribute('aria-hidden','true')
-  }else{
-   for(const k of ['role','tabindex','aria-label','aria-haspopup'])info.removeAttribute(k)
-   buy.removeAttribute('aria-hidden')
+ renderTraining?.(blocked,encounter(save)?.lastFailure)
+}
+function mountTraining(){
+ renderTraining=lobbyTraining(panel.querySelector('article')!,save,(i,count=1,held=false)=>{
+  if(blocked||accountBusy||account?.conflict||!panel.classList.contains('home'))return
+  const plan=i===undefined?recommendedTraining(save.up,save.gold):trainingPlan(save.up,i,count)
+  if(!plan.count)return
+  if(plan.price>save.gold){
+   if(i!==undefined&&!held)openWallet(trainingGoal(save,i,count))
+   return
   }
-  row.querySelector('small')!.textContent='Lv.'+lv
-  row.classList.toggle('capped',max)
-  let digits=2
-  while(n&&digits<4&&bonus(i,lv).toFixed(digits)===bonus(i,lv+n).toFixed(digits))digits++
-  const label=(l:number)=>Number(bonus(i,l).toFixed(digits))+unit
-  const stat=row.querySelector<HTMLElement>('.bonus')!
-  const current='+'+label(lv),next='+'+label(lv+n)
-  const summary=current+(max?'':' → '+next)
-  stat.title=summary
-  const compact=summary.length>16
-  stat.classList.toggle('compact',compact)
-  if(max)stat.textContent=current
-  else if(compact){
-   stat.innerHTML=label(lv).replace('%','')+'<em> → '+label(lv+n)+'</em>'
-  }else stat.innerHTML=current+'<em> → '+next+'</em>'
-  buy.innerHTML=max?'최대 달성':'<span class="train-cta"><strong>'+(short?'골드 얻기 ›':'강화')+'</strong><div>'+icon('coin')+price+'</div></span>'
-  buy.setAttribute('aria-label',name+' Lv.'+lv+(max?' 최대 달성':' 강화 '+price+' G'))
-  buy.setAttribute('aria-description',summary+' · 최대 레벨 '+trainingMax)
+  // Keep the array shared with the live encounter, and commit all six rows once.
+  const prev=save.up.slice(),gold=save.gold,peak=save.run.peak
+  save.up.splice(0,prev.length,...plan.levels)
+  save.gold-=plan.price
+  if(!commitProfile(held)){
+   save.up.splice(0,prev.length,...prev)
+   save.gold=gold;save.run.peak=peak
+   syncTraining()
+   return
+  }
+  sound(450)
+  refreshEquipment(save)
+  update(panel,save,performance.now()<until?banner:'')
+  syncTraining()
+  panel.querySelectorAll<HTMLElement>('.training-row').forEach(row=>{
+   const stat=Number(row.dataset.stat)
+   if(prev[stat]===save.up[stat])return
+   row.classList.remove('returned')
+   prizePulse(row.querySelector('.bonus'))
+   if(i!==undefined&&!held)celebrate(row.querySelector('.lobby-icon'),'Lv.'+save.up[i])
+  })
+  prizePulse(panel.querySelector('.readout-score b'),80)
+  if(held&&i!==undefined&&save.up[i]<trainingMax)return
+  if(i===undefined){
+   const changed=plan.levels.filter((v,k)=>v>prev[k]).length
+   rewardMoment({area:'street',key:'training',title:'추천 강화 +'+plan.count.toLocaleString('ko-KR'),
+    detail:changed+'개 능력치 · '+plan.price.toLocaleString('ko-KR')+' G 사용',art:lobbyIcon('bolt'),size:plan.count>=100?1:0,tone:aquaSky})
+  }else if(save.up[i]===trainingMax||Math.floor(prev[i]/10)<Math.floor(save.up[i]/10)){
+   const major=save.up[i]===trainingMax||Math.floor(prev[i]/100)<Math.floor(save.up[i]/100)
+   rewardMoment({area:'street',key:'training',title:training[i].name+' Lv.'+save.up[i],
+    detail:save.up[i]===trainingMax?'최고 레벨 달성':'누적 효과 +'+Number(bonus(i,save.up[i]).toFixed(2))+training[i].unit,
+    art:upgradeIcon(i),size:major?1:0,tone:major?undefined:aquaSky})
+  }
  })
+ syncTraining()
 }
 function beginPractice(){
  start(false,new Practice(sound))
@@ -894,7 +878,7 @@ function finish(g:Game){
    return ()=>renderReport(top)
   }
   const improve=panel.querySelector<HTMLButtonElement>('[data-improve]')
-  if(improve)improve.onclick=()=>openBase(0,Number(improve.dataset.improve),revisit())
+  if(improve)improve.onclick=()=>openBase(0,Number(improve.dataset.improve),revisit(),true)
   const dodge=panel.querySelector<HTMLButtonElement>('[data-dodge]'),brain=g.boss?.guardian
   if(dodge&&brain)dodge.onclick=()=>practice(g.mission.chapter,(brain.index-1)%2,g.hero,save.run.difficulty,brain.cast)
   bindLoot(panel,result.gains.report,save,uid=>openBase(0,uid,revisit()))
@@ -1235,3 +1219,4 @@ import './presentation/progression.css'
 import './presentation/density.css'
 import './presentation/motion.css'
 import './presentation/dialogue.css'
+import './presentation/nightPanels.css'

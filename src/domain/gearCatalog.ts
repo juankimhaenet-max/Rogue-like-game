@@ -1,17 +1,17 @@
 import gear from '../data/gear.json'
 import sets from '../data/sets.json'
 import slots from '../data/slots.json'
-import recipes from '../data/craft.json'
 import type {Gear,Profile} from '../meta'
 
-// A recipe output can fill a set slot, but must never enter the random loot table.
-const outputs=new Set(recipes.map(r=>r.out))
-export const crafted=(id:number)=>outputs.has(id)
-export const regular=sets.map((_,set)=>slots.map((_,slot)=>{
- const d=gear.find(g=>g.set===set&&g.slot===slot&&!crafted(g.id))
- if(!d)throw new Error('Missing gear '+set+'/'+slot)
- return d.id
+// The same set and slot may have multiple models. Their stable IDs also
+// select the original art atlas, independently of drop and fusion rules.
+export const models=sets.map((_,set)=>slots.map((_,slot)=>{
+ const list=gear.filter(d=>d.set===set&&d.slot===slot).map(d=>d.id)
+ if(!list.length)throw new Error('Missing gear '+set+'/'+slot)
+ return list
 }))
+export const regular=models.map(list=>list.map(ids=>ids[0]))
+export const variantArt=(id:number)=>id>=48&&id<=57
 export const dropSlots=slots.length
 export const activeSet=(counts:number[])=>counts.findIndex(count=>count===dropSlots)
 export function wornPieces(s:Pick<Profile,'bag'|'load'>){

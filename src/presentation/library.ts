@@ -4,11 +4,10 @@ import {emblem,pinButton,bindPins,discoveryLabel} from './evolution'
 import {canPin,compatible} from '../domain/evolutionGoals'
 import {ability,kitIcon} from '../ability'
 import {WAVE_SECONDS} from '../run'
-import {crafted} from '../domain/gearCatalog'
 import {gearArt} from '../gearArt'
-import {fitting} from './gearStudio'
-import {gates,itemPool,routeHint,canCraft} from '../domain/progression'
-import {heroes,colors,grades,slots,sets,relics,fmt,gear,craft,type Profile} from '../meta'
+import {showGearFacts} from './gearCompare'
+import {gates,itemPool,routeHint} from '../domain/progression'
+import {heroes,colors,grades,slots,sets,relics,fmt,gear,type Profile} from '../meta'
 import {canEquipSkill,canEquipWeapon} from '../domain/traits'
 import recipes from '../data/evolutions.json'
 import passives from '../data/passives.json'
@@ -49,29 +48,27 @@ function library(list:HTMLElement,group:Category,status:Category,entries:(i:numb
 }
 const entry=(art:string,name:string,tag:string,details:string,hint:string,tint:string,id:number,skill=false)=>{
  const links=skill?related[id].length:0
- const action=skill?'data-inspect="'+id+'"':'data-try="'+id+'"'
- const caption=skill?'성장 효과'+(links?' · 진화 '+links+'종':''):'착용 미리보기'
+ const action=skill?'data-inspect="'+id+'"':'data-gear-info="'+id+'"'
+ const caption=skill?'성장 효과'+(links?' · 진화 '+links+'종':''):'장비 상세 보기'
  return `<button class="library-row" style="--mark:${tint}" ${action} aria-haspopup="dialog" aria-label="${name} ${tag} ${caption}">${art}<div><div><b>${name}</b><span>${tag}</span>${skill?'<em>'+(links?'진화 '+links+'종':'상세')+' ›</em>':''}</div>${details}<small>${hint}</small></div></button>`
 }
 const builds=[0,1,2].map(i=>sets[i].name+' 8부위 · '+sets[i].desc)
 export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
  const equipped=new Set(s.bag.filter(x=>s.load.includes(x.uid)).map(x=>x.id))
- library(list,{label:'도감 장비 부위',options:['전체 부위',...slots]},{label:'도감 수집 상태',options:['전체 장비','수집 완료','미수집','장착 중','특수 제작']},(a,b,c)=>
-  gear.filter(d=>(!c||c-1===d.set)&&(!a||a-1===d.slot)&&[true,s.seen.includes(d.id),!s.seen.includes(d.id),equipped.has(d.id),crafted(d.id)][b]).map(d=>{
-   const locked=crafted(d.id)?!canCraft(s):d.set>=itemPool(s)
+ library(list,{label:'도감 장비 부위',options:['전체 부위',...slots]},{label:'도감 수집 상태',options:['전체 장비','수집 완료','미수집','장착 중']},(a,b,c)=>
+  gear.filter(d=>(!c||c-1===d.set)&&(!a||a-1===d.slot)&&[true,s.seen.includes(d.id),!s.seen.includes(d.id),equipped.has(d.id)][b]).map(d=>{
+   const locked=d.set>=itemPool(s)
    const status=equipped.has(d.id)?'장착 중':s.seen.includes(d.id)?'수집 완료':locked?'잠김':'미수집'
    const hue=equipped.has(d.id)?'#ffdf54':s.seen.includes(d.id)?'#81ffce':'#c1c6ff'
-   const recipe=craft.find(q=>q.out===d.id)
-   const material=recipe?'<br>재료 · '+recipe.input.map(id=>gear[id].name).join(' + '):''
-   return entry(gearArt(d.id),d.name,status,slots[d.slot]+' · '+sets[d.set].name+' · '+(crafted(d.id)?(locked?routeHint(gates.craft,120):'특수 제작'):locked?routeHint(gates.gear[d.set],gates.gearSeconds[d.set]):'로비 · 전투 획득'),
-    fmt(d.base)+' · '+fmt(d.pass)+' · 희귀 '+fmt(d.extra)+material,hue,d.id)
+   return entry(gearArt(d.id),d.name,status,slots[d.slot]+' · '+sets[d.set].name+' · '+(locked?routeHint(gates.gear[d.set],gates.gearSeconds[d.set]):'로비 · 전투 획득'),
+    fmt(d.base)+' · '+fmt(d.pass)+' · 희귀 '+fmt(d.extra),hue,d.id)
   }),'',{label:'도감 장비 세트',options:['전체 세트',...sets.map(d=>d.name)]})
  list.onclick=e=>{
-  const tile=(e.target as Element).closest<HTMLButtonElement>('[data-try]')
+  const tile=(e.target as Element).closest<HTMLButtonElement>('[data-gear-info]')
   if(!tile)return
-  const id=Number(tile.dataset.try)
-  const best=s.bag.reduce((rank,g)=>g.id===id?Math.max(rank,g.rank):rank,crafted(id)?2:0)
-  fitting(s,s.run.pilot,id,best)
+  const id=Number(tile.dataset.gearInfo)
+  const best=s.bag.reduce((rank,g)=>g.id===id?Math.max(rank,g.rank):rank,0)
+  showGearFacts(s,id,best)
  }
  const progress=[['장비',s.seen.length,gear.length],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,relics.length],['전투 스킬',availableCount(s),skills.length]] as const
  side.innerHTML='<div class="library-progress">'+progress.map(([label,n,total])=>'<label>'+label+' <b>'+n+'/'+total+'</b><progress value="'+n+'" max="'+total+'"></progress></label>').join('')+

@@ -1,18 +1,18 @@
 body main>section.preferences.options[data-dock] article header .help-key{
  display:inline-flex;gap:1.15cqw;width:auto;min-width:0;min-height:49px;margin:0 0 0 auto;
  border:1px solid #8e92ff;padding:1cqw 2.1cqw;border-radius:3.2cqw;
- font-size:max(14px,3.8cqw);white-space:nowrap;background:linear-gradient(#414687,#292964)!important
+ font-size:max(14px,3.8cqw);white-space:nowrap;background:linear-gradient(#223e59,#142940)!important
 }
 .preferences .help-key i{
  display:grid;place-items:center;width:1.42em;aspect-ratio:1;border-radius:50%;
- font-size:1.2em;font-style:normal;color:#29204d;text-shadow:none;
- background:linear-gradient(#fff6ac,#ffc33a);box-shadow:inset 0 2px white,inset 0 -2px #f28823,0 2px #191338
+ font-size:1.2em;font-style:normal;color:#112238;text-shadow:none;
+ background:linear-gradient(#fff6ac,#ffc33a);box-shadow:inset 0 2px white,inset 0 -2px #f28823,0 2px #081424
 }
 body dialog.story-detail.growth-guide.menu-detail[open]{
  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden
 }
 body dialog.story-detail.growth-guide .guide-body{
- min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a5a8ff transparent;
+ min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#afc8df transparent;
  padding:0 2px 6px;word-break:keep-all
 }
 body dialog.story-detail.growth-guide.menu-detail[open] .brief-launch{margin:9px 0 0}
@@ -20,16 +20,45 @@ body dialog.story-detail.growth-guide nav{
  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 12px
 }
 body dialog.story-detail.growth-guide.menu-detail[open] nav button:not(.brief-launch){
- width:100%;padding:0;margin:0;min-height:45px;font-size:clamp(13px,3.65vw,16px);line-height:1.25
+  width:100%;min-width:0;padding:0 1px;margin:0;min-height:45px;font-size:clamp(11.5px,3.3vw,15px);line-height:1.25;letter-spacing:-.045em;word-break:keep-all
 }
 body dialog.story-detail.growth-guide.menu-detail[open] nav button[aria-pressed=true]{
  background:linear-gradient(#fff595,#ffc449 54%,#ffaf2d 55%)!important;
- color:#20183c!important;box-shadow:inset 0 2px #fffde2,inset 0 -3px #e07921,0 2px #120b30;text-shadow:none
+ color:#0d1c2f!important;box-shadow:inset 0 2px #fffde2,inset 0 -3px #e07921,0 2px #081424;text-shadow:none
 }
 body dialog.story-detail.growth-guide .guide-body p{font-size:clamp(13px,3.65vw,17px);line-height:1.55}
+body dialog.story-detail.growth-guide[data-page=gear] .guide-body{grid-row:3/-1}
+.grade-guide .grade-table{
+ width:100%;border-collapse:separate;border-spacing:0;text-align:center;table-layout:fixed;
+ background:#081424;color:#f2efff;border:1px solid #486a85;border-radius:13px;overflow:hidden;
+ font:600 clamp(12px,3.48vw,16px)/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+.grade-guide .grade-table caption{color:#fff7bd;font:750 1.22em/1.35 system-ui,sans-serif;padding:0 0 8px}
+.grade-guide .grade-table :is(th,td){padding:7px 1px;vertical-align:middle}
+.grade-guide .grade-table thead th{color:#f4f2ff;background:#29445e;font-weight:650}
+.grade-guide .grade-table th:first-child{width:40%}
+.grade-guide .grade-table tbody tr:nth-child(even){background:#14294085}
+.grade-guide .grade-table tbody th{text-align:left;color:var(--grade);white-space:nowrap}
+.grade-guide .grade-table tbody i{
+ display:inline-block;position:static;margin:0 .52em;width:4.15em;line-height:1.6;
+ border:1px solid color-mix(in srgb,var(--grade) 58%,transparent);border-radius:7px;
+ background:color-mix(in srgb,var(--grade) 14%,#081424);text-align:center;
+ font-style:normal;font-weight:800;letter-spacing:-.06em;font-size:.9em
+}
+.grade-guide .grade-table td:last-child{color:#cfdeec}
+.grade-guide .mythic-progress{display:grid;gap:5px;color:#cfdeec;font-size:.92em;margin:12px 0}
+.grade-guide .mythic-progress progress{width:100%;height:10px;accent-color:#6afbd0}
+.grade-guide .mythic-progress strong{color:#87f3df;font-size:1.1em}
+body dialog.story-detail .grade-guide .gear-legend{font-size:clamp(12px,3.1vw,15px)}
+body dialog.story-detail .grade-guide .gear-legend .set-index{grid-template-columns:1fr 1fr;gap:8px 4px}
+body dialog.story-detail .grade-guide .gear-legend .arrow-row{flex-wrap:wrap}
+body dialog.tune-guide h3{margin:0 0 .5em}
+body dialog.tune-guide p{line-height:1.5;word-break:keep-all;margin:.7em 0}
+body dialog.tune-guide p b{color:#9fffe4}
+body dialog.tune-guide button{position:sticky;bottom:0}
 .growth-guide .guide-example{
- padding:12px 6px;border:1px solid #7468c6;border-radius:16px;text-align:center;
- background:radial-gradient(ellipse at 50% 22%,#533d9f,transparent 72%),#17153c
+ padding:12px 6px;border:1px solid #486a85;border-radius:16px;text-align:center;
+ background:radial-gradient(ellipse at 50% 22%,#29445e,transparent 72%),#0d1c2f
 }
 body .growth-guide .guide-example small{color:#9affff;line-height:1.4}
 body .growth-guide .guide-example .combo-link{

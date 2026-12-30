@@ -65,9 +65,10 @@ try{
   assert((await label.innerText()).includes(names[h]))
   const box=await label.boundingBox(),street=await city.boundingBox()
   assert(box.x>=street.x&&box.x+box.width<=street.x+street.width+.5,'skill label enters outside the street')
-  for(const side of ['header .map-open','.history-key[data-action="story"]','.reserved-rank','.lane-skill','.route','.unit b']){
+  for(const side of ['header .map-open','.history-key[data-action="story"]','.reserved-rank','.field-guide','.lane-skill','.unit b']){
    assert(!overlap(box,await city.locator(side).boundingBox()),side+' covers special')
   }
+  assert(!overlap(box,await p.locator('.home .route').boundingBox()),'progress row covers special')
   if(h===0){
    const hero=await actor.boundingBox(),foe=await city.locator('.foe').boundingBox()
    assert(foe.x+foe.width/2-(hero.x+hero.width/2)>hero.height*.85,'melee contact covers the face')

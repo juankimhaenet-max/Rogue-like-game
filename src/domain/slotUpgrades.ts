@@ -74,7 +74,7 @@ export function upgrade(s:Profile,g:Gear,lv:number){
   if(!whole(s.alloy+c.alloy)||!whole(a.scrolls[slot]+c.scrolls)||s.gold+c.gold>Number.MAX_SAFE_INTEGER)return false
   s.gold+=c.gold;s.alloy+=c.alloy;a.scrolls[slot]+=c.scrolls;a.inherited[slot]=0;a.paid[slot]=nothing()
  }else{
-  if(lv<g.lv||!affordable(s,g,lv))return false
+  if(lv!==g.lv+1||!affordable(s,g,lv))return false
   const c=upgradeCost(g,lv),p=a.paid[slot]
   if(!whole(p.gold+c.gold)||!whole(p.alloy+c.alloy)||!whole(p.scrolls+c.scrolls))return false
   p.gold+=c.gold;p.alloy+=c.alloy;p.scrolls+=c.scrolls

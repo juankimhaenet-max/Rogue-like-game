@@ -14,14 +14,14 @@ body dialog.fund-sheet span.pay-row{display:flex}
 body dialog.fund-sheet .pay-row>span:not(.unit-text){display:inline-flex;align-items:center;gap:2px;padding-top:2px}
 body dialog.fund-sheet span.unit-text{border:0;min-width:0}
 body dialog.fund-sheet .pay-red svg{filter:hue-rotate(141deg) saturate(1.4)}
-body dialog.fund-sheet header{position:sticky;top:0;z-index:3;padding:7px 0;margin:0;background:#353275}
+body dialog.fund-sheet header{position:sticky;top:0;z-index:3;padding:7px 0;margin:0;background:#203650}
 body dialog.fund-sheet.gear-studio.menu-detail header button{width:44px;height:42px;font-size:21px}
 .fund-target,.fund-ledger>div,.fund-links button{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .fund-target{padding:4px 4px 9px;font-size:1.08em;color:#fff}
-body dialog.fund-sheet[open] small{font:inherit;letter-spacing:0;display:block;font-size:max(11px,.81em);color:#cdd4ff;font-weight:normal;line-height:1.42}
-.fund-ledger{border:1px solid #5b5796;background:#171539;border-radius:13px;padding:0 12px;margin-bottom:12px}
+body dialog.fund-sheet[open] small{font:inherit;letter-spacing:0;display:block;font-size:max(11px,.81em);color:#cfdeec;font-weight:normal;line-height:1.42}
+.fund-ledger{border:1px solid #30516d;background:#081424;border-radius:13px;padding:0 12px;margin-bottom:12px}
 .fund-ledger>div{padding:8px 0;text-align:left}
-.fund-ledger>div+div{border-top:1px solid #393764}
+.fund-ledger>div+div{border-top:1px solid #192e46}
 body dialog.fund-sheet .fund-ledger strong{font:inherit;letter-spacing:0;color:#ffdf72;overflow-wrap:anywhere;text-align:right;max-width:53%;font-variant-numeric:tabular-nums}
 .fund-links{display:grid;gap:7px}
 body dialog.fund-sheet.gear-studio.menu-detail .fund-links button{
@@ -35,7 +35,7 @@ body dialog.fund-sheet.gear-studio.menu-detail .fund-links button{
 .fund-sheet .pay-row svg{width:17px;height:17px}
 .fund-sheet .pay-row>span{gap:2px}
 body dialog.gear-studio.fund-sheet.menu-detail button[data-way=shop]{
- border-color:#b8a2ff;background:linear-gradient(115deg,#68379b,#493a9d)!important;color:#ffec98!important;box-shadow:inset 0 1px #f9cfff,inset 0 -3px #412074;
+ border-color:#afc8df;background:linear-gradient(115deg,#68379b,#29445e)!important;color:#ffec98!important;box-shadow:inset 0 1px #f9cfff,inset 0 -3px #192e46;
 }
 body dialog.fund-sheet .fund-links button[data-way=shop] small{color:#f7edff}
 @media (max-height:660px){

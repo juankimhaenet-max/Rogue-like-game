@@ -48,5 +48,6 @@ export function syncWallet(panel:HTMLElement,s:Profile){
  const key=[s.gold,s.alloy,s.core].join('/')
  if(row.dataset.balance===key)return
  row.dataset.balance=key
- row.innerHTML=payout(s.gold,s.alloy,s.core,0,true)
+ const balances=row.querySelector('[data-balances]')||row
+ balances.innerHTML=payout(s.gold,s.alloy,s.core,0,true)
 }

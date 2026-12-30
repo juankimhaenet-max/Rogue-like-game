@@ -13,28 +13,29 @@ const shapes=[
  'M1 8L5 3H15L19 8L10 19ZM4 8H16L13 5H7ZM8 10L10 16L12 10Z',
  'M10 1A9 9 0 1 0 10 19A9 9 0 1 0 10 1ZM10 5A5 5 0 1 0 10 15A5 5 0 1 0 10 5ZM10 8A2 2 0 1 0 10 12A2 2 0 1 0 10 8Z'
 ]
-const signal={up:'M10 1L19 11H14V19H6V11H1Z',down:'M10 19L1 9H6V1H14V9H19Z',same:'M2 5H18V9H2ZM2 12H18V16H2Z',worn:'M1 10L5 6L9 10L16 2L20 6L9 18Z'}
+const signal={up:'M10 1L19 11H14V19H6V11H1Z',down:'M10 19L1 9H6V1H14V9H19Z',same:'M2 5H18V9H2ZM2 12H18V16H2Z'}
 const glyph=(d:string,color:string)=>'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="${color}" fill-rule="evenodd" d="${d}"/></svg>`)+'")'
 const marks=sets.map((q,i)=>{
  const color=['#ff7739','#62dfff','#df93ff','#ff80c3','#55fac4','#ffdc57','#c4ff42','#91faff','#ff526c'][i]
  return `<i class="set-stamp" data-set="${i}" aria-hidden="true" title="${q.name}" style='--set-tone:${color};--art:${glyph(shapes[i],color)}'></i>`
 })
 const arrows=Object.fromEntries(Object.entries(signal).map(([kind,d],i)=>{
- const tint=['#52ff94','#ff6876','#e6e9f9','#72f2ff'][i]
+ const tint=['#52ff94','#ff6876','#e6e9f9'][i]
  return [kind,`<i class="swap-signal" data-signal="${kind}" aria-hidden="true" style='--art:${glyph(d,tint)};--set-tone:${tint}'></i>`]
 }))
 export const setMark=(set:number)=>marks[set]
 export const signalText=(change:number,worn:boolean)=>worn?'착용 중':change===0?'전투력 동일':'전투력 '+(change>0?'상승 ':'하락 ')+Math.abs(change).toLocaleString('ko-KR')
+export const gearRanks=grades.map((_,i)=>['C','R','SR','SSR','L'][i]??'★'.repeat(i-4))
 export function gearTile(g:Gear,change:number,worn=false){
- const set=gear[g.id].set,kind=worn?'worn':change>0?'up':change<0?'down':'same'
- return `<div class="gear-pic" title="${sets[set].name} · ${grades[g.rank]} ${gear[g.id].name} · ${signalText(change,worn)}" data-rank="${g.rank}" data-change="${change}" style="--grade:${colors[g.rank]}">
-  ${gearArt(g.id)}${marks[set]}${arrows[kind]}
-  <div class="gear-flag"><b class="gear-grade">${grades[g.rank]}</b><small>+${g.lv}</small></div></div>`
+ const set=gear[g.id].set,kind=change>0?'up':change<0?'down':'same'
+ return `<div class="gear-pic" title="${sets[set].name} · ${grades[g.rank]} ${gear[g.id].name} · ${signalText(change,worn)}" data-rank="${g.rank}" data-change="${change}"${worn?' data-worn':''} style="--grade:${colors[g.rank]}">
+  ${gearArt(g.id)}${worn?'':arrows[kind]}
+  <div class="gear-flag">${marks[set]}<b class="gear-grade" title="${grades[g.rank]}">${gearRanks[g.rank]}</b><small>+${g.lv}</small></div></div>`
 }
 export function legend(){
  return `<div class="gear-legend"><b>교체 시 기본 전투력</b>
- <div class="arrow-row"><div>${arrows.up}상승</div><div>${arrows.down}하락</div><div>${arrows.same}동일</div><div>${arrows.worn}착용</div></div>
- <p>세트 효과가 켜지거나 풀릴 때의 수치까지 계산해요. 전투 추가 피해는 상세 화면에서 따로 확인하세요.</p>
+ <div class="arrow-row"><div>${arrows.up}상승</div><div>${arrows.down}하락</div><div>${arrows.same}동일</div><div><i class="new-gear-key" aria-hidden="true"></i>신규</div></div>
+ <p>빨간 점은 새 장비를 누르면 사라져요. 하단 민트색 선은 착용 중인 장비예요. 세트 효과까지 계산해요. 전투 추가 피해는 상세 화면에서 따로 확인하세요.</p>
  <div class="set-index">${sets.map((q,i)=>`<div>${marks[i]}${q.name}</div>`).join('')}</div>
- <p>세트는 같은 문양 8부위를 모두 착용하면 발동해요. 등급은 아래 글자와 테두리 색으로 확인할 수 있어요.</p></div>`
+ <p>같은 세트 8부위를 착용하면 효과가 발동해요. 아래쪽에는 세트 문양, 등급, 강화 수치가 나와요.</p></div>`
 }

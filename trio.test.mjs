@@ -22,7 +22,7 @@ for(const hero of ['키온','틴트','리프']){
  await p.locator('.pauseBtn').tap()
  await p.getByText('정산 후 종료').tap()
  await p.getByRole('button',{name:'로비',exact:true}).tap()
- await p.getByText('로비 · '+hero,{exact:true}).waitFor()
+ if(await p.locator('.identity b').innerText()!==hero)throw Error('wrong lobby identity')
 }
 console.log('3 heroes passed')
 }finally{await b.close()}

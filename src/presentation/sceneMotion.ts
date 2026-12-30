@@ -4,25 +4,19 @@ import {lively,play,pop} from './motion'
 // Watch only the panel boundary. The 60 Hz fight, damage counters and live
 // wallets can update underneath it without restarting a page transition.
 export function mountScenes(panel:HTMLElement){
- let scene='',tab='',sheet=false
+ let scene='',tab=''
  const enter=()=>{
   const view=panel.hidden?'field':panel.classList[0]||'entry'
   const key=view==='base'?view+panel.dataset.room:view
   const current=panel.querySelector('article>nav :is([aria-current=page],[aria-pressed=true],.selected)')
   const name=current?.textContent||''
-  const details=!!panel.querySelector('.gear-cover')
   const moved=key!==scene,changed=moved||name!==tab
-  const item=details&&!sheet
   if(moved)clearMoment(true)
   if(moved)panel.parentElement?.querySelectorAll(':scope>.rush-cue').forEach(e=>{
    if((e as HTMLElement).dataset.cue!=='pick'||key!=='field')e.remove()
   })
-  scene=key;tab=name;sheet=details
+  scene=key;tab=name
   if(!lively()||panel.hidden)return
-  if(item){
-   play(panel.querySelector('.gear-summary'),[{opacity:.6,translate:'0 5px'},{opacity:1,translate:'none'}],185)
-   pop(panel.querySelector('.gear-summary>:first-child'),1.08)
-  }
   const order=panel.querySelector<HTMLElement>('.checkout')
   if(order&&order.dataset.state==='earned'){
    pop(order.querySelector('.order-head>:first-child'),1.24)
@@ -35,7 +29,7 @@ export function mountScenes(panel:HTMLElement){
    play(panel.querySelector('.wallet-line,.lobby-top'),[{opacity:.55},{opacity:1}],155)
    if(view==='home'){
     pop(panel.querySelector('.map-open h2'),1.045)
-    panel.parentElement?.querySelectorAll('.town-dock .lobby-icon').forEach((e,i)=>
+    panel.parentElement?.querySelectorAll('.town-dock button:enabled .lobby-icon').forEach((e,i)=>
      play(e,[{translate:'0 3px',opacity:.48},{translate:'0 -1px',offset:.7},{translate:'none',opacity:1}],170,i*17))
    }
    if(view==='loot'||view==='skillpick'){

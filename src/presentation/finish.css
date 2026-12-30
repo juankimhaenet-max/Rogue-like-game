@@ -14,15 +14,15 @@
 body{background:radial-gradient(ellipse at top,#734f47,#301c28)}
 main{background:#523638}
 main>section:not(.home):not(.gear-screen){background:#3d242cdb}
-main>section:not(.home):not(.gear-screen) article,body dialog:not(.stage-map){
+main>section:not(.home):not(.gear-screen) article,body dialog:not(.stage-map,.smithy,.piece-sheet){
  color:#3d2329;background:#fff1ce;border:3px solid #3d2329;box-shadow:inset 0 4px #fffdf0,inset 0 -5px #e2ad69,0 5px #341c23;scrollbar-color:#ba7455 #ffefce
 }
-main section:not(.home):not(.gear-screen) :is(h2,h3,b),body dialog :is(h2,h3,b){color:#3c2129}
-main section:not(.home):not(.gear-screen) :is(em,p,strong,small,.note),body dialog:not(.stage-map) :is(p,small){color:#71412f}
-main section:not(.home):not(.gear-screen) button:not(.pick):not(.selected):not(.primary),body dialog:not(.stage-map) button:not(.primary){
+main section:not(.home):not(.gear-screen) :is(h2,h3,b),body dialog:where(:not(.smithy,.piece-sheet)) :is(h2,h3,b){color:#3c2129}
+main section:not(.home):not(.gear-screen) :is(em,p,strong,small,.note),body dialog:not(.stage-map,.smithy,.piece-sheet) :is(p,small){color:#71412f}
+main section:not(.home):not(.gear-screen) button:not(.pick):not(.selected):not(.primary),body dialog:not(.stage-map,.smithy,.piece-sheet) button:not(.primary){
  color:#38202b;background:linear-gradient(#fffdf4,#ffe2a7);box-shadow:inset 0 -3px #e5ab60,0 2px #462530;border-color:#492833
 }
-main section:not(.home):not(.gear-screen) button.selected,body dialog:not(.stage-map) button.primary{
+main section:not(.home):not(.gear-screen) button.selected,body dialog:not(.stage-map,.smithy,.piece-sheet) button.primary{
  background:#c5ef79;color:#372329;border-color:#41252d;box-shadow:inset 0 -3px #88ba46,0 2px #40232c
 }
 main section:not(.home):not(.gear-screen) button.primary{background:linear-gradient(#ffe472 48%,#ffc342 49%);color:#40232c;border-color:#4d2a2c;box-shadow:inset 0 -4px #e58d31,0 2px #41252a}

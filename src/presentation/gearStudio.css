@@ -1,65 +1,25 @@
 body dialog.gear-studio.menu-detail[open]{
- width:min(94vw,450px);border-radius:20px;border:2px solid #9996ff;
+ width:min(94vw,450px);border-radius:19px;border:1px solid var(--nr-panel-line);
  inset:calc(env(safe-area-inset-top) + 54px) 0 env(safe-area-inset-bottom);
  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 70px);
- background:linear-gradient(150deg,#3b3883,#1c1949 76%);
- box-shadow:0 5px #0d0a2d,0 0 0 110vmax #090626b0;min-height:0;padding:12px;
+ background:var(--nr-dialog);box-shadow:var(--nr-scrim);min-height:0;padding:12px;
  color:#f3f7ff;font-size:clamp(13px,3.6vw,17px);line-height:1.4;overscroll-behavior:contain;
 }
-.gear-studio header,.gear-studio footer,.gear-studio .sort-pair{display:flex;align-items:center;gap:7px;position:static;padding:0}
+.gear-studio header,.gear-studio footer{display:flex;align-items:center;gap:7px;position:static;padding:0}
 .gear-studio header{justify-content:space-between;margin:0 0 8px;background:none}
 .gear-studio header b{font-size:1.4em;color:#ffe473}
-.gear-studio .sort-box,.gear-studio .try-tabs,.gear-studio .try-grades{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-block:8px}
-.gear-studio .sort-box{grid-template-columns:1fr 1fr}
-.gear-studio .sort-box button:last-child{grid-column:1/-1}
 body dialog.gear-studio.menu-detail button{
  width:100%;min-width:0;min-height:clamp(40px,11vw,48px);margin:0;padding:6px 3px;color:#fbf8ff!important;
- background:linear-gradient(#595caa,#363878)!important;border:1.5px solid #0b082f;
- box-shadow:inset 0 2px #a7aef344,inset 0 -3px #1e1b5e55,0 2px #100b31;font:inherit;line-height:1.2;border-radius:10px;
+ background:var(--nr-chip)!important;border:1px solid var(--nr-stroke);
+ box-shadow:var(--nr-press);font:inherit;line-height:1.2;border-radius:11px;
  text-align:center;text-shadow:0 1px #110d36;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 body dialog.gear-studio.menu-detail button[data-close]{width:44px;font-size:21px;padding:0}
 body dialog.gear-studio.menu-detail button:is([aria-pressed=true],[data-save]){
- background:linear-gradient(#66ffdb,#21ccac)!important;color:#121039!important;text-shadow:none
+ background:var(--nr-turquoise)!important;color:#072939!important;text-shadow:none
 }
-body dialog.gear-studio.menu-detail p{font:inherit;font-size:.88em;line-height:1.45;margin:8px 0 3px;color:#d5d8ff;word-break:keep-all}
-.gear-studio .try-stage{
- position:relative;isolation:isolate;height:clamp(155px,34dvh,336px);
- background:radial-gradient(ellipse at 50% 68%,#ffc26c88,#242363bb 65%,#0c0a36),url('./neon-skyline.webp') 50% 79%/cover;
- border:2px solid #130f3d;border-radius:14px;overflow:hidden
-}
-.gear-studio .try-stage canvas{position:static!important;display:block;width:100%!important;height:100%!important;object-fit:contain;transform:none!important;pointer-events:none}
-.gear-studio .try-item{position:absolute;top:5%;left:2%;display:grid;justify-items:center;max-width:25%;font-size:.78em;text-shadow:0 1px 2px #130f3d}
-.gear-studio .try-item svg{width:min(14vw,60px);height:auto;max-height:9dvh}
-.gear-studio .try-stage strong{position:absolute;bottom:4%;right:2%;background:#19133cda;color:#ffe774;border:1px solid #a8a2ff;border-radius:6px;padding:3px 6px;font-size:.82em}
-body dialog.gear-studio .try-grades button[data-grade]{border:2px solid var(--tone);color:var(--tone)!important;background:linear-gradient(#302f60,#201d49)!important}
-body dialog.gear-studio .try-grades button[aria-pressed=true]{background:linear-gradient(#fff9,var(--tone) 86%),var(--tone)!important;color:#1b1035!important}
-@media(max-height:650px){.gear-studio .try-stage{height:31dvh}body dialog.gear-studio.menu-detail button{min-height:38px}}
-body main .gear-screen .set-panel{
- text-align:left;padding:2.5cqw;margin:1.75cqw 0;background:linear-gradient(130deg,#262454,#15133e);
- border:1.5px solid #555092;border-radius:3cqw;line-height:1.32;font-size:clamp(11px,3.35cqw,16px)
-}
-body main .gear-screen .set-panel.live{border-color:#4debc2;box-shadow:inset 0 0 18px #00ecde19}
-body main .gear-screen .set-panel>div:first-child{display:flex;align-items:center;justify-content:space-between}
-body main .gear-screen .set-panel b{color:#f9f7ff!important;font-size:1.11em}
-body main .gear-screen .set-panel small{color:#ffdd6d!important;font-size:.98em}
-body main .gear-screen .set-panel em{display:block;font-size:.95em;line-height:1.3;font-style:normal;color:#8af6da!important}
-body main .gear-screen .set-panel p{font-size:inherit;line-height:1.36;word-break:keep-all;margin:.8cqw 0}
-.gear-screen .set-parts{display:grid;grid-template-columns:repeat(8,1fr);gap:.65cqw;margin:1cqw 0}
-.gear-screen .set-parts>div{display:grid;justify-items:center;gap:.2cqw;padding:.6cqw 0;background:#343268;border:1px solid #555294;border-radius:1.25cqw}
-.gear-screen .set-parts .on{background:#1a5551;border-color:#46ddae}
-body main .gear-screen .set-parts svg.gear-art{width:7.4cqw;height:7.4cqw;display:block;margin:0;float:none}
-.gear-screen .set-parts .absent svg{filter:grayscale(1);opacity:.32}
-body main .gear-screen .set-parts>div small{font:700 clamp(8px,2.27cqw,11px)/1.2 system-ui;color:#fff!important;letter-spacing:-.08em}
-body main .gear-screen .detail .preset-row{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:1cqw;align-items:center}
-body main .gear-screen .detail .preset-row :is(button,select){width:100%;padding:0;min-width:0;min-height:42px;margin:0;text-align:center;font-size:max(11.5px,3.35cqw)}
-.gear-screen .detail .set-row,.gear-screen .detail .studio-top{display:flex;gap:1.55cqw;align-items:center;justify-content:space-between}
-body main .gear-screen .detail .set-row button{flex:1;margin:0;font-size:clamp(10.5px,3.25cqw,16px);padding:1cqw;min-height:40px}
-body main .gear-screen .detail .studio-top button.try-piece{width:auto;padding-inline:3.2cqw;min-height:42px;color:#82fff1!important}
-body main .gear-screen .detail .studio-top button.close-gear{position:static;margin:0;width:18cqw;float:none}
-body main .gear-screen .detail .studio-top{margin-bottom:1.8cqw}
-body main .gear-screen.rush-panel[data-dock] .gear-bar button{min-height:clamp(36px,9.5cqw,48px)}
-body main .gear-screen.rush-panel[data-dock] .gear-bar button[aria-pressed=true]{background:linear-gradient(#fff175,#ffb537)!important;color:#22123c!important}
+body dialog.gear-studio.menu-detail p{font:inherit;font-size:.88em;line-height:1.45;margin:8px 0 3px;color:#b9d1e6;word-break:keep-all}
+@media(max-height:650px){body dialog.gear-studio.menu-detail button{min-height:38px}}
 body main .base.gear-screen[data-dock] .catalog .gear-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.35cqw;margin:0;align-content:start}
 body main .base.gear-screen[data-dock] .columns .catalog{padding:1.45cqw}
 body main .base.gear-screen[data-dock] .catalog .gear-grid button{
@@ -82,15 +42,6 @@ body main .base.gear-screen[data-dock] .gear-grid em[data-flag=장착]{backgroun
 body main .base.gear-screen[data-dock] .gear-grid em[data-flag=합성]{background:#805111;color:#ffea85!important}
 body main .base.gear-screen[data-dock] .gear-grid em[data-flag=잠금]{background:#393353;color:#ece7ff!important}
 body main .base.gear-screen[data-dock] .gear-grid .gear-grade{font-size:clamp(8px,2.3cqw,11.5px)}
-body main .base.gear-screen[data-dock] .filters{display:grid;grid-template-columns:1fr 1fr 1.28fr;gap:1.1cqw}
-body main .base.gear-screen[data-dock] .filters select{display:block;min-width:0;width:100%;font-size:clamp(11px,3.1cqw,15px)}
-body main .gear-screen.rush-panel[data-dock] .outfit{grid-template-rows:repeat(4,clamp(40px,min(13.8cqw,6.8dvh),72px))}
-body main .gear-screen.rush-panel[data-dock].bag-expanded .outfit{display:none}
-@container (min-width:367px){
- body main .base.gear-screen.bag-expanded[data-dock] .catalog .gear-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:1.05cqw}
-}
-
-/* The book uses the same reversible preview as the bag, even for locked gear. */
 body main .combat-book[data-room="5"] .library-tools{grid-template-columns:1fr 1.04fr 1.26fr .53fr;gap:1cqw}
 body main .combat-book[data-room="5"] .library-tools select{font-size:clamp(11px,3.15cqw,16px);padding-inline:1cqw}
 body main .combat-book[data-room="5"] .catalog button.library-row{
@@ -104,8 +55,6 @@ body main .combat-book[data-room="5"] .catalog button.library-row::after{
 body main .combat-book[data-room="5"] .library-row>div>div span{color:var(--mark)!important;width:auto;display:inline;white-space:nowrap}
 body main .combat-book[data-room="5"] .library-row:active{filter:brightness(1.28)}
 
-body main .gear-screen .detail .build-goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-body main .gear-screen .detail .build-goals button{min-height:52px;line-height:1.35}
 
 .loot-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1cqw;margin-block:2cqw}
 body main section.debrief .loot-links button{display:grid;width:100%;align-content:center;margin:0;font-size:max(12px,3.45cqw);line-height:1.3;min-height:48px;padding:1.1cqw;background:#30285e;color:#ebebff;box-shadow:inset 0 0 0 1px #786399;border-radius:2.7cqw}

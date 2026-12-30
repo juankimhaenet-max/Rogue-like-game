@@ -11,12 +11,21 @@ try{
  p.setDefaultTimeout(9000)
  await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
  const positions=new Set()
+ await p.setViewportSize({width:320,height:568})
  for(let i=0;i<10;i++){
   await p.evaluate(i=>localStorage.ag1=JSON.stringify({run:{cleared:30*i+29,best:30*i+29}}),i)
   await p.reload()
   await p.locator('.city-run[data-area="'+i+'"] .foe[data-size=boss]').waitFor()
   const data=await p.locator('.horizon').evaluate(e=>[getComputedStyle(e).backgroundPosition,getComputedStyle(e).backgroundImage.slice(-64)])
   positions.add(data.join())
+  await p.evaluate(()=>document.fonts.ready)
+  const fits=await p.evaluate(()=>{
+   const rect=q=>document.querySelector(q).getBoundingClientRect()
+   const guide=rect('.field-guide'),map=rect('.map-open'),route=document.querySelector('.home .route')
+   return guide.right<=map.left+.5&&map.right<=rect('.city-run').right&&
+    route.scrollHeight<=route.clientHeight+1&&route.scrollWidth<=route.clientWidth+1
+  })
+  assert(fits,'chapter '+(i+1)+' overlaps guide or progress')
   await p.locator('.map-open').tap()
   assert.deepEqual(await p.locator('.map-summary').evaluate(e=>[getComputedStyle(e).backgroundPosition,getComputedStyle(e).backgroundImage.slice(-64)]),data)
   assert.equal(await p.locator('.map-boss svg').count(),2)

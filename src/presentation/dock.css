@@ -31,30 +31,15 @@ main>section.home[data-dock]>article{grid-template-rows:auto auto clamp(155px,30
 .home[data-dock] .city-run header{display:flex;gap:2cqw;align-items:center;justify-content:center;padding:1.5cqw}
 .home[data-dock] .city-run header h2{font-size:min(5cqw,3dvh);margin:0}
 .home[data-dock] .city-run header p{display:none}
-.home[data-dock] .city-run .route{bottom:1%;padding:1px 2cqw;font-size:clamp(10px,3cqw,14px)}
-.home[data-dock] .route .meter{height:4px}
 .home[data-dock] .city-run .pilot-unit,.home[data-dock] .unit{bottom:21%}
 .home[data-dock] .city-run .pilot-unit{height:41%}
 .home[data-dock] .command{padding:1.5cqw 3cqw}
 .home[data-dock] .command button{min-height:36px;margin:0}
 main>section.home[data-dock] .brief{padding:0 4cqw 1cqw}
 .home[data-dock] .brief p{margin:0;line-height:1.3}
-.home .training{overflow-y:auto;overscroll-behavior:contain;background:#704539;padding:1.6cqw 2.5cqw 5cqw;scrollbar-width:thin;scrollbar-color:#e6ac65 #55302d;border-top:3px solid #39232a}
-.home .training:before{content:"영구 강화";display:block;color:#fff2ca;font-size:max(13px,3.8cqw);margin:0 0 1cqw 1.5cqw;text-shadow:0 2px #382329}
-.training-row{display:grid;grid-template-columns:12cqw 1fr 26cqw;align-items:center;gap:2cqw;border:2px solid #41252a;background:#fff5dc;box-shadow:inset 0 -3px #edce98,0 2px #452629;border-radius:12px;padding:1.5cqw 2cqw;margin-bottom:1.5cqw;text-align:left}
-.training-row .gear-art{width:12cqw;height:12cqw;background:#ffe3a4;border:2px solid #754535;border-radius:10px;padding:.6cqw}
-.training-row:nth-child(even) .gear-art{background:#c7edff}
-.home .training-row b{font-size:max(13px,3.85cqw);color:#39232a}
-.home .training-row small{color:#88513c;font-size:max(11px,3cqw)}
-.training-row .bonus{color:#28714b;font-size:max(12px,3.45cqw);margin-top:2px}
-.home .training-row button{margin:0;padding:0;display:flex;align-items:center;justify-content:center;gap:1cqw;border:2px solid #432628;border-radius:10px;background:linear-gradient(#ffe771 48%,#ffbd33 49%);box-shadow:inset 0 -3px #df8123,0 2px #452629;color:#432628;min-height:max(41px,10cqw);font-size:max(13px,3.6cqw)}
-.training-row button svg{width:6cqw;height:6cqw}
-.home .training-row button:disabled{background:#e6d7be;box-shadow:inset 0 -3px #bba589;color:#765947;opacity:1}
 @media(max-height:690px){
  .home[data-dock] .operation{padding-block:1cqw}
- .home[data-dock] .city-run .route{width:76%;left:12%}
  .home[data-dock] .command{padding-block:1cqw}
- .home[data-dock] .training-row{padding-block:1cqw}
 }
 .home[data-dock] .lobby-top{display:flex;gap:1cqw;padding-inline:1.8cqw}
 .home[data-dock] .lobby-top button.face{padding:0 1cqw;gap:0;font-size:3.4cqw}
@@ -87,10 +72,3 @@ main>section.home[data-dock]>article:has(.history-key){grid-template-rows:auto a
 main .home .city-run button.history-key{position:absolute;z-index:12;top:4px;right:5px;width:36px;height:36px;min-height:0;border-radius:50%;margin:0;padding:5px;color:#fff6d9;background:#493242ed;border:2px solid #fff2cd;display:grid;place-items:center;pointer-events:auto}
 .history-key svg{width:22px;height:22px}
 .city-notice:not(:empty){position:absolute;z-index:11;bottom:18%;left:5%;width:90%;border-radius:8px;font-size:3cqw;background:#39232aee;color:white;padding:4px;pointer-events:none}
-.home .training:before{display:none}
-.training-modes{display:flex;align-items:center;gap:2cqw;color:#fff2ca;font-size:4cqw;padding-bottom:2cqw}
-.home .training-modes button{width:16cqw;min-height:32px;padding:0;margin:0;background:#fff2cd;color:#442833;font-size:3.5cqw}
-.training-modes button:first-child{margin-left:auto}
-.home .training-modes button[aria-pressed=true]{background:#ffbd33}
-.home .training-row button{font-size:3.2cqw}
-.home .training-row .bonus{font-size:3cqw}

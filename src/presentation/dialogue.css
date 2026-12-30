@@ -6,12 +6,12 @@ body main .home[data-dock] .city-run .pilot-unit button.pilot-talk{
 }
 .city-run .pilot-talk:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:25%}
 body main .home[data-dock] .city-run :is(.pilot-unit,.unit){
- bottom:max(21%,min(16.5cqh,44px) + 4.65cqw)
+ bottom:max(12cqh,7.2cqw,24px)
 }
 .city-run .pilot-bubble{
  --ink:#141235;--accent:#59efff;--base:#e2faff;
  --drift:calc(33cqw - var(--speaker-x,22cqw));
- position:absolute;bottom:calc(21cqh + min(27cqw,34cqh) + 3cqw);left:33cqw;
+ position:absolute;bottom:calc(max(12cqh,7.2cqw,24px) + min(27cqw,34cqh) + 3cqw);left:33cqw;
  z-index:5;transform:translateX(-50%);transform-origin:calc(50% - var(--drift)) bottom;
  width:max-content;max-width:61cqw;min-width:39cqw;box-sizing:border-box;
  padding:1.75cqw 2.6cqw 1.45cqw;border:2px solid var(--ink);border-radius:4cqw;
@@ -36,8 +36,8 @@ body main .home[data-dock] .city-run :is(.pilot-unit,.unit){
 @container street (height < 290px) or (aspect-ratio >= 13/10){
  body main .home[data-dock] .city-run .pilot-unit{height:min(31%,22cqw)}
  body main .home[data-dock] .city-run.boss .unit{max-height:29.5cqh}
- .city-run .pilot-bubble{bottom:calc(54cqh + 2.1cqw)}
- .city-run .pilot-bubble{font-size:clamp(12px,3.5cqw,16px);line-height:1.18;padding:1.15cqw 2cqw .88cqw}
+ .city-run .pilot-bubble{bottom:calc(max(12cqh,7.2cqw,24px) + min(31cqh,22cqw) + 1.8cqw)}
+ .city-run .pilot-bubble{font-size:clamp(12px,min(3.5cqw,6.9cqh),16px);line-height:1.17;padding:1.1cqw 2cqw .8cqw;word-break:normal}
 }
 body main .home .city-run .unit b{
  top:calc(100% + 1px);bottom:auto;line-height:1.1;

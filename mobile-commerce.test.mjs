@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -13,7 +14,7 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
@@ -29,15 +30,15 @@ try{
  const direct=async i=>{
   const q='.training-row[data-stat="'+i+'"]'
   await loc(q).evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}))
-  const hit=await loc(q+' button').boundingBox()
+  const hit=await loc(q+' button[data-count="1"]').boundingBox()
   await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);await step(120)
   await loc('dialog.fund-sheet').waitFor()
  }
  // Touch the cost itself, not a selector. The raised surface must be the hit target.
  await direct(0)
- assert.match(await loc('.fund-ledger').innerText(),/25 부족/)
+ assert.match(await loc('.fund-ledger').innerText(),/2 부족/)
  await press('[data-way=shop]')
- assert.match(await loc('.store-goal').innerText(),/25 G 부족/)
+ assert.match(await loc('.store-goal').innerText(),/2 G 부족/)
  await press('[data-offer=starter]')
  await checkButton('[data-confirm]');await checkButton('[data-cancel]')
  await press('[data-cancel]')
@@ -48,17 +49,18 @@ try{
  const first=await saved()
  assert.deepEqual([first.gold,first.alloy,first.core,first.up[0]],[160,12,1,0])
  await press('[data-use]')
- await press('.training-row[data-stat="0"] button')
+ await press('.training-row[data-stat="0"] button[data-count="1"]')
  const raised=await saved()
- assert.deepEqual([raised.gold,raised.up[0]],[135,1])
- await tap('×10');await step(100)
+ assert.deepEqual([raised.gold,raised.up[0]],[158,1])
+ await fixture({...raised,gold:1})
  await direct(0)
- assert.match(await loc('.fund-target').innerText(),/Lv\.11/)
+ assert.match(await loc('.fund-target').innerText(),/Lv\.2/)
  await press('[data-way=shop]')
- assert.match(await loc('.tier-1').innerText(),/1,125 G 부족/)
+ assert.match(await loc('.store-goal').innerText(),/1 G 부족/)
+ assert.match(await loc('.tier-1').innerText(),/목표 달성/)
  await press('[data-go-back]')
- assert.equal(await loc('.training').getAttribute('data-count'),'10')
- assert.equal((await saved()).gold,135)
+ assert(await loc('.training-row[data-stat="0"].returned [data-count="1"]').evaluate(e=>e===document.activeElement))
+ assert.equal((await saved()).gold,1)
  // A no-purchase route from a relic cost through earned pass rewards.
  await fixture({run:{cleared:15,best:25},seconds:900,best:122,gold:0,alloy:0,core:0})
  await tab(4);await step(100)
@@ -77,12 +79,12 @@ try{
  assert.equal((await saved()).alloy,free.alloy-3)
  // Upgrade the original item after claiming an achievement instead of accepting a pack.
  await fixture({version:5,smith:{...fresh.smith,scrolls:[1,0,0,0,0,0,0,0]},next:2,bag:[{uid:1,id:0,lv:0,rank:0,lock:false}],load:[1,0,0,0,0,0,0,0],gold:0,alloy:0,core:0})
- await tab(1);await press('.outfit>button:not(.empty):not(.gear-hero)')
+ await tab(1);await press('.smith-open')
  await press('.gear-funds')
  await press('[data-way=goals]')
  await press('[data-all]')
  await press('[data-go-back]')
- assert.match(await loc('.gear-summary').innerText(),/폭주엔터/)
+ assert.match(await loc('.tune-name').innerText(),/폭주엔터/)
  await loc('.gear-improve').tap()
  assert.equal((await saved()).bag[0].lv,1)
  assert.equal((await saved()).beta.history.length,0)
@@ -96,7 +98,7 @@ try{
  await press('.move-funds');await press('[data-way=shop]');await press('[data-offer=supplies]')
  await press('[data-confirm]');await press('[data-use]');await press('.move-level')
  assert.equal((await saved()).crew[1].lv,2)
- await tap('로비');await tap('내 프로필');await tap('편집')
+ await tap('전투 준비');await tap('내 프로필');await tap('편집')
  await p.getByLabel('닉네임').fill('푸른별')
  await press('[data-frame-choice="1"]');await tap('미리보기 닫기')
  assert.equal((await saved()).identity.frame,0)

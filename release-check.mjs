@@ -5,6 +5,8 @@ import {promisify} from 'node:util'
 import {mkdirSync} from 'node:fs'
 const execute=promisify(execFile)
 const origin='http://127.0.0.1:5188',dev='http://127.0.0.1:5268'
+const functional=process.argv.includes('--functional')
+if(functional)console.log('Functional run: simulations included, win-rate and stage-clear targets excluded')
 const tests=`
  flow.test lane-motion.test signatures.test outage.test release-balance.test
  campaign.test cloud.test map.test equipment.test skills.test
@@ -35,7 +37,9 @@ async function run(){
  while(next<tests.length){
   const name=tests[next++]
   try{
-   await execute(process.execPath,[name+'.mjs'],{env,timeout:240000,maxBuffer:8*1024*1024})
+   const args=[name+'.mjs']
+   if(functional&&['endgame.test','release-balance.test'].includes(name))args.push('--functional')
+   await execute(process.execPath,args,{env,timeout:240000,maxBuffer:8*1024*1024})
    console.log('PASS',name)
   }catch(e){
    failed.push(name)

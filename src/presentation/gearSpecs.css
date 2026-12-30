@@ -1,0 +1,65 @@
+/* A scrollable loadout sheet with a persistent identity and close control. */
+body dialog.gear-studio.gear-specs.menu-detail[open]{
+ display:flex;flex-direction:column;gap:9px;overflow:hidden;
+ width:min(94vw,432px);height:min(765px,calc(100dvh - 85px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+ padding:10px;container-type:inline-size;
+ background:var(--nr-dialog);box-shadow:var(--nr-scrim)
+}
+body dialog.gear-specs header{margin:0 2px;flex:none}
+body dialog.gear-specs header b{color:var(--nr-type);font-size:clamp(19px,5.2cqw,23px);letter-spacing:-.04em}
+.gear-specs .spec-hero{
+ display:flex;align-items:center;position:relative;isolation:isolate;overflow:hidden;gap:8px;padding:8px;
+ min-height:78px;flex:none;border-radius:13px;border:1px solid #3c6a89;
+ background:linear-gradient(100deg,#003e5b57,#081c30ef 60%),url('./neon-skyline.webp') center 69% / cover;
+ box-shadow:inset 0 1px #b3d9ff42
+}
+.gear-specs .spec-hero img{width:21%;transform:scale(1.32);height:clamp(58px,18cqw,80px);object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 3px 1px #120e37)}
+.gear-specs .spec-hero>div{display:grid;gap:2px;min-width:0;line-height:1.25;text-align:left}
+body dialog.gear-specs .spec-hero small{font:600 clamp(12px,3.38cqw,14px)/1.32 system-ui,sans-serif;color:#c4d6e8!important}
+.gear-specs .spec-hero strong{display:flex;align-items:center;gap:1.5cqw;font-size:clamp(13px,3.8cqw,16px);color:#f4f4ff}
+.gear-specs .spec-hero strong b{color:#ffdf57;font-size:clamp(16px,5.45cqw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gear-specs .spec-hero small b{color:#75ffe4}
+.gear-specs .spec-scroll{
+ flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+ display:grid;align-content:start;gap:10px;scrollbar-width:thin;scrollbar-color:#9a92f5 transparent;
+ font:550 clamp(12px,3.63cqw,15px)/1.36 system-ui,sans-serif;letter-spacing:-.035em;
+ font-variant-numeric:tabular-nums;padding:0 3px 6px 0;text-align:left
+}
+.gear-specs .spec-block{
+ border:1px solid var(--nr-stroke);border-radius:13px;min-width:0;background:#0e1d30;
+ box-shadow:0 2px #071321
+}
+body dialog.gear-specs .spec-block h3{
+ position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;margin:0;
+ background:var(--nr-bar);color:#fff!important;font-size:1.06em;
+ padding:7px 10px;border-radius:12px 12px 0 0;border-bottom:1px solid var(--nr-stroke)
+}
+.gear-specs .spec-block .lobby-icon{width:1.42em;height:1.42em}
+.gear-specs table{border-collapse:collapse;table-layout:fixed;width:100%;font:inherit;text-align:left}
+.gear-specs :is(th,td){padding:7px 8px;border-bottom:1px solid #ffffff0e;font-weight:600;color:#dce8f5}
+.gear-specs th:first-child{width:46%}
+.gear-specs :is(th,td):nth-child(n+2){width:27%;color:#82f6e4;text-align:right}
+.gear-specs :is(th,td):last-child{color:#ffd884}
+.gear-specs thead{background:#162c46}
+.gear-specs :is(tr,.spec-item,.spec-line):nth-child(even){background:#426f9312}
+body dialog.gear-specs .spec-block p{padding:9px 10px;margin:0;color:#adc6d9!important;font-size:.92em;word-break:keep-all}
+.gear-specs :is(.spec-line,.spec-item){display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid #5888af2b}
+.gear-specs .spec-line{justify-content:space-between}
+body dialog.gear-specs .spec-block span{display:flex;align-items:center;gap:5px;color:#e1f0f9!important;width:auto;background:none;line-height:inherit;font:inherit}
+.gear-specs .spec-block b{color:#90f9e7;text-align:right}
+.gear-specs .spec-item svg.gear-art,.gear-specs .spec-item.empty i{
+ flex:none;display:block;width:2.75em;height:2.75em;margin:0;float:none;
+ border:1px solid var(--ink,#6b6995);border-radius:8px;padding:2px;
+ background:linear-gradient(color-mix(in srgb,var(--ink,#595983) 39%,#122339),#0e192a)
+}
+.gear-specs .spec-item.empty i{display:grid;place-items:center;font-style:normal;color:#adb1df}
+.gear-specs .spec-item>div{display:grid;gap:1px}
+.gear-specs .spec-item>:last-child{margin-left:auto;text-align:right}
+body dialog.gear-specs .spec-item small{color:#c6cbf0!important;font:inherit;font-size:.92em}
+.gear-specs .spec-item strong{color:var(--ink)}
+@media(max-height:640px){
+ body dialog.gear-studio.gear-specs.menu-detail[open]{padding:7px;gap:6px}
+ .gear-specs .spec-hero{padding:5px;min-height:68px}
+ .gear-specs .spec-hero img{height:56px}
+ .gear-specs :is(th,td){padding:6px}
+}

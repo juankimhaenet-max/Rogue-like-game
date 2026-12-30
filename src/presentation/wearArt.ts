@@ -1,6 +1,6 @@
 import gear from '../data/gear.json'
 import sets from '../data/sets.json'
-import {crafted} from '../domain/gearCatalog'
+import {variantArt} from '../domain/gearCatalog'
 
 // These shapes live in the actor's local coordinates. Each sprite has its own
 // pivot at the grip, hip, head, fist, collar, wrist, ankle or shoulder.
@@ -41,7 +41,7 @@ const fins=[
 ]
 type C=CanvasRenderingContext2D
 export function drawWear(c:C,id:number,r:number,part:number){
- const item=gear[id],set=item.set,{main,shade,trim}=sets[set],rare=crafted(id),rank=trims[r]
+ const item=gear[id],set=item.set,{main,shade,trim}=sets[set],rare=variantArt(id),rank=trims[r]
  const accent=r===0?trim:rank
  const light=r===8?'#fff8af':r===6?'#c9ffff':r===7?'#ffcef8':pale
  const dark=r===8?'#a34d16':r===6?'#157b95':r===7?'#65348e':shade
@@ -245,7 +245,7 @@ export function drawWear(c:C,id:number,r:number,part:number){
    if(r>=1||rare)for(const d of [-1,1])fin(25,d*4,.61,-1,-d*.66)
    p('M37 -4Q44 -10 51 1L46 0Q43 6 39 3L42 -2Z',main,.65)
    if(rare){
-    // A crafted ferrule fans out like two paint streaks around the nib.
+    // A variant ferrule fans out like two paint streaks around the nib.
     p('M30 -4Q34 -15 44 -12L39 -9L45 -8L34 -2ZM31 4Q39 14 45 9L40 8L46 5L34 2Z',gold,1.25)
     p('M33 -4L39 -10L38 -6ZM33 4L40 7L37 4Z',light,0)
     logo(12,0,.55)

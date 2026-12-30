@@ -49,7 +49,7 @@ for(const peak of [6200,9799,9800,1e8]){
 // Drive both removal loops. A monster disappearing without a kill never grants a roll.
 for(const peak of [9799,9800])for(const id of [0,8,9,10]){
  for(const roll of [0,.000001,.029999,.03]){
-  const a=initial();a.run.peak=peak;a.autoFuse=true
+  const a=initial();a.run.peak=peak
   const g=new Game(a.up,()=>{},0,0,a)
   g.idle=true
   const e=new Bot(id,1);e.hp=0;e.max=100;e.x=160
@@ -114,7 +114,7 @@ for(let rank=4;rank<m.maxRank;rank++){
  const out=b.bag[0];assert.equal(out,stock[0]);assert.equal(out.rank,rank+1)
  b.gold=b.alloy=100000;b.smith.scrolls[0]=5000
  const cap=m.balance.gearCaps[out.rank]
- assert(m.upgrade(b,out,cap));assert(!m.upgrade(b,out,cap+1))
+ for(let lv=out.lv+1;lv<=cap;lv++)assert(m.upgrade(b,out,lv));assert(!m.upgrade(b,out,cap+1))
  if(out.rank>5)assert.equal(m.itemStats(out).ascend,out.rank-5)
  if(out.rank===m.maxRank){assert.deepEqual(materials(b,out),[]);assert.equal(consume(b,[out]),false)}
 }
@@ -122,14 +122,15 @@ const stock=initial();stock.core=100
 const first=give(stock,0,4)
 for(let i=1;i<12;i++)give(stock,i%6,4)
 const protectedGear=[give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,48,4),awardMythic(stock,1)]
-protectedGear[0].lock=true;stock.load[0]=protectedGear[1].uid;stock.presets[0]=[protectedGear[2].uid];protectedGear[3].lock=true
-const batch=m.fusionBatch(stock,first)
-assert.equal(batch.length,12)
-batch[5].lock=true
-assert(!m.fuseBatch(stock,batch));assert.equal(stock.core,100)
-batch[5].lock=false
-assert(m.fuseBatch(stock,batch));assert(!m.fuseBatch(stock,batch))
-assert.equal(stock.core,100);assert.equal(mythics(stock).length,7)
+protectedGear[0].lock=true;stock.load[0]=protectedGear[1].uid;protectedGear[2].lock=true;protectedGear[3].lock=true
+const batch=m.planSet(stock,m.gear[first.id].set,5)
+assert.equal(batch.pairs.length,1)
+assert.equal(batch.pairs[0].base,protectedGear[1])
+batch.pairs[0].material.lock=true
+assert(!m.applySet(stock,batch));assert.equal(stock.core,100)
+batch.pairs[0].material.lock=false
+assert(m.applySet(stock,batch));assert(!m.applySet(stock,batch))
+assert.equal(stock.core,100);assert.equal(mythics(stock).length,2)
 assert(protectedGear.every(x=>stock.bag.includes(x)))
 for(let i=0;i<220;i++)give(stock,i%48,i%9)
 const packed=encode(stock)
@@ -174,10 +175,14 @@ for(const pilot of [0,1,2]){
   return wins
  }
  const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,45,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
- assert(transcend<immortal&&immortal<eternal,'higher fusion tiers should still matter')
- assert(transcend<outage&&outage<assisted,'each support layer should matter')
- assert(eternal>=transcend);assert(cut>=eternal)
- assert.equal(test(8,0,60),60)
- results.push({pilot,transcend,outage,assisted,immortal,eternal,cut})
+ const mature=test(8,0,60)
+ for(const n of [transcend,outage,assisted,immortal,eternal,cut,mature])assert(Number.isInteger(n)&&n>=0&&n<=60)
+ if(!process.argv.includes('--functional')){
+  assert(transcend<immortal&&immortal<eternal,'higher fusion tiers should still matter')
+  assert(transcend<outage&&outage<assisted,'each support layer should matter')
+  assert(eternal>=transcend);assert(cut>=eternal)
+  assert.equal(mature,60)
+ }
+ results.push({pilot,transcend,outage,assisted,immortal,eternal,cut,mature})
 }
 console.log('AGI 10-30, 60 matched seeds per hero at account level 45',results)

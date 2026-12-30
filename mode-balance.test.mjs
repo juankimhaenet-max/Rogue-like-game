@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','application/sortie','domain/traits','domain/training'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','application/sortie','domain/traits','domain/training','infrastructure/profileCodec'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 let seed=57
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 const mod={exports:{}},render={}
@@ -69,11 +69,57 @@ equipped.load[0]=m.give(equipped,0,1).uid
 const initial=compare(structuredClone(equipped))
 equipped.bag[0].lv=5
 assert(compare(structuredClone(equipped))[2]>initial[2])
+assert.equal(m.trainingMax,3000)
+assert.deepEqual(m.trainingOrder.map(i=>m.training[i].name),['공격력','최대 체력','공격 속도','골드 수급','보스 피해','피해 감소'])
 for(let k=0;k<6;k++){
- assert(m.bonus(k,9999)>m.bonus(k,9998))
- const lv=94
- assert.equal(m.quote(lv,10,k).price,Array.from({length:10},(_,i)=>m.quote(lv+i,1,k).price).reduce((a,b)=>a+b,0))
- assert.equal(m.quote(9997,100,k).n,2)
+ const {price,stepEvery,gain,late}=m.training[k]
+ assert(m.bonus(k,3000)>m.bonus(k,2999))
+ assert.equal(m.bonus(k,3001),m.bonus(k,3000))
+ assert(Math.abs(m.bonus(k,3000)-(5*gain+late))<1e-10)
+ let total=0
+ for(let lv=0;lv<3000;lv++){
+  assert(m.bonus(k,lv+1)>m.bonus(k,lv))
+  const step=price+Math.floor(lv/stepEvery)
+  assert.equal(m.quote(lv,1,k).price,step)
+  total+=step
+  assert.equal(m.quote(0,lv+1,k).price,total)
+ }
+ for(const lv of [0,1,45,49,50,94,997,1950,2951,2997,2999,3000]){
+  for(const count of [1,10,50]){
+   const q=m.quote(lv,count,k)
+   assert.equal(q.n,Math.min(count,3000-lv))
+   assert.equal(q.price,Array.from({length:q.n},(_,i)=>m.quote(lv+i,1,k).price).reduce((a,b)=>a+b,0))
+  }
+ }
+}
+const zeros=Array(6).fill(0)
+for(const [gold,lv] of [[17,1],[850,50],[74000,1000],[582000,3000]]){
+ assert.deepEqual(m.recommendedTraining(zeros,gold),{levels:Array(6).fill(lv),price:gold,count:lv*6})
+}
+for(const up of [zeros,[0,50,2,1,204,3000],[2999,3000,2997,2998,2999,3000],[50,50,50,50,50,50]]){
+ for(const gold of [0,1,2,3,4,5,8,9,12,15,16,17,18,25,45,159,499,850,50000,999999999]){
+  const original=up.slice(),plan=m.recommendedTraining(up,gold)
+  assert.deepEqual(up,original)
+  assert.equal(plan.count,plan.levels.reduce((n,v,i)=>n+v-up[i],0))
+  assert.equal(plan.price,plan.levels.reduce((n,v,i)=>n+m.quote(up[i],v-up[i],i).price,0))
+  assert(plan.price<=gold)
+  plan.levels.forEach((lv,i)=>{
+   assert(lv>=up[i]&&lv<=3000)
+   if(lv<3000)assert(m.quote(lv,1,i).price>gold-plan.price)
+  })
+  if(up===zeros)assert(Math.max(...plan.levels)-Math.min(...plan.levels)<=1)
+ }
+}
+for(const previous of [[1,2,3,4,5,6],[50,99,500,3000,9998,9999]]){
+ const old=m.initial();old.version=5;old.up=previous;old.gold=71
+ const migrated=m.migrate(m.encode(old))
+ const balance=levels=>levels.reduce((sum,lv,i)=>sum+m.quote(0,lv,i).price,0)
+ const legacy=[[25,20],[20,16],[45,23],[50,27],[60,30],[35,24]]
+ const spent=previous.reduce((sum,lv,i)=>sum+lv*legacy[i][0]+lv*(lv-1)/2*legacy[i][1],0)
+ assert.equal(migrated.version,6)
+ assert.equal(migrated.gold+balance(migrated.up),71+spent)
+ assert(migrated.up.every((v,i)=>v<=3000&&v>=Math.min(3000,previous[i])))
+ assert.deepEqual(m.migrate(m.encode(migrated)),migrated)
 }
 const test=play(m.initial())
 test.levels.fill(3)

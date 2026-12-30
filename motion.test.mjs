@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -13,7 +14,7 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
@@ -30,7 +31,7 @@ try{
  assert.equal(await p.locator('.gate-track>div').count(),5)
  assert.equal(await p.locator('.gate-track>.passed').count(),2)
  assert.equal(await p.locator('.gate-track>.here').count(),1)
- const boost=p.locator('[data-stat="0"] button')
+ const boost=p.locator('[data-stat="0"] button[data-count="1"]')
  await boost.evaluate(b=>{for(let i=0;i<5;i++)b.click()})
  assert.deepEqual(await motion(),[['boost','Lv.5','none','true']])
  assert.equal((await saved()).up[0],5)
@@ -39,7 +40,7 @@ try{
  await tap('자동 장착')
  assert.match((await motion())[0][1],/^전투력 \+/)
  assert.deepEqual((await saved()).load.slice(0,2),[2,3])
- await tap('로비');await tab(0)
+ await tap('전투 준비');await tab(0)
  assert.equal(await cues(),0)
  // Only a real gain may cause an award animation, including on rapid double taps.
  const before=await saved()
@@ -53,7 +54,7 @@ try{
  await step(1100)
  assert.equal(await cues(),0)
  assert.equal(await p.locator('[data-all]').isDisabled(),true)
- await tap('로비');await tap('설정');await control.tap();await mode('quiet')
+ await tap('전투 준비');await tap('설정');await control.tap();await mode('quiet')
  await p.reload();await p.locator('.launch').waitFor()
  await mode('quiet')
  await boost.tap()
@@ -61,7 +62,7 @@ try{
  assert.equal(await cues(),0)
  await tab(3)
  assert.ok(await room.isDisabled())
- await tap('로비');await tap('설정');await control.tap()
+ await tap('전투 준비');await tap('설정');await control.tap()
  await mode('full')
  await p.emulateMedia({reducedMotion:'reduce'})
  await mode('quiet')
@@ -104,7 +105,7 @@ try{
    await p.emulateMedia({reducedMotion:'no-preference'});await mode('full')
    assert.ok(await room.isEnabled())
   }
-  await tap('로비');await step(130)
+  await tap('전투 준비');await step(130)
   assert.equal(await room.count(),0)
  }
  assert.equal(names.size,18)

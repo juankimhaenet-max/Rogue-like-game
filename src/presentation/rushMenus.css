@@ -159,9 +159,7 @@ body main .gear-screen.rush-panel[data-dock] .gear-bar b{display:flex;align-item
 body main .gear-screen.rush-panel .gear-bar b span{display:grid;gap:.3cqw;line-height:1.1;text-align:left}
 body main .gear-screen.rush-panel .gear-bar b small{font-size:clamp(10px,2.7cqw,14px);color:#dedbff}
 body main .gear-screen.rush-panel .gear-bar button{min-height:clamp(30px,8.6cqw,44px);margin:.6cqw 0;padding:0 2cqw;font-size:3.14cqw}
-body main .gear-screen.rush-panel .filters{position:static;flex:none;padding:0;gap:1cqw;background:none}
 body main section.base.gear-screen.rush-panel[data-dock] .columns{min-height:calc(24cqw + var(--touch) + 9px);gap:1.2cqw}
-body main .gear-screen.rush-panel[data-dock] .filters select{min-height:var(--touch);padding:0 .65cqw;font-size:clamp(11px,3cqw,16px);margin:0}
 .gear-screen .catalog .empty-bag{display:flex;align-items:center;justify-content:center;gap:3cqw;text-align:left;line-height:1.65;padding:4cqw 0;font-size:clamp(11px,3.25cqw,17px);border:0}
 .gear-screen .empty-bag .lobby-icon{width:13cqw;transform:rotate(-11deg)}
 .gear-screen .empty-bag b{font-size:3.9cqw}
@@ -179,13 +177,8 @@ body main .gear-screen.rush-panel[data-dock] .gear-grid button{
 }
 body main .gear-screen.rush-panel[data-dock] .gear-grid button.selected{color:#ffe164!important;text-shadow:none}
 body main .gear-screen.rush-panel .gear-grid em{background:#643096;color:#fff!important;line-height:1.15}
-body main .gear-screen.rush-panel .bag-tools{display:grid;grid-template-columns:1.1fr 1.2fr .76fr .72fr;gap:1.35cqw}
+body main .gear-screen.rush-panel .bag-tools{display:grid;grid-template-columns:1fr 1.5fr;gap:1.35cqw}
 body main .gear-screen.rush-panel .bag-tools button{min-height:clamp(38px,11cqw,54px);padding:0;text-align:center;font-size:clamp(12px,3.9cqw,19px);margin:0}
-body main .base.gear-screen.rush-panel[data-dock] .columns .detail{border-top:2px solid #6c85ff;max-height:79%;padding:3cqw;background:linear-gradient(#302e74,#15133e)!important;border-radius:5cqw 5cqw 0 0}
-.gear-screen .gear-cover{background:#0c09299c;backdrop-filter:blur(3px)}
-body main .gear-screen .detail .gear-summary{background:#15123d}
-body main .gear-summary b.gain{color:#8effdd!important}
-body main .gear-summary b.loss{color:#ff9cb0!important}
 body dialog.gear-studio.crew-room .catalog{
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:none;gap:1.5cqw;padding:.5cqw 0 1cqw;background:none!important;box-shadow:none;border:0
 }

@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import {readFileSync} from 'node:fs'
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const guide=read('DIALOGUE.md')
@@ -28,7 +29,7 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
@@ -67,7 +68,7 @@ try{
   await p.locator('.crew-room .catalog button').nth(id).tap()
   assert((await p.locator('.crew-voice').textContent()).includes(crew[id].persona))
   await tap(crew[id].name+' 선택')
-  await tap('창 닫기');await tap('로비');await step(100)
+  await tap('창 닫기');await tap('전투 준비');await step(100)
  }
  for(const [id,width,height] of [[0,320,568],[1,360,640],[2,390,844]]){
   const {name,facts,personal}=crew[id],trivia=new Set(Object.values(facts).flat())
@@ -86,7 +87,7 @@ try{
    const bounds=x=>x.getBoundingClientRect()
    const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
    const lane=bounds(document.querySelector('.city-run'))
-   const obstacles=['.map-open','.gate-track','.pilot-unit','.mob-hp','.pilot-skill','.lane-skill','.route']
+   const obstacles=['.map-open','.gate-track','.pilot-unit','.mob-hp','.pilot-skill','.lane-skill','.field-guide','.reserved-rank']
     .map(q).filter(e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible').map(bounds)
    const bad=[]
    for(let i=1;i<=200;i++){
@@ -121,7 +122,7 @@ try{
    const title=document.querySelector('.unit:not([data-motion="death"]) b:not(:empty)')
    if(!title)return false
    const r=title.getBoundingClientRect(),enemy=title.parentElement.getBoundingClientRect()
-   const route=document.querySelector('.city-run .route').getBoundingClientRect()
+   const route=document.querySelector('.home .route').getBoundingClientRect()
    return r.width>0&&r.top>=enemy.bottom-.5&&r.bottom<route.top&&r.right<=route.right+1
   })
   assert(ok,'enemy name misplaced on '+width+'px')

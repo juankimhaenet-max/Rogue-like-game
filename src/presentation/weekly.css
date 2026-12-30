@@ -1,12 +1,3 @@
-body main .home .city-run .route button.weekly-key{
- position:absolute;inset:50% 2.4cqw auto auto;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:.85cqw;
- width:37%;height:75%;min-height:0;margin:0;padding:0 1cqw;line-height:1.2;font-size:clamp(11px,3.25cqw,16px);
- background:linear-gradient(#454788,#282456);color:#dedaef;border:1.5px solid #8080bf;border-radius:2.75cqw;box-shadow:inset 0 -3px #1c194850,0 1px #140e36
-}
-body main .home .city-run .weekly-key:after{position:absolute;content:"";inset:-8px 0}
-body main .home .city-run .route button.weekly-key.earned{background:linear-gradient(#a94997,#54257f);color:#ffef94;border-color:#ffb54c}
-body main .home .route button.weekly-key span{font:inherit;color:inherit;width:auto;display:inline;padding:0}
-body main .home .route button.weekly-key svg{height:min(6.6cqw,3.45dvh);width:min(6cqw,3.25dvh)}
 body main .server-room article{display:flex;flex-direction:column;gap:min(2cqw,1dvh)}
 .server-room .server-scroll{touch-action:pan-y;overscroll-behavior:contain;min-height:0;flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-inline:.25cqw}
 .server-room .server-scroll>div,.server-rules{margin:0 0 1.9cqw}

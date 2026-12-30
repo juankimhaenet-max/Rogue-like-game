@@ -10,6 +10,7 @@ import {pinned} from '../domain/evolutionGoals'
 import {fusionArt} from './evolution'
 import {journeyGuide,supportBrief} from './journey'
 import {powerDetails} from './powerUI'
+import {gearRankPage} from './gearGuide'
 import './fieldGuide.css'
 
 function fusionGuide(s:Profile){
@@ -31,8 +32,8 @@ function fusionGuide(s:Profile){
   <p>도감에서 목표를 고정하면 전투 중 필요한 카드에 표시가 생겨요. 진화 기록은 다음 판에도 남아요.</p>`
 }
 
-export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'power'|'practice',launch?:()=>void,catalogue?:()=>void,train?:()=>void){
- const tabs=[['growth','성장 안내'],['skills','스킬 진화'],['power','전원 차단']]
+export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'power'|'practice',launch?:()=>void,catalogue?:()=>void,train?:()=>void,advice?:HTMLButtonElement){
+ const tabs=[['growth','성장 안내'],['skills','스킬 진화'],['power','전원 차단'],['gear','등급표']]
  if(train)tabs.unshift(['practice','튜토리얼'])
  dialog.classList.add('power-info','growth-guide')
  dialog.innerHTML='<h2>게임 가이드</h2><nav aria-label="가이드 주제"></nav><div class="guide-body"></div>'
@@ -48,10 +49,12 @@ export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'p
  function show(key:string){
   tabsUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i][0]===key)))
   dialog.dataset.page=key
-  body.innerHTML=key==='practice'?practiceBrief(s):key==='growth'?journeyGuide(s):key==='skills'?fusionGuide(s):readiness(bossRules(s))+powerDetails(s.run)
+  body.innerHTML=key==='practice'?practiceBrief(s):key==='growth'?journeyGuide(s):
+   key==='skills'?fusionGuide(s):key==='gear'?gearRankPage(s):readiness(bossRules(s))+powerDetails(s.run)
+  if(key==='growth'&&advice)body.prepend(advice)
   if(key==='power')body.querySelector('.cut-card')?.insertAdjacentHTML('afterend',supportBrief(s))
   dialog.querySelector('.brief-launch')?.remove()
-  const action=key==='practice'?train:key==='skills'?catalogue:launch
+  const action=key==='practice'?train:key==='skills'?catalogue:key==='gear'?undefined:launch
   if(action){
    const b=document.createElement('button')
    b.className='brief-launch'

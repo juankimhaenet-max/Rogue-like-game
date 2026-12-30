@@ -107,13 +107,12 @@ for(const route of ['idle','manual']){
    const roll=(j+.5)/n,d=m.gear[m.gearFromRoll(s,roll)]
    assert.equal(d.slot,Math.floor(j*8/n))
    assert(d.set<=i)
-   assert(!m.craft.some(r=>r.out===d.id))
    all.add(d.id);seen[d.set]++
    const coins=[0,roll],gearId=m.mythicGear(s,9,()=>coins.shift())
    assert.equal(m.gear[gearId].slot,d.slot)
    rare[m.gear[gearId].set]++
   }
-  assert.equal(all.size,8*(i+1))
+  assert.deepEqual(all,new Set(m.gear.filter(d=>d.set<=i).map(d=>d.id)))
   assert(seen.every(n=>n===80))
   assert.deepEqual(rare,seen)
  }
@@ -132,11 +131,11 @@ for(const route of ['idle','manual']){
 }
 {
  const s=initial();s.core=3;s.gold=999
- for(const id of m.craft[0].input)m.give(s,id)
- assert(!m.canCraft(s)&&!m.consume(s,m.parts(s,0),0))
+ const pair=[m.give(s,0),m.give(s,48)]
+ assert(!m.consume(s,pair,0))
  assert(!m.canInvest(s)&&!m.talent(s,0))
  s.seconds=120;s.runs=1
- assert(m.consume(s,m.parts(s,0),0))
+ assert(m.consume(s,pair));assert.equal(pair[0].rank,1)
  assert(m.talent(s,0))
  assert.equal(s.tree[0],1)
  assert.notDeepEqual(m.calc(s,0,'sortie'),m.calc(s,0))
@@ -183,7 +182,7 @@ for(const route of ['idle','manual']){
  const s=initial(),g=run(s)
  g.t=125
  const gained=m.settleSortie(s,g).gains.systems
- assert.deepEqual(gained,['전투 특성','장비 조립','유물 불꽃 축제','장비 '+m.sets[1].name])
+ assert.deepEqual(gained,['전투 특성','유물 불꽃 축제','장비 '+m.sets[1].name])
  const next=run(s)
  next.t=5
  assert.deepEqual(m.settleSortie(s,next).gains.systems,[])

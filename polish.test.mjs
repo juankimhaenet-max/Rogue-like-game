@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -18,7 +19,7 @@ try{
  await p.clock.install({time:now})
  await p.clock.pauseAt(new Date(+now+1000))
  const step=ms=>p.clock.runFor(ms)
- const tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const tab=i=>tapDock(p,i)
  const fixture=async s=>{
   await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s)
   await p.reload()
@@ -53,7 +54,7 @@ try{
   await step(176)
   const ok=await p.evaluate(()=>{
    const city=document.querySelector('.city-run'),rect=q=>city.querySelector(q).getBoundingClientRect()
-   const record=rect('[data-action=story]'),rank=rect('.reserved-rank'),route=rect('.route'),pilot=rect('.pilot-talk')
+   const record=rect('[data-action=story]'),rank=rect('.reserved-rank'),route=document.querySelector('.home .route').getBoundingClientRect(),pilot=rect('.pilot-talk')
    const hit=(r,q)=>document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest(q)
    return !city.querySelector('.nameplate,.growth-key')&&record.width>=44&&record.height>=44&&
     record.x===rank.x&&record.width===rank.width&&record.height===rank.height&&
@@ -111,11 +112,17 @@ try{
  await advance.tap()
  await advance.tap()
  await checkAward('auto-unlock',/복붙 연타/)
- await tap('로비')
+ await tap('전투 준비')
  await step(70)
  assert.equal(await award.count(),0)
  await tab(0)
  const unpaid=await saved()
+ // Identical loot in both runs, since discovering a new model can grant an extra achievement.
+ const seedBoxes=()=>p.evaluate(()=>{
+  let seed=125
+  Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ })
+ await seedBoxes()
  await p.locator('[data-all]').evaluate(b=>{b.click();b.click()})
  await checkAward('claim',/업적 일괄 수령/)
  const collected=await saved()
@@ -128,10 +135,11 @@ try{
  assert.ok(!await award.isVisible())
  await fixture(unpaid)
  await tab(0)
+ await seedBoxes()
  await p.locator('[data-all]').tap()
  assert.equal(await award.count(),0)
  const quiet=await saved()
- assert.equal(quiet.gold,collected.gold)
+ for(const k of ['gold','core','alloy','next','bag','goals'])assert.deepEqual(quiet[k],collected[k])
  assert.ok(quiet.gold>unpaid.gold)
  await p.emulateMedia({reducedMotion:'no-preference'})
  await p.locator('html[data-rush-motion=full]').waitFor()

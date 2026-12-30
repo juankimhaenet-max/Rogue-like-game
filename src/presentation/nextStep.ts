@@ -4,15 +4,14 @@ import {crewGates,nextRecruit} from '../domain/crewAccess'
 import type {Profile} from '../meta'
 import {endStage,position,difficulties} from '../domain/campaign'
 import {type Encounter} from '../domain/encounter'
-import type {goals} from '../domain/goals'
 import {canLevel,canForge,upcoming} from '../domain/pilotGrowth'
 import {chapterTask,relicOpen} from '../domain/progression'
 import {activeCuts,cutLimit} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
 
-type Action='train'|'practice'|'crew'|'map'|'power'|'gear'|'skills'|'goals'|'vault'
+type Action='train'|'practice'|'crew'|'map'|'power'|'gear'|'skills'|'vault'
 type Shortcut={action:Action,row?:number,icon:Parameters<typeof lobbyIcon>[0],title:string,hint:string}
-export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encounter,arrival=-1):Shortcut{
+export function nextStep(s:Profile,fight?:Encounter,arrival=-1):Shortcut{
  if(arrival>0)return {action:'crew',icon:'cup',title:crewGates[arrival].name+' 합류!',hint:'대원 확인하기'}
  const r=s.run
  if(r.cleared===endStage||position(r)<r.best){
@@ -43,8 +42,6 @@ export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encount
  }
  if(s.lesson==='new'&&!s.runs&&s.run.best<5)return {action:'practice',icon:'bolt',title:'첫 전투 연습',hint:'튜토리얼 · +'+firstPracticeGold+' G'}
  if(s.bag.length&&!s.load.some(Boolean))return {action:'gear',icon:'bag',title:'장비 장착',hint:'가방에서 자동 장착'}
- const count=tasks.filter(t=>t.ready).length
- if(count)return {action:'goals',icon:'cup',title:'업적 보상 '+count+'개',hint:'모두 받으러 가기'}
  if(s.alloy>=3&&relicOpen(s,0)&&!s.vault.some(v=>v.lv))return {action:'vault',icon:'relic',title:'첫 유물 복원',hint:'다이아 3개로 복원'}
  if(!s.active.length&&s.vault.some(v=>v.lv))return {action:'vault',icon:'relic',title:'유물 장착',hint:'복원한 유물 선택'}
  if(canForge(s))return {action:'skills',icon:'bolt',title:'고유 무기 강화',hint:'부품으로 피해 증가'}

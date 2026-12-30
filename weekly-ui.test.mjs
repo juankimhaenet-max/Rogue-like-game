@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -13,20 +14,24 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
- await tap('주간 서버')
+ assert.equal(await p.locator('.home .weekly-key').count(),0)
+ await p.locator('.lobby-top .face').tap()
+ await p.locator('.profile-week').tap()
  assert.match(await p.locator('.server-lock').innerText(),/영원 장비/)
  await tap('장비 보러 가기')
  await p.locator('.gear-hero').waitFor()
- await tap('로비')
+ await tap('전투 준비')
  const veteran=({run:{cleared:299,best:1499,difficulty:4},bag:Array.from({length:8},(_,i)=>({uid:i+1,id:i*6+(i+1)%6,rank:8,lv:45,lock:false,fresh:false})),load:[1,2,3,4,5,6,7,8],weekly:{unlocked:true,access:2},seconds:3600,crew:Array.from({length:3},()=>({lv:20,star:4,awake:1})),characters:['키온','틴트','리프']})
  // An old save without weekly records is entitled to tier one only.
  delete veteran.weekly
  await fixture(veteran)
- await tap('주간 서버')
+ assert.equal(await p.locator('.home .weekly-key').count(),0)
+ await p.locator('.lobby-top .face').tap()
+ await p.locator('.profile-week').tap()
  assert(await p.locator('[data-tier="1"]').isDisabled())
  assert(await p.locator('[data-tier="2"]').isDisabled())
  await p.locator('[data-runner="2"]').tap()
@@ -62,7 +67,10 @@ try{
  assert.equal(after.weekly.careers[0].plays,1)
  for(const key of ['gold','alloy','core','bag','load','seconds','wins','evolutionLog','journey'])assert.deepEqual(after[key],before[key],key)
  for(const key of ['best','cleared','outage','pilot','progress'])assert.deepEqual(after.run[key],before.run[key],key)
- await tap('주간 서버')
+ await tap('로비');await step(130)
+ assert.equal(await p.locator('.home .weekly-key').count(),0)
+ await p.locator('.lobby-top .face').tap()
+ await p.locator('.profile-week').tap()
  assert.match(await p.locator('.server-record').innerText(),new RegExp(card.points.toLocaleString('ko-KR')))
  await p.reload()
  await p.locator('.launch').waitFor()

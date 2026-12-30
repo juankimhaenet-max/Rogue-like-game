@@ -55,7 +55,7 @@ const guest=reload=>async(p,{step,tap,shot})=>{
   emit('lobby buttons',buttons)
   assert(buttons.visible>0);assert.equal(buttons.below40,0)
  }
- await p.locator('.town-dock button[data-menu]').nth(2).tap()
+ await p.locator('.town-dock').getByRole('button',{name:'전투',exact:true}).tap()
  await step(350)
  for(let i=0;i<37;i++){
   await step(1020)
@@ -216,7 +216,7 @@ async function additions(p,{step,tap,shot}){
   assert(await sheet.locator('.loot-list strong').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12))
   await shot('retested-'+kind)
   await sheet.locator('button:enabled:not([data-close])').first().tap();await step(180)
-  assert(await p.locator('.gear-screen .detail').isVisible())
+  assert(await p.locator('.piece-sheet[open]').isVisible())
   await tap('닫기');await step(130)
   await p.locator('.back-report').tap();await step(210)
   assert.equal(await runs(),1)

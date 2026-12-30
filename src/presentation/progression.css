@@ -4,28 +4,26 @@ body main>section[data-dock]:not(.home){
 }
 body main>section[data-dock]:not(.home):not([hidden])~button.lobby-back{
  display:flex;align-items:center;justify-content:center;gap:1cqw;
- position:absolute;top:calc(var(--top) + clamp(5px,1.64cqw,9px));right:1.6cqw;z-index:32;margin:0;width:auto;
- color:white;background:linear-gradient(#504899,#27295d);padding:0;min-height:clamp(43px,11.75cqw,60px);width:14.6cqw;flex-direction:column;gap:.22cqw;line-height:1;
- border:2px solid #0b0834;box-shadow:inset 0 1.6px #999ffe,inset 0 -3px #15164d,0 2px #09052e88;
- border-radius:3.6cqw;font-size:clamp(11px,3.16cqw,17px);text-shadow:0 2px #14113d;touch-action:manipulation
+ position:absolute;top:calc(var(--top) + clamp(5px,1.64cqw,9px));right:1.6cqw;z-index:32;margin:0;
+ color:#b6fff6;background:transparent;padding:0;min-height:44px;min-width:44px;flex-direction:column;
+ border:0;box-shadow:none;border-radius:50%;touch-action:manipulation
 }
-body main button.lobby-back svg{height:6.5cqw;width:6.5cqw}
+body main button.lobby-back svg.home-beacon{
+ display:block;width:clamp(35px,10.3cqw,49px);height:clamp(35px,10.3cqw,49px);
+ margin:0;overflow:visible;filter:drop-shadow(0 2px 1px #020b1b)
+}
+
 body main>section.home[data-dock]:not([hidden])~.town-dock{grid-template-columns:repeat(3,1fr) 1.6fr repeat(3,1fr)}
 body main .town-dock button:last-child svg{width:clamp(28px,min(10cqw,5.3dvh),46px);height:auto;filter:drop-shadow(0 2px #130932)}
-body main section.home[data-dock] button.battle-strip{gap:.6cqw;padding:0 .65cqw;width:58%}
-body main section.home[data-dock] button.next-step{width:42%;padding:0 1.5cqw;gap:1.2cqw}
-body main .home .battle-strip>i{width:min(6.57cqw,var(--hub-strip)*.72);position:relative}
+body main section.home[data-dock] button.battle-strip{gap:.68cqw;padding:0 .5cqw;width:58%}
+body main .home .battle-strip>i{width:min(6.65cqw,var(--hub-strip)*.72);position:relative}
 body main .home .battle-strip>i>svg{width:92%;height:92%}
 body main .home .battle-strip>i.sealed>svg{opacity:.39;filter:grayscale(1)}
 body main .home .battle-strip>i u{position:absolute;inset:24% 8% 2% 14%;filter:drop-shadow(0 1px #111)}
 body main .home .battle-strip>i u svg{width:100%;height:100%}
 body main .home .battle-strip>i.firing{animation:cast-blip .5s;border-color:#85ffff;box-shadow:0 0 8px #59edff}
-body main .home .battle-strip>span{margin-right:.4cqw;width:12cqw}
-body main .home .battle-strip strong{font-size:clamp(10px,2.92cqw,16px)}
-body main .home .next-step small{font-size:clamp(9px,2.73cqw,15px)}
-body main .home .next-step b{font-size:clamp(10px,3.3cqw,18px)}
-body main .home .next-step>.lobby-icon{width:7.3cqw}
-body main .home .next-step:after{font-size:4cqw}
+body main .home .battle-strip>span{margin-right:.15cqw;width:11.4cqw}
+body main .home .battle-strip :is(b,strong){font-size:clamp(10px,2.84cqw,15px)}
 body main .rush-panel[data-dock] :is(.menu-art,.wallet-line) {flex-shrink:0}
 body main .rush-panel[data-dock] {--touch:clamp(42px,min(11.5cqw,5.45dvh),55px)}
 body main .rush-panel[data-dock] button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -72,13 +70,10 @@ body dialog.decision.menu-detail button[data-confirm]{background:linear-gradient
 
 /* The leaderboard lives in the upper-left corner of the lobby. */
 body main .home .city-run button.reserved-rank{color:#ffed94}
-body main .town-dock button.launch.center-key{margin:-2.3cqw .55cqw 1.1cqw;gap:0;padding:0 0 1cqw;line-height:1;border-radius:4cqw}
-body main .town-dock button.launch.center-key .rush-go{height:min(5.3cqw,2.75dvh);max-width:9.5cqw}
 body main .town-dock .launch.center-key .power-key{
  background:#481e54;border-radius:3cqw;display:block;white-space:nowrap;padding:.44cqw 1.25cqw .22cqw;
  color:#fff3a2;text-shadow:none;font-size:clamp(10px,2.85cqw,15px);font-style:normal;line-height:1.14;letter-spacing:-.04em;margin-top:.6cqw
 }
 body main .town-dock .launch.center-key .power-key.stored{background:#163c45;color:#8affdb}
-@media(max-height:650px){body main .town-dock button.launch.center-key .rush-go{height:2.25dvh}}
 body main .base.combat-book[data-room="7"] .detail{scroll-padding:1cqw;overscroll-behavior:contain}
 body main .base.combat-book .detail .recipe-row>div:first-child{align-self:flex-start}

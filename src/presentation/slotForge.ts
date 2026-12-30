@@ -25,13 +25,20 @@ const stamps=seals.map((d,i)=>`<svg class="scroll-stamp" viewBox="0 0 40 40" ari
  </g></svg>`)
 export const scrollMark=(slot:number)=>stamps[slot]
 export const scrollSummary=(values:number[],earned=false)=>values.map((v,i)=>earned&&!v?'':`<div>${stamps[i]}${slots[i]} <b>${earned?'+':''}${amount(v)}</b></div>`).join('')
-export function upgradeLedger(s:Profile,g:Gear,target:number){
- const slot=gear[g.id].slot,c=upgradeCost(g,target)
+export function tuningStock(s:Profile,slot:number){
+ const row=(key:string,mark:string,name:string,value:number)=>
+  `<div data-held="${key}" title="${name} ${value.toLocaleString('ko-KR')}">${mark}<span>${name}</span><b>${amount(value)}</b></div>`
+ return `<div role="group" class="tune-stock" aria-label="보유 재화"><strong>보유 재화</strong>
+  ${row('gold',icon('coin'),'골드',s.gold)}
+  ${row('blue',walletGem,'다이아',s.alloy)}
+  ${row('scroll',scrollMark(slot),slots[slot]+' 스크롤',s.smith.scrolls[slot])}</div>`
+}
+export function upgradeLedger(s:Profile,g:Gear){
+ const slot=gear[g.id].slot,c=upgradeCost(g,g.lv+1)
  const row=(mark:string,label:string,held:number,required:number)=>
-  `<div data-missing="${held<required}" title="${label} ${held.toLocaleString('ko-KR')} / ${amount(required)}">
-    <div>${mark}${label}</div><b>${amount(held)} / ${amount(required)}</b>
-    <em>${held<required?amount(required-held)+' 부족':'준비 완료'}</em></div>`
- return `<div class="slot-cost">${row(icon('coin'),'골드',s.gold,c.gold)}${row(walletGem,'다이아',s.alloy,c.alloy)}${row(stamps[slot],slots[slot]+' 스크롤',s.smith.scrolls[slot],c.scrolls)}</div>`
+  `<div data-missing="${held<required}" aria-label="${label} ${required}${held<required?' · '+amount(required-held)+' 부족':''}">
+    <div>${mark}${label}</div><b>${amount(required)}</b></div>`
+ return `<div class="slot-cost" role="group" aria-label="한 단계 강화 비용">${row(icon('coin'),'골드',s.gold,c.gold)}${row(walletGem,'다이아',s.alloy,c.alloy)}${row(stamps[slot],slots[slot]+' 스크롤',s.smith.scrolls[slot],c.scrolls)}</div>`
 }
 export function scrollGuide(s:Profile){
  const {credit,scrolls}=s.smith

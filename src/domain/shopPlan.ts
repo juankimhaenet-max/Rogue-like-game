@@ -1,5 +1,5 @@
 import type {Profile} from '../meta'
-import {quote,training,trainingMax} from './training'
+import {affordableLevel,quote,training,trainingMax} from './training'
 import {crewPrice} from './pilotGrowth'
 
 export type Funds={gold:number,blue:number,red:number}
@@ -24,13 +24,7 @@ export function pilotGoal(s:Profile,name:string):Goal{
 }
 // Quote a real attainable change, with exactly the same costs and cap as gameplay.
 export function affordable(s:Profile,i:number,gold:number){
- let min=0,max=trainingMax-s.up[i]
- while(min<max){
-  const n=Math.ceil((min+max)/2)
-  if(quote(s.up[i],n,i).price<=gold)min=n
-  else max=n-1
- }
- return min
+ return affordableLevel(i,s.up[i],gold)-s.up[i]
 }
 export const fundsText=(r:Funds)=>[
  r.gold&&r.gold.toLocaleString('ko-KR')+' G',r.blue&&'다이아 '+r.blue.toLocaleString('ko-KR'),r.red&&'레드다이아 '+r.red.toLocaleString('ko-KR')

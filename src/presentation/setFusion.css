@@ -1,0 +1,70 @@
+.set-fusion .goal-title,.set-pair-head,.set-pair-line,.prize-row,.prize-actions{display:flex;align-items:center;gap:6px}
+.set-fusion .goal-title{
+ padding:6px 9px;border-radius:11px;border:1px solid #30516d;font-size:1.05em
+}
+body dialog.smithy .set-fusion .goal-title span{color:#afc8df;font-size:.86em}
+@container (max-width:340px){
+ body dialog.smithy .set-fusion .goal-title{font-size:.94em;padding:3px 4px}
+ body dialog.smithy .set-fusion .goal-title [data-edit-goals]{padding-inline:5px}
+ body dialog.smithy .set-fusion .goal-title [data-edit-goals] .tune-badge{display:none}
+}
+.set-pair{
+ position:relative;padding:8px 9px;border:1px solid #30516d;border-radius:13px;
+ background:radial-gradient(ellipse 40% 100% at 82% 55%,#965dff35,transparent),linear-gradient(120deg,#142940,#0d1c2f);
+ margin-bottom:7px;box-shadow:0 2px #081424
+}
+.set-pair-head{margin:0 0 7px;padding-bottom:6px;border-bottom:1px solid #81a5c23f}
+.set-pair-line>div:last-child .tiny-gear{filter:drop-shadow(0 0 7px #ae73ed8c)}
+.set-pair-line>div:last-child small{color:#ecdaff;font-weight:700}
+.set-fusion:not(.split-review) .set-pair-head{padding-right:30px}
+body dialog.smithy .set-pair button[data-omit]{
+ position:absolute;inset:0;z-index:2;width:100%;height:100%;display:block;background:none!important;
+ box-shadow:none;padding:0;border:0;border-radius:inherit
+}
+body dialog.smithy .set-pair button[data-omit] span{
+ position:absolute;right:6px;top:5px;display:grid;place-items:center;
+ border-radius:50%;width:23px;height:23px;color:#fff;background:#a73666;box-shadow:inset 0 0 0 1px #ff98b9,0 2px #050d19;
+ font:700 20px/1 Arial
+}
+body dialog.smithy .set-pair button[data-omit]:active{background:#ff86a529!important}
+.pair-tools,.pair-hint{display:flex;align-items:center;gap:6px;color:#afc8df;font-size:.94em}
+.pair-hint{justify-content:center}
+body dialog.smithy .pair-tools b{margin-right:auto;color:#ffb9de}
+body dialog.smithy .pair-tools button{font-size:.94em;padding:3px 7px;min-height:39px}
+.set-pair-line{justify-content:space-evenly;text-align:center;color:#dbdcff}
+.set-pair-line>div{width:27%;display:grid;justify-items:center;gap:3px;line-height:1.2}
+.set-pair-line i{font-size:1.35em;color:#88ffef}
+body dialog.smithy .set-pair-line small{font-size:.9em;word-break:keep-all}
+.set-pair-line .tiny-gear{position:relative;width:clamp(46px,15cqw,65px);aspect-ratio:1}
+body dialog.smithy .set-fusion .forge-cost small{display:block;color:#afc8df;font-size:.89em;margin-top:3px}
+body dialog.smithy .forge [data-bulk]{
+ display:flex;align-items:center;justify-content:center;gap:4px;min-width:34%;padding:3px 6px;
+ color:#fff;background:linear-gradient(#915cee,#3c5d78);border-color:#d4acff;
+ box-shadow:inset 0 2px #ffffff45,inset 0 -3px #29445e,0 2px #112238;text-shadow:0 1px #112238
+}
+body dialog.smithy .forge [data-bulk] .tune-badge{width:clamp(20px,6.2cqw,27px)}
+@media(max-height:665px){
+ body dialog.smithy .set-fusion .goal-title{padding:3px 6px}
+ body dialog.smithy .set-fusion .forge-cost small{display:none}
+ .set-pair-line .tiny-gear{width:44px}
+ .set-pair-head{padding-bottom:4px}
+}
+.forge-reward .reward-crown{
+ display:grid;justify-items:center;align-content:center;gap:9px;text-align:center;isolation:isolate;position:relative;
+ padding:14px 4px;background:radial-gradient(ellipse at center,#29445e 0,transparent 71%);overflow:hidden
+}
+body dialog.smithy .reward-crown strong{font-size:clamp(22px,7cqw,33px);color:#ffe998;text-shadow:0 3px #622d72}
+body dialog.smithy .reward-crown small{color:#cfdeec;display:flex;align-items:center;gap:4px;font-size:.97em}
+.forge-reward .tiny-gear{position:relative;width:50px;aspect-ratio:1;flex:none}
+.forge-reward .reward-crown .tiny-gear{width:clamp(74px,min(31cqw,15dvh),130px);filter:drop-shadow(0 0 14px color-mix(in srgb,var(--flare) 65%,transparent))}
+body dialog.smithy .forge-reward .tiny-gear i.swap-signal{display:none}
+.forge-prizes{flex:1;min-height:64px;overflow-y:auto;overscroll-behavior:contain}
+.prize-row{padding:8px 6px;margin-bottom:6px;background:#081424;border:1px solid #29445e;border-radius:12px}
+.prize-row>div:nth-child(2){display:grid;gap:3px;flex:1}
+body dialog.smithy .prize-row small{font-size:.86em;color:#afc8df}
+.prize-actions button{flex:1}
+body dialog.smithy .prize-actions button:last-child{color:#102a3e;background:linear-gradient(#9bffe9,#64e7bd);border-color:#cbfff6;min-height:47px}
+@media(prefers-reduced-motion:no-preference){
+ html[data-rush-motion=full] .reward-crown .tiny-gear{animation:forge-prize .45s cubic-bezier(.2,.7,.3,1.4)}
+ @keyframes forge-prize{from{opacity:0;transform:translateY(14px) scale(.4) rotate(-9deg)}to{opacity:1;transform:none}}
+}

@@ -1,4 +1,4 @@
-import {bonus} from './training'
+import {bonus,training} from './training'
 import rules from '../data/campaign.json'
 export {rules}
 export const endStage=rules.length*rules.chapters.length
@@ -30,7 +30,7 @@ export const tier=(power:number)=>rules.thresholds.filter(x=>x<=power).length-1
 export const statWeight=(stats:Record<string,number>)=>Object.entries(stats).reduce((sum,[k,v])=>sum+v*(k==='hp'?4:6),0)
 export function basePower(r:Run,stats:Record<string,number>,up:number[]){
  const score=statWeight(stats)
- return Math.max(1,Math.round((score+up.reduce((a,b,i)=>a+bonus(i,b)/bonus(i,1)*22,0)+100)*(1+.08*(level(r)-1))))
+ return Math.max(1,Math.round((score+up.reduce((a,b,i)=>a+bonus(i,b)/training[i].gain*22,0)+100)*(1+.08*(level(r)-1))))
 }
 // A new difficulty offers a short recovery after the chapter finale, without
 // dropping manual enemy strength back to the first zone of the previous tier.

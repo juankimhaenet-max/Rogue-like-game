@@ -7,10 +7,10 @@ import {emptyLog,restoreLog} from './domain/evolutionGoals'
 import {emptyBeta,restoreBeta} from './application/betaShop'
 import {freshGoals,recordBattle} from './domain/goals'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
-import {trainingMax} from './domain/training'
+import {restoreTraining} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {relicStats,relicQuote,sockets,type RelicMode} from './domain/relics'
-import {newJourney,restoreJourney,gearFromRoll,canInvest,canCraft,relicOpen} from './domain/progression'
+import {newJourney,restoreJourney,gearFromRoll,canInvest,relicOpen} from './domain/progression'
 import {emptyArmory,restoreArmory,partsFor,crewPrice} from './domain/pilotGrowth'
 import {fieldSkills,skillFamily,skillOffset,allCombos,comboRank} from './domain/arsenal'
 export {fieldSkills,skillFamily,skillOffset,weaponIds} from './domain/arsenal'
@@ -19,36 +19,37 @@ import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
 import {setsOn,activeSet} from './domain/gearCatalog'
+import {validGoals,validTargetRanks} from './domain/targetFusion'
 import {emptySmith,restoreSmith,scrollYield,salvageGold} from './domain/slotUpgrades'
 export * from './domain/slotUpgrades'
-import {spare,bulk,fuseOne} from './domain/gearForge'
+import {spare,fuseOne} from './domain/gearForge'
 export * from './domain/gearForge'
+export * from './domain/targetFusion'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
 import skills from './data/skills.json'
 import combos from './data/combos.json'
-import craft from './data/craft.json'
 import relics from './data/relics.json'
 import heroes from './data/heroes.json'
 import talents from './data/talents.json'
 import balance from './data/balance.json'
 import rewards from './data/rewards.json'
 import dropTable from './data/dropTable.json'
-export {slots,sets,gear,skills,combos,craft,relics,heroes,talents,balance,rewards,dropTable}
+export {slots,sets,gear,skills,combos,relics,heroes,talents,balance,rewards,dropTable}
 export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
 export const grades=['일반','고급','희귀','영웅','전설','신화','초월','불멸','영원']
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:5,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
- next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
+export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:6,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+ next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
  if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
- if(old.version>5)throw Error('신규 버전 저장')
+ if(old.version>6)throw Error('신규 버전 저장')
  if(old.packed){old.bag=unpack(old.bag);delete old.packed}
  // Keep the alloy and core storage keys for existing local and cloud saves.
  const take=(record:Record<string,number>,key:string)=>{
@@ -63,7 +64,13 @@ export function migrate(raw:string|null){
  old.alloy=diamonds
  old.core=take(old,'core')
  const defaults=initial()
- const s:Profile={...defaults,...old,version:5}
+ const s:Profile={...defaults,...old,version:6}
+ if(!Number.isInteger(s.fusionSet)||!sets[s.fusionSet])s.fusionSet=-1
+ if(!validGoals(s.fusionGoals))s.fusionGoals=[]
+ if(!s.fusionGoals.length||!validTargetRanks(s.fusionRanks))s.fusionRanks=[]
+ if(!Number.isInteger(s.fusionRank)||s.fusionRank<1||s.fusionRank>maxRank)s.fusionRank=maxRank
+ // Retire the pickup-time flag. Set plans run only when the player confirms.
+ delete (s as Profile&{autoFuse?:boolean}).autoFuse
  if(!Number.isInteger(s.focusRelic)||!relics[s.focusRelic])s.focusRelic=0
  // Builds before callsigns stored unlocks by display name. Crew and pilot IDs are stable.
  const former=[['라온','민수'],['세라','지우'],['노크','소미']]
@@ -95,11 +102,20 @@ export function migrate(raw:string|null){
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
  s.run={...fresh(),...run}
- s.up=defaults.up.map((_,i)=>Number.isSafeInteger(s.up[i])?Math.max(0,Math.min(trainingMax,s.up[i])):0)
+ const trained=restoreTraining(s.up,(old.version??0)<6)
+ if(s.gold+trained.refund>Number.MAX_SAFE_INTEGER)throw Error('로비 강화 반환액 초과')
+ s.up=trained.levels
+ s.gold+=trained.refund
  if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')
+ // Preserve the protection of equipment that used to belong to saved outfits.
+ // An ordinary item lock is visible and can be released from the item itself.
+ const formerLoadouts=Array.isArray(old.presets)?old.presets.filter(Array.isArray).flat():[]
+ const protectedGear=new Set(formerLoadouts.filter(Number.isSafeInteger))
+ delete (s as Profile&{presets?:unknown}).presets
  const ids=new Set<number>()
  for(const g of s.bag){
   if(!Number.isSafeInteger(g.uid)||g.uid<=0||ids.has(g.uid)||!Number.isInteger(g.id)||!gear[g.id]||!Number.isInteger(g.rank)||!balance.gearCaps[g.rank]||!Number.isInteger(g.lv)||g.lv<0)throw Error('장비 기록 손상')
+  if(protectedGear.has(g.uid))g.lock=true
   ids.add(g.uid)
  }
  if(!Number.isSafeInteger(s.next)||s.next<1)throw Error('장비 관리 번호 손상')
@@ -173,19 +189,6 @@ export function pay(s:Profile,g:number,a=0,c=0){
  if(s.gold<g||s.alloy<a||s.core<c)return false
  s.gold-=g;s.alloy-=a;s.core-=c;return true
 }
-export const assemblyCost=2
-export function ingredients(s:Profile,id:number){
- return s.bag.filter(x=>x.id===id&&spare(s,x)).sort((a,b)=>a.rank-b.rank||a.lv-b.lv||a.uid-b.uid)
-}
-export function parts(s:Profile,i:number){return craft[i].input.map(id=>ingredients(s,id)[0])}
-// Revalidate the exact pieces approved in the workshop. Never silently
-// substitute a rarer item if an idle drop or auto-fusion changed the bag.
-export function assemblyQuote(s:Profile,index:number,chosen:Gear[]){
- const spec=craft[index]
- if(!spec||!canCraft(s)||chosen.length!==spec.input.length||new Set(chosen).size!==chosen.length)return
- if(chosen.some((x,i)=>!x||spec.input[i]!==x.id||!s.bag.includes(x)||!spare(s,x)))return
- return {id:spec.out,rank:Math.max(2,...chosen.map(g=>g.rank)),cost:assemblyCost}
-}
 export function salvageQuote(s:Profile,list:Gear[]){
  if(!list.length||new Set(list).size!==list.length)return
  const owned=new Set(s.bag)
@@ -209,14 +212,9 @@ export function dismantle(s:Profile,list:Gear[]){
  total.scrolls.forEach((n,i)=>s.smith.scrolls[i]+=n)
  return true
 }
-export function consume(s:Profile,arr:Gear[],recipe=-1){
- if(recipe===-1)return fuseOne(s,arr)
- if(recipe===-2)return arr.length===1&&dismantle(s,arr)
- const result=assemblyQuote(s,recipe,arr)
- if(!result||!pay(s,0,0,result.cost))return false
- s.bag=s.bag.filter(x=>!arr.includes(x))
- give(s,result.id,result.rank)
- return true
+export function consume(s:Profile,arr:Gear[],action=-1){
+ if(action===-2)return arr.length===1&&dismantle(s,arr)
+ return action===-1&&fuseOne(s,arr)
 }
 export function train(s:Profile,i:number,action:string){
  if(!heroes[i])return false
@@ -302,9 +300,8 @@ function openBoxes(s:Profile,n:number,h:number,manual:boolean,rand=Math.random){
  if(rand()<.28)cores++
  }
  s.core+=cores;s.alloy+=n*(rewards.alloy+1)+frags
- const fused=s.autoFuse?bulk(s):0
- const text=(special.length?'★ '+special.join(', ')+' 획득 · 자동 잠금 / ':'')+'장비 '+count+' · 다이아 '+(n*(rewards.alloy+1)+frags)+' · 레드다이아 '+cores+(fused?' · 합성 '+fused:'')
- return {text,items:count,fused,special}
+ const text=(special.length?'★ '+special.join(', ')+' 획득 · 자동 잠금 / ':'')+'장비 '+count+' · 다이아 '+(n*(rewards.alloy+1)+frags)+' · 레드다이아 '+cores
+ return {text,items:count,fused:0,special}
 }
 export function settle(...args:Parameters<typeof settleRewards>){return settleRewards(...args).rewards}
 export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number,rand=Math.random){

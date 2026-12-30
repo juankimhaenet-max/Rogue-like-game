@@ -28,7 +28,6 @@ body .lesson-prize{
  background:linear-gradient(110deg,#512747,#603653,#512747)
 }
 body .lesson-prize svg{width:1.6em;height:1.6em;flex:none}
-body main .next-step[data-step=practice]{border-color:#7efbf0;box-shadow:0 0 3cqw #00e6d52e,inset 0 1px #d6fffb79,0 2px #17113b}
 main #hud .lesson-field{
  position:absolute;inset:0;text-align:center;pointer-events:none;color:#f8f9ff;
  font-size:max(13px,3.7cqw);line-height:1.4;text-shadow:0 2px #101031;word-break:keep-all

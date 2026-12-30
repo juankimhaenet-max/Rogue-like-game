@@ -1,59 +1,71 @@
 /* Two source cards, a live result and one thumb-scrollable inventory. */
-body dialog.salvage.forge.menu-detail[open]{gap:8px;width:min(96vw,458px);height:min(740px,88dvh)}
-body dialog.salvage.forge .tiny-gear .gear-pic i.swap-signal{display:none!important}
-.forge-tabs,.forge-choose,.forge-bench{display:flex;align-items:center;gap:5px}
-.forge-tabs button,.forge-choose>b{flex:1}
-body dialog.salvage.forge.menu-detail .forge-choose>b{text-align:left;color:#a1ffec!important}
-body dialog.salvage.forge.menu-detail :is(.forge-tabs button,[data-mix])[aria-pressed=true]{background:linear-gradient(#449fc6,#3056b0)!important;border-color:#86f7ff}
-body dialog.salvage.forge.menu-detail .forge-grade{font:inherit;font-weight:650;white-space:nowrap}
-.forge-stage{position:relative;isolation:isolate;padding:10px 5px;background:radial-gradient(ellipse at 82% 25%,#47377d,transparent 52%),linear-gradient(105deg,#11143c,#251740);border:1px solid #777de2;border-radius:15px;overflow:hidden;flex:none}
-.forge-stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#8781ff16 1px,transparent 1px),linear-gradient(90deg,#8781ff16 1px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(black,transparent);z-index:-1}
+body dialog.smithy .forge .tiny-gear .gear-pic i.swap-signal{display:none!important}
+.forge-choose,.forge-bench{display:flex;align-items:center;gap:5px}
+.forge-choose>b{flex:1}
+body dialog.smithy .forge .forge-choose>b{display:flex;align-items:center;gap:6px;text-align:left;color:#efd9ff;font-weight:700;white-space:nowrap}
+body dialog.smithy .forge .forge-choose>b:before{content:"";width:5px;height:1.1em;border-radius:4px;background:#dcafff;box-shadow:0 0 6px #8849ee}
+body dialog.smithy .forge .forge-grade{font:inherit;font-weight:650;white-space:nowrap}
+.forge-stage{
+ position:relative;isolation:isolate;padding:12px 5px 9px;
+ background:radial-gradient(ellipse at 80% 25%,#8041db87,transparent 49%),
+ linear-gradient(115deg,#081424ec,#0d1c2fba),url('./neon-skyline.webp') center 52%/cover;
+ border:1px solid #7094b2;border-radius:15px;overflow:hidden;flex:none;
+ box-shadow:inset 0 1px 0 #ffffff33,0 2px #081424
+}
+.forge-stage:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ad83ff1a 1px,transparent 1px),linear-gradient(90deg,#a584ff1a 1px,transparent 1px);background-size:15px 15px;mask-image:linear-gradient(black,transparent);z-index:-1}
 .forge-bench{justify-content:space-evenly}
-.forge-bench i{font:700 19px/1 sans-serif;color:#83ffe9}
-body dialog.salvage.forge.menu-detail[open] .forge-bench button[data-cell]{
+body dialog.smithy .forge-bench i{font:900 21px/1 Arial;color:#93ffef;text-shadow:0 0 8px #45edfb7a;transform:translateY(-10px)}
+body dialog.smithy .forge .forge-bench button[data-cell]{
  display:grid;gap:5px;justify-items:center;box-shadow:none!important;opacity:1;filter:none;
  width:24%;padding:0;background:none!important;border:0
 }
-body dialog.salvage.forge .forge-bench em{color:#c9cdfc;font:inherit;font-size:.93em}
-body dialog.salvage.forge .forge-bench :is(.tiny-gear,.forge-empty){
+body dialog.smithy .forge .forge-bench em{color:#cfdeec;font:inherit;font-size:.93em}
+body dialog.smithy .forge .forge-bench :is(.tiny-gear,.forge-empty){
  position:relative;width:min(17.2vw,78px,10dvh);aspect-ratio:1;border-radius:18%
 }
-.forge-empty{display:grid;place-items:center;border:2px dashed #6463ad;background:#151436;color:#acaadf;font-size:1.7em}
-.forge-bench .hot .forge-empty{color:#74ebff;border-color:#79edff;background:#1e355b;box-shadow:inset 0 0 16px #4590e261}
-body dialog.salvage.forge .forge-bench [data-cell=output] em{color:var(--flare)}
-body dialog.salvage.forge .forge-stage[data-ready=true] [data-cell=output] .tiny-gear{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--flare) 63%,transparent))}
+.forge-empty{display:grid;place-items:center;border:2px dashed #5d7f9c;background:#081424cc;color:#97b3cf;font-size:1.5em}
+.forge-bench .hot .forge-empty{color:#74f6ff;border-color:#79edff;background:#1e355b;box-shadow:inset 0 0 16px #4590e261,0 0 11px #68d6ff33}
+body dialog.smithy .forge-bench [data-cell=output] .forge-empty{
+ border:2px solid #c99aff;
+ background:repeating-conic-gradient(#ab68ff33 0 12deg,transparent 12deg 36deg),radial-gradient(#a990fc,#223e59 75%);
+ box-shadow:inset 0 0 10px #d791ff61,0 0 14px #c451ff5e
+}
+body dialog.smithy .forge-bench .forge-empty svg.tune-badge{width:66%;filter:drop-shadow(0 2px #4b1970)}
+body dialog.smithy .forge .forge-bench [data-cell=output] em{color:var(--flare)}
+body dialog.smithy .forge .forge-stage[data-ready=true] [data-cell=output] .tiny-gear{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--flare) 63%,transparent))}
 @media(prefers-reduced-motion:no-preference){
  html[data-rush-motion="full"] .forge-stage[data-ready=true] [data-cell=output] .tiny-gear{animation:forge-rise .3s cubic-bezier(.2,.7,.25,1.32)}
  @keyframes forge-rise{0%{transform:scale(.8) rotate(-6deg);opacity:.3}90%{transform:scale(1.06)}}
 }
 .forge-result{margin-top:6px;color:#d2d3ff;text-align:center;font-size:.96em;line-height:1.4}
-body dialog.salvage.forge .forge-result b{color:#fff!important;font-size:1.1em}
-body dialog.salvage.forge .forge-choose select{color:white;border:1px solid #7169b7;background:#1d1d4c;border-radius:8px;min-height:42px;font:inherit;padding:4px 8px;margin:0;width:43%}
-body dialog.salvage.forge .salvage-list{min-height:86px;overscroll-behavior:contain}
+body dialog.smithy .forge .forge-result b{color:#fff!important;font-size:1.1em}
+body dialog.smithy .forge .forge-choose select{color:white;border:1px solid #486a85;background:#112238;border-radius:8px;min-height:42px;font:inherit;padding:4px 8px;margin:0;width:43%}
+body dialog.smithy .forge .salvage-list{min-height:86px;overscroll-behavior:contain}
 .forge-inventory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-content:start;padding:3px}
-body dialog.salvage.forge.menu-detail[open] .forge-inventory button[data-pick]{
- display:grid;position:relative;align-content:start;gap:4px;padding:3px;border:1px solid #44488a;
- background:#171943!important;border-radius:10px;box-shadow:none!important;font-size:clamp(11px,3.05vw,14px)
+body dialog.smithy .forge .forge-inventory button[data-pick]{
+ display:grid;position:relative;align-content:start;gap:4px;padding:3px 3px 5px;border:1px solid #29445e;
+ background:linear-gradient(#203650,#112238)!important;border-radius:11px;box-shadow:inset 0 1px #ffffff1c,0 2px #050d19;font-size:clamp(11px,3.05vw,14px)
 }
-body dialog.salvage.forge .forge-inventory [data-pick]>div:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;letter-spacing:-.035em}
-body dialog.salvage.forge.menu-detail[open] .forge-inventory [data-pick][aria-pressed=true]{border-color:#67ffd3;box-shadow:0 0 0 2px #67ffd3!important;background:#154454!important}
+body dialog.smithy .forge .forge-inventory [data-pick]>div:last-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center;letter-spacing:-.035em}
+body dialog.smithy .forge .forge-inventory [data-pick][aria-pressed=true]{border-color:#67ffd3;box-shadow:0 0 0 2px #67ffd3!important;background:#154454!important}
 .forge-inventory .tiny-gear{position:relative;width:100%;aspect-ratio:1}
-body dialog.salvage.forge .forge-inventory em{position:absolute;top:2px;right:1px;z-index:5;padding:2px 4px;color:#ffed8b;background:#141033ed;border:1px solid #8f88d6;border-radius:6px;font:inherit}
-body dialog.salvage.forge.forge-recipe.split-review.menu-detail[open]{height:min(565px,87dvh)}
-.forge-gain{display:grid;gap:7px;padding:10px 12px;background:#171642;border:1px solid #5d61ad;border-radius:10px}
+body dialog.smithy .forge .forge-inventory em{position:absolute;top:2px;right:1px;z-index:5;padding:2px 4px;color:#ffed8b;background:#081424ed;border:1px solid #7094b2;border-radius:6px;font:inherit}
+.forge-gain{display:grid;gap:7px;padding:10px 12px;background:#0d1c2f;border:1px solid #3c5d78;border-radius:10px}
 .forge-gain>div{display:flex;gap:4px;text-align:left;align-items:center;justify-content:space-between}
-body dialog.salvage.forge .forge-gain b{color:#7fffe3!important;text-align:right}
+body dialog.smithy .forge .forge-gain b{color:#7fffe3!important;text-align:right}
 .forge-confirm{display:grid;gap:10px;align-content:center;text-align:center;min-height:100%;padding-block:7px}
-.forge-cost,.forge-alert{padding:8px;text-align:center;color:#99ffe5;background:#101542;border-radius:10px;word-break:keep-all}
+.forge-cost,.forge-alert{padding:8px;text-align:center;color:#ded6ff;background:#081424;border-radius:10px;word-break:keep-all}
 .forge-alert{background:#56213e;color:#ffdfaf}
-body dialog.salvage.forge .salvage-cta [data-take]{flex:1.25}
-body dialog.salvage.forge .salvage-cta [data-cancel]{min-width:6em}
-body dialog.salvage.forge .salvage-list .salvage-row div:not(.tiny-gear) small{color:#dfe5ff}
+body dialog.smithy .forge .salvage-list{scrollbar-color:#aa8aee #081424}
+body dialog.smithy .forge .forge-inventory button[data-pick][aria-pressed=true]{border-color:#e9baff;box-shadow:inset 0 0 0 1px #cca2fe,0 0 0 1px #ae79ff!important;background:#192e46!important}
+body dialog.smithy .forge .salvage-cta [data-take]{flex:1.25}
+body dialog.smithy .forge .salvage-cta [data-cancel]{min-width:6em}
+body dialog.smithy .forge .salvage-list .salvage-row div:not(.tiny-gear) small{color:#dfe5ff}
 @media(min-width:420px){.forge-inventory{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-height:680px),(max-width:352px){
- body dialog.salvage.forge.menu-detail[open]{gap:5px;padding:8px}
- body dialog.salvage.forge.menu-detail .salvage-row{padding:4px;gap:3px}
+ body dialog.smithy .forge .salvage-row{padding:4px;gap:3px}
  .forge-confirm{gap:6px}.forge-gain{padding:6px 7px;gap:4px}.forge-stage{padding:6px 4px}.forge-result{margin-top:4px}
  .forge-cost,.forge-alert{padding:5px}
 }
-@media(max-height:485px){body dialog.salvage.forge.menu-detail[open]{overflow:auto;display:block}body dialog.salvage.forge.menu-detail[open]>*{margin-bottom:6px}}
+body dialog.smithy .forge-recipe.split-review .forge-confirm{align-content:start}
+body dialog.smithy .forge .forge-inventory button[data-pick]{min-width:0}

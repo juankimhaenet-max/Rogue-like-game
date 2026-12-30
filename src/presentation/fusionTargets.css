@@ -1,0 +1,89 @@
+body dialog.smithy.target-dialog[open]{z-index:52;gap:var(--gap);padding-bottom:calc(var(--pad) + 2px)}
+body dialog.smithy.target-dialog .smith-top>b{font-size:clamp(18px,5.2cqw,23px)}
+body .target-dialog :is(.picker-note,.picker-actions,.target-strip){
+ display:flex;align-items:center;gap:6px;flex:none;margin-inline:var(--pad)
+}
+body dialog.smithy .target-strip{
+ display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;
+ border-radius:12px;padding:4px;background:#081424;box-shadow:inset 0 2px 4px #050d19
+}
+body dialog.smithy .target-strip .target-slot{
+ position:relative;display:grid;place-items:center;gap:3px;min-width:0;min-height:41px;
+ padding:4px 0;border:1px solid #30516d;border-radius:7px;
+ color:#cfdeec;background:linear-gradient(#112238,#0d1c2f);box-shadow:none
+}
+body dialog.smithy .target-strip .target-slot.met{border-color:#53edce;background:linear-gradient(#204b5f,#1d354b)}
+body dialog.smithy .target-strip :is(svg.gear-art,i){display:grid;place-items:center;width:84%;height:clamp(22px,7.9cqw,36px);float:none;margin:0;font:600 1.38em/1 system-ui,sans-serif;color:#81a5c2}
+body dialog.smithy .target-strip svg.gear-art{display:block}
+body dialog.smithy .target-strip [aria-pressed=true] i{color:#fff}
+body dialog.smithy .target-strip small{
+ white-space:nowrap;line-height:1.15;letter-spacing:-.07em;font-size:clamp(9px,2.85cqw,12px);
+ color:#edeaff;font-weight:600
+}
+body dialog.smithy .set-fusion .target-strip small{color:var(--ink);font-size:clamp(8px,2.64cqw,11px)}
+body dialog.smithy .target-strip .target-slot.met small{color:#92ffe6}
+body dialog.smithy .target-strip .target-slot[aria-pressed=true]{border-color:#f7dcff;background:linear-gradient(#486a85,#223e59);box-shadow:0 0 0 1px #c991ff}
+body dialog.smithy .target-strip .target-slot em{
+ position:absolute;top:0;right:0;letter-spacing:-.06em;color:var(--ink);font-size:clamp(8px,2.45cqw,11px);
+ background:#050d19ed;padding:1px 2px;line-height:1.15;font-style:normal;font-weight:750;border-radius:4px
+}
+body .target-dialog .picker-note{color:#afc8df;font-size:.9em;letter-spacing:-.04em;white-space:nowrap}
+body .target-dialog .picker-note b{color:#ecdcff;margin-right:auto}
+body dialog.smithy .picker-note button{min-height:33px;padding:3px 9px;font-size:1.02em;border-radius:9px}
+body dialog.smithy .picker-note button[aria-pressed=true]{border-color:#d2b1ff;color:#f5dfff;background:#30516d}
+.model-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ad8def #081424;padding-inline:var(--pad)}
+.model-group{padding-bottom:7px}
+.model-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;
+ padding:6px 8px;color:var(--ink);background:linear-gradient(100deg,color-mix(in srgb,var(--ink) 17%,#081424),#112238);border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 55%,#112238)}
+body dialog.smithy .model-header span{font-size:.87em;letter-spacing:-.03em;color:#e9dfff;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.model-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 1px 3px;gap:5px}
+.model-group:has(.model-grid>:nth-child(12)) .model-grid{content-visibility:auto;contain-intrinsic-block-size:auto 1750px}
+body dialog.smithy .model-grid button{
+ display:grid;align-content:start;gap:4px;position:relative;padding:3px 3px 4px;
+ border:1px solid #203650;min-width:0;background:linear-gradient(#142940,#0d1c2f);border-radius:11px
+}
+body dialog.smithy .model-grid button[aria-pressed=true]{
+ background:linear-gradient(#783ecc,#223e59);border-color:#f7ccff;box-shadow:0 0 0 1px #ae6bff,0 0 8px #9a61fd77
+}
+body dialog.smithy .model-grid button[aria-pressed=true]::after{
+ content:"목표";position:absolute;top:2px;right:1px;z-index:2;
+ padding:2px 4px;font-size:clamp(9px,2.6cqw,12px);line-height:1.1;color:#0d1c2f;font-weight:700;
+ border-radius:6px;background:#f3d1ff;border:1px solid #6c32ac
+}
+.model-art{
+ position:relative;display:grid;justify-items:center;width:100%;aspect-ratio:1;
+ background:radial-gradient(ellipse at 45% 15%,color-mix(in srgb,var(--ink) 67%,#0d1c2f),#081424);
+ border:1px solid var(--ink);border-radius:9px;overflow:hidden
+}
+body dialog.smithy .model-art svg.gear-art{position:absolute;top:3%;width:83%;height:76%;margin:0}
+body dialog.smithy .model-art[data-owned=false] svg.gear-art{opacity:.87;filter:saturate(.8)}
+body dialog.smithy .model-art[data-owned=false] small{color:#cfdeec;font-weight:500}
+body dialog.smithy .model-art[data-owned=true] small{background:#153e42ed;color:#9affdc;font-weight:750}
+body dialog.smithy .model-art .set-stamp{position:absolute;left:0;top:0;width:clamp(13px,4cqw,20px);height:clamp(13px,4cqw,20px)}
+body dialog.smithy .model-art small{position:absolute;bottom:0;left:0;right:0;text-align:center;
+ background:#081424f0;color:var(--ink);font-size:clamp(10px,2.92cqw,12px);line-height:1.3}
+body dialog.smithy .model-grid b{font-size:clamp(10.5px,3.04cqw,13px);line-height:1.18;white-space:normal;letter-spacing:-.06em;word-break:keep-all;overflow-wrap:anywhere}
+body dialog.smithy .picker-actions button{flex:1;min-height:46px}
+body dialog.smithy .picker-actions [data-apply],body dialog.smithy .goal-title [data-edit-goals]{
+ flex:2;display:flex;align-items:center;justify-content:center;gap:5px;
+ background:linear-gradient(#d39aff,#aa70ff);color:#0d1c2f;border-color:#e8c1ff;
+ box-shadow:inset 0 2px #ffffff7d,inset 0 -3px #8d4fdf,0 2px #0d1c2f;font-weight:750
+}
+body dialog.smithy .goal-title [data-edit-goals]{margin-left:auto;flex:none;font-size:.92em;min-height:38px}
+body dialog.smithy .goal-title [data-edit-goals] .tune-badge{width:clamp(18px,5.1cqw,24px)}
+@container (max-width:380px){
+ .model-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .model-group:has(.model-grid>:nth-child(12)) .model-grid{contain-intrinsic-block-size:auto 2100px}
+ body dialog.smithy .picker-note{font-size:.86em}
+}
+@container (max-width:328px){
+ body dialog.smithy .picker-note{letter-spacing:-.06em;gap:4px}
+ body dialog.smithy .picker-note button{padding:2px 5px}
+}
+@media(max-height:670px){
+ body dialog.smithy .set-fusion .target-strip{padding:1px;gap:2px}
+ body dialog.smithy .set-fusion .target-strip .target-slot{min-height:32px;padding:1px 0}
+ body dialog.smithy .set-fusion .target-strip :is(svg.gear-art,i){height:19px}
+ body dialog.smithy .picker-note{font-size:.84em}
+ .model-grid{gap:4px}
+}

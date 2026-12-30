@@ -4,7 +4,7 @@ const b=await chromium.launch({channel:'chrome'})
 try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 const errors=[];p.on('pageerror',e=>errors.push(e.message))
-await p.goto(process.argv[2]||'http://localhost:5173/')
+await p.goto(process.argv[2]||process.env.URL||'http://localhost:5173/')
 await p.getByRole('button',{name:'게스트로 시작',exact:true}).click()
 await p.waitForFunction(()=>window.Game)
 const report=await p.evaluate(()=>{
@@ -32,7 +32,7 @@ await p.waitForFunction(()=>document.body.innerText.includes('시스템 리셋')
 await click('자동 선택');await click('적 500');await key('F2');await p.waitForTimeout(700);await p.screenshot({path:'reports/battle.png'})
 await key('F2');await click('05:00');await click('×30')
 await p.getByText('서버 방어망 파괴 성공').waitFor({timeout:15000}).catch(async e=>{console.log(await p.locator('body').innerText());throw e})
-await click('로비');await click('공격력')
+await click('로비');await p.locator('.training-row[data-stat="0"] button[data-count="1"]').click()
 assert.equal(await p.evaluate(()=>JSON.parse(localStorage.agTest).up[0]),1)
 assert.deepEqual(errors,[])
 }finally{await b.close()}

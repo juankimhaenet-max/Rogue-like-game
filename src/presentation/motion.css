@@ -138,46 +138,35 @@ body main .home[data-dock] .city-run .history-key .lobby-icon{filter:drop-shadow
  .gate-track>div.passed:not(:last-child):before{width:6.5cqw}
  .gate-track svg{width:5.2cqw}
 }
-body main .home .operation .meter,body main .home .city-run .route .meter{
+body main .home .operation .meter,body main .home .route .meter{
  border:1px solid #110f39;overflow:hidden;background:#070a2d;border-radius:9px
 }
-body main .home .city-run .route .meter{height:max(6px,1.8cqw)}
-body main .home .city-run:not(.boss) .route .meter div{
+body main .home .route:not(.boss) .meter div{
  background:repeating-linear-gradient(-60deg,transparent 0 9px,#ffbd315e 9px 12px),linear-gradient(#fffdd1,#ffce28 53%,#ff9737);
  box-shadow:inset -3px 0 white
 }
-body main .home .city-run .route{background:linear-gradient(109deg,#101136 0 53%,#29245a 53.5%,#191646 75%);box-shadow:inset 0 2px #8d8bfe80}
-body main .home .city-run .route>div:first-child>span{font-size:max(12.8px,3.3cqw)}
 body main .home .operation .meter div{box-shadow:inset -2px 0 #fff}
-body main .home[data-dock] .training{
- background:radial-gradient(ellipse at 100% 3%,#514cb72e,transparent 68%),#14133e
-}
-body main .home[data-dock] .training-row{
- background:
-  radial-gradient(ellipse at 7% 2%,color-mix(in srgb,var(--tone) 28%,transparent),transparent 56%),
-  linear-gradient(114deg,#ffffff09 30%,transparent 30% 78%,#9900ff0c 78%),
-  linear-gradient(150deg,#433f8c,#242354);
- box-shadow:inset 0 1.5px #a199fa,inset 0 -4px #1d1d46,0 2px #090931
-}
-body main .home .training-row .lobby-icon{filter:drop-shadow(0 2px #191042) drop-shadow(0 0 5px #e3cdff47)}
-body main .home .training-modes{background:linear-gradient(90deg,#171542,#201e51);border-bottom:1px solid #4c4c86}
-body main .home .training-row .bonus em{color:#82ffec}
-body main .home .training-row .train-info small{
- border:1px solid #736abd96;border-radius:1.3cqw;background:#151340a8;padding:.38cqw .76cqw 0
-}
-body main .home .training-row.suggested{box-shadow:inset 0 2px #fff4a5,inset 0 -4px #211443,0 0 7px #ffba4577}
 body main .town-dock .launch.center-key{
- isolation:isolate;overflow:hidden;box-shadow:inset 0 3px #ffffd0,inset 0 -4px #f36d14,0 3px #10082f,0 0 10px #ffbf3a70
+ isolation:isolate;overflow:hidden;box-shadow:inset 0 2px #ffffd0,inset 0 -3px #ec6c12,0 2px #10082f
 }
 body main .town-dock button.launch.center-key:before{
- content:"";position:absolute;inset:0;pointer-events:none;translate:-110% 0;
- background:linear-gradient(110deg,transparent 28%,#fffbe395 29% 36%,transparent 37% 45%,#fffbe35c 46% 54%,transparent 55%);
+ content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(110deg,transparent 28%,#fffbe395 29% 36%,transparent 37% 45%,#fffbe35c 46% 54%,transparent 55%) 132% 0 / 260% 100% no-repeat;
 }
 body main .town-dock button:not(.center-key) .lobby-icon{filter:drop-shadow(0 2px #070624) drop-shadow(0 1px 2px #181443)}
-html[data-rush-motion=full] .home .city-run .route .meter div{transition:width .16s ease-out}
+html[data-rush-motion=full] .home .route .meter div{transition:width .16s ease-out}
 html[data-rush-motion=full] .home .operation .meter div{transition:width .19s ease-out}
 html[data-rush-motion=full] main .town-dock .launch.center-key:before{animation:rush-luster 6s ease-in-out 1.8s infinite}
-@keyframes rush-luster{0%{translate:-110% 0}14%,100%{translate:110% 0}}
+@keyframes rush-luster{0%{background-position:132% 0}14%,100%{background-position:-32% 0}}
+/* A single short swing on the existing sheen cycle, with the impact at 6%. */
+@media(prefers-reduced-motion:no-preference){
+ html[data-rush-motion=full] .keyboard-hit .key-swing{transform-origin:25% 44%;animation:key-strike 6s ease-in-out 1.8s infinite}
+ html[data-rush-motion=full] .keyboard-hit .bot-recoil{transform-origin:77% 75%;animation:bot-tap 6s ease-out 1.8s infinite}
+ html[data-rush-motion=full] .keyboard-hit .key-impact{transform-origin:53% 50%;animation:key-flash 6s ease-in-out 1.8s infinite}
+}
+@keyframes key-strike{0%,13%,100%{transform:none}4%{transform:rotate(-12deg) translate(-3px,-2px)}6%{transform:rotate(7deg) translateX(6px)}}
+@keyframes bot-tap{0%,5%,12%,100%{transform:none}7%{transform:rotate(13deg) translate(8px,0)}}
+@keyframes key-flash{0%,11%,100%{transform:none}4%{transform:scale(.72)}7%{transform:scale(1.13)}}
 
 body main .home .city-run .city-notice:not(:empty){
  background:linear-gradient(112deg,#443478 0 8%,#211c51fa 8.5% 88%,#503784 89%);

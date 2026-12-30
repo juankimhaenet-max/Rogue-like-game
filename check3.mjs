@@ -15,9 +15,10 @@ for(const d of m.gear){
 s.gold=s.alloy=1000
 s.smith.scrolls[0]=15
 const g=m.give(s,0);m.give(s,0)
-assert(m.upgrade(s,g,5));g.lock=true;assert.equal(m.bulk(s),0);g.lock=false;s.load[0]=g.uid;assert.equal(m.bulk(s),0);s.load[0]=0
+assert(!m.upgrade(s,g,5));for(let lv=1;lv<=5;lv++)assert(m.upgrade(s,g,lv));g.lock=true;assert.equal(m.planSet(s,0,1).pairs.length,0)
+g.lock=false;s.load[0]=g.uid;assert.equal(m.planSet(s,0,1).pairs[0].base,g);s.load[0]=0
 assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal(s.gold,890);assert.equal(s.alloy,970);assert.equal(s.bag.length,1);assert.equal(s.bag[0],g);assert.equal(g.lv,5);assert(m.upgrade(s,g,0));assert.equal(s.gold,1000);assert.equal(s.alloy,1000)
-for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;a.run.best=10;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
+for(let id=48;id<=57;id++){const a=m.initial(),x=m.give(a,id),y=m.give(a,id);assert(m.consume(a,[x,y]));assert.equal(x.rank,1);assert.equal(x.id,id)}
 for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
 console.log('3-1..3 pass')
 assert.deepEqual(m.heroes.map(h=>h.name),['키온','틴트','리프'])
@@ -103,8 +104,8 @@ for(let i=0;i<m.relics.length;i++){
  const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);p.core=0;b.lock=true
  const before=JSON.stringify(p)
  assert(!m.consume(p,[a,b,...p.bag.slice(2)]));assert.equal(JSON.stringify(p),before)
- b.lock=false;p.presets[0]=[b.uid];assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
- p.presets[0]=[];assert(m.consume(p,m.materials(p,a)));assert.equal(p.bag[0].rank,5)
+ b.lock=false;p.load[0]=b.uid;assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
+ p.load[0]=0;assert(m.consume(p,m.materials(p,a)));assert.equal(p.bag[0].rank,5)
  assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
 }
 console.log('relic combat and atomic merge pass')

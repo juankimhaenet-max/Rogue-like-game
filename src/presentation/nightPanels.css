@@ -1,0 +1,84 @@
+:root{
+ --nr-dialog:radial-gradient(ellipse 80% 300px at 20% 0%,#1a3c50a8,transparent),linear-gradient(157deg,#14263b,#0c1627 76%);
+ --nr-panel:linear-gradient(131deg,#1a314a,#122239);
+ --nr-card:#15263b;--nr-cut:#0b1c30;--nr-stroke:#334e66;
+ --nr-panel-line:#58819b;--nr-scrim:inset 0 1px #ceebff14,0 3px #030814,0 14px 32px #0308118a,0 0 0 120vmax #030914ba;
+ --nr-press:inset 0 1.5px #96dcff2a,0 2px #061121;
+ --nr-caption:#b0c7df;--nr-error:#ff93a2;
+ --nr-bar:linear-gradient(112deg,#183d54 0 34%,#1d475f 34% 37%,#183950 37% 39%,#1d4158 39%,#192c44 90%);
+ --nr-ribbon:linear-gradient(112deg,#ffcf5b 0 12%,transparent 12% 13%,#3bf0d5 13% 28%,transparent 28% 29%,#34c8c4 29% 32%,#284961 32%);
+}
+
+/* Shared controls for sheets reachable directly from the field and the loadout.
+   Native focus, safe-area placement and the stacking order stay with each sheet. */
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.fund-sheet,.story-detail,.decision,.rank-detail){
+ --tile:var(--nr-chip);--edge:var(--nr-stroke);--muted:var(--nr-muted);
+ --raise:var(--nr-press);--paper:var(--nr-type);--gold:var(--nr-gold);
+ color-scheme:dark;scrollbar-color:#4a738d transparent;
+ font-variant-numeric:tabular-nums
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.fund-sheet,.story-detail,.decision,.rank-detail) :is(button,select):focus-visible{
+ outline:2px solid var(--nr-aqua);outline-offset:-3px
+}
+body dialog[open]:is(.gear-studio,.player-card,.story-detail,.fund-sheet) :is(header,.card-top)>b:first-child{
+ display:flex;gap:.55em;align-items:center;letter-spacing:-.04em;color:var(--nr-type);text-shadow:none
+}
+body dialog[open]:is(.gear-studio,.player-card,.story-detail,.fund-sheet) :is(header,.card-top)>b:first-child:before{
+ content:'';display:block;flex:none;width:.43em;height:.83em;transform:skew(-16deg);
+ background:linear-gradient(90deg,#45f1d6 0 45%,transparent 45% 63%,#539dea 63%)
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet)
+ :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],.piece-close,[aria-label="닫기"]){
+ display:grid;place-items:center;flex:none;padding:0;margin:0;
+ font-size:0!important;color:transparent!important;text-shadow:none;
+ border-radius:12px;border:1px solid #48647d!important;background:#0a182bd9!important;
+ box-shadow:inset 0 1px #8bd7ff21,0 1px #051324!important;line-height:1
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet)
+ :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],.piece-close,[aria-label="닫기"]):before{
+ content:'';display:block;width:19px;height:19px;position:static;transform:rotate(45deg);
+ background:linear-gradient(#d7edff,#d7edff) center/100% 2.5px no-repeat,
+  linear-gradient(#d7edff,#d7edff) center/2.5px 100% no-repeat
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet) button:enabled:active{
+ filter:brightness(1.14)
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.fund-sheet,.story-detail,.decision,.rank-detail) *{
+ scrollbar-width:thin;scrollbar-color:#42647f transparent
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet) ::-webkit-scrollbar{width:4px;height:4px}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet) ::-webkit-scrollbar-thumb{
+ border-radius:20px;background:#446480
+}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet) ::-webkit-scrollbar-track{background:transparent}
+body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet)::backdrop{background:#03091694}
+body dialog.gear-specs.gear-studio.menu-detail[open]{
+ --sheet-scale:1;zoom:1;inset:calc(52px + env(safe-area-inset-top)) 0 env(safe-area-inset-bottom);
+ width:min(94vw,435px);max-height:calc(100dvh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ border:1px solid var(--nr-panel-line)
+}
+body dialog.gear-specs.gear-studio.menu-detail.lobby-specs[open]{
+ inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+ box-shadow:0 20px 52px #030915b0;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-block span{
+ border:none;padding:0;height:auto;min-width:0;box-shadow:none;text-shadow:none
+}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-block h3{
+ min-height:36px;letter-spacing:-.025em;text-shadow:none
+}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-line b{font-size:1em}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-line b,
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-block td{
+ overflow-wrap:anywhere
+}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-block .spec-item small{letter-spacing:-.05em}
+body dialog.gear-specs.gear-studio.menu-detail[open] .spec-hero img{transform:scale(1.14)}
+body dialog.gear-specs.gear-studio.menu-detail[open] header button[data-close]{width:42px;height:42px;min-height:42px;min-width:42px}
+body dialog.menu-detail:is(.crew-room,.gear-studio,.piece-sheet) :is(.piece-head,.piece-actions,.crew-bio,.set-panel){font-variant-numeric:tabular-nums}
+body dialog[open]:is(.piece-sheet,.smithy) .piece-head button.piece-lock{border-color:#466686;background:var(--nr-cut)}
+body dialog[open]:is(.piece-sheet,.smithy) .piece-head button.piece-lock[aria-pressed=true]{border-color:var(--nr-gold);background:#40382b}
+body dialog[open]:is(.piece-sheet,.smithy) .piece-head button.piece-lock svg{width:23px;height:23px}
+body dialog[open].gear-studio.crew-room [aria-pressed=true] :is(b,small){
+ text-shadow:none
+}

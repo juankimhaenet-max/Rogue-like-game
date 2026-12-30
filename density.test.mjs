@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -13,7 +14,7 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
@@ -27,7 +28,7 @@ try{
   },[t,b])
   await step(130)
  }
- const home=async()=>{await tap('로비');await step(130)}
+ const home=async()=>{await tap('전투 준비');await step(130)}
  const inRange=(n,a,z)=>assert(n>=a&&n<=z,n+' expected in ['+a+','+z+']')
  const pinned=async (q,expectScroll=false)=>{
   const v=await p.locator(q+' article').evaluate(el=>{
@@ -57,11 +58,14 @@ try{
  await fixture({bag,run:{best:10,cleared:8},seconds:300,gold:112})
  assert.equal((await rect('.city-run')).width,390)
  inRange((await rect('.face')).width,46,51)
- inRange((await rect('.training-row')).height,70,80)
+ inRange((await rect('.training-row')).height,48,56)
  inRange((await rect('.town-dock')).height,54,61)
  await tab(1);await step(130)
- inRange((await rect('.outfit')).height,208,224)
- inRange((await rect('.gear-grid button')).width,41,45)
+ inRange((await rect('.outfit')).height,274,302)
+ assert.equal(await p.locator('.gear-deck [data-stock]').count(),8)
+ assert.equal(await p.locator('.gear-deck [data-wear]').count(),8)
+ assert((await rect('.smith-open')).height>=44)
+ inRange((await rect('.gear-grid button')).width,40,45)
  const cols=await p.locator('.gear-grid button').evaluateAll(items=>items.filter(b=>b.offsetTop===items[0].offsetTop).length)
  assert.equal(cols,8)
  await home();await tab(5);await step(130)
@@ -89,7 +93,7 @@ try{
  }
  await tap('일시 정지');await tap('정산 후 종료');await step(150)
  await pinned('.debrief')
- await home();assert.equal((await saved()).runs,runs)
+ await tap('로비');await step(130);assert.equal((await saved()).runs,runs)
  console.log('Mobile density, safe areas, centered HUD, scrollable report and pinned actions passed')
  assert.deepEqual(errors,[])
 }finally{await b.close()}

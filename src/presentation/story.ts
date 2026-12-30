@@ -16,6 +16,7 @@ import {portrait} from '../render'
 import {powerTag} from './powerUI'
 import {perCut} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
+
 import {play,pop} from './motion'
 
 const crown='<svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 7 11 12 18 2 25 12 34 7 30 25 25 30H11L6 25Z" stroke="#110c32" stroke-width="3" stroke-linejoin="round" fill="currentColor"/><path d="M8 16H28L26 25H10Z" fill="#221438"/><path fill="#fff" d="m10 18 6 1v3l-5-1zm16 0-1 3-5 1v-3z"/></svg>'
@@ -33,9 +34,9 @@ export function city(){
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
  <div class="pilot-skill" hidden></div>
  <div class="lane-skill" hidden></div>
- <div class="route"><div><span></span></div><div class="meter"><div></div></div></div>
  <button class="history-key" data-action="story" aria-label="작전 기록">${lobbyIcon('clock')}기록</button>
- <div class="city-notice" aria-live="polite"></div></div>`
+ <div class="city-notice" aria-live="polite"></div></div>
+ <div class="route"><div><span></span></div><div class="meter"><div></div></div></div>`
 }
 function setText(el:Element,str:string){if(el.textContent!==str)el.textContent=str}
 const compactNumber=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
@@ -59,7 +60,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  picture('.pilot-unit img',portrait(hero.id))
  panel.dataset.weapon=String(weaponOf(s))
  setText(find('.face em'),'Lv.'+short(t.lv))
- setText(find('.identity b'),'로비 · '+hero.name)
+ setText(find('.identity b'),hero.name)
  setText(find('.combat-power strong'),'전투력 '+(t.power>=1000000?short(t.power):num(t.power)))
  setText(find('.identity small'),'EXP '+(t.need>=100000?short(t.xp)+' / '+short(t.need):num(t.xp)+' / '+num(t.need)))
  find('.operation .meter div').style.width=100*t.xp/t.need+'%'
@@ -88,6 +89,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?retry:counter)
  syncLaunch(s)
  const route=find('.route')
+ route.classList.toggle('boss',t.boss&&!r.stuck&&!done)
  route.classList.toggle('weakened',!!cuts)
  route.style.setProperty('--missing',cuts*perCut+'%')
  find('.route .meter div').style.width=(done?100:t.boss?left:r.progress*100)+'%'
@@ -123,7 +125,7 @@ export function syncLaunch(s:Profile){
  play.setAttribute('aria-description','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
  key.classList.toggle('stored',!!s.run.outage||assisted)
 }
-export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void,train?:()=>void){
+export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void,train?:()=>void,advice?:HTMLButtonElement){
  const r=s.run,t=status(s)
  const dialog=document.createElement('dialog')
  dialog.className='story-detail'
@@ -134,7 +136,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  if(action==='growth'||action==='power'||action==='practice'){
   const exit=(go:()=>void)=>{dialog.close();go()}
   guidePage(dialog,s,action,
-   launch?()=>exit(launch):undefined,catalogue?()=>exit(catalogue):undefined,train?()=>exit(train):undefined)
+   launch?()=>exit(launch):undefined,catalogue?()=>exit(catalogue):undefined,train?()=>exit(train):undefined,advice)
  }else if(action==='map'){stageMap(dialog,s,(d,n)=>{
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()

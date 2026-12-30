@@ -8,7 +8,6 @@ import {guardian} from './guardians'
 import {grid} from '../domain/powerGrid'
 import {menuHeader} from './menuHeader'
 import {gearArt} from '../gearArt'
-import {lockIcon} from './autoArt'
 import './weekly.css'
 
 const total=(n:number)=>n.toLocaleString('ko-KR')
@@ -26,9 +25,6 @@ export function weeklyBadge(hero:number,badge:number){
   <path fill="#39295f" stroke="#fff9cf" stroke-width="1.3" d="M24 10L38 15L35 30L24 38L13 30L10 15Z"/>
   <path d="${symbols[hero]}" stroke="${tint}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
  </svg>`
-}
-export function weeklyLabel(s:Profile){
- return (s.weekly.unlocked?weeklyBadge(s.run.pilot,s.weekly.careers[s.run.pilot].badge):lockIcon)+'<span>주간 서버</span> ›'
 }
 const objective='90초 생존 · 전원 2개 이상 · 예측탄 3회 이상 회피'
 const points=rules.points

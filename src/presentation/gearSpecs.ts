@@ -1,0 +1,104 @@
+import {heroes,gear,sets,slots,colors,statNames,relics,pieceDamage,type Profile} from '../meta'
+import {gearSpecs} from '../domain/gearSpecs'
+import {routeSpecs} from '../domain/routeSpecs'
+import {perCut} from '../domain/outage'
+import {bonus,training,trainingOrder} from '../domain/training'
+import {weaponDamage,hasteBonus,autoPeriod,unlockedCount,autoKits} from '../domain/pilotGrowth'
+import {items} from '../domain/arsenal'
+import {bossBonus} from '../domain/sortieBoss'
+import {gearRanks,setMark} from './gearMarks'
+import {gearArt} from '../gearArt'
+import {portrait} from '../render'
+import {lobbyIcon} from './lobbyArt'
+import {equipmentDialog} from './gearStudio'
+import {openDetail} from './dock'
+import './gearSpecs.css'
+
+const num=(n:number)=>Number(n.toFixed(2)).toLocaleString('ko-KR')
+const pct=(n:number)=>num(n)+'%'
+const plus=(n:number,suffix='%')=>(n>0?'+':'')+num(n)+suffix
+const extraLabels:Record<string,string>={
+ iceShield:'냉기 보호막',iceBreak:'냉기 파쇄 피해',pulseInterval:'방전 간격',overLimit:'초과 회복 전환율',
+ mintShield:'방전 보호막',discharge:'방전 피해',reserve:'비상 보호막',gold:'골드 보너스',
+ loot:'장비 획득 확률',shards:'다이아 획득 확률',rare:'희귀 가중치'
+}
+const section=(name:string,rows:string,icon:Parameters<typeof lobbyIcon>[0])=>
+ `<div class="spec-block"><h3>${lobbyIcon(icon)}${name}</h3>${rows}</div>`
+const pair=(label:string,value:string)=>`<div class="spec-line"><span>${label}</span><b>${value}</b></div>`
+const matrix=(rows:string[][],head=['능력치','로비','전투'])=>
+ `<table><thead><tr>${head.map(v=>'<th scope="col">'+v+'</th>').join('')}</tr></thead>
+ <tbody>${rows.map(([label,a,b])=>`<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>`
+
+export function showGearSpecs(s:Profile,h:number,fromLobby=false){
+ const {auto:a,field:f,current:c,boss,pieces,extra,power,speed,entryShield,level,rebirth}=gearSpecs(s,h)
+ const hero=heroes[h],crew=s.crew[h],weapon=s.armory.levels[h]
+ const dialog=equipmentDialog('상세 스펙')
+ dialog.classList.add('gear-specs')
+ const summary=`<div class="spec-hero">
+  <img src="${portrait(h)}" alt="">
+  <div><small>${hero.name} · ${hero.job}　Lv.${crew.lv}</small><strong>기본 전투력 <b>${num(c.power)}</b></strong>
+   <small>최종 보스 피해 <b>${plus(c.final)}</b></small></div></div>`
+ const common=matrix([
+  ['최대 체력',num(a.hp),num(f.hp)],
+  ['공격력 보너스',plus(a.attack),plus(f.attack)],
+  ['공격 대기시간 감소',pct(a.cooldown),pct(f.cooldown)],
+  ['치명타 확률',pct(a.crit),pct(f.crit)],
+  ['치명타 피해',pct(a.critical),pct(f.critical)],
+  ['보스 특화 피해',plus(a.boss),plus(f.boss)],
+  ['장비 추가 피해',plus(c.lobby),plus(c.damage)],
+  ['속성 피해',plus(a.element),plus(f.element)],
+  ['고정 피해 감소',num(a.armor),num(f.armor)],
+  ['피해 감소율',pct(a.reduction),pct(f.reduction)],
+  ['회피율',pct(a.evade),pct(f.evade)],
+  ['초당 회복',num(a.regen),num(f.regen)],
+  ['회복량 보너스',plus(a.v.heal||0),plus(f.v.heal||0)],
+  ['지원기 수',num(a.squad),num(f.squad)]
+ ])
+ const equipped=pieces.map((g,i)=>{
+  if(!g)return `<div class="spec-item empty"><i>＋</i><span>${slots[i]} · 미착용</span><b>—</b></div>`
+  const d=gear[g.id]
+  return `<div class="spec-item" style="--ink:${colors[g.rank]}">${gearArt(g.id)}
+   <div><small>${slots[i]} · ${gearRanks[g.rank]} +${g.lv}</small><strong>${d.name}</strong></div>
+   <div><small>전투 ${plus(pieceDamage(g))}</small><b>최종 보스 ${plus(bossBonus(g.lv))}</b></div>
+  </div>`
+ }).join('')
+ const active=c.set<0?pair('세트 효과','미발동'):pair(setMark(c.set)+sets[c.set].name,sets[c.set].title)+'<p>'+sets[c.set].desc+'</p>'
+ const extraRows=extra.map(k=>{
+  const name=statNames[k]||k
+  const unit=k==='pulseInterval'?'초':k==='overLimit'||name.endsWith('%')?'%':''
+  return [extraLabels[k]||name.replace(/%$/,''),...([a,f].map(({v})=>v[k]?num(v[k])+unit:'—'))]
+ })
+ const effects=(ids:number[])=>ids.map(id=>relics[id].name+' Lv.'+s.vault[id].lv).join('<br>')||'미장착'
+ const skills=autoKits[h].slice(0,unlockedCount(s,h)).map((move,i)=>pair(move.name,num(autoPeriod(s,h,i))+'초')).join('')
+ const trainingRows=trainingOrder.map(i=>pair(training[i].name+' Lv.'+s.up[i],plus(bonus(i,s.up[i]),training[i].unit))).join('')
+ const route=routeSpecs(s.run)
+ const targets=section('로비 · '+route.stage,
+  pair('내 전투력',num(power))+(route.cleared?pair('진행 상태','모든 구역 완료'):
+   pair('권장 전투력',num(route.required))+
+   pair('현재 구역',power>=route.required?'권장 달성':num(route.required-power)+' 부족')+
+   (route.isBoss?'':pair(route.bossStage+' 보스 권장',num(route.bossTarget)))+
+   (route.cuts?pair('전원 차단 반영','보스 체력 −'+route.cuts*perCut+'%'):'')+
+   '<p>구역 난이도와 보스 체력을 기준으로 한 참고치예요. 스킬과 장비 조합에 따라 결과가 달라져요.</p>'),'map')
+ const pages=[
+  fromLobby?targets:'',
+  section('기본 능력치',common+'<p>현재 장비와 각 모드의 유물·강화를 반영했어요. 전투 중 선택하는 스킬과 일시 효과는 제외해요.</p>','cross'),
+  section('전투 · 최종 보스',pair('장비 평균 강화','+'+num(boss.average)+' / 권장 +'+boss.recommended)+
+   pair('최종 보스 강화 보너스',plus(c.final))+pair('최종 보스 피해 합계',plus(c.boss))+
+   '<p>장비 추가 피해, 보스 특화 피해, 최종 보스 강화 보너스를 곱한 결과예요.</p>'+
+   pair('입장 보호막',pct(entryShield))+pair('이동 속도',plus(speed))+pair('공격 범위',plus(Math.min(24,f.v.range||0)))+
+   pair('수집 범위',plus(f.v.magnet||0))+pair('시작 재추첨',f.rolls+'회'),'shield'),
+  section('착용 장비 '+pieces.filter(Boolean).length+' / '+slots.length,equipped+active,'bag'),
+  fromLobby?'':targets,
+  section('로비 · 전투력',pair('로비 전투력',num(power))+pair('플레이어 레벨','Lv.'+level)+pair('환생 '+s.run.cycles+'회','최종 피해 ×'+num(rebirth))+
+   pair(items[hero.weapon].name+' +'+weapon,'무기 피해 '+plus(weaponDamage(weapon)))+pair('자동 스킬 대기시간 감소',pct(hasteBonus(weapon)))+skills,'bolt'),
+  section('로비 강화',trainingRows,'gear'),
+  section('장착 유물',pair('로비',effects(s.active))+pair('전투',effects(s.fieldRelics)),'relic'),
+  extraRows.length?section('추가 효과',matrix(extraRows,['효과','로비','전투']),'book'):''
+ ]
+ dialog.insertAdjacentHTML('beforeend',summary+'<div class="spec-scroll" role="region" aria-label="능력치 명세" tabindex="0">'+pages.join('')+'</div>')
+ if(fromLobby){
+  dialog.classList.add('menu-detail','lobby-specs')
+  dialog.showModal()
+ }else openDetail(dialog)
+ return 'exit'
+}

@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
@@ -12,7 +13,7 @@ try{
  const shot=name=>p.screenshot({path:'reports/'+name+'.png'})
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
@@ -75,17 +76,17 @@ try{
  await fixture(base);await tab(3);await press('.to-gear')
  assert.equal(await p.locator('.salvage-row').count(),2)
  assert(await p.locator('[data-spares]').isDisabled())
- assert.match(await p.locator('.salvage p').innerText(),/합성용 중복 3개 보호/)
- await press('[data-reserve]')
+ await p.locator('[data-split=rank]').selectOption('0')
+ assert.match(await p.locator('[data-spares]').innerText(),/4개/)
  await press('[data-spares]')
- assert.match(await p.locator('.salvage-receipt').innerText(),/부품 \+3/)
- await press('[data-take]');await press('[data-cancel]')
+ assert.match(await p.locator('.salvage-receipt').innerText(),/부품 \+4/)
+ await press('[data-cancel]')
  assert.equal((await state()).bag.length,8)
- await press('[data-take]');await press('[data-take]')
- assert.equal((await state()).armory.parts,100)
- assert.equal((await state()).smith.scrolls[0],6)
+ await press('[data-take]');await step(410);await press('[data-take]');await press('.smithy [data-close]')
+ assert.equal((await state()).armory.parts,101)
+ assert.equal((await state()).smith.scrolls[0],8)
  assert.equal((await state()).smith.levels[0],2)
- assert.deepEqual((await state()).bag.map(g=>g.uid),[1,2,6,7,8])
+ assert.deepEqual((await state()).bag.map(g=>g.uid),[1,2,7,8])
  await press('.move-forge')
  assert.deepEqual((await state()).armory.levels,[1,0,1])
  console.log('PASS · 18 distinct skill cards, crew and stage gates, conversion, filtered salvage and per-hero forging')

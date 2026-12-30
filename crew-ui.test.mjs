@@ -67,7 +67,7 @@ try{
    assert.deepEqual(check,[],w+' '+list+' '+check)
    if(i===1){
     await p.locator('.gear-grid button').first().tap()
-    await p.locator('.close-gear').tap()
+    await p.locator('.piece-close').tap()
    }
    if(i===4){
     await p.locator('.relic-slot[data-relic="8"]').tap()
@@ -96,7 +96,7 @@ try{
  await p.locator('.crew-room .catalog button').first().tap()
  await tap('키온 선택')
  assert.equal((await saved()).run.pilot,0)
- await tap('창 닫기');await tap('로비');await tap('전투 도감');await tap('장비')
+ await tap('창 닫기');await tap('전투 준비');await tap('전투 도감');await tap('장비')
  assert.equal(await p.locator('.library-row').count(),82)
  await p.getByLabel('도감 수집 상태').selectOption({label:'장착 중'})
  assert.equal(await p.locator('.library-row').count(),8)

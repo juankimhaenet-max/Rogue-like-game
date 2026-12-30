@@ -85,8 +85,6 @@ body dialog.power-info summary{color:#b7dfff;cursor:pointer;padding:.75em .25em}
 body dialog.power-info details{font-size:14px;border-top:1px solid #7069a3;margin-bottom:8px}
 
 /* The striped portion is removed from the base health pool, not applied as damage. */
-main .home .city-run .route>div:first-child{display:flex;justify-content:space-between;gap:1cqw;white-space:nowrap}
-main .home .city-run .route{padding:1px 1.6cqw .55cqw;pointer-events:auto}
 .pauseBtn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .route.weakened .meter,.foe[data-cuts] .mob-hp{isolation:isolate}
 main .home .route.weakened .meter{position:relative;height:1.45cqw}

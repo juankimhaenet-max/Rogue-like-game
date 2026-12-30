@@ -1,7 +1,7 @@
 import {rewardMoment} from './celebrations'
 import {celebrate,amber} from './feedback'
 import {movePreview} from './movePreview'
-import {salvage} from './salvage'
+import {openBlacksmith} from './blacksmith'
 import {amount,menuHeader,payout} from './menuHeader'
 import {lockIcon,moveArt,partIcon} from './autoArt'
 import {heroes,train,type Profile} from '../meta'
@@ -20,7 +20,7 @@ export const levelHint=(s:Profile,h:number,i:number)=>{
 }
 
 import {pilotGoal,type Goal} from '../domain/shopPlan'
-export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void){
+export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void){
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
@@ -29,6 +29,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
  const feedback=panel.querySelector<HTMLElement>('.move-feedback')!
  const root=panel.querySelector<HTMLElement>('.move-book')!
  let selected=0,key='',notice=''
+ let updateTuning:(()=>boolean)|undefined
  function timers(){
   const moves=encounter(s)?.auto
   root.querySelectorAll<HTMLElement>('.move-cell:not(.sealed)').forEach(el=>{
@@ -65,7 +66,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
    <b>${v.name}</b><small>${(v.power?v.power+'% × '+v.hits+'회  ·  ':'')+Number(autoPeriod(s,h,selected).toFixed(2))+'초마다'}</small>
    <div>${v.text}</div>${ready?'':'<em>'+lockIcon+' '+levelHint(s,h,selected)+' 필요</em>'}
   </div>
-  <div class="move-title"><b>로비 고유 무기</b><button class="to-gear">장비 분해 ›</button></div>
+  <div class="move-title"><b>로비 고유 무기</b><button class="to-gear">장비 튜닝 · 분해 ›</button></div>
   <div class="forge-box">
    <div class="forge-head">${ability(hero.weapon)}<b>${weapons[hero.weapon].name} <em>+${n}</em></b><span>${partIcon}부품 ${amount(arm.parts)}</span></div>
    <div class="forge-bottom"><div><strong>피해 +${weaponDamage(n)}% ${max?'':'→ '+weaponDamage(n+1)+'%'}</strong>
@@ -85,7 +86,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   const click=(c:string,fn:()=>void)=>root.querySelector(c)?.addEventListener('click',fn)
   click('.move-profile',crewPopup)
   click('.move-funds',()=>ask(pilotGoal(s,hero.name)))
-  click('.to-gear',()=>salvage(s,msg=>{notice=msg;save();draw()}))
+  click('.to-gear',()=>{updateTuning=openBlacksmith(s,{tab:'salvage',save,ask,change:msg=>{notice=msg;draw()}})})
   click('.move-converted',()=>{arm.converted=0;save();draw()})
   click('.move-level',()=>{
    if(!train(s,h,'lv'))return
@@ -109,5 +110,8 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   timers()
  }
  draw(true)
- return ()=>{if(key!==state())draw();else timers()}
+ return ()=>{
+  if(updateTuning&&!updateTuning())updateTuning=undefined
+  if(key!==state())draw();else timers()
+ }
 }

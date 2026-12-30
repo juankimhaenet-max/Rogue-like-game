@@ -1,8 +1,3 @@
-main .home .training-row.short button:disabled{pointer-events:none;color:#e5e9ff}
-main .home .training-row.short button:disabled strong{color:#9beaff}
-main .home .training-row.short .train-info[role=button]{cursor:pointer;touch-action:manipulation}
-main .home .training-row.short .train-info:after{content:'';position:absolute;inset:0;z-index:3}
-main .home .training-row.returned{outline:2px solid #ffdf69;outline-offset:-3px}
 body main .achievements.rush-panel .goal-row .goal-go{
  background:#312c65!important;color:#bdeaff!important;border-color:#8a8cdc;min-height:44px;
 }
@@ -26,11 +21,6 @@ body main section.home[data-dock] .lobby-top b[role]:after{
 body main section.home[data-dock] .lobby-top button[aria-label="설정"]:after{
  content:'';position:absolute;inset:auto 0;top:50%;height:46px;transform:translateY(-50%)
 }
-body main .home .city-run .route button.weekly-key:after{
- inset:auto 0;top:50%;height:max(44px,100%);transform:translateY(-50%)
-}
-body main .home .training-modes button{height:clamp(40px,10.9cqw,48px)}
-body main .home .training-modes{padding-top:1cqw}
 body main>section.rush-panel[data-dock]:not(.home){
  --touch:clamp(42px,min(11.65cqw,5.9dvh),53px)
 }
@@ -87,7 +77,13 @@ body main .rush-panel [role=button]:focus-visible,body main .home [role=button]:
 body main>section:is(.skill-room,.base[data-room="4"]).rush-panel[data-dock] article>nav{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
 }
-body main .town-dock button.field-guide .lobby-icon{width:clamp(30px,9cqw,45px);height:clamp(30px,9cqw,45px)}
+body main .town-dock button:disabled{
+ opacity:1;filter:none;color:#b8bbd8;cursor:default;scale:none
+}
+body main .town-dock button:disabled .draw-machine{
+ background:url('./draw-machine.svg') center/contain no-repeat;
+ filter:saturate(.32) drop-shadow(0 2px #0d0b30);opacity:.86
+}
 body main>section.combat-book.rush-panel[data-dock] article>nav button{min-width:0}
 body main>section.combat-book.rush-panel[data-room="6"] .note{
  display:block;position:static;flex:none;min-height:0;padding:1.75cqw 1cqw;margin:0;
@@ -104,11 +100,6 @@ body main .vault.rush-panel[data-dock] .relic-lock button[data-play]{
 body main .rush-panel .catalog button.short-talent strong{color:#9ff4ff!important;line-height:1.2}
 body main .rush-panel .catalog button.last-talent{outline:2px solid #ffe169;outline-offset:-2px}
 
-body main .gear-screen.rush-panel[data-dock] .detail button.gear-improve:enabled{
- background:linear-gradient(#266573,#1f485e)!important;
- color:#caffea!important;border-color:#64dfbe;min-height:46px
-}
-body main .gear-screen.rush-panel[data-dock] .detail button.gear-improve:disabled{opacity:.7}
 body main section.home[data-dock] .lobby-top button[aria-label="설정"]{
  width:max(44px,10cqw);right:max(.15cqw,calc(7cqw - 22px));
 }
@@ -136,25 +127,10 @@ body main section.home[data-dock] .lobby-top b[role]:before{
 body main section.home[data-dock] .lobby-top button[aria-label="설정"]{
  width:max(51px,10cqw);height:max(51px,10cqw);right:0;top:0;z-index:3;padding-bottom:10px
 }
-body main section.home[data-dock] .city-run .route button.weekly-key{
- min-height:calc(41px / var(--ui-scale));top:auto;bottom:0;transform:none;height:100%
-}
-body main .home[data-dock] .city-run .route button.weekly-key:after,
 body main section.home[data-dock] .lobby-top b[role]:after,
 body main section.home[data-dock] .lobby-top button[aria-label="설정"]:after{content:none}
-body main .home .training-row.short{cursor:pointer;touch-action:manipulation}
-body main .home .training-row button:disabled .train-cta{display:contents;font:inherit;color:inherit}
 body main section.home[data-dock] .lobby-top b[class][role]{padding-block:0 10px}
 body main section.home[data-dock] .lobby-top b[role] svg{top:calc(50% - 5px)}
-body main .home[data-dock] .training-row button:enabled{
- position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:none;box-shadow:none;
- display:grid;grid-template-rows:1fr 40%;padding:.7cqw 1.45cqw 1.4cqw;grid-template-columns:100%;gap:0
-}
-body main .home .training-row button:enabled .train-cta{
- display:flex;align-items:center;justify-content:center;gap:3cqw;grid-row:2;width:100%;height:100%;
- border-radius:2.2cqw;border:1.5px solid #070b2b;background:linear-gradient(#6affbc,#36e9a3 45%,#1cd58b 46%,#12b77b);
- box-shadow:inset 0 2px #a5ffdf,inset 0 -3px #078470,0 1px #121332;color:#0d2642;font:inherit
-}
 
 body main .city-run .away-rewards{
  position:absolute;left:1.5cqw;right:1.5cqw;top:clamp(54px,16cqw,88px);z-index:12;

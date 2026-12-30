@@ -82,8 +82,9 @@ try{
    continue
   }
   await p.locator('[data-improve]').tap();await step(180)
-  assert.match(await p.locator('section .detail').innerText(),/장착 중/)
-  assert.match(await p.locator('.gear-improve:enabled').first().innerText(),/보스 피해 \+15%/)
+  assert.match(await p.locator('.slot-head strong').innerText(),/손도구 \+0 → \+1/)
+  assert.equal(await p.locator('.tune-stage').getAttribute('aria-label'),'폭주엔터 +0')
+  assert.deepEqual(await p.locator('.slot-cost b').allInnerTexts(),['10','2','1'])
   await shot('item')
   await p.locator('.gear-improve:enabled').first().tap();await step(220)
   await tap('닫기');await step(140)

@@ -1,6 +1,6 @@
 import {basePower,statWeight} from './campaign'
 import {bossBonus,bossLoadout} from './sortieBoss'
-import {activeSet,setsOn,wornPieces,crafted,temper,wornLevels} from './gearCatalog'
+import {activeSet,setsOn,wornPieces,temper,wornLevels} from './gearCatalog'
 import {balance,calc,gear,itemStats,sets,slots,fieldPower,pieceDamage,type Profile,type Gear} from '../meta'
 
 export type Aim='power'|'sortie'|'boss'|'survival'
@@ -105,11 +105,4 @@ export function autoEquip(s:Profile,hero:number){
  const {best,current}=equipPlan(s,hero)
  s.load=best.load.slice()
  return best.power-current.power
-}
-
-// Full reserve pieces and recipe outputs are never auto-selected.
-// Leave a copy of each selected stack, even if another copy is being worn.
-export function duplicateCount(items:Gear[],maxRank:number){
- const g=items[0]
- return g&&!crafted(g.id)&&g.rank<=Math.min(2,maxRank)?Math.max(0,items.length-1):0
 }

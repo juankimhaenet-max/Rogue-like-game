@@ -1,3 +1,4 @@
+import {tapDock} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -13,13 +14,13 @@ try{
  p.setDefaultTimeout(7000)
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
- const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const step=ms=>p.clock.runFor(ms),tab=i=>tapDock(p,i)
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
  const q=sel=>p.locator(sel)
  const hit=async sel=>{await q(sel).first().tap();await step(140)}
- const back=async()=>{await tap('로비');await step(160)}
+ const back=async()=>{await tap('전투 준비');await step(160)}
  const check=async expected=>{
   const showing=await q('.town-dock button[data-notice]').evaluateAll(list=>list.filter(b=>{
    const pseudo=getComputedStyle(b,'::after')
@@ -39,14 +40,15 @@ try{
  await fixture(initial)
  await check(['업적','장비','상점'])
  await tab(1);await step(110)
- assert.equal(await q('.outfit [data-notice]').count(),2)
- assert.equal(await q('.gear-grid [data-notice]').count(),2)
- assert.equal(await q('.bag-tools [data-notice]').innerText(),'자동 장착')
+ assert.equal(await q('.gear-screen [data-notice]').count(),0)
+ assert.equal(await q('.gear-grid [data-signal=up]').count(),2)
+ assert.equal(await q('.gear-grid [data-worn] .swap-signal').count(),0)
+ assert.equal(await q('.gear-grid .gear-flag .set-stamp').count(),3)
  await back();await check(['업적','장비','상점'])
  await tab(1);await tap('자동 장착');await step(150)
  assert.equal(await q('.gear-screen button[data-notice]').count(),0)
  await tap('장착 취소');await step(100)
- assert.equal(await q('.gear-grid [data-notice]').count(),2)
+ assert.equal(await q('.gear-grid [data-notice]').count(),0)
  await tap('자동 장착');await back();await check(['업적','상점'])
  await tab(0);await step(130)
  assert(await q('nav button[data-notice]').count()>0)
@@ -73,12 +75,23 @@ try{
  await complete(1)
  assert.match(await q('[data-menu="2"]').getAttribute('data-notice'),/\+11$/)
  await tab(1);await step(150)
- assert.equal(await q('.gear-grid button[data-notice] .gear-pic').getAttribute('data-change'),'11')
+ assert.equal(await q('.gear-grid [data-change="11"] [data-signal=up]').count(),1)
+ assert.equal(await q('.gear-grid [data-notice]').count(),0)
  await complete(3)
  assert.equal(await q('[data-menu="2"][data-notice]').count(),0)
  await tab(1);await step(150)
  assert.equal(await q('.bag-tools [data-notice]').count(),0)
  assert.equal(await q('.gear-grid button .gear-pic[data-change="-37"]').count(),1)
- console.log('PASS · actionable dots, identical gear, undo, complete set, free and plus, reload')
+ // One unread copy in a stack deserves one dot, independent of power.
+ await fixture({bag:[g(1,0,3),{...g(2,1),fresh:true},g(3,1)],load,next:4})
+ await tab(1);await step(100)
+ const tagged='.gear-grid button[data-notice]'
+ assert.equal(await q(tagged).count(),1)
+ assert.equal(await q(tagged+' .stack-count').innerText(),'×2')
+ assert.equal(await q(tagged+' [data-signal=down]').count(),1)
+ await hit(tagged);await tap('닫기')
+ assert.equal(await q(tagged).count(),0)
+ assert((await saved()).bag.every(g=>!g.fresh))
+ console.log('PASS · lobby actions, fresh stacks, gear signals, undo, pass rewards and reload')
  assert.deepEqual(errors,[])
 }finally{await b.close()}

@@ -37,8 +37,11 @@ for(let tier=0;tier<3;tier++)for(let pilot=0;pilot<3;pilot++){
   m.advance(s,.25)
   if(s.run.stuck)break
  }
- if(tier===0)assert(s.run.cleared>=9&&s.run.cleared<20)
- if(tier===2)assert.equal(s.run.cleared,300)
- if(tier===1)assert(s.run.cleared>=240&&s.run.cleared<300)
+ assert(Number.isInteger(s.run.cleared)&&s.run.cleared>=0&&s.run.cleared<=300)
+ if(!process.argv.includes('--functional')){
+  if(tier===0)assert(s.run.cleared>=9&&s.run.cleared<20)
+  if(tier===2)assert.equal(s.run.cleared,300)
+  if(tier===1)assert(s.run.cleared>=240&&s.run.cleared<300)
+ }
  console.log({tier,pilot,cleared:s.run.cleared,seconds:s.run.seconds,level:m.status(s).lv})
 }
