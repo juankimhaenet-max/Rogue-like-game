@@ -8,7 +8,8 @@ import {crewDialog} from './presentation/crewSheet'
 import {openDetail} from './presentation/dock'
 import {workshop} from './presentation/workshop'
 import {gearTile,signalText,setMark} from './presentation/gearMarks'
-import {arrange,defaultView,equipPlan,compareItems,sortNames} from './domain/autoEquip'
+import {dot} from './presentation/actionDots'
+import {arrange,defaultView,equipPlan,compareItems,sortNames,recommendedGear} from './domain/autoEquip'
 import {changes,comparison,fitting,sortDialog,setCard} from './presentation/gearStudio'
 import {basePower,level,rules} from './domain/campaign'
 import {crafted,regular,wornPieces,activeSet} from './domain/gearCatalog'
@@ -113,6 +114,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  },bar)
  expand.setAttribute('aria-pressed',String(view.expanded))
  const {current,swap}=compareItems(s,hero)
+ const {gain,pieces:better}=recommendedGear(s,hero)
  {
  const outfit=text('',list);outfit.className='outfit';bar.before(outfit)
  const avatar=btn('<img alt="" src="'+portrait(hero)+'"><b>'+heroes[hero].name+' <i> · '+heroes[hero].job+' Lv.'+s.crew[hero].lv+'</i><span aria-hidden="true"> ›</span></b>',()=>{
@@ -132,6 +134,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(g){uid=u;g.fresh=false;sheet=true}
  else{sheet=false;view.slot=i;view.rank=view.set=-1;uid=undefined}
  },outfit,false,!!u&&uid===u)
+ if(better[i])dot(b,'자동 장착 추천 부위')
  if(!g)b.className='empty'
  else b.setAttribute('aria-label',gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+sets[gear[g.id].set].name+' 착용 중')
  })
@@ -161,6 +164,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const label=gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+sets[gear[g.id].set].name+' '+signalText(change,worn)+' '+(worn?'':tag)+(stack.length>1?' '+stack.length+'개':'')
  b.setAttribute('aria-label',label)
  b.title=label
+ if(stack.some(x=>better.includes(x.uid)))dot(b,'자동 장착 추천 장비')
  }
  if(!inv.length){
   const empty=text(lobbyIcon('bag')+'<div><b>'+(s.bag.length?'조건에 맞는 장비가 없어요':'첫 장비를 모아 보세요')+'</b><br>'+(s.bag.length?'다른 부위나 등급을 선택하세요':'<div class="next-drop">'+dropHint()+'</div>')+'</div>',list)
@@ -191,7 +195,12 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   return change(plan)
  }
  const reversible=undo?.applied===s.load.join('/')&&undo.load.every((id,i)=>!id||s.bag.some(g=>g.uid===id&&gear[g.id].slot===i))
- btn('자동 장착',()=>recommend(equipPlan(s,hero).best),tools,!s.bag.length).className='primary'
+ const auto=btn('자동 장착',()=>recommend(equipPlan(s,hero).best),tools,!s.bag.length)
+ auto.className='primary'
+ if(gain>0){
+  dot(auto,'기본 전투력 +'+gain.toLocaleString('ko-KR'))
+  if(!notice)el('.note').textContent='자동 장착 시 기본 전투력 +'+gain.toLocaleString('ko-KR')+' · 추천 '+better.filter(Boolean).length+'부위'
+ }
  if(reversible)btn('장착 취소',()=>{
   s.load=undo!.load;undo=undefined;uid=s.load.find(Boolean);sheet=false;return '이전 장비로 돌아왔어요.'
  },bar).className='undo-equip'

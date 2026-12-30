@@ -82,6 +82,14 @@ export function equipPlan(s:Profile,hero:number,aim:Aim='power'){
  }
  return {current,best,families}
 }
+// Compare complete loadouts so a higher rarity which breaks a set cannot
+// create a false notification. Ties keep the current gear.
+export function recommendedGear(s:Profile,hero:number){
+ const {current,best}=equipPlan(s,hero)
+ const gain=best.power-current.power
+ const pieces=best.load.map((uid,i)=>gain>0&&uid!==current.load[i]?uid:0)
+ return {gain,pieces}
+}
 export function autoEquip(s:Profile,hero:number){
  const {best,current}=equipPlan(s,hero)
  s.load=best.load.slice()

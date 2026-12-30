@@ -7,7 +7,8 @@ import {offerCut,showWeakened} from './presentation/firstCut'
 import {availableCount} from './domain/discovery'
 import {nextSkill,evolutionLibrary,gearLibrary,skillLibrary,skillNote} from './presentation/library'
 import {betaStore,storefront,type Visit} from './presentation/betaStore'
-import {claimable,redeem,readyPass} from './application/betaShop'
+import {lobbyDots} from './presentation/actionDots'
+import {claimable,redeem} from './application/betaShop'
 import {sector} from './domain/campaign'
 import {bonus,quote,trainingMax,training} from './domain/training'
 import {paintLane} from './presentation/lane'
@@ -285,16 +286,16 @@ function idle(dt:number,now:number){
    if(!save.cutGuide)offerCut(save,persist,()=>start(true))
   }
   else {syncPage?.(tasks);syncWallet(panel,save)}
-  dock.querySelector('[data-menu="1"]')?.classList.toggle('claim',tasks.some(t=>t.ready))
+  if(lobby)syncDots?.(tasks.some(t=>t.ready))
   dock.querySelector('[data-menu="4"]')?.classList.toggle('claim',canForge(save)||canLevel(save))
   dock.querySelector('[data-menu="5"]')?.classList.toggle('claim',readyRelic(save)>=0)
-  dock.querySelector('[data-menu="6"]')?.classList.toggle('claim',readyPass(save))
  }
  autosave+=delta
  if(save.next>nextItem||(message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
 import {menuHeader,syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
+let syncDots:ReturnType<typeof lobbyDots>|undefined
 const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
@@ -425,10 +426,11 @@ function menu(active:number){
   b.setAttribute('aria-label',name)
   if(i===3&&lobby)b.insertAdjacentHTML('beforeend','<small class="power-key"></small>')
   if(i===active)b.setAttribute('aria-current','page')
-  if((i===1&&goals(save).some(t=>t.ready))||(i===4&&(canForge(save)||canLevel(save)))||(i===5&&readyRelic(save)>=0)||(i===6&&readyPass(save)))b.classList.add('claim')
+  if((i===4&&(canForge(save)||canLevel(save)))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
   return b
  }))
- if(lobby)syncLaunch(save)
+ syncDots=lobby?lobbyDots(dock,save):undefined
+ if(lobby){syncDots!(goals(save).some(t=>t.ready));syncLaunch(save)}
 }
 function home(){
  syncPage=undefined

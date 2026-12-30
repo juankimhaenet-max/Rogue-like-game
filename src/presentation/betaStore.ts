@@ -1,3 +1,4 @@
+import {dot} from './actionDots'
 import {looks} from '../domain/identity'
 import {displayLook,startPreview} from './fitting'
 import {avatar} from './playerCard'
@@ -113,10 +114,14 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
   const returnLink=g?goalLink(s,g):frame?'<button class="back-editor" data-editor>‹ 프로필 편집으로 돌아가기</button>':''
   const tabs=[['shop','상품'],['looks','꾸미기'],['pass','러시 패스'],['history','내역']]
   const content=order?checkout(order,!!review):
-   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-label="${label}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${label}${k==='pass'&&readyPass(s)?'<i aria-label="받을 보상 있음"></i>':''}</button>`).join('')+'</nav>'+returnLink+
+   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-label="${label}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${label}</button>`).join('')+'</nav>'+returnLink+
    '<div class="stock">'+(tab==='pass'?passPage():tab==='looks'?displayLook(s,h,on):tab==='history'?receiptHistory(s):shop())+'</div>'
   panel.innerHTML='<article>'+menuHeader('shop','베타 상점','베타 무료 · 실결제 0원',s)+(message?'<div role="status">'+message+'</div>':'')+content+'</article>'
-  if(!order)attachReport(panel,visit.report)
+  if(!order){
+   attachReport(panel,visit.report)
+   if(readyPass(s))panel.querySelectorAll<HTMLElement>('[data-tab=pass],[data-show-pass],[data-claim-beta]:enabled')
+    .forEach(b=>dot(b,'받을 러시 패스 보상 있음'))
+  }
   const stock=panel.querySelector<HTMLElement>('.stock')
   if(stock)stock.scrollTop=position
   const canvas=panel.querySelector<HTMLCanvasElement>('.look-demo')

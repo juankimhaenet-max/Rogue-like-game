@@ -1,3 +1,4 @@
+import {dot} from './actionDots'
 import {goals,groups} from '../domain/goals'
 import type {Profile} from '../meta'
 import {lobbyIcon} from './lobbyArt'
@@ -13,13 +14,19 @@ const shortcut=(t:Task)=>t.id===10||t.group===2?'로비로':t.id===13?'진행 �
 export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'all')=>string,go:(way:'home'|'battle')=>void,g:Goal|undefined,back:(goal:Goal)=>void,report?:()=>void){
  panel.className='achievements rush-panel'
  let group=goals(s).find(t=>t.ready)?.group??0
+ function mark(available:Task[]){
+  const message='받을 업적 보상 있음'
+  panel.querySelectorAll<HTMLElement>('nav button').forEach((button,i)=>dot(button,available.some(t=>t.group===i)&&message))
+  dot(panel.querySelector<HTMLElement>('[data-all]')!,!!available.length&&message)
+  panel.querySelectorAll<HTMLElement>('[data-claim]').forEach(b=>dot(b,available.some(t=>t.id===Number(b.dataset.claim))&&message))
+ }
  const render=(message='',offset=0)=>{
   panel.dataset.goalDay=new Date().toDateString()
   const all=goals(s),available=all.filter(t=>t.ready)
   const rows=all.filter(t=>t.group===group).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(a.paid)-Number(b.paid))
   panel.innerHTML=`<article>
    ${menuHeader('goals','업적','영구 업적 '+all.filter(t=>t.group&&t.paid).length+' / '+all.filter(t=>t.group).length,s)}
-   <nav>${groups.map((name,i)=>'<button aria-pressed="'+(i===group)+'">'+name+(available.some(t=>t.group===i)?'<i></i>':'')+'</button>').join('')}</nav>
+   <nav>${groups.map((name,i)=>'<button aria-pressed="'+(i===group)+'">' +name+'</button>').join('')}</nav>
    <div class="goal-overview"><div><b>${group?groups[group]+' 업적':'오늘의 임무'} <span>${rows.filter(t=>t.paid||t.ready).length} / ${rows.length}</span></b>
    <small>${['매일 자정에 초기화','전투 시간과 보스 처치','환생해도 최고 기록 유지','전투 기록은 정산 후 반영','합성해도 발견 기록 유지'][group]}</small></div>
    <button class="primary" data-all ${available.length?'':'disabled'}>모두 받기 · ${available.length}</button></div>
@@ -30,6 +37,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
    <div class="pay-row">${payout(t.gold,t.blue,t.red,t.boxes)}</div></div><button data-claim="${t.id}" ${t.ready?'class="primary"':t.paid||t.id===13?'disabled':'class="goal-go"'}>${t.paid?'수령 완료':t.ready?'받기':shortcut(t)}</button></div>`).join('')}</div>
    <div role="status"></div></article>`
   attachReport(panel,report)
+  mark(available)
   const list=panel.querySelector('.goal-list')!
   list.scrollTop=offset
   if(g)panel.querySelector<HTMLButtonElement>('[data-go-back]')!.onclick=()=>back(g)
@@ -61,9 +69,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
   collect.disabled=!ready.length
   collect.textContent='모두 받기 · '+ready.length
   panel.querySelector('.goal-overview span')!.textContent=rows.filter(t=>t.paid||t.ready).length+' / '+rows.length
-  panel.querySelectorAll('nav button').forEach((button,i)=>{
-   if(ready.some(t=>t.group===i)&&!button.querySelector('i'))button.append(document.createElement('i'))
-  })
+  mark(ready)
   for(const task of rows){
    const b=panel.querySelector<HTMLButtonElement>('[data-claim="'+task.id+'"]')!
    const row=b.closest('.goal-row')!,bar=row.querySelector('progress')!
