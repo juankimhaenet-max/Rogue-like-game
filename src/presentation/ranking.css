@@ -1,0 +1,166 @@
+/* Keep the score and the next target in reach while the list scrolls. */
+body main .rank-room.rush-panel article{
+ --champ:#ffe66d;--ice:#acfcff;
+ overflow:hidden;text-align:left
+}
+.rank-room .menu-art.goals{background-position:0 20%}
+.rank-room :is(.rank-toolbar,.rank-personal){flex:none}
+.rank-room .rank-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.7cqw 1px 1.5cqw}
+.rank-room .rank-toolbar{display:flex;align-items:center;gap:2cqw;min-height:3em}
+.rank-room .rank-toolbar b{border-left:4px solid #4beaff;padding-left:1.8cqw;color:#fff}
+.rank-room .rank-toolbar span{font-size:max(13.5px,3.4cqw);margin-left:auto;color:#c6d9ff}
+body main .rank-room .rank-toolbar button{
+ display:grid;place-items:center;margin:0;min-height:var(--touch);min-width:var(--touch);padding:0;flex:0 0 var(--touch);width:var(--touch);
+ background:#342e76;border:1.5px solid #6961b2;border-radius:3cqw;color:#e3fcff;box-shadow:0 2px #0f1030
+}
+body main .rank-room .rank-toolbar button[hidden]{display:none}
+.rank-toolbar svg{width:max(22px,6cqw)}
+body main .rank-room :is(.rank-toolbar b,.rank-info,.rank-personal p,.rank-empty span,.rank-loading){
+ font-size:max(14px,3.75cqw);line-height:1.44
+}
+body main .rank-room .rank-poster,.rank-room .rank-podium,.rank-room .rank-empty{
+ --tile:radial-gradient(ellipse at 68% 26%,#8645cb70,transparent 56%),
+  linear-gradient(110deg,#191143 2%,#211b5a93 43%,#22114d11 89%),
+  url('./neon-skyline.webp') center 62%/cover;
+ --edge:#100932;--raise:inset 0 0 0 2px #998bff,0 3px #0d0c30;
+ background:var(--tile);border:2px solid var(--edge);border-radius:4cqw;box-shadow:var(--raise);
+ isolation:isolate;position:relative;overflow:hidden
+}
+body main .rank-room .rank-poster{
+ margin:0;padding:5cqw;display:flex;position:relative;align-items:center;
+ min-height:clamp(172px,51cqw,272px);width:100%;text-align:left;color:#fff
+}
+body main .rank-room button.rank-poster{--raise:inset 0 0 0 2px #ffe671,0 3px #0d0c30}
+.rank-poster:before{
+ content:'';position:absolute;inset:0;z-index:-1;
+ background:repeating-conic-gradient(from -3deg at 77% 48%,#f8ebff1a 0deg 8deg,transparent 8.5deg 19deg),
+ radial-gradient(circle at 77% 46%,#ffde8688,transparent 32%);mask-image:linear-gradient(90deg,transparent 4%,black)
+}
+.rank-room .rank-poster>div{width:68%;display:grid;justify-items:start;position:relative;z-index:1}
+.rank-room .rank-poster span{
+ display:inline-flex;align-items:center;gap:1.1cqw;font-size:max(15px,4cqw);
+ background:linear-gradient(#fff298,#ffb320);padding:.7cqw 2.5cqw;
+ border-radius:99px;border:2px solid #281234;color:#331242;text-shadow:none;box-shadow:0 2px #291244
+}
+.rank-room .rank-poster svg{width:6.8cqw}
+body main .rank-room .rank-poster h3{
+ color:white;font-size:max(17px,5.2cqw);line-height:1.23;letter-spacing:-.04em;
+ margin:2.7cqw 0 4cqw;text-shadow:0 2px 1px #0d0a2c
+}
+.rank-room .rank-poster small{font-size:max(14px,3.8cqw);color:#c1e6ff}
+.rank-room .rank-poster strong{--paper:var(--champ);font-size:max(21px,6.2cqw);color:var(--champ);line-height:1.28;text-shadow:0 2px 1px #2d0a58}
+.rank-room .rank-poster img{
+ position:absolute;bottom:10%;right:2%;height:79%;width:42%;object-fit:contain;
+ filter:drop-shadow(0 4px #21134a) drop-shadow(0 0 7px #ffd68b9e)
+}
+.rank-room .rank-podium{
+ display:flex;align-items:end;justify-content:center;padding:4cqw 1.4cqw 0;
+ background-position:center 62%;gap:.6cqw
+}
+body main .rank-room .rank-podium button{
+ --medal:#cedfff;--plinth:#37519e;position:relative;width:33%;max-width:42%;flex:auto;
+ display:grid;align-items:end;justify-items:center;min-width:0;
+ border:0;padding:0;margin:0;text-align:center;
+ --tile:none;--raise:none;border:0!important;text-shadow:0 2px #141442;color:white;overflow:visible
+}
+body main .rank-room .rank-podium button:first-child{order:2}
+body main .rank-room .rank-podium button:nth-child(2){order:1}
+body main .rank-room .rank-podium button:nth-child(3){order:3}
+body main .rank-room .rank-podium button[data-place="1"]{--medal:#ffed7f;--plinth:#933f34}
+body main .rank-room .rank-podium button[data-place="3"]{--medal:#ffb183;--plinth:#673871}
+.rank-room .rank-podium button span{
+ display:inline-flex;align-items:center;gap:.5cqw;justify-content:center;
+ color:var(--medal);font-size:max(16px,4.6cqw);text-shadow:0 2px #1c0b42;
+ background:#160f42df;border:1.5px solid var(--medal);border-radius:99px;
+ padding:.55cqw 2.4cqw
+}
+.rank-room .rank-podium svg{width:6.5cqw}
+.rank-room .rank-podium img{width:94%;height:23cqw;object-fit:contain;filter:drop-shadow(0 3px #170a36) drop-shadow(0 0 6px var(--medal))}
+.rank-room .rank-podium button[data-place="1"] img{height:28cqw}
+.rank-room .rank-podium button>div{
+ position:relative;display:grid;align-content:start;width:100%;padding:2.55cqw 0;
+ background:linear-gradient(180deg,var(--plinth),#151339);border:2px solid var(--medal);
+ border-bottom:none;border-radius:2.4cqw 2.4cqw 0 0;box-shadow:inset 0 2px #ffffff4a
+}
+.rank-room .rank-podium button[data-place="1"]>div{padding-bottom:6.5cqw}
+.rank-room .rank-podium button[data-place="2"]>div{padding-bottom:4cqw}
+.rank-room .rank-podium b{font-size:max(13px,3.6cqw);letter-spacing:-.055em}
+.rank-room .rank-podium strong{--paper:var(--medal);margin-top:1.6cqw;font-size:max(13px,3.75cqw);letter-spacing:-.04em;color:var(--medal)}
+.rank-room .rank-podium small{font-size:max(12px,3.3cqw);color:#d4dcff}
+.rank-room .rank-podium .is-me>div:before{
+ content:'나';position:absolute;top:-1.8em;right:1px;background:#68f9da;color:#14123e;
+ padding:1px .5em;border-radius:99px;border:1px solid #10113d;text-shadow:none;font-size:max(12px,3.3cqw)
+}
+.rank-list{display:grid;gap:1.45cqw;margin-top:2.1cqw}
+.rank-list:empty{display:none}
+body main .rank-room :is(.rank-list button,.rank-mine){
+ width:100%;min-height:max(var(--touch),16cqw);align-items:center;
+ display:grid;grid-template-columns:10% 14% 1fr auto;gap:2cqw;text-align:left;
+ padding:1.4cqw 2.5cqw;margin:0;color:white;--tile:linear-gradient(110deg,#443c87,#24225b);
+ --raise:inset 0 1px #ffffff30,0 2px #0e0b2d;--edge:#544d9b;border-radius:3.2cqw
+}
+body main .rank-room .rank-list button.is-me,body main section.rank-room.rush-panel[data-dock] .rank-personal button.rank-mine{
+ --edge:#60f1fc;--tile:linear-gradient(108deg,#17618a,#202968 85%)
+}
+body main .rank-room button.rank-mine{grid-template-columns:auto 1fr auto;min-height:var(--touch);padding:2cqw 2.6cqw}
+.rank-room .rank-list img{width:100%;height:12cqw;object-fit:contain}
+.rank-room :is(.rank-list,.rank-mine) em{
+ font-style:normal;text-align:center;color:#d4dbff;font-size:max(15px,4.6cqw)
+}
+.rank-room .rank-mine em{--muted:var(--champ);color:var(--champ);font-size:max(16px,5cqw)}
+.rank-room .rank-mine em:before{content:'내 순위';display:block;color:var(--ice);font-size:max(11.8px,3.05cqw)}
+.rank-room :is(.rank-list button,.rank-mine) div{display:grid;font-size:max(14px,4cqw)}
+.rank-room :is(.rank-list,.rank-mine) small{font-size:max(12.5px,3.35cqw);color:#d4dcff}
+.rank-room :is(.rank-list,.rank-mine) strong{--paper:var(--champ);color:var(--champ);font-size:max(14px,4.35cqw)}
+.rank-room .rank-info{
+ margin:2.8cqw 0 0;text-align:left;padding:3cqw 3.4cqw;background:#110e36aa;
+ border:1px solid #46407c;border-radius:3cqw;color:#dae3ff;text-wrap:pretty
+}
+.rank-room .rank-info b{--paper:#8bf8ff;display:block;color:var(--ice);margin-bottom:.7cqw}
+.rank-room .rank-info small{border-top:1px solid #4c458a;display:block;margin-top:2.4cqw;padding-top:2cqw;font-size:max(12.8px,3.4cqw);color:#b5bce6}
+.rank-room .rank-personal{padding-top:1.6cqw;text-align:center;box-shadow:0 -1px #484171}
+.rank-room .rank-personal:empty{display:none}
+body main .rank-room .rank-personal p{--muted:var(--ice);color:var(--ice);margin:1.3cqw auto .3cqw;text-wrap:balance}
+body main .rank-room .rank-personal .primary{width:100%;min-height:var(--touch);margin:2cqw 0 0}
+.rank-room :is(.rank-empty,.rank-loading){min-height:43cqw;padding:3cqw;display:grid;justify-items:center;align-content:center;text-align:center}
+.rank-room .rank-loading{color:var(--ice)}
+.rank-room .rank-empty svg{width:16cqw}
+body main .rank-room .rank-empty h3{font-size:max(18px,5.3cqw);color:var(--champ);margin:1.25cqw 0}
+.rank-room .rank-empty button{margin:2cqw 0 0;min-height:var(--touch)}
+.rank-room .score-facts,dialog.rank-detail .score-facts{display:grid;gap:1cqw}
+.rank-room .score-facts{margin-top:2.8cqw}
+:is(.rank-room,dialog.rank-detail) .score-facts>div{
+ display:flex;justify-content:space-between;align-items:center;gap:1cqw;
+ border-radius:2.2cqw;padding:2.5cqw 3cqw;background:#1b174b;border:1px solid #4f4685;color:#e7e6ff;
+ font-size:max(14px,3.9cqw)
+}
+:is(.rank-room,dialog.rank-detail) .score-facts .accent{background:#332a69;border-color:#e5b052;color:#fff6b2}
+body dialog.gear-studio.rank-detail[open]{
+ display:flex;flex-direction:column;gap:3cqw;
+ height:fit-content;max-height:86dvh;overflow:auto;align-items:stretch;box-sizing:border-box
+}
+.rank-detail .racer{display:flex;align-items:center;gap:4cqw;text-align:left}
+.rank-detail .racer img{height:22cqw;width:22cqw;object-fit:contain;filter:drop-shadow(0 3px #100d32)}
+.rank-detail .racer small{color:#ffdf6f;font-size:max(14px,3.6cqw)}
+body dialog.rank-detail .racer h3{font-size:max(16px,4.7cqw);line-height:1.25;margin:1cqw 0;color:white}
+body dialog.rank-detail p{margin:0;color:#cbd7ff;line-height:1.45;text-align:left;word-break:keep-all;font-size:max(13px,3.4cqw)}
+html[data-rush-motion="full"] .rank-room .rank-poster>img{animation:rank-idle 3.6s ease-in-out infinite}
+@keyframes rank-idle{50%{translate:0 -1cqw}}
+body dialog.rank-detail span{display:inline;width:auto;float:none;height:auto;position:static;margin:0;padding:0;background:none;font:inherit;color:inherit;border:0}
+body dialog.rank-detail .score-facts b{color:inherit}
+body dialog.rank-detail .racer small{color:#ffdf6f}
+body main .rank-room .rank-toolbar :is(b,span){white-space:nowrap}
+body main .rank-room .rank-poster>div{display:flex;flex-direction:column;align-items:flex-start}
+.rank-room .rank-podium{padding-top:6cqw}
+.rank-room .rank-personal .rank-mine{column-gap:4cqw}
+.rank-room .rank-personal .rank-mine>div{display:flex;flex-wrap:wrap;column-gap:1.3cqw;align-items:center}
+.rank-room .rank-personal .rank-mine b{white-space:nowrap}
+.rank-room .rank-personal button.rank-mine>strong{white-space:nowrap}
+.rank-room .rank-list button strong{white-space:nowrap}
+.rank-room .rank-list .is-me em{--muted:#8efffa}
+.rank-room .rank-list .is-me em:after{content:'나';display:block;font-size:.8em}
+.rank-room .rank-marker{display:grid;gap:1.7cqw;border-radius:2.65cqw;background:linear-gradient(110deg,#443683,#27245c);padding:3cqw 3.3cqw;margin:2.8cqw 0}
+.rank-room .rank-marker div{display:flex;justify-content:space-between;align-items:center;font-size:max(14px,3.9cqw)}
+.rank-room .rank-marker strong{--paper:#ffe277}
+.rank-room .rank-marker small{font-size:max(13px,3.55cqw)}
+.rank-room .rank-marker i{display:block;width:100%;height:max(8px,2.5cqw);border:1px solid #171440;border-radius:99px;background:linear-gradient(90deg,#4fd8ff,#42ffbd) left/var(--fill) 100% no-repeat,#191640;box-shadow:0 1px #8573dd}

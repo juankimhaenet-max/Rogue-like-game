@@ -71,8 +71,8 @@ body dialog.decision.menu-detail button[data-confirm]{background:linear-gradient
  @keyframes arrive{from{transform:translateY(8px);opacity:.45}}
 }
 
-/* A reserved, disabled rank slot keeps the battle action at the centre. */
-body main .home .city-run button.reserved-rank:disabled{opacity:.84;filter:saturate(.52);cursor:default;color:#e1e7ff}
+/* The leaderboard lives in the upper-left corner of the lobby. */
+body main .home .city-run button.reserved-rank{color:#ffed94}
 body main .town-dock button.launch.center-key{margin:-2.3cqw .55cqw 1.1cqw;gap:0;padding:0 0 1cqw;line-height:1;border-radius:4cqw}
 body main .town-dock button.launch.center-key .rush-go{height:min(5.3cqw,2.75dvh);max-width:9.5cqw}
 body main .town-dock .launch.center-key .power-key{

@@ -1,0 +1,169 @@
+import {chromium} from 'playwright-core'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+
+// Everything below is a disposable browser fixture. No requests to Firebase.
+const origin=process.env.RANK_TEST_ORIGIN||process.env.TEST_ORIGIN||'http://127.0.0.1:5268'
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const p=await b.newPage({viewport:{width:320,height:568},hasTouch:true,isMobile:true})
+ p.setDefaultTimeout(7000)
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ const now=new Date('2026-12-30T08:00:00Z')
+ await p.clock.install({time:now})
+ await p.clock.pauseAt(new Date(+now+1000))
+ const step=ms=>p.clock.runFor(ms)
+ const mine=createHash('sha256').update('neonrush.ranks.v1/runner').digest('hex')
+ const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+ const $=s=>p.locator(s)
+ await p.route('**/firebase-config.json',r=>r.fulfill({json:{projectId:'demo-ranks',apiKey:'fixture',authDomain:'fixture.invalid',appId:'fixture'}}))
+ await p.route(/https:\/\/[^/]*googleapis\.com\//,r=>r.abort())
+ const modules={
+  'firebase-app.js':'export const initializeApp=()=>({})',
+  'firebase-auth.js':`
+  export function getAuth(){return {currentUser:null,async authStateReady(){}}}
+  export class GoogleAuthProvider{setCustomParameters(){}}
+  export async function signInWithPopup(auth){
+   auth.currentUser={uid:'runner',email:'test@fixture.invalid'}
+   return {user:auth.currentUser}
+  }`,
+  'firebase-firestore.js':`
+  window.writes=0
+  window.rows=[]
+  window.fetches=0
+  window.remote={revision:8,payload:JSON.stringify({
+   version:4,wins:5,runs:18,run:{best:506,difficulty:1,cleared:206,pilot:0,peak:22134},
+   identity:{name:'비공개닉네임'}
+  })}
+  export const getFirestore=()=>({})
+  export const doc=(db,name,id)=>({name,id}),collection=(db,name)=>name
+  const snapshot=(id,row)=>({id,exists:()=>!!row,data:()=>row})
+  export async function getDocFromServer(ref){
+   if(ref.name==='neonRushProgress')return snapshot(ref.id,window.remote)
+   return snapshot(ref.id,window.rows.find(row=>row.id===ref.id)?.card)
+  }
+  export async function runTransaction(db,callback){
+   const ops=[]
+   const result=await callback({get:getDocFromServer,set:(r,d)=>ops.push([r,d])})
+   if(window.rejectRank&&ops.some(([ref])=>ref.name==='neonRushRanks'))throw {code:'permission-denied'}
+   for(const [ref,data] of ops){
+    if(ref.name==='neonRushProgress')window.remote=data
+    else{
+     window.writes++
+     window.rows=window.rows.filter(x=>x.id!==ref.id)
+     window.rows.push({id:ref.id,card:data})
+    }
+   }
+   return result
+  }
+  export const query=(c,...a)=>Object.assign({},...a)
+  export const where=(key,op,value)=>({key,value}),limit=n=>({n}),orderBy=(key,direction)=>({direction})
+  const matching=q=>window.rows.filter(x=>x.card[q.key]>q.value).sort((a,b)=>b.card[q.key]-a.card[q.key]||b.id.localeCompare(a.id))
+  export async function getDocsFromServer(q){
+   window.fetches++
+   if(window.failure)throw Error('offline')
+   if(window.slow===q.key)await new Promise(resolve=>window.releaseQuery=resolve)
+   return {docs:matching(q).slice(0,q.n).map(x=>snapshot(x.id,x.card))}
+  }
+  export async function getCountFromServer(q){return {data:()=>({count:matching(q).length})}}
+  `
+ }
+ await p.route('https://www.gstatic.com/firebasejs/**',r=>r.fulfill({contentType:'text/javascript',
+  headers:{'access-control-allow-origin':'*'},body:modules[new URL(r.request().url()).pathname.split('/').pop()]}))
+ await p.goto(origin)
+ await tap('게스트로 시작');await step(180)
+ const open=async()=>{await tap('랭킹');await step(220)}
+ const home=async()=>{await tap('로비');await step(200)}
+ await open()
+ assert(await $('[data-guest]').isVisible())
+ await tap('전투 승리');assert.match(await $('.rank-poster strong').innerText(),/0승/)
+ await tap('Google로 로그인')
+ await tap('Google 계정 진행도 불러오기')
+ await $('.launch').waitFor()
+ await p.evaluate(()=>document.fonts.ready)
+ await step(380)
+ await open()
+ await $('.rank-mine').waitFor()
+ assert.equal(await p.evaluate(()=>window.rows[0].id),mine)
+ const actual=await p.evaluate(()=>window.rows[0].card)
+ assert.deepEqual(actual,{stage:506,wins:5,runs:18,power:22134,pilot:0})
+ assert.equal(await p.evaluate(()=>window.writes),1)
+ assert.match(await $('.rank-mine').innerText(),/1위/)
+ assert.match(await $('.rank-mine').innerText(),/노말 7-26/)
+ assert(!/비공개닉네임|test@|runner/.test(await $('.rank-room').innerText()))
+ await $('.rank-mine').tap()
+ await step(250)
+ assert.match(await $('.rank-detail .score-facts').innerText(),/22,134/)
+ await tap('창 닫기');await step(150)
+ await home();await open()
+ assert.equal(await p.evaluate(()=>window.writes),1,'unchanged stats do not rewrite the leaderboard')
+ // Simulate a server with the legacy rules. A rejected projection must not
+ // block the original save, and a subsequent normal save can repair it.
+ await home()
+ const before=await p.evaluate(()=>{window.rejectRank=true;delete window.remote.rank;return window.remote.revision})
+ await open()
+ assert((await p.evaluate(()=>window.remote.revision))>before)
+ assert.equal(await p.evaluate(()=>window.remote.rank),undefined)
+ assert.equal(await p.evaluate(()=>localStorage.getItem('neonrush:runner:pending')),null)
+ await home()
+ await p.evaluate(()=>window.rejectRank=false)
+ await open()
+ assert.deepEqual(await p.evaluate(()=>window.remote.rank),actual)
+ const rows=async (count,tied=false)=>{
+  await p.evaluate(({mine,count,tied})=>{
+   const own=window.rows.find(x=>x.id===mine)
+   window.rows=Array.from({length:count},(_,i)=>({
+    id:'ff'+i.toString(16).padStart(62,'0'),
+    card:{stage:tied&&i>=49?506:1200-i,wins:16,runs:22,pilot:i%3,power:130000-i}
+   })).concat(own)
+  },{mine,count,tied})
+  await tap('랭킹 새로고침');await step(360)
+ }
+ await rows(54,true)
+ assert.equal(await $('[data-result]').count(),50)
+ assert.match(await $('.rank-mine em').innerText(),/50위/)
+ await rows(60)
+ assert.match(await $('.rank-mine em').innerText(),/61위/)
+ for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[1280,720]]){
+  await p.setViewportSize({width,height});await step(160)
+  const fit=await p.evaluate(()=>{
+   const zone=document.querySelector('.rank-content'),mine=document.querySelector('.rank-mine')
+   const y=mine.getBoundingClientRect().top
+   zone.scrollTop=zone.scrollHeight
+   const box=mine.getBoundingClientRect()
+   const end=document.querySelector('[data-result="49"]').getBoundingClientRect()
+   const checks=['.rank-room article','.rank-podium button','.rank-list button','.rank-toolbar','.rank-personal','.rank-mine','.rank-content']
+   return [...document.querySelectorAll(checks.join(','))].every(el=>el.scrollWidth<=el.clientWidth+1)
+    &&box.top===y&&box.bottom<innerHeight&&box.height>=41.8&&end.top>=0&&end.bottom<=box.top
+  })
+  assert(fit,'rank page overflow '+width)
+ }
+ await rows(2)
+ await p.evaluate(()=>window.slow='power')
+ await tap('전투력')
+ await p.waitForFunction(()=>typeof window.releaseQuery==='function')
+ await tap('전투 승리')
+ await step(150)
+ await p.evaluate(()=>window.releaseQuery())
+ await step(200)
+ assert.match(await $('.rank-mine').innerText(),/3위/)
+ assert.match(await $('.rank-mine').innerText(),/5승/)
+ assert.deepEqual(await $('.rank-podium [data-place]').evaluateAll(a=>a.map(b=>b.dataset.place)),['1','1','3'])
+ await p.evaluate(()=>{window.failure=true;window.slow=''})
+ await tap('랭킹 새로고침');await step(220)
+ assert.match(await $('.rank-toolbar').innerText(),/이전 기록/)
+ await home();await open()
+ await tap('다시 시도');await step(150)
+ assert(await $('.rank-empty').isVisible())
+ await p.evaluate(()=>window.failure=false)
+ await tap('다시 시도');await step(180)
+ assert(await $('.rank-podium').isVisible())
+ await home()
+ await tap('설정');await tap('테스트 모드')
+ await open()
+ assert.match(await $('.rank-room').innerText(),/테스트 모드/)
+ assert.equal(await $('[data-result]').count(),0)
+ assert.deepEqual(errors,[])
+ console.log('Guest, login, private alias, synchronization, 1/3/50 rows, rank 61, ties, delayed requests, offline, test isolation passed')
+}finally{await b.close()}

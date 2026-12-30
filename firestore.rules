@@ -1,21 +1,64 @@
 rules_version = '2';
+// neonRushProgress/{uid} is private. revision is a positive integer, payload is
+// the encoded game save. An optional rank map lets older clients keep saving.
+// neonRushRanks/{cardId} contains only integer stage, power, wins, runs, pilot.
+// The immutable key is derived from the signed-in uid. No user profile fields,
+// email, raw uid, nickname, score history or save payload are shared.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+    // Ownership lives exclusively in paths, never in caller-controlled data.
+    function uidUnchanged() {
+      return !request.resource.data.keys().hasAny(['uid', 'ownerId']);
+    }
+    function uidNotModified() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'ownerId']);
+    }
+    function isValidRank(d) {
+      let fields = ['stage', 'power', 'wins', 'runs', 'pilot'];
+      return d is map && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.stage is int && d.stage >= 0 && d.stage <= 1500
+        && d.power is int && d.power >= 0 && d.power <= 1000000000000
+        && d.runs is int && d.runs >= 0 && d.runs <= 10000000
+        && d.wins is int && d.wins >= 0 && d.wins <= d.runs
+        && d.pilot is int && d.pilot >= 0 && d.pilot <= 2
+        && (d.stage > 0 || d.runs > 0);
+    }
     match /neonRushProgress/{uid} {
-      function owner() {
-        return request.auth != null && request.auth.uid == uid
-          && request.auth.token.firebase.sign_in_provider == 'google.com';
+      function isValidSave(d) {
+        return d.keys().hasAll(['revision', 'payload'])
+          && d.keys().hasOnly(['revision', 'payload', 'rank'])
+          && d.revision is int && d.revision > 0 && d.revision <= 9007199254740991
+          && d.payload is string && d.payload.size() > 0 && d.payload.size() <= 850000
+          && (!('rank' in d) || isValidRank(d.rank));
       }
-      function valid() {
-        return request.resource.data.keys().hasOnly(['revision', 'payload'])
-          && request.resource.data.revision is int
-          && request.resource.data.payload is string
-          && request.resource.data.payload.size() <= 850000;
-      }
-      allow get: if owner();
-      allow create: if owner() && valid() && request.resource.data.revision == 1;
-      allow update: if owner() && valid()
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && uidUnchanged() && isValidSave(request.resource.data)
+        && request.resource.data.revision == 1;
+      allow update: if isOwner(uid) && uidNotModified() && isValidSave(request.resource.data)
         && request.resource.data.revision == resource.data.revision + 1;
+    }
+    match /neonRushRanks/{cardId} {
+      function ownsCard() {
+        return isAuthenticated() && cardId == hashing.sha256('neonrush.ranks.v1/' + request.auth.uid).toHexString().lower();
+      }
+      function inSameSave(card) {
+        let path = /databases/$(database)/documents/neonRushProgress/$(request.auth.uid);
+        let after = getAfter(path).data;
+        return after.get('rank', null) == card
+          && (!exists(path) || after.revision == get(path).data.revision + 1);
+      }
+      allow get, list: if isAuthenticated();
+      allow create: if ownsCard() && uidUnchanged() && isValidRank(request.resource.data)
+        && inSameSave(request.resource.data);
+      allow update: if ownsCard() && uidNotModified() && isValidRank(request.resource.data)
+        && inSameSave(request.resource.data);
+      allow delete: if ownsCard() && inSameSave(null);
     }
   }
 }

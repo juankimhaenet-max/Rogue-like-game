@@ -52,6 +52,7 @@ import {celebrate,chosenCard,spot} from './presentation/feedback'
 import {mountScenes} from './presentation/sceneMotion'
 import {motionControl} from './presentation/motion'
 import {dialogueControl,mountDialogue} from './presentation/dialogue'
+import {ranking} from './presentation/ranking'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
@@ -374,6 +375,13 @@ function openBase(tab:number,item?:number,report?:()=>void){
   save.run.pilot=hero=i
  },saveBuild,start,{tab,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report})
 }
+function openRanking(){
+ const current=testing?undefined:account
+ if(!blocked&&!account?.conflict&&autosave>0&&persist())autosave=0
+ syncPage=undefined
+ ranking(panel,save,current?key=>current.rankings(key):undefined,testing,()=>entryLogin(false))
+ menu(-1)
+}
 function openWeekly(pilot=save.run.pilot,tier=save.weekly.access){
  syncPage=weeklyRoom(panel,save,(h,t)=>{
   const run=enterWeekly(save,h,t,sound)
@@ -494,10 +502,9 @@ function home(){
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home,start))
  update(panel,save,performance.now()<until?banner:'')
  const rank=document.createElement('button')
- rank.disabled=true
+ rank.onclick=openRanking
  rank.className='history-key reserved-rank'
- rank.setAttribute('aria-label','랭킹 준비 중')
- rank.title='준비 중'
+ rank.setAttribute('aria-label','랭킹')
  rank.innerHTML='<svg class="lobby-icon" viewBox="0 0 48 48" aria-hidden="true" stroke="#191535" stroke-width="3" stroke-linejoin="round"><path d="M4 23H17V40H4Z" fill="#c3dbff"/><path d="M31 27H44V40H31Z" fill="#e7a875"/><path d="M16 17H32V40H16Z" fill="#ffd251"/><path d="M24 2L27 8L34 9L29 14L30 21L24 18L18 21L19 14L14 9L21 8Z" fill="#fff57b"/><path d="M21 28L25 25V35" fill="none" stroke-width="3.8"/></svg>랭킹'
  const growth=button(lobbyIcon('bolt')+'성장',()=>details('growth',save,persist,home,start),'history-key growth-key')
  growth.setAttribute('aria-label','성장 안내')

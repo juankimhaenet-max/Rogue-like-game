@@ -1,18 +1,21 @@
 import {encode} from './infrastructure/profileCodec'
+import {rankStore} from './infrastructure/ranking'
+import {sameScore,scorecard,type Board,type Scorecard,type Standings} from './domain/ranking'
 import {migrate, type Profile} from './meta'
 
 type Config = {apiKey:string; authDomain:string; projectId:string; appId:string}
-type Snapshot = {revision:number; payload:string}
+type Snapshot = {revision:number; payload:string; rank?:Scorecard}
 type User = {uid:string; email:string|null}
 type Auth = {currentUser:User|null; authStateReady():Promise<void>}
 type Document = {exists():boolean; data():unknown}
-type Transaction = {get(ref:unknown):Promise<Document>; set(ref:unknown, value:Snapshot):void}
+type Transaction = {get(ref:unknown):Promise<Document>; set(ref:unknown, value:Snapshot|Scorecard):void; delete(ref:unknown):void}
 type Services = {
  auth:Auth
  login():Promise<User>
  logout():Promise<void>
  read(uid:string):Promise<Snapshot|null>
  write(uid:string, expected:number, payload:string):Promise<number>
+ rankings(uid:string,key:Board):Promise<Standings>
 }
 export class SaveConflict extends Error {}
 
@@ -45,6 +48,7 @@ async function connect():Promise<Services>{
  const auth:Auth=authSdk.getAuth(app)
  const db=dbSdk.getFirestore(app)
  const ref=(uid:string)=>dbSdk.doc(db,'neonRushProgress',uid)
+ const board=rankStore(db,dbSdk)
  return {
  auth,
  async login(){
@@ -56,15 +60,32 @@ async function connect():Promise<Services>{
  },
  logout:()=>authSdk.signOut(auth),
  async read(uid){return decode(await dbSdk.getDocFromServer(ref(uid)))},
- write(uid,expected,payload){
- return dbSdk.runTransaction(db,async (transaction:Transaction)=>{
- const document=ref(uid)
- const current=decode(await transaction.get(document))
- if((current?.revision??0)!==expected)throw new SaveConflict('다른 기기의 저장이 더 최신입니다.')
- const revision=expected+1
- transaction.set(document,{revision,payload})
- return revision
- })
+ rankings:board.load,
+ async write(uid,expected,payload){
+  const rank=scorecard(migrate(payload))
+  const commit=(publish:boolean)=>dbSdk.runTransaction(db,async (transaction:Transaction)=>{
+   const document=ref(uid)
+   const current=decode(await transaction.get(document))
+   if((current?.revision??0)!==expected)throw new SaveConflict('다른 기기의 저장이 더 최신입니다.')
+   const revision=expected+1
+   // Older clients and historical imports can have a card without a rank
+   // field on the private save. Clear that card if a new save replaces it.
+   const clearLegacy=publish&&!rank&&current&&!current.rank&&scorecard(migrate(current.payload))
+   if(publish&&(clearLegacy||!sameScore(current?.rank,rank))){
+    const target=await board.document(uid)
+    if(rank)transaction.set(target,rank)
+    else transaction.delete(target)
+   }
+   transaction.set(document,publish&&rank?{revision,payload,rank}:{revision,payload})
+   return revision
+  })
+  // During a rules rollout, a rejected leaderboard projection must never
+  // strand a player's save. A later write can retry the missing projection.
+  try{return await commit(true)}
+  catch(e){
+   if((e as {code?:string})?.code!=='permission-denied'||!rank)throw e
+   return commit(false)
+  }
  },
  }
 }
@@ -90,6 +111,11 @@ export class AccountSave {
  this.waiting=true
  }
  read(){return this.client.read(this.user.uid)}
+ async rankings(key:Board){
+  if(this.conflict)throw new SaveConflict('저장 충돌을 먼저 해결해 주세요.')
+  await this.flush()
+  return this.client.rankings(this.user.uid,key)
+ }
  logout(){return this.client.logout()}
  flush(){
  return this.task??=this.upload().finally(()=>{this.task=undefined})

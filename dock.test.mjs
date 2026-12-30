@@ -23,7 +23,7 @@ try{
  assert.equal(await p.getByText('보급',{exact:true}).count(),0)
  assert.deepEqual(await bar.locator('button>span').allInnerTexts(),['도감','업적','장비','전투','스킬','유물','상점'])
  assert(await bar.locator('button').first().isEnabled())
- assert(await p.getByRole('button',{name:'랭킹 준비 중'}).isDisabled())
+ assert(await p.getByRole('button',{name:'랭킹',exact:true}).isEnabled())
  await press('.town-dock .field-guide')
  assert.deepEqual(await p.locator('.combat-book nav button').allInnerTexts(),['무기','패시브','스킬','진화','장비','적과 보스'])
  await tap('스킬 도감')
