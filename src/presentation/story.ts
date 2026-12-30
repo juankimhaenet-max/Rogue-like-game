@@ -123,7 +123,7 @@ export function syncLaunch(s:Profile){
  play.setAttribute('aria-description','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
  key.classList.toggle('stored',!!s.run.outage||assisted)
 }
-export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void){
+export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void,train?:()=>void){
  const r=s.run,t=status(s)
  const dialog=document.createElement('dialog')
  dialog.className='story-detail'
@@ -131,11 +131,11 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  const button=(label:string,fn:()=>void)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;dialog.append(b);return b
  }
- if(action==='growth'||action==='power'){
+ if(action==='growth'||action==='power'||action==='practice'){
   const exit=(go:()=>void)=>{dialog.close();go()}
   guidePage(dialog,s,action,
-   launch?()=>exit(launch):undefined,catalogue?()=>exit(catalogue):undefined)
- }else if(action==='map'){stageMap(dialog,r,(d,n)=>{
+   launch?()=>exit(launch):undefined,catalogue?()=>exit(catalogue):undefined,train?()=>exit(train):undefined)
+ }else if(action==='map'){stageMap(dialog,s,(d,n)=>{
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
  })}else if(action==='story'){
@@ -162,5 +162,5 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  }
  dialog.onclose=()=>dialog.remove()
  document.body.append(dialog);openDetail(dialog)
- if(action==='power'||action==='growth')dialog.scrollTop=0
+ if(action==='power'||action==='growth'||action==='practice')dialog.scrollTop=0
 }

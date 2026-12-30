@@ -1,3 +1,4 @@
+import {recruit} from './domain/crewAccess'
 import {defaultIdentity,normalizeIdentity} from './domain/identity'
 import {emptyWeekly,restoreWeekly} from './domain/weekly'
 import {emptyLog,restoreLog} from './domain/evolutionGoals'
@@ -34,7 +35,7 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {identity:defaultIdentity(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>
@@ -74,6 +75,8 @@ export function migrate(raw:string|null){
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
  if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
  s.seconds=Number.isFinite(s.seconds)?Math.max(0,s.seconds):0
+ // Existing profiles can replay training from the guide without an unsolicited prompt.
+ s.lesson=!raw?'new':old.lesson==='done'?'done':old.lesson==='new'?'new':'later'
  s.cutGuide=old.cutGuide===true
  s.journey=restoreJourney(old.journey)
  s.fieldRelics=[...new Set(s.fieldRelics??[])].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
@@ -84,7 +87,6 @@ export function migrate(raw:string|null){
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
  s.run={...fresh(),...run}
- if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
  s.up=defaults.up.map((_,i)=>Number.isSafeInteger(s.up[i])?Math.max(0,Math.min(trainingMax,s.up[i])):0)
  if(!Array.isArray(s.bag)||!Array.isArray(s.characters)||!Array.isArray(s.stages))throw Error('잘못된 저장 자료')
  const ids=new Set<number>()
@@ -101,6 +103,8 @@ export function migrate(raw:string|null){
    (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
  if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
  if(position(r)>r.best)throw Error('미해금 난이도')
+ recruit(s)
+ if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
  s.identity=normalizeIdentity(s,heroes.map(h=>h.name),old.identity)
  normalizeOutage(r)
  s.next=s.bag.reduce((next,g)=>Math.max(next,g.uid+1),s.next)
@@ -256,10 +260,8 @@ export function train(s:Profile,i:number,action:string){
  const fee=crewPrice(c.lv)
  if(action==='lv'&&owned&&c.lv<balance.maxHero&&pay(s,fee.gold,fee.blue)){c.lv++;return true}
  if(action==='awake'&&owned&&c.awake<2&&c.lv>=10*(c.awake+1)&&c.star>=4+c.awake*3&&pay(s,250,20,3)){c.awake++;return true}
- if(action!=='star'||(owned?c.star>=7:i<3))return false
- const cost=owned?c.star*3:balance.shardCost
- if(!pay(s,0,cost))return false
- if(owned)c.star++;else s.characters.push(d.name)
+ if(action!=='star'||!owned||c.star>=7||!pay(s,0,c.star*3))return false
+ c.star++
  return true
 }
 export function relic(s:Profile,i:number,action:string,mode:RelicMode='auto',replace?:number){

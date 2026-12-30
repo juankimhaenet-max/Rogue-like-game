@@ -1,3 +1,5 @@
+import {firstPracticeGold} from '../domain/training'
+import {crewGates,nextRecruit} from '../domain/crewAccess'
 import type {Profile} from '../meta'
 import {endStage,position,difficulties} from '../domain/campaign'
 import {type Encounter} from '../domain/encounter'
@@ -7,9 +9,10 @@ import {chapterTask,relicOpen} from '../domain/progression'
 import {activeCuts,cutLimit} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
 
-type Action='map'|'power'|'gear'|'skills'|'goals'|'vault'
+type Action='practice'|'crew'|'map'|'power'|'gear'|'skills'|'goals'|'vault'
 type Shortcut={action:Action,icon:Parameters<typeof lobbyIcon>[0],title:string,hint:string}
-export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encounter):Shortcut{
+export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encounter,arrival=-1):Shortcut{
+ if(arrival>0)return {action:'crew',icon:'cup',title:crewGates[arrival].name+' 합류!',hint:'대원 확인하기'}
  const r=s.run
  if(r.cleared===endStage||position(r)<r.best){
   const next=r.cleared===endStage&&difficulties[r.difficulty+1]
@@ -19,6 +22,7 @@ export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encount
  if(fight?.lastFailure&&(!task.ready||fight.stage.boss&&activeCuts(r)<cutLimit)){
   return {action:'power',icon:'switch',title:'보스 약화 작전',hint:task.boss&&!task.mark.won&&task.mark.cuts>=task.needed?'전투 보스 처치':'전투에서 전원 차단'}
  }
+ if(s.lesson==='new'&&!s.runs&&s.run.best<5)return {action:'practice',icon:'bolt',title:'첫 전투 연습',hint:'튜토리얼 · +'+firstPracticeGold+' G'}
  if(s.bag.length&&!s.load.some(Boolean))return {action:'gear',icon:'bag',title:'장비 장착',hint:'가방에서 자동 장착'}
  const count=tasks.filter(t=>t.ready).length
  if(count)return {action:'goals',icon:'cup',title:'업적 보상 '+count+'개',hint:'모두 받으러 가기'}
@@ -27,7 +31,9 @@ export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encount
  if(canForge(s))return {action:'skills',icon:'bolt',title:'고유 무기 강화',hint:'부품으로 피해 증가'}
  const next=upcoming(s)
  if(next?.left&&canLevel(s))return {action:'skills',icon:'bolt',title:'대원 성장',hint:'Lv.'+next.level+' · '+next.name}
- return {action:'power',icon:'cross',title:'5분 전투 안내',hint:s.best<30?'30초 생존 시 장비':s.best<50?'50초 생존 시 틴트':!s.wins?'첫 승리 시 리프':'전원 차단 · 장비 획득'}
+ const member=nextRecruit(s)
+ if(member&&s.best>=30)return {action:'crew',icon:'bag',title:member.name+' 합류 조건',hint:member.stage+' 완료'}
+ return {action:'power',icon:'cross',title:'5분 전투 안내',hint:s.best<30?'30초 생존 시 장비':'전원 차단 · 장비 획득'}
 }
 
 export function showStep(b:HTMLButtonElement,step:Shortcut){

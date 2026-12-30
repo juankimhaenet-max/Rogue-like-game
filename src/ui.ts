@@ -1,3 +1,5 @@
+import {Practice,finishPractice,practiceCard} from './application/practice'
+import {practiceChoice,practiceSummary,updatePractice} from './presentation/practice'
 import {frameReady} from './domain/identity'
 import {avatar,playerCard} from './presentation/playerCard'
 import {weeklyLabel,weeklyRoom,weeklyPause,weeklyResult} from './presentation/weekly'
@@ -34,8 +36,8 @@ import {WAVE_SECONDS} from './run'
 import {base,describe} from './base'
 import {crewDialog} from './presentation/crewSheet'
 import {rating,initial,migrate,heroes,colors,grades,gear,Profile} from './meta'
-import {dress,enemyPortrait} from './render'
-import unlocks from './data/unlocks.json'
+import {dress,enemyPortrait,portrait} from './render'
+import {crewGates,joinedPilot,nextRecruit} from './domain/crewAccess'
 import recipes from './data/evolutions.json'
 import enemies from './data/enemies.json'
 import {Game,items} from './game'
@@ -85,11 +87,6 @@ let loadedSave:string|null=null
 let hero=0
 let account:AccountSave|null=null,accountBusy=false
 const saveKey=()=>testing?'agTest':account?.key??'ag1'
-function unlock(s:Profile){
- const result:string[]=[]
- for(const e of unlocks.characters)if(s.wins>=e.wins&&s.best>=WAVE_SECONDS*e.minute&&!s.characters.includes(e.name)){s.characters.push(e.name);result.push(e.name)}
- return result
-}
 function read(key:string){
  try{
  const raw=readLocal(key)
@@ -97,7 +94,7 @@ function read(key:string){
  const s=migrate(raw)
  if(raw&&(JSON.parse(raw).version||0)<4&&!localStorage.getItem(key+'.pre4'))localStorage.setItem(key+'.pre4',raw)
  if(raw&&!JSON.parse(raw).version&&!localStorage.getItem(key+'.pre3'))localStorage.setItem(key+'.pre3',raw)
- blocked=false;unlock(s);return s
+ blocked=false;return s
  }catch{blocked=true;alert('저장 형식 확인 필요 · 원본을 보호하기 위해 저장을 중단합니다.');return initial()}
 }
 let testing=false,save=read('ag1') as ReturnType<typeof initial>
@@ -223,7 +220,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  account=current;hero=0
  localStorage.setItem('neonrush:resume',user.uid)
  save=read(current.key)
- if(current.conflict&&current.pending){save=migrate(current.pending.payload);unlock(save)}
+ if(current.conflict&&current.pending){save=migrate(current.pending.payload)}
  home()
  }
  if(remote){
@@ -283,6 +280,15 @@ function restoreIdle(){
  if(msg){announce(msg);persist()}
 }
 let updateDialogue:ReturnType<typeof mountDialogue>|undefined
+const arrivals=new WeakMap<Profile,{pilot:number,until:number}>()
+function showRecruit(){
+ const arrival=arrivals.get(save)
+ if(!arrival||arrival.until)return
+ arrival.until=performance.now()+30000
+ const h=arrival.pilot,person=heroes[h]
+ rewardMoment({area:'street',key:'recruit',title:person.name+' 합류!',tone:person.color,size:2,
+  detail:crewGates[h].stage+' · Lv.'+save.crew[h].lv,art:'<img alt="" src="'+portrait(h)+'">'})
+}
 function idle(dt:number,now:number){
  const lobby=panel.classList.contains('home')
  if(blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
@@ -294,8 +300,11 @@ function idle(dt:number,now:number){
  const delta=ticks/60
  elapsedIdle=Math.max(0,elapsedIdle-delta)
  const oldBest=save.run.best,oldXP=save.run.xp,oldGold=save.gold,oldRed=save.core
- const nextItem=save.next,message=advance(save,delta)
- if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem)
+ const oldCount=save.characters.length,nextItem=save.next,message=advance(save,delta)
+ const pilot=joinedPilot(save,oldCount)
+ if(pilot>0)arrivals.set(save,{pilot,until:0})
+ if(lobby&&pilot>0)showRecruit()
+ else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
  if(lobby){paintLane(panel,save);updateDialogue?.(delta,now<until)}
@@ -482,7 +491,7 @@ function home(){
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
    ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
-  const guide=button('<i aria-hidden="true">?</i>가이드',()=>details('growth',save,persist,home,start,()=>book(3)),'help-key')
+  const guide=button('<i aria-hidden="true">?</i>가이드',()=>details('growth',save,persist,home,start,()=>book(3),beginPractice),'help-key')
   guide.setAttribute('aria-label','가이드')
   guide.setAttribute('aria-haspopup','dialog')
   panel.querySelector('header')!.append(guide)
@@ -532,13 +541,20 @@ function home(){
  strip.setAttribute('aria-label','로비 자동 스킬 보기')
  const next=button('',()=>{
   const action=next.dataset.step
-  if(action==='goals')openGoals()
+  if(action==='crew'){
+   const focus=arrivals.get(save)?.pilot??crewGates.indexOf(nextRecruit(save)!)
+   arrivals.delete(save)
+   syncStrip()
+   crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
+  }
+  else if(action==='goals')openGoals()
   else if(action==='gear')openBase(0)
   else if(action==='vault')openVault()
   else if(action==='skills')openSkills()
-  else details(action!,save,persist,home,start)
+  else details(action!,save,persist,home,start,()=>book(3),beginPractice)
  },'next-step')
  panel.querySelector('article')!.append(strip,next)
+ showRecruit()
  syncStrip()
  mountTraining()
  menu(3)
@@ -578,7 +594,9 @@ function book(page:number){
 function syncStrip(tasks=goals(save)){
  const strip=panel.querySelector<HTMLElement>('.battle-strip')
  if(!strip)return
- showStep(panel.querySelector<HTMLButtonElement>('.next-step')!,nextStep(save,tasks,encounter(save)))
+ const arrived=arrivals.get(save)
+ if(arrived&&arrived.until<performance.now())arrivals.delete(save)
+ showStep(panel.querySelector<HTMLButtonElement>('.next-step')!,nextStep(save,tasks,encounter(save),arrivals.get(save)?.pilot))
  const h=save.run.pilot,n=unlockedCount(save),lv=save.crew[h].lv,key=[h,n,lv].join('/')
  if(strip.dataset.key!==key){
   strip.dataset.key=key
@@ -652,7 +670,9 @@ function mountTraining(){
 function syncTraining(){
  const count=Number(panel.querySelector<HTMLElement>('.training')?.dataset.count)
  const failure=encounter(save)?.lastFailure
- const suggest=failure==='hp'?1:failure==='time'&&save.gold>=quote(save.up[4],count,4).price?4:failure==='time'||save.up.every(lv=>lv===0)?0:-1
+ const firstBoost=save.lesson==='done'&&count===1&&save.run.best<15
+  ?[0,1].find(i=>!save.up[i]&&save.gold>=quote(0,1,i).price):undefined
+ const suggest=firstBoost??(failure==='hp'?1:failure==='time'&&save.gold>=quote(save.up[4],count,4).price?4:failure==='time'||save.up.every(lv=>lv===0)?0:-1)
  panel.querySelectorAll('.training-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(count===10**i)))
  panel.querySelectorAll<HTMLElement>('.training-row').forEach((row,i)=>{
   const {name,unit}=training[i],lv=save.up[i],{n,price}=quote(lv,count,i),max=lv>=trainingMax
@@ -694,7 +714,43 @@ function syncTraining(){
   buy.setAttribute('aria-description',summary+' · 최대 레벨 '+trainingMax)
  })
 }
-function start(guided=false,weekly?:Game){
+function beginPractice(){
+ start(false,new Practice(sound))
+}
+function leavePractice(g:Practice){
+ if(g!==game)return
+ if(save.lesson==='new'){save.lesson='later';persist()}
+ home()
+}
+// Chrome may discard the next synthetic click after a joystick drag.
+// Handle a fresh tap on a result action. A drag release, scroll or second
+// finger cannot activate it, and preventing default avoids a second click.
+function resultAction(label:string,action:()=>void,cls=''){
+ const b=button(label,action,cls)
+ let start:Touch|undefined
+ b.addEventListener('touchstart',e=>{
+  start=e.touches.length===1?e.changedTouches[0]:undefined
+ },{passive:true})
+ b.addEventListener('touchcancel',()=>{start=undefined},{passive:true})
+ b.addEventListener('touchend',e=>{
+  const first=start,t=e.changedTouches[0]
+  start=undefined
+  if(!first||!t||e.touches.length||first.identifier!==t.identifier)return
+  e.preventDefault()
+  if(Math.hypot(t.clientX-first.clientX,t.clientY-first.clientY)>=12)return
+  if(b.isConnected&&b.contains(document.elementFromPoint(t.clientX,t.clientY)))b.click()
+ },{passive:false})
+ return b
+}
+function practiceComplete(g:Practice){
+ if(g!==game)return
+ game=null;paused=false;music.pause();hud.replaceChildren();debug.hidden=pauseButton.hidden=true
+ const gained=finishPractice(save,g,persist)
+ show(practiceSummary(gained,save),resultAction('로비로',home,'primary'),resultAction('실전 전투 시작',start))
+ panel.className='intermission lesson-end'
+ if(gained>=0)rewardMoment({area:'results',key:'practice',title:'훈련 완료!',detail:gained?'+'+gained+' G':'4단계 성공',size:2})
+}
+function start(guided=false,scenario?:Game){
  if(!testing&&autosave>0){persist();autosave=0}
  acc=0;prev=0
  updateDialogue=undefined
@@ -702,12 +758,12 @@ function start(guided=false,weekly?:Game){
  delete panel.dataset.dock
  audio??=new AudioContext();audio.resume();music.currentTime=0;playMusic()
  hero=save.run.pilot
- dress(save)
+ dress(scenario instanceof Practice?scenario.circuit.profile:save)
  releaseTouch()
- game=weekly??new Game(save.up,sound,hero,0,save)
+ game=scenario??new Game(save.up,sound,hero,0,save)
  game.guided=guided
  game.msg(launchMessage(game))
- game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing||!!weekly;tools();keys.clear()
+ game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing||!!scenario;tools();keys.clear()
 }
 function closeWeekly(g:Game){
  const course=g.weekly!
@@ -732,7 +788,6 @@ function finish(g:Game){
  const personalBest=g.t>save.best
  const result=settleSortie(save,g)
  if(!result)return
- const opened=unlock(save)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  const saved=persist()
  game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
@@ -751,7 +806,7 @@ function finish(g:Game){
    back.setAttribute('aria-label','로비')
    back.setAttribute('aria-description',boost+' 적용')
   }
-  show(settlement(g,result,opened,goals(save).filter(t=>t.ready).length,claimable(save).length),
+  show(settlement(g,result,goals(save).filter(t=>t.ready).length,claimable(save).length),
    ...(boost?[back,retry]:[retry,back]))
   panel.className='debrief'
   bindPins(panel,save,persist)
@@ -769,7 +824,7 @@ function finish(g:Game){
   if(pass)pass.onclick=()=>openShop({tab:'pass',report:revisit()})
  }
  renderReport()
- if(saved)settlementHighlights(g,result,opened,personalBest)
+ if(saved)settlementHighlights(g,result,personalBest)
 }
 function guideComplete(g:Game){
  g.guided=false
@@ -790,6 +845,12 @@ function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
 function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
+ if(paused&&game instanceof Practice){
+  const drill=game
+  music.pause()
+  pausePanel(sortieHeader(drill,'연습 일시 정지','기록과 장비에 영향을 주지 않아요.'),button('연습 나가기',()=>leavePractice(drill)))
+  return
+ }
  if(paused&&game.weekly){
   music.pause()
   pausePanel(weeklyPause(game),button('도전 포기',()=>finish(game!)),true)
@@ -818,6 +879,7 @@ function choice(g:Game){
  const cards=g.choices.map((x,j)=>{
  const pick=()=>{
   if(panel.hidden||game!==g||!g.choices.includes(x))return
+  if(g instanceof Practice&&x!==practiceCard)return
   const before=g.circuit.evo.size
   const source=panel.querySelectorAll<HTMLButtonElement>('.pick')[j]
   const from=spot(source?.querySelector('.pick-art')??null)
@@ -828,7 +890,7 @@ function choice(g:Game){
    if(x<skillOffset)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
    chosenCard(from,badge,x<skillOffset?x:null,source.style.getPropertyValue('--tint'))
   }
-  if(g.circuit.evo.size>before&&checkpoint(save,g))persist()
+  if(!(g instanceof Practice)&&g.circuit.evo.size>before&&checkpoint(save,g))persist()
  }
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
@@ -878,6 +940,7 @@ function choice(g:Game){
   : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
  show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><h2>'+(draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브')+'</h2><div class="pick-level">Lv. '+g.lv+'</div></div>'+(draft?goalStrip(g,true):''),...cards)
  panel.className=draft?'skillpick rewards':'loot rewards'
+ if(g instanceof Practice){practiceChoice(panel,g,resultAction('연습 나가기',()=>leavePractice(g),'lesson-exit'));return}
  if(draft&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers(g.bonusChoice);choice(g)}))
 }
 function tools(){
@@ -904,7 +967,7 @@ onkeydown=e=>{
   if(e.code.startsWith('Arrow'))e.preventDefault()
   keys.add(e.code)
  }
- if(e.code==='F2'&&!accountBusy&&!game?.weekly&&!document.querySelector('dialog[open]')){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
+ if(e.code==='F2'&&!(game instanceof Practice)&&!accountBusy&&!game?.weekly&&!document.querySelector('dialog[open]')){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
  if(e.code==='Escape')pause()
  if(e.code==='KeyM'&&!e.repeat&&game){setSound('all');if(!volume.music)music.pause();else if(!paused)playMusic()}
  if(game?.choices.length&&Number(e.key)<=game.choices.length)panel.querySelectorAll('button')[Number(e.key)-1]?.click()
@@ -979,6 +1042,11 @@ function frame(now:number){
  while(acc>=1/60){
  const cuts=g.relayCount,secured=g.mythicDrops.length
  if(g.drive||g.target&&location.search.includes("bench"))g.tick(1/60,Math.cos(g.t),Math.sin(g.t));else if(touch&&Math.hypot(tx,ty)>5)g.tick(1/60,tx,ty);else g.tick(1/60,held('D','Right')-held('A','Left'),held('S','Down')-held('W','Up'));acc-=1/60
+ if(g instanceof Practice){
+  if(g.step==='done'&&g.t-g.since>.7){practiceComplete(g);return}
+  if(g.choices.length){choice(g);acc=0;break}
+  continue
+ }
  if(g.won||g.hp<=0||g.timedOut){finish(g);return}
  if(!g.weekly&&(g.relayCount!==cuts||g.mythicDrops.length!==secured)&&checkpoint(save,g)){
   if(!testing)save.run.last=Math.max(save.run.last,Date.now())
@@ -991,6 +1059,7 @@ function frame(now:number){
  }
  if(g.target)g.wave();g.paint()
  if(now-prev<90)return;prev=now
+ if(g instanceof Practice){if(panel.hidden)updatePractice(hud,g);return}
  updateHud(hud,g,testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')
 }
 requestAnimationFrame(frame)

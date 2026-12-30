@@ -32,6 +32,13 @@ export function basePower(r:Run,stats:Record<string,number>,up:number[]){
  const score=statWeight(stats)
  return Math.max(1,Math.round((score+up.reduce((a,b,i)=>a+bonus(i,b)/bonus(i,1)*22,0)+100)*(1+.08*(level(r)-1))))
 }
+// A new difficulty offers a short recovery after the chapter finale, without
+// dropping manual enemy strength back to the first zone of the previous tier.
+export function sortiePressure(stage:ReturnType<typeof sector>){
+ const [start,end]=stage.difficulty.sortie
+ const fraction=(stage.n-1)/(endStage-1)
+ return start+(end-start)*fraction*(.37+.63*fraction)
+}
 export function sector(r:Run){
  const n=Math.min(endStage,r.cleared+1),chapter=Math.floor((n-1)/rules.length)
  const difficulty=difficulties[r.difficulty],fraction=(n-1)/(endStage-1)
@@ -39,7 +46,8 @@ export function sector(r:Run){
  const hpScale=r.difficulty===0?(1+rules.lateGrowth.extra*late*late)*Math.pow(1.009,n-1)
    :difficulty.hp[0]*Math.pow(difficulty.hp[1]/difficulty.hp[0],fraction)
  const boss=n%bossInterval===0
- const bossScale=difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction
+ const finale=r.difficulty===0&&n%rules.length===0?rules.easyFinale[chapter]:1
+ const bossScale=(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale
  const required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1))*(boss?bossScale:1))
  return {n,chapter,boss,difficulty,hpScale,bossScale,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
 }

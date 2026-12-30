@@ -29,7 +29,7 @@ try{
  await p.locator('.launch').waitFor()
  await step(180)
  const next=p.locator('.next-step')
- assert.match(await next.innerText(),/5분 전투/)
+ assert.match(await next.innerText(),/첫 전투 연습/)
  await next.tap()
  assert.match(await p.locator('dialog.power-info').innerText(),/드래그/)
  await tap('닫기')

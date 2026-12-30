@@ -3,7 +3,7 @@ import type {WeeklyCourse} from './domain/weeklyCourse'
 import {found} from './domain/evolutionGoals'
 import {ServerTrace} from './domain/serverTrace'
 import {Signature,type Shot} from './domain/signature'
-import {sector} from './domain/campaign'
+import {sector,sortiePressure} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import {chapterIndex,fieldShield} from './domain/progression'
@@ -43,6 +43,7 @@ export class Bot{
  constructor(public id:number,public minute:number){}
 }
 export class Game{
+ readonly practice:boolean=false
  x=0;y=0;t=0;hp=100;max=100;xp=0;lv=1;gold=0;kills=0;inv=0;event=0
  levels:number[]=items.map(()=>0);evolutions=new Set<number>();cd=items.map(()=>0)
  field=new FieldWeapons()
@@ -131,7 +132,8 @@ export class Game{
  this.arena=arenas[m.chapter]
  this.stage=Number(!!stage||m.chapter===3)
  this.trace=new ServerTrace(campaignMode?0:profile.run.difficulty,weekly?weeklyRules.traces:undefined)
- this.threat=weekly?.config.threat??(1+profile.run.difficulty*.36)*(1+(m.n-1)*.0034)
+ this.threat=weekly?.config.threat??sortiePressure(m)
+ if(!campaignMode&&!weekly)this.nextLevelAt=balance.sortie.firstLevel
  this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
  this.levels[heroes[hero].weapon]=weekly?3:1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp
  if(this.entryShield)this.circuit.protect(this.max*this.entryShield/100)

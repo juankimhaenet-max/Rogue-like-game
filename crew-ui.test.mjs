@@ -22,7 +22,7 @@ try{
  }
  await dock(1);await tap('대원')
  assert(await p.getByRole('button',{name:'현재 전투 대원'}).isDisabled())
- for(const [id,gate] of [[1,'50초 생존 시 합류'],[2,'최종 보스 처치 시 합류']]){
+ for(const [id,gate] of [[1,'이지 5-30 완료 시 합류'],[2,'이지 10-30 완료 시 합류']]){
   await p.locator('.crew-room .catalog button').nth(id).tap()
   const button=p.getByRole('button',{name:gate})
   assert(await button.isDisabled())

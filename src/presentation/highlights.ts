@@ -1,5 +1,5 @@
 import {type Game} from '../game'
-import {heroes,colors,grades,gear,type Profile} from '../meta'
+import {colors,grades,gear,type Profile} from '../meta'
 import {type settleSortie} from '../application/sortie'
 import {type finishWeekly} from '../application/weekly'
 import {allCombos,fieldSkills,recipeFor} from '../domain/arsenal'
@@ -84,19 +84,18 @@ export function fieldHighlights(hud:HTMLElement,g:Game){
  last.loot=g.mythicDrops.length;last.combos=g.circuit.evo.size
 }
 
-export function settlementHighlights(g:Game,report:Receipt,opened:string[],record:boolean){
+export function settlementHighlights(g:Game,report:Receipt,record:boolean){
  const {gains:a}=report
  document.querySelectorAll('.debrief .receipt>div,.debrief .tiny-gear').forEach((item,i)=>prizePulse(item,220+i*90))
  const rare=a.gear.find(x=>x.rank>=5)
- const hero=heroes.find(h=>opened.includes(h.name))
- const title=g.won?'서버 격파!':hero?'새 대원 합류!':rare?grades[rare.rank]+' 획득!':g.relayCount>g.previousCuts?'차단 기록 갱신!':
+ const title=g.won?'서버 격파!':rare?grades[rare.rank]+' 획득!':g.relayCount>g.previousCuts?'차단 기록 갱신!':
   a.unlocked.length?'스킬 '+a.unlocked.length+'종 해금!':a.after>a.before?'계정 Lv.'+a.after:record&&g.t>=30?'생존 신기록!':''
  if(!title)return
- const extra=g.won&&g.circuit.profile.wins===1?'첫 승리 달성':hero?hero.name+' 합류':rare?gear[rare.id].name:
+ const extra=g.won&&g.circuit.profile.wins===1?'첫 승리 달성':rare?gear[rare.id].name:
   g.won?g.kills.toLocaleString('ko-KR')+'마리 처치':g.relayCount>g.previousCuts?'전원 '+g.relayCount+'개 차단':a.unlocked.length?fieldSkills[a.unlocked[0]].name+(a.unlocked.length>1?' 외 '+(a.unlocked.length-1)+'종':''):'EXP +'+a.xp
- rewardMoment({area:'results',key:g.won?'win':'record',size:g.won||hero||rare?2:1,title,detail:extra,
-  art:g.won?lobbyIcon('cup'):hero?kitIcon(hero.weapon):rare?gearArt(rare.id):g.relayCount>g.previousCuts?lobbyIcon('switch'):a.unlocked.length?ability(a.unlocked[0]+12):lobbyIcon('cup'),
-  tone:g.won||hero?honey:rare?colors[rare.rank]:aquaSky})
+ rewardMoment({area:'results',key:g.won?'win':'record',size:g.won||rare?2:1,title,detail:extra,
+  art:g.won?lobbyIcon('cup'):rare?gearArt(rare.id):g.relayCount>g.previousCuts?lobbyIcon('switch'):a.unlocked.length?ability(a.unlocked[0]+12):lobbyIcon('cup'),
+  tone:g.won?honey:rare?colors[rare.rank]:aquaSky})
 }
 
 export function weeklyHighlights(result:Score){

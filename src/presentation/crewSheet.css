@@ -46,3 +46,17 @@ body dialog.gear-studio.crew-room.menu-detail .crew-bio .bio-title h3{font-size:
 body dialog.gear-studio.crew-room .crew-tech svg{width:11cqw;height:11cqw}
 body dialog.gear-studio.crew-room .crew-growth summary{cursor:pointer;color:#ffde81}
 body dialog.gear-studio.crew-room button.crew-raise:disabled{opacity:.85}
+/* The recruit shortcut opens over the lobby, where the dock stays visible. */
+body:has(main>section.home) dialog.gear-studio.crew-room.menu-detail[open]{
+ inset:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));
+ max-height:calc(100dvh - 104px - env(safe-area-inset-top) - env(safe-area-inset-bottom))
+}
+.crew-room .recruit-progress{
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:7px 4px 10px;
+ font-size:clamp(12px,3.45vw,16px);color:#ffedbd
+}
+.crew-room .recruit-progress progress{
+ position:static;display:block;grid-column:1/-1;width:100%;height:8px;margin:0;appearance:none;background:#100d37;border:0;accent-color:#5affe2;border-radius:12px;overflow:hidden
+}
+.crew-room .recruit-progress progress::-webkit-progress-bar{background:#0e0b34}
+.crew-room .recruit-progress progress::-webkit-progress-value{background:linear-gradient(90deg,#28c6ff,#67ffdf)}

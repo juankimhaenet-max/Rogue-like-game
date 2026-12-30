@@ -16,7 +16,11 @@ try{
  const t=new Game([0,0],()=>{})
  // The first level must offer the signature upgrade and two active skills.
  t.xp=t.need
- for(let i=0;i<180&&!t.choices.length;i++)t.tick(1/60,0,0)
+ // XP is retained while the player gets their bearings. Never open the
+ // first picker sooner than five seconds, even with a full XP bar.
+ for(let i=0;i<299;i++)t.tick(1/60,0,0)
+ if(t.lv!==1||t.choices.length||t.xp<t.need)throw Error('First draft interrupted movement')
+ for(let i=0;i<3&&!t.choices.length;i++)t.tick(1/60,0,0)
  const count=t.choices.length
  if(t.lv!==2||t.choices[0]!==0||t.choices.some(id=>id===1||id===2))throw Error('Invalid first weapon choice')
  const prev=t.t;t.tick(1/60,1,0)

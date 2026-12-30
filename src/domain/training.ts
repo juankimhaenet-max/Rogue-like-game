@@ -1,5 +1,6 @@
 import training from '../data/autoTraining.json'
 export {training}
+export const firstPracticeGold=training[0].price+training[1].price
 export const trainingMax=9999
 export function bonus(i:number,lv:number){
  if(!lv)return 0

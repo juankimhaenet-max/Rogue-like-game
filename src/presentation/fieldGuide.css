@@ -17,7 +17,7 @@ body dialog.story-detail.growth-guide .guide-body{
 }
 body dialog.story-detail.growth-guide.menu-detail[open] .brief-launch{margin:9px 0 0}
 body dialog.story-detail.growth-guide nav{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 12px
+ display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin:0 0 12px
 }
 body dialog.story-detail.growth-guide.menu-detail[open] nav button:not(.brief-launch){
  width:100%;padding:0;margin:0;min-height:45px;font-size:clamp(13px,3.65vw,16px);line-height:1.25

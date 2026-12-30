@@ -1,3 +1,4 @@
+import {practiceBrief} from './practice'
 import type {Profile} from '../meta'
 import {heroes} from '../meta'
 import {WAVE_SECONDS} from '../run'
@@ -28,8 +29,9 @@ function fusionGuide(s:Profile){
   <p>도감에서 목표를 고정하면 전투 중 필요한 카드에 표시가 생겨요. 진화 기록은 다음 판에도 남아요.</p>`
 }
 
-export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'power',launch?:()=>void,catalogue?:()=>void){
+export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'power'|'practice',launch?:()=>void,catalogue?:()=>void,train?:()=>void){
  const tabs=[['growth','성장 안내'],['skills','스킬 진화'],['power','전원 차단']]
+ if(train)tabs.unshift(['practice','튜토리얼'])
  dialog.classList.add('power-info','growth-guide')
  dialog.innerHTML='<h2>게임 가이드</h2><nav aria-label="가이드 주제"></nav><div class="guide-body"></div>'
  const nav=dialog.querySelector('nav')!,body=dialog.querySelector<HTMLElement>('.guide-body')!
@@ -44,14 +46,14 @@ export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'p
  function show(key:string){
   tabsUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i][0]===key)))
   dialog.dataset.page=key
-  body.innerHTML=key==='growth'?journeyGuide(s):key==='skills'?fusionGuide(s):powerDetails(s.run)
+  body.innerHTML=key==='practice'?practiceBrief(s):key==='growth'?journeyGuide(s):key==='skills'?fusionGuide(s):powerDetails(s.run)
   if(key==='power')body.querySelector('.cut-card')?.insertAdjacentHTML('afterend',supportBrief(s))
   dialog.querySelector('.brief-launch')?.remove()
-  const action=key==='skills'?catalogue:launch
+  const action=key==='practice'?train:key==='skills'?catalogue:launch
   if(action){
    const b=document.createElement('button')
    b.className='brief-launch'
-   b.textContent=key==='skills'?'진화 도감 열기':'전투 시작'
+   b.textContent=key==='practice'?(s.lesson==='done'?'다시 연습하기':'연습 시작'):key==='skills'?'진화 도감 열기':'전투 시작'
    b.onclick=action
    dialog.append(b)
   }

@@ -1,4 +1,7 @@
-import {rules,sector,endStage,difficulties,clearedAt,canEnter,type Run} from '../domain/campaign'
+import {rules,sector,endStage,difficulties,clearedAt,canEnter} from '../domain/campaign'
+import type {Profile} from '../meta'
+import {crewGates} from '../domain/crewAccess'
+import {portrait} from '../render'
 import {sprite} from './monsters'
 
 
@@ -17,8 +20,8 @@ function district(chapter:number,points:string[],open:number){
  '<path d="M-30 45 Q310 160 200 265 T440 450" fill="none" stroke="#d1ebd6" stroke-width="42"/><path d="M-30 45 Q310 160 200 265 T440 450" fill="none" stroke="#65bbdf" stroke-width="33"/>'+
  road(25,'#424963')+road(17,'#f7deb0')+road(11,'#35c695',open)+'</svg>'
 }
-export function stageMap(dialog:HTMLDialogElement,run:Run,go:(d:number,n:number)=>void){
- const current=sector(run)
+export function stageMap(dialog:HTMLDialogElement,s:Profile,go:(d:number,n:number)=>void){
+ const run=s.run,current=sector(run)
  let chapter=current.chapter,d=run.difficulty
  dialog.classList.add('stage-map')
  dialog.setAttribute('aria-label','스테이지 맵')
@@ -34,7 +37,11 @@ export function stageMap(dialog:HTMLDialogElement,run:Run,go:(d:number,n:number)
   })
   const next=Math.min(run.best+1,endStage*difficulties.length)
   const frontier=Math.floor((next-1)/endStage)
-  view.innerHTML=`<div class="map-summary landscape" data-area="${chapter}"><span>${difficulties[d].name}　${cleared} / ${endStage} 구역 해방</span></div>
+  const pilot=d===0?crewGates.findIndex(g=>g.easyChapter===chapter+1):-1
+  const gate=crewGates[pilot]
+  const title=gate&&(s.characters.includes(gate.name)?'✓ '+gate.name+' 합류 완료':(chapter+1)+'-'+rules.length+' '+gate.name+' 합류')
+  const badge=gate?'<div class="map-recruit"><img alt="" src="'+portrait(pilot)+'">'+title+'</div>':''
+  view.innerHTML=`<div class="map-summary landscape" data-area="${chapter}"><span>${difficulties[d].name}　${cleared} / ${endStage}${gate?'':' 구역 해방'}</span>${badge}</div>
    <div class="difficulty-list">${difficulties.map((item,i)=>'<button data-d="'+i+'" aria-pressed="'+(i===d)+'" '+(canEnter(run,i,1)?'':'disabled')+'>'+item.name+'</button>').join('')}</div>
    <div class="map-title"><button aria-label="이전 챕터">‹</button><select aria-label="챕터 선택">${rules.chapters.map(([title],i)=>'<option value="'+i+'" '+(i===chapter?'selected':'')+'>'+(i+1)+'장 · '+title+'</option>').join('')}</select><button aria-label="다음 챕터">›</button></div>
    <div class="map-key">${count}/30 해방 · 첫 돌파 보상 ×${d+1} · 구역을 눌러 이동</div>
@@ -45,6 +52,7 @@ export function stageMap(dialog:HTMLDialogElement,run:Run,go:(d:number,n:number)
    }).join('')}</div>
    <div class="map-boss">${sprite(chapter,false,color)}${sprite(chapter,true,color)}<div>${name}<br>보스 · ${boss}</div><button data-here>내 위치</button></div>
    <button class="frontier">${next===run.best?'마지막 구역 재도전':'최고 도전 구역'} · ${difficulties[frontier].name} ${Math.floor((next-1)%endStage/rules.length)+1}-${(next-1)%rules.length+1}</button>`
+  if(gate)view.querySelector('[data-node="'+gate.required+'"]')!.setAttribute('aria-description',title)
   const [prev,after]=view.querySelectorAll<HTMLButtonElement>('.map-title button')
   prev.disabled=chapter===0;after.disabled=chapter===rules.chapters.length-1
   prev.onclick=()=>{chapter--;draw()}

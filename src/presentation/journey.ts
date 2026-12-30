@@ -1,3 +1,4 @@
+import {crewGates} from '../domain/crewAccess'
 import {chapterTask,fieldShield,gates,itemPool,canCraft,canInvest,relicOpen,routeHint,stageGoal} from '../domain/progression'
 import {families} from '../domain/relics'
 import {upcoming} from '../domain/pilotGrowth'
@@ -24,6 +25,9 @@ export function journeyGuide(s:Profile){
  const next=upcoming(s),p=progressToNext(s),pool=itemPool(s),family=families.findIndex((_,i)=>!relicOpen(s,i*3))
  const rows:string[]=[]
  const line=(name:string,hint:string)=>rows.push('<div class="journey-item"><b>'+name+'</b><small>'+hint+'</small></div>')
+ for(const gate of crewGates){
+  if(!s.characters.includes(gate.name))line(gate.name+' 합류 · Lv.'+gate.startLevel,'로비 '+gate.stage+' 완료 · '+(gate.required-s.run.best)+'구역 남음')
+ }
  if(next)line(heroes[s.run.pilot].name+' · '+next.name,'로비 자동 스킬 · '+levelHint(s,s.run.pilot,next.index))
  if(p)line('전투 스킬 · '+fieldSkills[p.id].name,'전투에서 '+duration(p.remaining)+' 더 생존')
  if(s.run.best<gates.forge)line('고유 무기 강화',stageGoal(gates.forge)+' · 여분 장비를 분해해 부품 획득')

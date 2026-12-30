@@ -1,3 +1,4 @@
+import {recruit} from './crewAccess'
 import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
 import {laneReach} from './signature'
@@ -216,6 +217,7 @@ export function simulate(s:Profile,dt:number){
   if(f.tick(1/60)){
    if(f.cuts)r.outage=null
    r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
+   recruit(s)
    resetFight(s);return true
   }
   if(f.retry)break

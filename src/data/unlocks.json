@@ -2,21 +2,21 @@
   "characters": [
     {
       "name": "키온",
-      "desc": "공격력 +10%",
-      "minute": 0,
-      "wins": 0
+      "desc": "키보드 공격력 +10%",
+      "easyChapter": 0,
+      "startLevel": 1
     },
     {
       "name": "틴트",
-      "desc": "이동 속도 +20%",
-      "minute": 5,
-      "wins": 0
+      "desc": "이동 속도 +8%",
+      "easyChapter": 5,
+      "startLevel": 3
     },
     {
       "name": "리프",
-      "desc": "대기시간 −15%",
-      "minute": 0,
-      "wins": 1
+      "desc": "무기 대기시간 −15%",
+      "easyChapter": 10,
+      "startLevel": 6
     }
   ],
   "stages": [
@@ -34,4 +34,3 @@
     }
   ]
 }
-

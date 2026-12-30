@@ -26,6 +26,15 @@ body dialog.stage-map .map-boss{font-size:13px}
 body dialog.stage-map .frontier{width:100%;background:linear-gradient(#39c68b,#147c5a);border-color:#153136}
 body dialog.stage-map>button{position:static}
 main .home .city-run .map-open small{white-space:nowrap}
+body dialog.stage-map .map-summary.landscape:has(.map-recruit){
+ grid-template-columns:auto auto;justify-content:center;align-items:center;gap:5px
+}
+body dialog.stage-map .map-summary:has(.map-recruit) span{padding:4px 7px;white-space:nowrap}
+body dialog.stage-map .map-recruit{
+ display:flex;align-items:center;gap:5px;padding:1px 9px 1px 4px;white-space:nowrap;color:#fff7c1;
+ background:#231949f5;border:1px solid #ffdd78;border-radius:20px;font-size:clamp(12px,3.5vw,15px)
+}
+body dialog.stage-map .map-recruit img{display:block;width:clamp(21px,3.8dvh,32px);height:auto}
 @media(max-height:680px){
  body dialog.stage-map.menu-detail{padding:6px;max-height:calc(100dvh - 85px - env(safe-area-inset-bottom))}
  body dialog.stage-map .map-summary.landscape{height:34px;min-height:34px;padding:2px}

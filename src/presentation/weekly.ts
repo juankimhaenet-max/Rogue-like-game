@@ -1,3 +1,4 @@
+import {crewGates} from '../domain/crewAccess'
 import type {Game} from '../game'
 import type {finishWeekly} from '../application/weekly'
 import {heroes,gear,grades,type Profile} from '../meta'
@@ -68,7 +69,7 @@ export function weeklyRoom(panel:HTMLElement,s:Profile,start:(hero:number,tier:n
    const allowed=s.characters.includes(h.name),badge=w.careers[i].badge
    return `<button data-runner="${i}" aria-pressed="${hero===i}" ${allowed?'':'disabled'}>
     <div class="crew-frame" data-pilot="${i}"></div>${weeklyBadge(i,badge)}<b>${stamps[i]?'✓ ':''}${h.name}</b>
-    <small>${allowed?(badge?rules.tiers[badge-1].name+' 배지':'배지 미획득'):'미합류'}</small></button>`
+    <small>${allowed?(badge?rules.tiers[badge-1].name+' 배지':'배지 미획득'):crewGates[i].stage}</small></button>`
   }).join('')
   const tiers=rules.tiers.map((level,i)=>`<button data-tier="${i}" aria-pressed="${tier===i}" ${i>w.access?'disabled':''}>${i>w.access?'잠김 · ':''}${level.name}</button>`).join('')
   const mark=w.careers[hero].badge

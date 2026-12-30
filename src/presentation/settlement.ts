@@ -1,3 +1,4 @@
+import {nextRecruit} from '../domain/crewAccess'
 import {debriefPin} from './evolution'
 import {nextDiscovery,duration,unlockTime} from '../domain/discovery'
 import {fieldSkills,allCombos} from '../domain/arsenal'
@@ -12,8 +13,7 @@ import {lobbyIcon} from './lobbyArt'
 
 type Receipt=NonNullable<ReturnType<typeof settleSortie>>
 
-function nextGoal(g:Game,opened:string[]){
- if(opened.length)return opened.join(' · ')+' 합류! 장비 → 대원에서 선택하세요.'
+function nextGoal(g:Game){
  if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
  if(g.timedOut)return '보스전 제한은 2분이에요. 장비와 전투 특성을 강화하세요.'
  if(g.hp<=0){
@@ -25,12 +25,12 @@ function nextGoal(g:Game,opened:string[]){
  }
  const s=g.circuit.profile
  if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'
- if(s.best<50)return '다음 목표 · 한 판에 50초 생존하면 틴트 합류'
- if(!s.wins)return '다음 목표 · 최종 보스를 처치하면 리프 합류'
+ const next=nextRecruit(s)
+ if(next)return '다음 대원 · 로비에서 '+next.stage+' 돌파 시 '+next.name+' 합류'
  return '계정 성장과 장비는 유지돼요. 전투 스킬은 매 판 새로 골라요.'
 }
 
-export function settlement(g:Game,result:Receipt,opened:string[],available:number,passCount=0){
+export function settlement(g:Game,result:Receipt,available:number,passCount=0){
  const {gains:a}=result
  const next=nextDiscovery(g.circuit.profile)
  const discoveries=a.unlocked.map(i=>fieldSkills[i].name)
@@ -53,6 +53,6 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
   cutSummary(g)+debriefPin(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
-  '<div class="result-goal">'+nextGoal(g,opened)+defense+trace+'</div></div>'+
+  '<div class="result-goal">'+nextGoal(g)+defense+trace+'</div></div>'+
   (equipment||awards||pass?'<div class="result-links">'+equipment+awards+pass+'</div>':'')
 }
