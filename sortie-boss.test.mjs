@@ -63,7 +63,7 @@ for(let d=0;d<5;d++)for(let chapter=0;chapter<10;chapter++){
  assert.deepEqual(m.bossLoadout(s),{average:.75,percent:5.25})
  const g=enter(s)
  assert.equal(g.finalRules.recommended,0)
- assert.equal(g.finalRules.leadEvery,0)
+ assert.equal(g.finalRules.leadEvery,3)
  g.seek(30);g.tick(1/60,0,0)
  assert.equal(g.boss.id,10)
  assert.equal(g.timeLimit,420)
@@ -124,3 +124,20 @@ for(const id of [9,10]){
  g.t=3;close(hit(),raw)
 }
 console.log('50 stage targets, damage, mode isolation, warnings and battery salvo OK')
+
+for(const [tier,cuts,t,exposed] of [[1,2,361,false],[2,1,361,false],[2,2,359,false],[2,2,361,true],[3,2,361,true],[4,3,361,true]]){
+ const s=m.initial();s.run.difficulty=tier
+ const g=enter(s);g.seek(30);g.tick(1/60,0,0)
+ const b=g.boss,brain=b.guardian
+ b.x=g.x+50;b.y=g.y;b.readyAt=0
+ g.t=t;g.relayCount=cuts
+ brain.cast=m.choreography(0,0,b,g,{x:0,y:0},t-6)
+ brain.next=t+10
+ g.tick(1/60,0,0)
+ assert.equal(g.openings,Number(exposed))
+ const amount=damage(g,b)
+ g.t+=6
+ assert.equal(g.counterBonus,0)
+ const base=damage(g,b)
+ close(amount,base*(exposed?1+g.finalRules.opening.bonus/100:1))
+}

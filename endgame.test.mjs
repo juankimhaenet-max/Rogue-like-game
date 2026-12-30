@@ -102,16 +102,16 @@ assert.equal(m.maxRank,8)
 assert.equal(m.grades.length,m.colors.length)
 assert.equal(m.grades.length,m.balance.gearCaps.length)
 assert.equal(m.rules.fusion.length,m.maxRank)
-assert.equal(m.rules.cores.length,m.maxRank)
+assert(!("cores" in m.rules))
 for(let rank=4;rank<m.maxRank;rank++){
  const b=initial()
  const stock=Array.from({length:m.rules.fusion[rank]},(_,i)=>give(b,i%6,rank))
  const saved=give(b,1,rank);saved.lock=true
- b.core=m.rules.cores[rank]-1
- assert(!consume(b,stock));b.core++
+ b.core=0
+ assert(!consume(b,stock.slice(1)));assert.equal(b.bag.length,stock.length+1)
  assert(consume(b,stock));assert.equal(b.core,0)
  assert(b.bag.includes(saved))
- const out=b.bag.at(-1);assert.equal(out.rank,rank+1)
+ const out=b.bag[0];assert.equal(out,stock[0]);assert.equal(out.rank,rank+1)
  b.gold=b.alloy=20000
  const cap=m.balance.gearCaps[out.rank]
  assert(m.upgrade(b,out,cap));assert(!m.upgrade(b,out,cap+1))
@@ -129,7 +129,7 @@ batch[5].lock=true
 assert(!m.fuseBatch(stock,batch));assert.equal(stock.core,100)
 batch[5].lock=false
 assert(m.fuseBatch(stock,batch));assert(!m.fuseBatch(stock,batch))
-assert.equal(stock.core,90);assert.equal(mythics(stock).length,3)
+assert.equal(stock.core,100);assert.equal(mythics(stock).length,3)
 assert(protectedGear.every(x=>stock.bag.includes(x)))
 for(let i=0;i<220;i++)give(stock,i%48,i%9)
 const packed=encode(stock)

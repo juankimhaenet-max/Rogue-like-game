@@ -1,11 +1,11 @@
-import {encode} from './infrastructure/profileCodec'
+import {encode,cloudLimit,byteSize} from './infrastructure/profileCodec'
 import {rankStore} from './infrastructure/ranking'
 import {sameScore,scorecard,type Board,type Scorecard,type Standings} from './domain/ranking'
 import {migrate, type Profile} from './meta'
 
 type Config = {apiKey:string; authDomain:string; projectId:string; appId:string}
 type Snapshot = {revision:number; payload:string; rank?:Scorecard}
-type User = {uid:string; email:string|null}
+type User = {uid:string; email:string|null; getIdToken():Promise<string>}
 type Auth = {currentUser:User|null; authStateReady():Promise<void>}
 type Document = {exists():boolean; data():unknown}
 type Transaction = {get(ref:unknown):Promise<Document>; set(ref:unknown, value:Snapshot|Scorecard):void; delete(ref:unknown):void}
@@ -101,12 +101,17 @@ export class AccountSave {
  this.key='neonrush:'+user.uid
  }
  private get journalKey(){return this.key+':pending'}
+ // Never replace an oversize device save with the last successful remote upload.
+ get localOnly(){
+  const payload=localStorage.getItem(this.key)
+  return !!payload&&byteSize(payload)>cloudLimit
+ }
  get pending():Pending|null{
  return JSON.parse(localStorage.getItem(this.journalKey)||'null')
  }
  stage(profile:Profile, revision:number){
  const payload=encode(profile)
- if(new Blob([payload]).size>850000)throw Error('클라우드 저장 크기 한도에 도달했습니다.')
+ if(byteSize(payload)>cloudLimit)throw Error('클라우드 저장 크기 한도에 도달했습니다.')
  localStorage.setItem(this.journalKey,JSON.stringify({base:revision,payload}))
  this.waiting=true
  }

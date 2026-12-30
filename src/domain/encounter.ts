@@ -1,3 +1,4 @@
+import {temper,wornLevels} from './gearCatalog'
 import {recruit} from './crewAccess'
 import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
@@ -39,6 +40,8 @@ export class Encounter{
  nextSpawn=0
  retry=0
  lastFailure?:'hp'|'time'
+ failures=0
+ lowestHp=100
  bank=0
  constructor(s:Profile){
   const r=s.run
@@ -69,6 +72,7 @@ export class Encounter{
   }
   g.weaponScale=(1+weaponDamage(s.armory.levels[r.pilot])/100)*[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
   // Retain live cooldowns, buffs, shield, spent revives and enemy state.
+  g.circuit.equipmentPower=temper(wornLevels(s))
   g.circuit.v=build.v
   g.circuit.rank=build.rank
   g.circuit.evo=build.evo
@@ -170,7 +174,13 @@ export class Encounter{
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
   if(g.hp>0&&g.kills===this.goal)return true
-  if(g.hp<=0||this.stage.boss&&g.t>=this.timeLimit){this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'}
+  if(g.hp<=0||this.stage.boss&&g.t>=this.timeLimit){
+   this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'
+   if(this.stage.boss){
+    this.failures++
+    this.lowestHp=Math.min(this.lowestHp,Math.max(0,Math.ceil(100*(1-r.progress))))
+   }
+  }
   return false
  }
 }
@@ -207,6 +217,7 @@ export function simulate(s:Profile,dt:number){
   if(f.retry<=0){
    const next=new Encounter(s)
    next.lastFailure=f.lastFailure
+   next.failures=f.failures;next.lowestHp=f.lowestHp
    fights.set(s,next)
   }
   return false

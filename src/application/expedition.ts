@@ -1,10 +1,12 @@
+import {temper,wornLevels} from '../domain/gearCatalog'
+import {markPace} from './betaShop'
 import {stageReward} from '../domain/growthMilestones'
 import {pilotRating} from '../domain/pilotGrowth'
 import {bonus} from '../domain/training'
 import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
 import {calc,bulk,gearDrop,gear,rating,type Profile} from '../meta'
-import {elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
+import {rules,elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
 const dropInterval=180
 export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInterval)
@@ -12,7 +14,7 @@ export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInte
 export const incomeRate=(s:Profile)=>1+(bonus(2,s.up[2])+(calc(s,s.run.pilot).gold||0))/100
 export const goldPerMinute=(s:Profile)=>Math.floor((2+Math.floor(s.run.best/30))*6*incomeRate(s))
 export function accrue(s:Profile,seconds:number){
- const r=s.run,before=r.seconds,previousLevel=level(r)
+ const r=s.run,before=r.seconds,previousLevel=level(r),blue=s.alloy,red=s.core,coins=s.gold
  r.seconds+=seconds
  const units=(period:number)=>Math.floor(r.seconds/period)-Math.floor(before/period)
  const xp=units(6)*(10+Math.floor(r.best/30))
@@ -21,19 +23,26 @@ export function accrue(s:Profile,seconds:number){
  const gold=Math.floor(Math.floor(r.seconds/10)*value+1e-7)-Math.floor(Math.floor(before/10)*value+1e-7)
  r.xp+=xp;s.gold+=gold;s.alloy+=units(60);s.core+=units(900)
  const drops=units(dropInterval)
+ let fused=0
  if(drops){
   rating(s)
   for(let i=0;i<drops;i++)gearDrop(s,false)
-  if(s.autoFuse)bulk(s)
+  if(s.autoFuse)fused=bulk(s)
  }
  if(previousLevel!==level(r))refreshEquipment(s)
- return {gold,xp,drops}
+ return {gold:s.gold-coins,xp,drops,fused,blue:s.alloy-blue,red:s.core-red}
 }
-export function resume(s:Profile,now:number){
+export type Away={duration:string;detail:string;gear:string}
+export function resume(s:Profile,now:number,notify?:(receipt:Away)=>void){
  const seconds=elapsed(s.run,now)
  if(seconds<6)return ''
  const loot=accrue(s,seconds)
- return '방치 보상  ·  EXP +'+loot.xp+'　+'+loot.gold+' G　장비 '+loot.drops
+ const min=Math.floor(seconds/60),sec=seconds%60
+ const duration=(min?min+'분 ':'')+(sec?sec+'초':'')
+ const detail='골드 +'+loot.gold+' · 다이아 +'+loot.blue+' · 레드다이아 +'+loot.red
+ const gear='EXP +'+loot.xp+' · 장비 '+loot.drops+'개'+(loot.fused?' · 합성 '+loot.fused+'회':'')
+ notify?.({duration:duration.trim(),detail,gear})
+ return '방치 보상 · '+duration.trim()+' 적용 · 구역 유지 · '+detail+' · '+gear
 }
 export function advance(s:Profile,dt:number){
  const r=s.run,target=sector(r)
@@ -47,6 +56,8 @@ export function advance(s:Profile,dt:number){
   const gold=Math.floor(bonus/5*incomeRate(s))
   r.xp+=bonus;s.gold+=gold
   if(first&&target.boss)s.core++
+  if(first&&r.best===rules.length*4)markPace(s,'chapterFive')
+  if(first&&r.best===rules.length*5)markPace(s,'clearedFive')
   if(r.cleared===endStage&&first)return (mythic?mythic+' · ':'')+(difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!')
   if(mythic)return mythic
   const unlocked=stageReward(s,previousBest)
@@ -58,5 +69,5 @@ export function advance(s:Profile,dt:number){
 }
 export function status(s:Profile){
  const r=s.run,p=rating(s),lv=level(r)
- return {...sector(r),power:output(r,p,pilotRating(s)),base:p,lv,xp:r.xp-100*(lv-1)**2,need:100*(2*lv-1)}
+ return {...sector(r),power:output(r,p,pilotRating(s)*(1+temper(wornLevels(s))/100)),base:p,lv,xp:r.xp-100*(lv-1)**2,need:100*(2*lv-1)}
 }

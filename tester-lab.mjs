@@ -58,9 +58,9 @@ for(const treatment of ['noGear','auto','upgrade','upgrade+train']){
 }
 
 // Isolate the reward clock from the final kill payout and random extra items.
-for(const [t,won] of [[329,true],[419,true],[420,false]]){
+for(const [t,won] of [[301,true],[419,true],[420,false]]){
  const s=m.initial(),g=new m.Game(s.up,()=>{},0,0,s)
- Object.assign(g,{t,won,elite:5,bossKills:5,kills:2300})
+ Object.assign(g,{sortieId:'1-sample',t,won,elite:5,bossKills:5,kills:2300})
  seed=455
  const {gains}=m.settleSortie(s,g)
  const {xp,items,blue,red}=gains
@@ -96,7 +96,13 @@ for(const [t,won] of [[329,true],[419,true],[420,false]]){
   count+=r.items;fused+=r.fused
   if(n%100!==0&&s.bag.length<46000)continue
   const bytes=Buffer.byteLength(m.encode(s))
-  if(n%500===0||n===100||bytes>850000)emit('bag',{n,count,bag:s.bag.length,fused,bytes})
+  if(n===1133||n===1600){
+   const loaded=m.migrate(m.encode(s))
+   assert.deepEqual(loaded.bag,s.bag)
+   assert.deepEqual(loaded.load,s.load)
+   assert(bytes<850000)
+  }
+  if(n%500===0||n===100||n===1133||n===1600||bytes>850000)emit('bag',{n,count,bag:s.bag.length,fused,bytes})
   if(bytes>850000)break
  }
 }

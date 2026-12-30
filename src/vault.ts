@@ -16,7 +16,7 @@ export function glyph(i:number){
 import {lockIcon} from './presentation/autoArt'
 import {relicText} from './presentation/relicText'
 import {collectionScale,relicQuote,setRelics,resonance,sockets,families,groupOf,builds,suggest,type RelicMode} from './domain/relics'
-import {gates,relicOpen,routeHint} from './domain/progression'
+import {gates,relicOpen,routeHint,stageName} from './domain/progression'
 
 export function readyRelic(s:Profile){
  return s.alloy>=3?s.vault.findIndex((v,i)=>!v.lv&&relicOpen(s,i)):-1
@@ -26,17 +26,19 @@ const label=(mode:RelicMode)=>mode==='auto'?'로비':'전투'
 
 const lastSelection=new WeakMap<Profile,{mode:RelicMode,id:number}>()
 import type {Goal} from './domain/shopPlan'
-export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
+export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void,lobby:()=>void){
  const panel=document.querySelector('section')!
  panel.hidden=false;panel.className='vault rush-panel'
  const last=lastSelection.get(s)
  let mode:RelicMode=last?.mode??'auto',id=last?.id??s.focusRelic,preview=-1,swap=false,notice='',key='',filter=0,bulk=false
+ let first=!s.vault.some(v=>v.lv)
+ if(first)id=0
  const canUpgrade=(i:number)=>!!s.vault[i].lv&&(relicQuote(s,i).can||canRank(i))
  const canRank=(i:number)=>s.vault[i].rank<4&&s.gold>=50&&s.alloy>=4&&s.core>=1
  const matches=(i:number)=>filter===0||(filter===1?!!s.vault[i].lv:canUpgrade(i))
  function state(){
   const fee=relicQuote(s,id,bulk)
-  return [fee.target,fee.can,...s.vault.map((_,i)=>canUpgrade(i)),s.gold>=50&&s.alloy>=4&&s.core>=1,...families.map((_,i)=>relicOpen(s,i*3))].join('/')
+  return [first?s.run.best:0,fee.target,fee.can,...s.vault.map((_,i)=>canUpgrade(i)),s.gold>=50&&s.alloy>=4&&s.core>=1,...families.map((_,i)=>relicOpen(s,i*3))].join('/')
  }
  function draw(jump=false){
   lastSelection.set(s,{mode,id})
@@ -83,10 +85,23 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
     (owned?button('rank',val.rank>=4?'★4 완료':'승급 ★'+(val.rank+1)+'<span class="pay-row">'+payout(50,4,1)+'</span>',!canRank(id))+
     button('equip',n+' '+(on?'해제':ids.length===3?'교체':'장착'),false,on?'':'primary'):button('restoreEquip','복원 + '+n+(ids.length<3?' 장착':' 교체')+'<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span>',!fee.can,'primary'))+'</div>'}`
   }
+  first=first&&!s.vault.some(v=>v.lv)
+  const gate=gates.relics[0],seconds=gates.relicSeconds[0],available=relicOpen(s,0)
+  const starter=first?`<div class="relic-list first-relic">
+   <div class="relic-invitation">
+    ${glyph(0)}<small>${available?'복원 가능 · 다이아 3개':'첫 유물 · 하나만 달성해도 해금'}</small>
+    <h3>${d.name}</h3><p>${itemText}</p>
+    <div class="first-routes"><button data-home><b>로비 ${stageName(gate)} 돌파</b>
+     <progress value="${s.run.best}" max="${gate}"></progress><span>${Math.min(s.run.best,gate)} / ${gate}구역</span></button>
+     <button data-play aria-label="누적 생존 도전"><b>전투 누적 ${seconds}초</b><progress value="${s.seconds}" max="${seconds}"></progress>
+     <span>${Math.min(seconds,Math.floor(s.seconds))} / ${seconds}초</span></button></div>
+    ${available?'':'<button class="primary" data-play>전투 시작</button>'}
+    <button data-all>유물 전체 보기 · ${relics.length}종 ›</button>
+   </div></div>`:''
   panel.innerHTML=`<article>
   ${menuHeader('vault','유물','수집 '+s.vault.filter(v=>v.lv).length+' / '+relics.length,s)}
   <nav><button data-mode="auto" aria-pressed="${mode==='auto'}">로비 장착 ${s.active.length}/3</button><button data-mode="sortie" aria-pressed="${mode==='sortie'}">전투 장착 ${s.fieldRelics.length}/3</button></nav>
-  <div class="relic-deck">
+  ${first?starter:`<div class="relic-deck">
    <div class="relic-slots">${[0,1,2].map(k=>slot(ids[k],k)).join('')}</div>
    <div class="relic-hint">${pair>=0?'◆ '+families[pair].name+' · '+families[pair].text:mode==='auto'?'같은 세트 2개를 장착하면 추가 효과 발동':'로비와 따로 저장돼요. 장착한 유물과 세트만 적용'}</div>
   </div>
@@ -95,7 +110,8 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
    const found=[j*3,j*3+1,j*3+2].filter(matches)
    return !found.length?'':'<div class="relic-group"><div><b>'+a.name+'</b><small>'+(relicOpen(s,j*3)?a.text:guide(j))+'</small></div>'+found.map(cell).join('')+'</div>'
   }).join('')||'<div class="relic-none">'+(filter===1?'복원한 유물이 없어요.<br>전체 목록에서 첫 유물을 복원하세요.':'지금 강화할 수 있는 유물이 없어요.<br>업적에서 골드와 다이아를 모아 보세요.')+'<button data-filter="0">전체 보기</button></div>'}</div>
-  <div class="relic-info">${info()}<div class="relic-notice" role="status">${notice}</div></div>
+  `}
+  ${first&&!available?'':`<div class="relic-info">${info()}<div class="relic-notice" role="status">${notice}</div></div>`}
   </article>`
   const list=panel.querySelector<HTMLElement>('.relic-list')!
   list.scrollTop=prev
@@ -109,6 +125,8 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
   panel.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.onclick=()=>{
    const data=b.dataset
    notice=''
+   if(data.all!==undefined){first=false;draw(true);return}
+   if(data.home!==undefined){lobby();return}
    if(data.play!==undefined){play();return}
    if(data.fund){
     const rank=data.fund==='rank',fee=relicQuote(s,id,bulk)

@@ -3,7 +3,7 @@ import {allStages} from './campaign'
 
 export const boards=['stage','power','wins'] as const
 export type Board=typeof boards[number]
-export const boardSize=50
+export const boardSize=100
 export type Scorecard=Record<Board|'pilot'|'runs',number>
 export type Competitor=Scorecard&{id:string}
 export type Standing=Competitor&{place:number}

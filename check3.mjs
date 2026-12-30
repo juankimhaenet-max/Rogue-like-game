@@ -15,7 +15,7 @@ for(const d of m.gear){
 s.gold=s.alloy=1000
 const g=m.give(s,0);m.give(s,0);m.give(s,0)
 assert(m.upgrade(s,g,5));g.lock=true;assert.equal(m.bulk(s),0);g.lock=false;s.load[0]=g.uid;assert.equal(m.bulk(s),0);s.load[0]=0
-assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal(s.gold,1000);assert.equal(s.alloy,1000);assert.equal(s.bag.length,1)
+assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal(s.gold,850);assert.equal(s.alloy,985);assert.equal(s.bag.length,1);assert.equal(s.bag[0],g);assert.equal(g.lv,5);assert(m.upgrade(s,g,0));assert.equal(s.gold,1000);assert.equal(s.alloy,1000)
 for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;a.run.best=10;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
 for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
 console.log('3-1..3 pass')
@@ -99,10 +99,10 @@ for(let i=0;i<m.relics.length;i++){
  assert(g.kills>0&&Number.isFinite(g.max))
 }
 {
- const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);for(let i=2;i<6;i++)m.give(p,i,4);p.core=1
+ const p=m.initial(),a=m.give(p,0,4),b=m.give(p,1,4);for(let i=2;i<6;i++)m.give(p,i,4);p.core=0;b.lock=true
  const before=JSON.stringify(p)
  assert(!m.consume(p,[a,b,...p.bag.slice(2)]));assert.equal(JSON.stringify(p),before)
- p.core=5;p.presets[0]=[a.uid];assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
+ b.lock=false;p.presets[0]=[b.uid];assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
  p.presets[0]=[];assert(m.consume(p,m.materials(p,a)));assert.equal(p.bag[0].rank,5)
  assert(!m.consume(p,[a,b,...p.bag.slice(2)]))
 }

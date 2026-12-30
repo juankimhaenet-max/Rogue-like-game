@@ -4,6 +4,9 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/league.js": { "includeFiles": "server/replay.bundle.mjs" }
+  },
   "git": {
     "deploymentEnabled": true
   }

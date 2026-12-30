@@ -75,7 +75,9 @@ export class Game{
   this.pickups.push(drop)
   this.bursts.push({...drop})
  }
+ lastLevelAt=0
  nextPassive=balance.sortie.firstPassive
+ get sparePassive(){return P.some((p,i)=>this.levels[i+6]+this.pickups.filter(t=>t.id===i+6).length<p.max)}
  private discovery:ReturnType<typeof nextDiscovery>
  get manual(){return !this.campaignMode&&!this.weekly}
  powerRank(n:number){return this.campaignMode?n:fieldRank(n)}
@@ -92,11 +94,16 @@ export class Game{
  circuit:Circuit;elite=0;bossKills=0
  relay?:PowerRelay
  readonly power=new RunPower()
+ openings=0
+ openingUntil=0
+ get counterBonus(){
+  return this.t<this.openingUntil?this.finalRules?.opening?.bonus||0:0
+ }
  discharge?:Point&{born:number,color:number}
  cutUntil=0
  guided=false
  relayCount=0
- readonly mythicDrops:{id:number,uid?:number}[]=[]
+ readonly mythicDrops:{id:number,uid?:number,first?:boolean}[]=[]
  readonly journeyIndex:number
  readonly entryShield:number
  readonly powerTarget:ReturnType<typeof targetFor>
@@ -167,6 +174,7 @@ export class Game{
  private levelUp(){
   if(!this.manual||this.xp<this.need)return
   this.xp-=this.need
+  this.lastLevelAt=this.t
   this.lv++
   if(this.lv%5===0)this.collectGems()
   const id=this.reservedWeapon
@@ -177,6 +185,7 @@ export class Game{
  get range(){return 1+(this.campaignMode?0:tuning.reach[this.levels[10]])+Math.min(.24,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
  inSight(e:Point){
+  if(this.weekly?.ranked)return Math.abs(e.x-this.x)<288&&Math.abs(e.y-this.y)<365
   // In a portrait viewport the top and bottom are covered by the HUD.
   return this.campaignMode||Math.abs(e.x-this.x)<(view?.width??640)*.45&&Math.abs(e.y-this.y)<Math.min(365,(view?.height??1100)*.335)
  }
@@ -362,7 +371,7 @@ export class Game{
   if(this.hp<this.max*tuning.contact.lowHealth)d*=1-tuning.contact.lowHealthRelief*intro
  }
  const before=this.circuit.lost,hit=this.circuit.hurt(d*Math.sqrt(this.threat))
- if(hit&&contact)this.inv+=tuning.contact.grace
+ if(hit&&contact)this.inv+=this.circuit.profile.run.difficulty===4&&this.t<30*WAVE_SECONDS?tuning.contact.agiGrace:tuning.contact.grace
   if(this.circuit.lost>before)this.lastImpact=source
   return hit
  }
@@ -480,7 +489,15 @@ export class Game{
  if(e===leader&&e.guardian&&e.hp>0){
   const speed=dt>0?s/dt:0
   const impact=id===10&&this.finalRules?this.finalRules.impact:1
+  const dodges=e.guardian.dodges
   const locked=e.guardian.tick(e,this,{x:dx*speed,y:dy*speed},this.t,!this.relay,n=>this.hurt(n*impact,'boss'),this.sound)
+  const opening=this.finalRules?.opening
+  if(id===10&&opening&&e.guardian.dodges>dodges&&this.relayCount>=opening.cuts&&this.t>=30*WAVE_SECONDS+opening.after){
+   this.openings++
+   this.openingUntil=this.t+opening.seconds
+   this.ring(e,5,routeColors.attack,.5)
+   this.sound(1030)
+  }
   d=dist(this,e)
   if(locked||d<82**2)v=0
   else{

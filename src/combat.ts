@@ -16,7 +16,8 @@ export class Circuit extends Build{
  absorbed=0
  lost=0
  contacts=0
- readonly equipmentPower:number
+ equipmentPower:number
+ private suitReady=0;private pulseReady=0
  backupReady=0;probeReady=0;iceReady=0;ghostReady=0
  constructor(p:Profile,h:number,public g:Game){
   super(p,h,g.campaignMode?5:cap.sortie.cap)
@@ -26,9 +27,9 @@ export class Circuit extends Build{
   if(!this.g.canHit(e))return
   const boss=e.id>=8
   const factor=this.g.campaignMode?
-   multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
+   (1+this.equipmentPower/100)*multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
    (1+this.equipmentPower/100)*(boss?1+((this.v.hunter||0)+(this.v.boss||0))/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
-  if(e.id===10&&this.g.finalRules)n*=1+this.g.finalRules.percent/100
+  if(e.id===10&&this.g.finalRules)n*=(1+this.g.finalRules.percent/100)*(1+this.g.counterBonus/100)
   e.hp-=n*factor*(this.g.campaignMode&&e.pigmentUntil>this.g.t?1.12:1)
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }
@@ -48,7 +49,7 @@ export class Circuit extends Build{
  }
  heal(n:number){
  const g=this.g;n*=(1+(this.v.heal||0)/100)*g.trace.recovery(g.t)
- if(this.v.overflow&&g.hp+n>g.max)this.protect((g.hp+n-g.max)*Math.min(.9,.55*this.v.overflow))
+ if(this.v.overflow&&g.hp+n>g.max)this.protect((g.hp+n-g.max)*Math.min(.9,(this.v.overLimit||55)/100*this.v.overflow))
  g.hp=Math.min(g.max,g.hp+n)
  }
  hurt(n:number){
@@ -87,6 +88,14 @@ export class Circuit extends Build{
   if(this.g.fx.length<220)this.g.fx.push({x:p.x,y:p.y,w:r,a:0,c,life:.23,blast:true})
  }else for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
  }
+ private discharge(e:Bot,shield:number,damage:number,color:number){
+  const g=this.g
+  if(!shield||!g.manual||g.t<this.suitReady)return
+  this.suitReady=g.t+4
+  this.protect(shield,true)
+  if(e.id>=8)this.deal(e,damage)
+  g.ring(g,3,color,.35)
+ }
  hit(e:Bot,d:number,kind:AttackKind='ranged'){
  if(!canUse(this.hero,kind))return
  const factor=damageFactor(this.hero,kind)
@@ -111,7 +120,13 @@ export class Circuit extends Build{
   this.iceReady=t+.5;this.blast(e,84,26,0x6adcff);g.ring(e,3,0x6adcff)
  }
  if(v.fire){e.burn=t+2+(v.ember||0);e.heat=Math.min(4,e.heat+1)}
- if(v.cold){e.cold=t+1.6;if(++e.frost>=3){e.stop=t+effect.cold(v.cold);e.frost=0}}
+ if(v.cold){
+  e.cold=t+1.6
+  if(++e.frost>=3){
+   e.stop=t+effect.cold(v.cold);e.frost=0
+   this.discharge(e,v.iceShield,v.iceBreak,0x80dfff)
+  }
+ }
  if(v.bleed)e.cut=t+2
  if(v.poison)e.venom=t+3
  if(v.curse)e.curse=t+3
@@ -125,7 +140,10 @@ export class Circuit extends Build{
  if(v.extra&&this.shots%4===0){this.deal(e,factor*d*effect.extra(v.extra));this.flash(g,e,0x88ffaa)}
  if(crit){
  if(v.critBolt)this.blast(e,120,20*v.critBolt*element,0x66baff)
- if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb)
+ if(v.assassin&&++this.combo%2===0&&t>=this.pulseReady){
+  this.pulseReady=t+(v.pulseInterval||0)
+  this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb)
+ }
  if(z.has(3))this.blast(e,180,d*.3,0xff2244)
  if(z.has(9)&&e.cut>t)this.blast(e,105,42,0xb83866)
  }
@@ -182,6 +200,7 @@ export class Circuit extends Build{
  const e=other&&g.canHit(other)?other:first
  this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
+ if(v.mintShield&&g.canHit(e))this.discharge(e,v.mintShield,v.discharge,0x58efc2)
  if(v.petBolt||z.has(5))this.blast(e,140,21*(v.petBolt||1),0x42ceff)
  }
  if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)),v.chain?'magic':'ranged');if(z.has(13)||v.chain)this.blast(first,z.has(13)?235:110,18,0xdab6ff)}

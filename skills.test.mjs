@@ -73,6 +73,9 @@ try{
  base.load[0]=1;base.presets=[[2],[],[]];base.next=9
  await fixture(base);await tab(3);await press('.to-gear')
  assert.equal(await p.locator('.salvage-row').count(),3)
+ assert(await p.locator('[data-spares]').isDisabled())
+ assert.match(await p.locator('.salvage p').innerText(),/합성용 중복 2개 보호/)
+ await press('[data-reserve]')
  await press('[data-spares]')
  assert.match(await p.locator('.salvage-receipt').innerText(),/부품 \+2/)
  await press('[data-take]');await press('[data-cancel]')

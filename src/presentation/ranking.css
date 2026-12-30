@@ -164,3 +164,20 @@ body main .rank-room .rank-poster>div{display:flex;flex-direction:column;align-i
 .rank-room .rank-marker strong{--paper:#ffe277}
 .rank-room .rank-marker small{font-size:max(13px,3.55cqw)}
 .rank-room .rank-marker i{display:block;width:100%;height:max(8px,2.5cqw);border:1px solid #171440;border-radius:99px;background:linear-gradient(90deg,#4fd8ff,#42ffbd) left/var(--fill) 100% no-repeat,#191640;box-shadow:0 1px #8573dd}
+
+body main .rank-room .rank-toolbar button.rank-skip{flex:0 0 auto;width:auto;padding:0 7px;font-size:13px;white-space:nowrap}
+body main .rank-room .rank-toolbar span{font-size:max(11px,3.1cqw)}
+body main .rank-room .rank-list em{min-width:2.3em}
+
+/* Weekly competition. No private account names in the board. */
+body main .rank-room.rush-panel nav:has([data-league]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw}
+body main .rank-room.rush-panel nav :is([data-league],[data-board]){width:100%;min-width:0;padding-inline:0;font-size:max(13px,3.5cqw);white-space:nowrap;min-height:42px}
+.league-intro{display:flex;align-items:center;gap:2cqw;background:linear-gradient(110deg,#352e82,#164975);border:2px solid #68f7eb;border-radius:4cqw;padding:2cqw}
+.league-intro img{width:24cqw;height:24cqw;object-fit:contain}
+.league-intro h3,.league-rows strong{color:var(--champ)}
+.league-intro h3{font-size:6cqw;margin:.5cqw 0}
+.league-intro :is(b,small),.league-rows{font-size:max(13px,3.55cqw);line-height:1.45}
+.league-rows{margin-top:2cqw;text-align:center;color:#d6ecff}
+.league-rows>div{display:grid;grid-template-columns:3em 1fr auto;align-items:center;gap:1.3cqw;color:white;text-align:left;margin-top:1.5cqw;border:1px solid #574d8c;background:#272554;border-radius:3cqw;min-height:44px;padding:1cqw 3cqw}
+.league-rows .is-me{border-color:#60ffe9;background:#125064}
+.league-rows em{color:var(--ice);font-style:normal}

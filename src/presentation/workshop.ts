@@ -65,7 +65,7 @@ export function workshop(s:Profile,hero:number,change:(msg:string,result?:Gear)=
    <p>높은 재료 등급을 계승해요. 최소 희귀부터 시작하며 강화는 +0이 돼요. ${refund}</p>
    <p>장착·잠금·편성 장비는 재료에서 제외돼요.</p>
    <div class="make-utils"><button data-guide>등급표 · 신화 드롭 확률</button><button data-auto aria-pressed="${s.autoFuse}">획득 시 자동 합성 ${s.autoFuse?'ON':'OFF'}</button></div>
-   <p>자동 합성을 켜면 일반~희귀 여분 장비가 상위 등급으로 합쳐져요. 남길 재료는 가방에서 잠가 주세요.</p>`
+   <p>같은 이름·등급의 일반~희귀 미강화 장비만 자동으로 합쳐요. 장착·잠금·편성·조립 장비는 남겨 둬요.</p>`
   bench.scrollTop=top
   make.disabled=!quote||s.core<assemblyCost
   make.textContent=!open?'조립 잠김':!quote?'재료 '+exact.length+' / 2':s.core<assemblyCost?'레드다이아 '+(assemblyCost-s.core)+'개 부족':'조립하기 · 레드다이아 '+assemblyCost+'개'

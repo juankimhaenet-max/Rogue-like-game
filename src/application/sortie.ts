@@ -1,3 +1,6 @@
+import {logVictory} from '../domain/clearTimes'
+import {lootReport} from '../domain/lootReport'
+import {snapshot,validReceipt,type InterruptedRun} from './interrupted'
 import {recordCombos} from '../domain/evolutionGoals'
 import {newlyOpen,awaitingDraft} from '../domain/discovery'
 import type {Game} from '../game'
@@ -15,6 +18,7 @@ export function checkpoint(s:Profile,g:Game){
  if(recordCombos(s,g.hero,g.circuit.evo).length)changed=true
  if(recordChapter(s,g.journeyIndex,g.relayCount,g.won))changed=true
  for(const drop of g.mythicDrops)if(drop.uid===undefined){
+  drop.first=!s.seen.includes(drop.id)
   const piece=awardMythic(s,drop.id)
   drop.id=piece.id;drop.uid=piece.uid
   changed=true
@@ -26,22 +30,42 @@ export function checkpoint(s:Profile,g:Game){
 export function settleSortie(s:Profile,g:Game){
  if(g.practice||g.weekly||g.campaignMode||g.sortieIndex!==s.runs+1||s.run.lastSortie===g.sortieId)return
  checkpoint(s,g)
+ const result=credit(s,snapshot(g),g.won)
+ return {...result,bestTime:logVictory(s,g)}
+}
+
+// Completing a run and consuming an interruption commit the same fields together.
+export function recoverRun(s:Profile){
+ const receipt=s.interrupted
+ if(!receipt)return
+ delete s.interrupted
+ if(!validReceipt(s,receipt))return
+ return {receipt,...credit(s,receipt,false)}
+}
+function credit(s:Profile,a:InterruptedRun,won:boolean){
+ delete s.interrupted
+ const known=new Set(s.seen)
+ for(const id of a.first??[])known.delete(id)
  const {gold,alloy,core,next}=s,before=level(s.run)
- const amount=Math.floor(g.gold*(1+g.rewardBonus+(g.circuit.v.gold||0)/100))
- s.gold+=amount;s.best=Math.max(s.best,g.t)
- if(g.won)s.wins++
- const unlocked=newlyOpen(s,g.t),prior=growthMilestones(s)
- s.unseen=awaitingDraft(s,g.t,g.circuit.presented)
- g.circuit.rank.forEach((n,i)=>{if(n&&!s.known.includes(i))s.known.push(i)})
- const {rewards:regular,xp,items:count,fused,special}=settleRewards(s,g.t,g.elite,g.bossKills,g.won,g.hero,g.kills)
- const drops=g.mythicDrops.map(d=>'신화 '+gear[d.id].name)
- const secured=new Set(g.mythicDrops.map(d=>d.uid))
+ const amount=a.gold
+ s.gold+=amount;s.best=Math.max(s.best,a.t)
+ if(won)s.wins++
+ const unlocked=newlyOpen(s,a.t),prior=growthMilestones(s)
+ s.unseen=awaitingDraft(s,a.t,new Set(a.presented))
+ for(const i of a.learned)if(!s.known.includes(i))s.known.push(i)
+ // A restart must not reroll these boxes. Keep this stream separate from combat RNG.
+ let state=(parseInt(a.id.split('-')[1],36)^Math.imul(a.index,2654435761))>>>0
+ const roll=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
+ const {rewards:regular,xp,items:count,fused,special}=settleRewards(s,a.t,a.elite,a.boss,won,a.hero,a.kills,roll)
+ const secured=new Set(a.secured)
+ const drops=s.bag.filter(g=>secured.has(g.uid)).map(g=>'신화 '+gear[g.id].name)
  special.unshift(...drops)
  const items=count+drops.length
  const rewards=drops.length?'★ '+drops.join(', ')+' 자동 잠금 · '+regular:regular
- s.run.lastSortie=g.sortieId
+ s.run.lastSortie=a.id
  const systems=growthMilestones(s).filter(name=>!prior.includes(name))
+ const found=s.bag.filter(piece=>piece.uid>=next||secured.has(piece.uid)).sort((a,b)=>b.rank-a.rank)
  const gains={unlocked,systems,gold:s.gold-gold,blue:s.alloy-alloy,red:s.core-core,xp,before,after:level(s.run),items,fused,special,
-  gear:s.bag.filter(piece=>piece.uid>=next||secured.has(piece.uid)).sort((a,b)=>b.rank-a.rank).slice(0,3)}
+  report:items?lootReport(s,a.hero,found,known):undefined,gear:found.slice(0,3)}
  return {amount,rewards,gains}
 }

@@ -18,7 +18,7 @@ import {canForge,canLevel,unlockedCount} from './domain/pilotGrowth'
 import {homeIcon,moveArt,lockIcon} from './presentation/autoArt'
 import {encounter,refreshEquipment} from './domain/encounter'
 import {nextStep,showStep} from './presentation/nextStep'
-import {encode} from './infrastructure/profileCodec'
+import {encode,capacityHint,cloudLimit,byteSize} from './infrastructure/profileCodec'
 import {city,details,update,syncLaunch} from './presentation/story'
 import {clock,updateHud,sortieHeader,weaponChange} from './presentation/sortieHud'
 import {targetName,perCut} from './domain/outage'
@@ -27,8 +27,10 @@ import {readiness} from './presentation/bossReadiness'
 import {settlement} from './presentation/settlement'
 import {guardianBook} from './presentation/bossUI'
 import {practice} from './presentation/bossPractice'
-import {advance,resume} from './application/expedition'
-import {checkpoint,settleSortie} from './application/sortie'
+import {advance,resume,type Away} from './application/expedition'
+import {showReceipt} from './presentation/recovery'
+import {rememberRun} from './application/interrupted'
+import {checkpoint,recoverRun,settleSortie} from './application/sortie'
 import {readLocal,commitLocal} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
 import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
@@ -58,7 +60,12 @@ import {firstCutHighlight,streetHighlights,settlementHighlights,weeklyHighlights
 import {playImpact} from './presentation/impact'
 import {motionControl} from './presentation/motion'
 import {dialogueControl,mountDialogue} from './presentation/dialogue'
+import {bindLoot} from './presentation/lootReview'
 import {ranking} from './presentation/ranking'
+import {leagueClient,type LeagueClient,type Ticket} from './infrastructure/league'
+import {leagueGame,leagueTick} from './application/league'
+import {notice,verified} from './presentation/league'
+import {metric} from './presentation/weekly'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
@@ -83,7 +90,7 @@ function sound(f:number){
  o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.45,t+.09)
  o.connect(v);v.connect(audio.destination);v.gain.value=.038;v.gain.exponentialRampToValueAtTime(.0001,t+.1);o.start();o.stop(t+.11)
 }
-let blocked=false
+let blocked=false,largeWarning=''
 let loadedSave:string|null=null
 let hero=0
 let account:AccountSave|null=null,accountBusy=false
@@ -98,7 +105,17 @@ function read(key:string){
  blocked=false;return s
  }catch{blocked=true;alert('저장 형식 확인 필요 · 원본을 보호하기 위해 저장을 중단합니다.');return initial()}
 }
-let testing=false,save=read('ag1') as ReturnType<typeof initial>
+let testing=false,save:Profile=read('ag1')
+function backupRun(g:Game,force=false){
+ if(testing||blocked||account?.conflict||location.search.includes('bench')||g!==game||!g.manual||g.practice)return
+ const last=save.interrupted?.id===g.sortieId?save.interrupted.t:0
+ if(g.t<=last||(!force&&g.t-last<15))return
+ if(rememberRun(save,g)){
+  checkpoint(save,g)
+  save.run.last=Math.max(save.run.last,Date.now())
+  persist()
+ }
+}
 function persist(){
  let committed=false
  if(blocked)return false
@@ -113,7 +130,13 @@ function persist(){
  }
  loadedSave=next
  committed=true
- if(account&&!testing){
+ const bytes=byteSize(next),hint=capacityHint(bytes)
+ if(hint&&hint!==largeWarning&&!testing){
+  largeWarning=hint
+  if(account&&bytes>cloudLimit)alert(hint)
+  else announce(hint)
+ }else if(!hint)largeWarning=''
+ if(account&&!testing&&bytes<=cloudLimit){
  account.stage(save,account.pending?.base??account.revision)
  void account.flush().catch(()=>{})
  }
@@ -166,6 +189,7 @@ function accountMenu(message=''){
  if(!account){entry(message);return}
  const current=account
  actions.push(button('동기화 확인',()=>accountTask(async()=>{
+ if(current.localOnly){accountMenu('기기에만 저장됐어요. 가방에서 여분 장비를 정리하면 다시 동기화해요.');return}
  if(current.pending){
  try{await current.flush()}catch(error){if(!current.conflict)throw error}
  }
@@ -197,6 +221,7 @@ function accountMenu(message=''){
  show('<small>NEON RUSH</small><h2>계정과 진행도</h2><p></p>',...actions,button('로비',home))
  if(!current.conflict)menu(-1)
  const status=panel.querySelector('p')!
+ if(current.localOnly){status.textContent=message||'기기 전용 저장 중 · 여분 장비를 정리하세요.';return}
  status.textContent=message||(current.user.email??'Google 계정')+' · '+(current.conflict?'저장 충돌 · 동기화 확인을 선택하세요.':current.waiting||current.pending?'이 기기에 저장됨 · 동기화 대기':'클라우드 연결됨')
 }
 async function signIn(resume:boolean,signal:AbortSignal){
@@ -221,9 +246,10 @@ async function signIn(resume:boolean,signal:AbortSignal){
  account=current;hero=0
  localStorage.setItem('neonrush:resume',user.uid)
  save=read(current.key)
- if(current.conflict&&current.pending){save=migrate(current.pending.payload)}
+ if(current.conflict&&current.pending&&!current.localOnly){save=migrate(current.pending.payload)}
  home()
  }
+ if(current.localOnly){enter();accountMenu('가방이 커서 최신 진행도는 이 기기에만 있어요. 장비를 정리하면 동기화를 다시 시도해요.');return}
  if(remote){
  if(!resume&&!current.conflict&&!blocked&&localStorage.getItem('ag1')&&!current.revision){
  const guest=migrate(localStorage.getItem('ag1'))
@@ -275,10 +301,25 @@ let attached:Profile|undefined,elapsedIdle=0,autosave=0,banner='',until=0
 function announce(message:string){
  if(message){banner=message;until=performance.now()+4000}
 }
+const awayReceipts=new WeakMap<Profile,Away>()
+function displayAway(){
+ const receipt=awayReceipts.get(save)
+ if(!receipt||!panel.classList.contains('home')||document.querySelector('dialog[open]'))return
+ awayReceipts.delete(save)
+ panel.querySelector('.away-rewards')?.remove()
+ const note=document.createElement('div')
+ note.className='away-rewards';note.setAttribute('role','status')
+ note.innerHTML='<b>방치 보상 · '+receipt.duration+' 적용 · 구역 유지</b><div>'+receipt.detail+'</div><div>'+receipt.gear+'</div>'
+ const close=button('×',()=>note.remove())
+ close.setAttribute('aria-label','방치 보상 닫기')
+ note.append(close)
+ panel.querySelector('.city-run')?.append(note)
+ window.setTimeout(()=>note.remove(),10000)
+}
 function restoreIdle(){
  if(testing||blocked||account?.conflict)return
- const msg=resume(save,Date.now())
- if(msg){announce(msg);persist()}
+ const msg=resume(save,Date.now(),receipt=>awayReceipts.set(save,receipt))
+ if(msg){persist();displayAway()}
 }
 let updateDialogue:ReturnType<typeof mountDialogue>|undefined
 const arrivals=new WeakMap<Profile,{pilot:number,until:number}>()
@@ -308,7 +349,7 @@ function idle(dt:number,now:number){
  else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
- if(lobby){paintLane(panel,save);updateDialogue?.(delta,now<until)}
+ if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
   if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()
@@ -398,11 +439,17 @@ function openBase(tab:number,item?:number,report?:()=>void){
   save.run.pilot=hero=i
  },saveBuild,start,{tab,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report})
 }
-function openRanking(){
+let challenge:{client:LeagueClient;entry:Ticket}|undefined
+function openRanking(focus=false){
  const current=testing?undefined:account
  if(!blocked&&!account?.conflict&&autosave>0&&persist())autosave=0
  syncPage=undefined
- ranking(panel,save,current?key=>current.rankings(key):undefined,testing,()=>entryLogin(false))
+ const client=current?leagueClient(current):undefined
+ ranking(panel,save,current?key=>current.rankings(key):undefined,testing,()=>entryLogin(false),{focus,client,start:entry=>{
+  if(!client||account!==current||accountBusy||testing||blocked||current?.conflict)return
+  challenge={client,entry}
+  start(false,leagueGame(entry.week,sound))
+ }})
  menu(-1)
 }
 function openWeekly(pilot=save.run.pilot,tier=save.weekly.access){
@@ -446,7 +493,7 @@ function openSkills(){
  },openWallet)
  menu(4)
 }
-function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},openWallet,start);menu(5)}
+function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},openWallet,start,home);menu(5)}
 function menu(active:number){
  const lobby=active===3
  if(!lobby)updateDialogue=undefined
@@ -474,7 +521,15 @@ function menu(active:number){
 }
 function home(){
  syncPage=undefined
- if(attached!==save){attached=save;banner='';autosave=elapsedIdle=0;restoreIdle()}
+ if(attached!==save){
+  attached=save;banner='';autosave=elapsedIdle=0
+  if(save.interrupted&&!testing&&!blocked&&!account?.conflict){
+   const report=recoverRun(save)
+   const written=persist()
+   if(report)showReceipt(report,written===true)
+  }
+  restoreIdle()
+ }
  hero=save.run.pilot
  dress(save)
  game=null;music.pause();debug.hidden=true;hud.innerHTML='';paused=false
@@ -524,12 +579,13 @@ function home(){
  })
 
  panel.className='home'
+ displayAway()
  updateDialogue=mountDialogue(panel,save.run.pilot)
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home,start))
  update(panel,save,performance.now()<until?banner:'')
  const rank=document.createElement('button')
- rank.onclick=openRanking
+ rank.onclick=()=>openRanking()
  rank.className='history-key reserved-rank'
  rank.setAttribute('aria-label','랭킹')
  rank.innerHTML='<svg class="lobby-icon" viewBox="0 0 48 48" aria-hidden="true" stroke="#191535" stroke-width="3" stroke-linejoin="round"><path d="M4 23H17V40H4Z" fill="#c3dbff"/><path d="M31 27H44V40H31Z" fill="#e7a875"/><path d="M16 17H32V40H16Z" fill="#ffd251"/><path d="M24 2L27 8L34 9L29 14L30 21L24 18L18 21L19 14L14 9L21 8Z" fill="#fff57b"/><path d="M21 28L25 25V35" fill="none" stroke-width="3.8"/></svg>랭킹'
@@ -548,6 +604,7 @@ function home(){
    syncStrip()
    crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
   }
+  else if(action==='train')returnToGoal(trainingGoal(save,Number(next.dataset.row),1))
   else if(action==='goals')openGoals()
   else if(action==='gear')openBase(0)
   else if(action==='vault')openVault()
@@ -652,13 +709,12 @@ function mountTraining(){
      art:upgradeIcon(i),size:major?1:0,tone:major?undefined:aquaSky})
    }
   })
-  const info=row.querySelector<HTMLElement>('.train-info')!
-  info.onclick=()=>{
-   if(!row.classList.contains('short'))return
+  row.onclick=e=>{
+   if(!row.classList.contains('short')||buy.contains(e.target as Node))return
    openWallet(trainingGoal(save,i,Number(list.dataset.count)))
   }
-  info.onkeydown=e=>{
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();info.click()}
+  row.onkeydown=e=>{
+   if(e.target===row&&(e.key==='Enter'||e.key===' ')){e.preventDefault();row.click()}
   }
   row.append(buy);list.append(row)
  })
@@ -684,7 +740,7 @@ function syncTraining(){
   if(row.dataset.level===key)return
   row.dataset.level=key
   row.classList.toggle('short',short)
-  const info=row.querySelector<HTMLElement>('.train-info')!
+  const info=row
   if(short){
    info.setAttribute('role','button')
    info.setAttribute('aria-label',name+' 강화에 '+price+' G 필요 · 재화 얻기')
@@ -710,7 +766,7 @@ function syncTraining(){
   else if(compact){
    stat.innerHTML=label(lv).replace('%','')+'<em> → '+label(lv+n)+'</em>'
   }else stat.innerHTML=current+'<em> → '+next+'</em>'
-  buy.innerHTML=max?'최대 달성':'<strong>'+(short?'골드 얻기 ›':'강화')+'</strong><div>'+icon('coin')+price+'</div>'
+  buy.innerHTML=max?'최대 달성':'<span class="train-cta"><strong>'+(short?'골드 얻기 ›':'강화')+'</strong><div>'+icon('coin')+price+'</div></span>'
   buy.setAttribute('aria-label',name+' Lv.'+lv+(max?' 최대 달성':' 강화 '+price+' G'))
   buy.setAttribute('aria-description',summary+' · 최대 레벨 '+trainingMax)
  })
@@ -759,7 +815,7 @@ function start(guided=false,scenario?:Game){
  delete panel.dataset.dock
  audio??=new AudioContext();audio.resume();music.currentTime=0;playMusic()
  hero=save.run.pilot
- dress(scenario instanceof Practice?scenario.circuit.profile:save)
+ dress(scenario instanceof Practice||scenario?.weekly?.ranked?scenario.circuit.profile:save)
  releaseTouch()
  game=scenario??new Game(save.up,sound,hero,0,save)
  game.guided=guided
@@ -768,6 +824,24 @@ function start(guided=false,scenario?:Game){
 }
 function closeWeekly(g:Game){
  const course=g.weekly!
+ if(course.ranked){
+  const run=challenge,card=course.card(g)
+  challenge=undefined;game=null;paused=false;music.pause();hud.replaceChildren();debug.hidden=pauseButton.hidden=true
+  const completed=run&&card.cleared
+  const go=button('검증전 순위',()=>openRanking(true),'primary')
+  show('<div class="server-review"><h2>검증전 · '+(completed?'90초 완주':'도전 종료')+'</h2>'+metric(card)+
+   '<p role="status">'+(completed?'서버에서 이동 기록을 확인하고 있어요.':'90초를 생존한 기록만 등록돼요.')+'</p></div>',go,button('로비',home))
+  panel.className='server-end debrief'
+  if(run&&completed){
+   const status=panel.querySelector<HTMLElement>('.server-review p')!
+   void run.client.submit({...run.entry,inputs:course.inputs}).then(result=>{
+    if(status.isConnected)status.textContent=verified(result)
+   },error=>{
+    if(status.isConnected)status.textContent=notice(error)+(run.client.pending()?' 검증전 순위에서 다시 보낼 수 있어요.':'')
+   })
+  }
+  return
+ }
  const result=finishWeekly(save,g)
  game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
@@ -823,6 +897,7 @@ function finish(g:Game){
   if(improve)improve.onclick=()=>openBase(0,Number(improve.dataset.improve),revisit())
   const dodge=panel.querySelector<HTMLButtonElement>('[data-dodge]'),brain=g.boss?.guardian
   if(dodge&&brain)dodge.onclick=()=>practice(g.mission.chapter,(brain.index-1)%2,g.hero,save.run.difficulty,brain.cast)
+  bindLoot(panel,result.gains.report,save,uid=>openBase(0,uid,revisit()))
   if(gear)gear.onclick=()=>openBase(0,undefined,revisit())
   if(awards)awards.onclick=()=>openGoals(undefined,revisit())
   const pass=panel.querySelector<HTMLButtonElement>('[data-result=pass]')
@@ -862,6 +937,7 @@ function pause(){
   return
  }
  if(paused){
+  backupRun(game,true)
   music.pause()
   const info=sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+(game.finalRules?readiness(game.finalRules):'')+cutSummary(game,true)+summary(game)
   const close=game.guided&&game.relayCount?'차단 성공 · 정산 후 종료':'정산 후 종료'
@@ -906,10 +982,12 @@ function orderControl(g:Game,id:number){
 }
 function activeLink(g:Game){
  const n=g.activeCount+1
- if(g.hero===0&&n===2&&!g.evolved)return '3타마다 회전'
- if(n<g.levels[g.hero])return ''
- return g.hero===0?'키보드 가속':g.hero===1?(n===1?'붓 세 갈래':'물감 범위 증가'):'음파 범위 증가'
+ const prefix=['키보드','붓','기타'][g.hero]+' 연동 · '
+ if(g.hero===0&&n===2&&!g.evolved)return prefix+'3타마다 회전'
+ if(n<g.levels[g.hero])return prefix+'현재 효과 유지'
+ return prefix+(g.hero===0?'공격 가속':g.hero===1?(n===1?'3갈래':'물감 범위 증가'):'음파 범위 증가')
 }
+import {protectChoices} from './presentation/choiceInput'
 function choice(g:Game){
  pauseButton.hidden=true
  const c=g.circuit,draft=g.choices[0]>=skillOffset
@@ -937,14 +1015,15 @@ function choice(g:Game){
  const completesSet=!skill&&next===3&&g.maxedWeapons===2
  const starter=x===g.hero&&g.lv<=6&&c.profile.best<30*WAVE_SECONDS
  const linkHint=!skill&&!level&&x!==g.hero?activeLink(g):''
- const hint=completesSet?'3종 완성':starter?'초반 추천':linkHint||link?.badge||(next===3?'최대 강화':'')
+ const hint=completesSet?'3종 완성':starter?'초반 추천':link?.badge||(next===3?'최대 강화':'')
  const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+(g.activeCount+Number(!level))+'/2'
  const debut=skill&&c.debut===i&&!level
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
  const color=colors[rarity]
  const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
- '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+(link?.html||'')+
+ '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+
+ (linkHint?'<div class="signature-link">'+linkHint+'</div>':'')+(link?.html||'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
  '<small>'+role+'</small>'+(hint?'<small>'+hint+'</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
@@ -957,19 +1036,6 @@ function choice(g:Game){
   card.classList.add('on-target')
   card.querySelector('.ticks')!.insertAdjacentHTML('beforeend','<small class="pin-tag">목표</small>')
  }
- // On mobile a drag ending on the canvas can suppress the next synthetic
- // click. Accept a separate tap that began on this card, never a drag release.
- let start:{x:number,y:number,id:number}|undefined
- card.onpointerdown=e=>{
-  if(e.pointerType==='touch')start={x:e.clientX,y:e.clientY,id:e.pointerId}
- }
- card.onpointercancel=()=>{start=undefined}
- card.onpointerup=e=>{
-  if(start?.id!==e.pointerId)return
-  const tap=Math.hypot(e.clientX-start.x,e.clientY-start.y)<12
-  start=undefined
-  if(tap){e.preventDefault();card.click()}
- }
  card.style.setProperty('--tint',color)
  card.dataset.rarity=String(rarity)
  if(link?.badge)card.classList.add('evolves')
@@ -977,14 +1043,20 @@ function choice(g:Game){
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card
  })
+ protectChoices(cards,g)
  const mark=draft
   ? '<path d="M14 1Q15 12 26 14Q15 16 14 27Q12 16 2 14Q12 12 14 1M24 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>'
   : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
  const title=draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브'
  const ready=pendingLevels(g.lv,g.xp)
  const progress=draft?'':'<div class="draft-progress">무기 최대 강화 '+g.maxedWeapons+' / 3</div>'
+ const path=ready?'<div class="draft-path" aria-label="이미 모은 경험치로 이어질 순서">다음 '+Array.from({length:Math.min(ready,3)},(_,i)=>{
+  const lv=g.lv+i+1
+  const key=!i&&g.lastUpgrade>=0?'선택에 따라 결정':lv%2||!g.canTrain?'스킬':'무기'
+  return '<b>Lv.'+lv+' '+key+'</b>'
+ }).join(' › ')+(ready>3?' …':'')+'</div>':''
  const extra=ready?'<div class="draft-queue">'+(g.lastUpgrade>=0?'레벨 +'+ready:'선택 '+ready+'회 더')+'</div>':''
- show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><div class="draft-heading"><h2>'+title+'</h2>'+progress+'</div><div class="pick-level">Lv. '+g.lv+extra+'</div></div>'+(draft?goalStrip(g,true):''),...cards)
+ show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><div class="draft-heading"><h2>'+title+'</h2>'+progress+'</div><div class="pick-level">Lv. '+g.lv+extra+'</div></div>'+path+(draft?goalStrip(g,true):''),...cards)
  panel.className=draft?'skillpick rewards':'loot rewards'
  if(g.lastUpgrade>=0)panel.querySelector('.pick-title')!.after(orderControl(g,g.lastUpgrade))
  if(g instanceof Practice){practiceChoice(panel,g,resultAction('연습 나가기',()=>leavePractice(g),'lesson-exit'));return}
@@ -1017,7 +1089,8 @@ onkeydown=e=>{
  if(e.code==='F2'&&!(game instanceof Practice)&&!accountBusy&&!game?.weekly&&!document.querySelector('dialog[open]')){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
  if(e.code==='Escape')pause()
  if(e.code==='KeyM'&&!e.repeat&&game){setSound('all');if(!volume.music)music.pause();else if(!paused)playMusic()}
- if(game?.choices.length&&Number(e.key)<=game.choices.length)panel.querySelectorAll('button')[Number(e.key)-1]?.click()
+ if(game?.choices.length&&/^[1-4]$/.test(e.key)&&Number(e.key)<=game.choices.length)
+  panel.querySelectorAll<HTMLButtonElement>('button.pick')[Number(e.key)-1]?.click()
 }
 onkeyup=e=>{keys.delete(e.code)}
 onblur=()=>{keys.clear();if(game&&!paused&&!testing)pause()}
@@ -1061,9 +1134,11 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden&&attached===save&&autosave>0){save.run.last=Math.max(save.run.last,Date.now());persist()}
  else if(!document.hidden&&!game&&attached===save)restoreIdle()
  }
+ if(document.hidden&&game)backupRun(game,true)
  if(document.hidden&&game&&!paused&&panel.hidden&&!testing)pause()
 })
 window.addEventListener('pagehide',()=>{
+ if(game)backupRun(game,true)
  if(!testing&&!blocked&&!accountBusy&&!account?.conflict&&attached===save&&autosave>0){persist();autosave=0}
 })
 const pauseButton=button('Ⅱ',()=>{if(!paused&&panel.hidden)pause()},'pauseBtn')
@@ -1088,7 +1163,13 @@ function frame(now:number){
  acc+=dt*speed
  while(acc>=1/60){
  const cuts=g.relayCount,secured=g.mythicDrops.length,reserved=g.reservedWeapon
- if(g.drive||g.target&&location.search.includes("bench"))g.tick(1/60,Math.cos(g.t),Math.sin(g.t));else if(touch&&Math.hypot(tx,ty)>5)g.tick(1/60,tx,ty);else g.tick(1/60,held('D','Right')-held('A','Left'),held('S','Down')-held('W','Up'));acc-=1/60
+ const drive=g.drive||g.target&&location.search.includes('bench')
+ const moving=touch&&Math.hypot(tx,ty)>5
+ const x=drive?Math.cos(g.t):moving?tx:held('D','Right')-held('A','Left')
+ const y=drive?Math.sin(g.t):moving?ty:held('S','Down')-held('W','Up')
+ if(g.weekly?.ranked)leagueTick(g,x,y)
+ else g.tick(1/60,x,y)
+ acc-=1/60
  if(g instanceof Practice){
   if(g.step==='done'&&g.t-g.since>.7){practiceComplete(g);return}
   if(g.choices.length){choice(g);acc=0;break}
@@ -1101,7 +1182,10 @@ function frame(now:number){
   arsenalComplete(g,reserved)
  }
  if(!g.weekly&&(g.relayCount!==cuts||g.mythicDrops.length!==secured)&&checkpoint(save,g)){
-  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+  if(!testing){
+   save.run.last=Math.max(save.run.last,Date.now())
+   if(!location.search.includes('bench'))rememberRun(save,g)
+  }
   persist()
  }
  if(g.guided&&g.powerTarget&&g.relayCount===1&&!g.choices.length){
@@ -1110,6 +1194,7 @@ function frame(now:number){
  if(g.choices.length){choice(g);acc=0;break}
  }
  if(g.target)g.wave();g.paint()
+ if(g.t>=15&&!g.target&&!g.practice&&!g.weekly)backupRun(g)
  if(now-prev<90)return;prev=now
  if(g instanceof Practice){if(panel.hidden)updatePractice(hud,g);return}
  updateHud(hud,g,testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')

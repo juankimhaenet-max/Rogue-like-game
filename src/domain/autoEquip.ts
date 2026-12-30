@@ -1,8 +1,9 @@
 import {basePower,statWeight} from './campaign'
-import {activeSet,setsOn,wornPieces,crafted} from './gearCatalog'
-import {calc,gear,itemStats,sets,slots,fieldPower,pieceDamage,type Profile,type Gear} from '../meta'
+import {bossBonus,bossLoadout} from './sortieBoss'
+import {activeSet,setsOn,wornPieces,crafted,temper,wornLevels} from './gearCatalog'
+import {balance,calc,gear,itemStats,sets,slots,fieldPower,pieceDamage,type Profile,type Gear} from '../meta'
 
-export type Aim='power'|'sortie'
+export type Aim='power'|'sortie'|'boss'|'survival'
 export const sortNames=['최신순','등급순','강화순','세트순','전투력 변화순','부위순','합성 가능순']
 export const defaultView=()=>({slot:-1,rank:-1,set:-1,sort:0,reverse:false,expanded:false,hideWorn:false})
 export type View=ReturnType<typeof defaultView>
@@ -47,13 +48,20 @@ export function arrange(s:Profile,view:View,forge:(g:Gear)=>boolean,swap:(g:Gear
 }
 
 export function measure(s:Profile,hero:number,load=s.load){
- const state={...s,load}
- return {load,power:basePower(s.run,calc(state,hero),s.up),damage:fieldPower(state),set:activeSet(setsOn(state))}
+ const state={...s,load,bag:s.bag.filter(g=>load.includes(g.uid))}
+ const field=calc(state,hero,'sortie'),damage=fieldPower(state),final=bossLoadout(state).percent
+ const boss=+(((1+damage/100)*(1+final/100)*(1+((field.boss||0)+(field.hunter||0))/100)-1)*100).toFixed(2)
+ const hp=Math.min(balance.maxHP,Math.round(field.hp)),armor=Math.min(balance.armor,(field.armor||0)+(field.drone||0))
+ const evade=Math.min(balance.evade,field.evade||0)
+ // Expected effective HP against 30-point hits, before conditional abilities.
+ const survival=Math.round(hp/(1-armor/30)/(1-evade/100))
+ return {load,power:basePower(s.run,calc(state,hero),s.up),damage,set:activeSet(setsOn(state)),
+  lobby:temper(wornLevels(state)),boss,final,survival,hp,armor,evade}
 }
 
-// Every buff needs all eight slots. Within a family (or with no set buff),
-// additive piece weights are independent. Evaluate the open optimum and the
-// best complete outfit of EACH family, including simultaneous eight-way swaps.
+// Compare the current outfit, a mixed suggestion and each complete set.
+ // Ranking hints for damage and survival include interactions, so compare
+ // their actual totals after composing the candidate, not just item rarity.
 export function equipPlan(s:Profile,hero:number,aim:Aim='power'){
  const equipped=wornPieces(s)
  const pools=Array.from({length:sets.length+1},()=>slots.map(()=>undefined as Gear|undefined))
@@ -62,12 +70,15 @@ export function equipPlan(s:Profile,hero:number,aim:Aim='power'){
   const own=equipped[gear[g.id].slot]
   if(!prior)return true
   const power=weights.get(g)!-weights.get(prior)!,damage=pieceDamage(g)-pieceDamage(prior)
-  const gain=aim==='power'?power||damage:damage||power
+  const gain=aim==='sortie'?damage||power:power||damage
   return gain?gain>0:g===own||prior!==own&&g.uid<prior.uid
  }
  for(const g of s.bag){
   const d=gear[g.id]
-  weights.set(g,raw(g))
+  const stats=itemStats(g)
+  const weight=aim==='boss'?pieceDamage(g)+bossBonus(g.lv)+(stats.boss||0)+(stats.hunter||0):
+   aim==='survival'?(stats.hp||0)+6*((stats.armor||0)+(stats.drone||0))+2*(stats.evade||0):raw(g)
+  weights.set(g,weight)
   for(const table of [pools[0],pools[d.set+1]])if(better(g,table[d.slot]))table[d.slot]=g
  }
  const current=measure(s,hero)
@@ -77,7 +88,7 @@ export function equipPlan(s:Profile,hero:number,aim:Aim='power'){
  for(const option of [open,...families]){
   if(!option)continue
   const pow=option.power-best.power,damage=option.damage-best.damage
-  const diff=aim==='power'?pow||damage:damage||pow
+  const diff=aim==='power'?pow||damage:aim==='sortie'?damage||pow:option[aim]-best[aim]||pow
   if(diff>0||diff===0&&option.set>=0&&best.set===-1)best=option
  }
  return {current,best,families}

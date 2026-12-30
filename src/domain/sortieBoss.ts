@@ -19,14 +19,18 @@ export function bossLoadout(s:Profile){
 
 export function prediction(chapter:number,difficulty:number){
  const {leadEvery,lockRadius}=tuning.chapters[chapter]
- return {leadEvery:!chapter&&!difficulty?0:leadEvery,lockRadius}
+ return {leadEvery:difficulty?leadEvery:tuning.easyLead[chapter],lockRadius}
 }
 
 // Enemy health is fixed by the map. Only the player's damage reads equipment.
 export function bossRules(s:Profile,stage=sector(s.run)){
  const difficulty=s.run.difficulty,chapter=stage.chapter
- const {hp,impact}=tuning.chapters[chapter]
+ const {hp,impact:hit}=tuning.chapters[chapter]
+ const impact=hit*(difficulty?1:tuning.easyHit[chapter])
  const recommended=tuning.recommend[difficulty][chapter]
- const health=hp*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
- return {health,impact,recoat:tuning.recoat,...prediction(chapter,difficulty),recommended,...bossLoadout(s)}
+ const health=hp*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
+ const predict=prediction(chapter,difficulty)
+ if(!difficulty&&!chapter&&stage.part>=5)predict.leadEvery=2
+ const opening=difficulty>=2?{...tuning.opening,bonus:difficulty===4?tuning.opening.agiBonus:tuning.opening.bonus}:undefined
+ return {health,impact,opening,recoat:tuning.recoat,...predict,recommended,...bossLoadout(s)}
 }

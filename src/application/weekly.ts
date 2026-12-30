@@ -14,7 +14,7 @@ export function enterWeekly(s:Profile,hero:number,tier:number,sound:(frequency:n
 }
 export function finishWeekly(s:Profile,g:Game){
  const course=g.weekly
- if(!course||course.settled||g.target||g.god||g.campaignMode||g.hp>0&&!g.timedOut)return
+ if(!course||course.ranked||course.settled||g.target||g.god||g.campaignMode||g.hp>0&&!g.timedOut)return
  course.settled=true
  return register(s.weekly,course.week,g.hero,course.tier,course.card(g))
 }

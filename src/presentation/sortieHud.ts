@@ -152,7 +152,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   hud.dataset.cuts=String(g.relayCount)
  }
  const final=g.t>=30*WAVE_SECONDS,boss=g.boss
- write('.hud-clock small',g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
+ write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
  write('.hud-clock b',clock(Math.max(0,Math.ceil((g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))))
  write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
@@ -164,6 +164,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  bossBar.hidden=!boss
  if(boss){
   write('.hud-boss strong',g.foeName(boss.id)+(boss.id===10?' '+Math.ceil(Math.max(0,boss.hp)*100/boss.max)+'%':''))
+  bossBar.classList.toggle('exposed',!!g.counterBonus)
   meter(bar('.hud-boss progress'),boss.hp,boss.max)
  }
  fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t)||traceLabel(g.trace.mark,g.t))

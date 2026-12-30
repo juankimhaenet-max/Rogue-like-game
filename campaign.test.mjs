@@ -21,6 +21,10 @@ s.bag[9].lock=true;s.load[1]=s.bag[9].uid
 assert.deepEqual(m.migrate(m.encode(s)),s)
 const rich=m.initial()
 rich.run.xp=1e8
+// The chapter 10 boss is now a gear check even at the account level cap.
+for(let slot=0;slot<8;slot++){
+ const g=m.give(rich,slot*6,3);g.lv=8;rich.load[slot]=g.uid
+}
 for(let i=0;i<60000&&rich.run.cleared<300;i++){
  m.advance(rich,.25)
  if(rich.run.cleared===239)assert.equal(m.rebirth(rich.run),false)
@@ -41,7 +45,7 @@ for(let i=0;i<m.rules.thresholds.length;i++){
  assert.equal(p.bag[1].rank,Math.min(i+1,4));assert.equal(p.bag[1].lock,i<4)
 }
 for(let i=0;i<m.rules.fusion.length;i++){
- const x=m.initial();x.core=m.rules.cores[i]
+ const x=m.initial();assert.equal(x.core,0)
  const items=Array.from({length:m.rules.fusion[i]},(_,j)=>m.give(x,j%6,i))
  assert(m.consume(x,items));assert.equal(x.bag[0].rank,i+1)
 }

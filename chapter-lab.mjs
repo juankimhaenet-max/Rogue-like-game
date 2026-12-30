@@ -76,7 +76,7 @@ export function runChapters(m,play,samples){
      const row={d,chapter,part,hero,style,move,seed:n+42,mode,lv,rank:rank[d][c],
       t:r.t,won:r.won,finish:r.finish,full:r.maxAtBoss===3,reached:r.reachedBoss,fullAt:r.fullAt,
       remaining:r.remaining,cuts:r.cuts,casts:r.casts,impact:r.lastCause,expired:r.expired,
-      contact:r.bossHits,health:r.bossEntry,route:r.routes}
+      contact:r.bossHits,health:r.bossEntry,route:r.routes,hpAt60:r.hpAt60,openings:r.openings}
      if(!summary)console.log(JSON.stringify(row))
      else{
       const totals=results.get(mode)??{d,chapter,part,mode,lv,rank:rank[d][c],runs:0,full:0,reached:0,wins:0,expired:0}

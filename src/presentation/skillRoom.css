@@ -81,3 +81,5 @@ body main .skill-room :is(.forge-head span,.move-forge span) svg{width:5cqw;heig
 @keyframes move-result{0%,80%{opacity:1}100%{opacity:0}}
 body main .skill-room .move-book .move-converted{font-size:3.1cqw}
 @media(prefers-reduced-motion:reduce){.move-cell.firing i svg{animation:none}}
+
+body main section.skill-room .move-cell.sealed small{white-space:nowrap;color:#e0e0ff;font-size:max(11px,3cqw);letter-spacing:-.035em}

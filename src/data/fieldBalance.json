@@ -1,7 +1,7 @@
 {
  "signature":{"power":[0,1.8,1.23,1],"interval":[0,0.87,0.95,1],"sweepEvery":3},
  "active":{"power":[0,1.2,1.09,1],"interval":[0,0.86,0.93,1]},
- "contact":{"easyRelief":0.38,"lowHealth":0.35,"lowHealthRelief":0.60,"grace":0.1},
+ "contact":{"easyRelief":0.34,"lowHealth":0.35,"lowHealthRelief":0.56,"grace":0.1,"agiGrace":0.145},
  "aim":{"mineReach":150,"mineOffset":110,"armTime":0.20,"lead":0.30,"release":0.12,"pullTime":0.50,"evolvedPullTime":1.15,"lunchTime":0.36},
  "power":[0,0.08,0.16,0.24],
  "cooldown":[0,0.04,0.08,0.12],
@@ -16,7 +16,7 @@
  ],
  "placementRangeCap":1.24,
  "maxMines":6,
- "trace":{"start":15,"wind":1.1,"radius":136,"lead":242,"interval":[0,0,32,24,18],"damage":[0,0,19,28,38],"stun":1,"limit":0.32,"disrupt":[0,0,8,14,18],"reduction":80},
+ "trace":{"start":15,"wind":1.1,"radius":136,"lead":242,"interval":[0,0,32,24,18],"damage":[0,0,19,28,38],"stun":1,"limit":0.32,"agiLimit":0.28,"agiSkirmish":[1,1,1,0.85,1,1,1,1,1,1],"disrupt":[0,0,8,14,16],"reduction":80},
  "bossPaintBonus":[0,8,18,28,42],
  "bossStreak":{"step":15,"limit":3},
  "hpByClass":[1.65,1.95,1.7,1.35,1.35,1.85,1.62,1.23,2.2,2.55,0.88]

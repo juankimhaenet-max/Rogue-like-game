@@ -43,12 +43,16 @@ export function sector(r:Run){
  const n=Math.min(endStage,r.cleared+1),chapter=Math.floor((n-1)/rules.length)
  const difficulty=difficulties[r.difficulty],fraction=(n-1)/(endStage-1)
  const late=Math.max(0,n-rules.lateGrowth.after)/(endStage-rules.lateGrowth.after)
- const hpScale=r.difficulty===0?(1+rules.lateGrowth.extra*late*late)*Math.pow(1.009,n-1)
+ const [start,finish]=rules.lobbyArmor[r.difficulty]
+ const weight=r.difficulty?fraction:Math.min(1,Math.max(0,(n-30)/210))
+ const armor=start+(finish-start)*weight
+ const baseHp=r.difficulty===0?(1+rules.lateGrowth.extra*late*late)*Math.pow(1.009,n-1)
    :difficulty.hp[0]*Math.pow(difficulty.hp[1]/difficulty.hp[0],fraction)
+ const hpScale=baseHp*armor
  const boss=n%bossInterval===0
  const finale=r.difficulty===0&&n%rules.length===0?rules.easyFinale[chapter]:1
  const bossScale=(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale
- const required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1))*(boss?bossScale:1))
+ const required=Math.round(425*(r.difficulty?hpScale:Math.pow(1.0105,n-1)*armor)*(boss?bossScale:1))
  return {n,chapter,boss,difficulty,hpScale,bossScale,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
 }
 export function output(r:Run,power:number,pilotBonus=1){

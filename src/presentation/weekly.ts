@@ -94,7 +94,7 @@ export function weeklyRoom(panel:HTMLElement,s:Profile,start:(hero:number,tier:n
  return ()=>{if(weekOf()!==week)render()}
 }
 
-function metric(c:WeeklyCard){
+export function metric(c:WeeklyCard){
  return `<div class="server-stats">
   <div><small>전원 차단</small><b>${c.cuts} / 3</b><span>+${total(c.cuts*points.relay+c.quick)}</span></div>
   <div><small>예측탄 회피</small><b>${c.avoided} / ${c.fired}</b><span>+${total(c.avoided*points.dodge)}</span></div>

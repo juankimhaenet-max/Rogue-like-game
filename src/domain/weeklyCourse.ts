@@ -12,6 +12,8 @@ export class WeeklyCourse{
  readonly map
  readonly config
  readonly combat
+ ranked=false
+ inputs=''
  private nextWave=0
  private waveIndex=0
  private guardian=false
@@ -22,7 +24,7 @@ export class WeeklyCourse{
   this.config=rules.tiers[tier]
   this.combat=stream(week*137+41)
  }
- get label(){return this.config.name+' · '+this.map.formation.name}
+ get label(){return (this.ranked?'검증전':this.config.name)+' · '+this.map.formation.name}
  wave(g:Game){
   if(!this.guardian&&g.t>=rules.guardian){
    this.guardian=true

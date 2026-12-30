@@ -27,7 +27,10 @@ for(const [i,row] of m.regular.entries()){
    assert.equal(m.activeSet(m.setsOn(t)),j===7?i:-1)
    const expected=m.calc(m.initial(),0,channel)
    for(const g of t.bag)m.add(expected,m.itemStats(g))
-   if(j===7)m.add(expected,m.sets[i].effect)
+   if(j===7){
+    m.add(expected,m.sets[i].effect)
+    if(channel==='sortie'&&m.sets[i].field)m.add(expected,m.sets[i].field)
+   }
    assert.deepEqual(m.calc(t,0,channel),expected)
   }
   t.load[0]=m.give(t,m.regular[(i+1)%9][0],8).uid

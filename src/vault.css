@@ -74,3 +74,15 @@ body main .vault.rush-panel[data-dock] .relic-cell.unknown small{color:#90f9ee!i
 body main .vault.rush-panel[data-dock] .relic-hint{font-size:clamp(10px,3.09cqw,16px)}
 body main .vault.rush-panel .relic-slot b{font-size:clamp(10px,3.1cqw,16px)}
 body main .vault.rush-panel[data-dock] .relic-swap button{flex-direction:column;padding:1.5cqw .3cqw}
+
+body main section.vault.rush-panel .first-relic{display:grid;align-content:safe center;overflow:auto;padding:2cqw;min-height:0}
+.relic-invitation{display:grid;gap:1.5cqw;text-align:center;justify-items:center;padding:4cqw 2cqw;border-radius:4cqw;border:1.5px solid #8471de;background:radial-gradient(ellipse at 50% 12%,#6135a9,#24205b 68%)}
+.relic-invitation :is(h3,p){margin:0}
+.relic-invitation h3{font-size:6cqw;color:#fff5b3}
+.relic-invitation>small{font-size:max(13px,3.55cqw);color:#8dfaff}
+.relic-invitation .keepsake{width:clamp(45px,18cqw,87px);height:clamp(45px,18cqw,87px);filter:drop-shadow(0 0 2cqw #63dafe96)}
+.relic-invitation .first-routes{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;width:100%;margin:1.8cqw auto}
+body main .vault[data-dock] .first-relic button{width:100%;margin:0;min-height:43px;font-size:max(13px,3.55cqw);padding:1.8cqw}
+body main .vault[data-dock] .first-relic .first-routes button{display:grid;gap:1.4cqw;justify-items:center;background:#171442;box-shadow:inset 0 0 0 1px #554e9b;min-width:0}
+.first-routes progress{width:90%;height:8px}
+body main .vault[data-dock] .first-routes span{font:inherit;color:#b2faff}

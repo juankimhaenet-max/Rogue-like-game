@@ -1,3 +1,4 @@
+import {lootLinks} from './lootReview'
 import {bossDebrief} from './bossReadiness'
 import {nextRecruit} from '../domain/crewAccess'
 import {debriefPin} from './evolution'
@@ -52,7 +53,8 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
  return '<div class="sortie-report" data-outcome="'+(g.won?'victory':g.hp<=0?'down':g.relayCount?'cut':'return')+'">'+sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
-  bossDebrief(g)+cutSummary(g)+debriefPin(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
+  (result.bestTime?'<b class="result-unlock">챕터 최단 격파 · '+(result.bestTime.ms/1000).toFixed(2)+'초 · 평균 +'+Number(result.bestTime.average.toFixed(1))+'</b>':'')+
+  bossDebrief(g)+cutSummary(g)+debriefPin(g)+lootLinks(a.report)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
   '<div class="result-goal">'+nextGoal(g)+defense+trace+'</div></div>'+
   (equipment||awards||pass?'<div class="result-links">'+equipment+awards+pass+'</div>':'')

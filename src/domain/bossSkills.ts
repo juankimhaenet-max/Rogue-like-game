@@ -199,6 +199,7 @@ export function choreography(chapter:number,index:number,boss:Body,player:Positi
 // One cast owns its hazards. The encounter discards them on death, seek or a boss change.
 export class GuardianBrain{
  cast?:Cast
+ dodges=0
  private connected=false
  private successiveHits=0
  get danger(){return this.successiveHits*bossStreak.step}
@@ -208,6 +209,7 @@ export class GuardianBrain{
  tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void){
   if(this.cast&&t-this.cast.started>this.cast.ends+.18){
    // A skill with several strikes still counts as a single pattern.
+   if(!this.cast.mini&&!this.connected)this.dodges++
    this.successiveHits=!this.cast.mini&&this.connected?Math.min(bossStreak.limit,this.successiveHits+1):0
    this.connected=false
    this.cast=undefined

@@ -38,12 +38,16 @@ try{
  assert(at<1,'first draft should open on pickup')
  for(let lv=2;lv<=16;lv++){
   if(lv>=5)await add()
-  await step(180)
+  // An intentional tap must clear the same-position repeat guard.
+  await step(300)
   assert(await choices.isVisible())
   assert.equal(await p.evaluate(()=>window.xpTest.lv),lv)
   assert.equal(await choices.locator('.draft-progress').count(),Number(lv%2===0))
   if(lv<=4)assert.equal(await p.evaluate(()=>window.xpTest.t),at)
   if(lv<4)assert.equal(await choices.locator('.draft-queue').innerText(),'선택 '+(4-lv)+'회 더')
+  if(lv===2||lv===4)assert.match(await choices.locator('.signature-link').first().innerText(),/키보드 연동 · /)
+  if(lv===2)assert.match(await choices.locator('.draft-path').innerText(),/Lv.3 스킬.*Lv.4 무기/)
+  if(lv===4)assert.equal(await choices.locator('.draft-path').count(),0)
   if(lv===2||lv===4){
    assert.match(await choices.locator('.pick').first().innerText(),/초반 추천/)
    assert.equal(await choices.getByText('초반 추천').count(),1)

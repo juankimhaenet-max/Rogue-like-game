@@ -1,5 +1,5 @@
 import {bossRules} from '../domain/sortieBoss'
-import {firstPracticeGold} from '../domain/training'
+import {firstPracticeGold,training,quote} from '../domain/training'
 import {crewGates,nextRecruit} from '../domain/crewAccess'
 import type {Profile} from '../meta'
 import {endStage,position,difficulties} from '../domain/campaign'
@@ -10,8 +10,8 @@ import {chapterTask,relicOpen} from '../domain/progression'
 import {activeCuts,cutLimit} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
 
-type Action='practice'|'crew'|'map'|'power'|'gear'|'skills'|'goals'|'vault'
-type Shortcut={action:Action,icon:Parameters<typeof lobbyIcon>[0],title:string,hint:string}
+type Action='train'|'practice'|'crew'|'map'|'power'|'gear'|'skills'|'goals'|'vault'
+type Shortcut={action:Action,row?:number,icon:Parameters<typeof lobbyIcon>[0],title:string,hint:string}
 export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encounter,arrival=-1):Shortcut{
  if(arrival>0)return {action:'crew',icon:'cup',title:crewGates[arrival].name+' 합류!',hint:'대원 확인하기'}
  const r=s.run
@@ -20,6 +20,18 @@ export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encount
   return {action:'map',icon:'map',title:next?'다음 난이도':'스테이지 맵',hint:next?next.name+' 도전':r.cleared===endStage?'다시 등반하기':'최고 구역으로 이동'}
  }
  const task=chapterTask(s)
+ if(fight&&fight.failures>=3){
+  const title=Math.min(99,fight.failures)+'패 · 최저 '+fight.lowestHp+'%'
+  if(s.bag.length&&!s.load.some(Boolean))return {title,icon:'bag',action:'gear',hint:'자동 장착하기'}
+  const row=fight.lastFailure==='hp'?1:4
+  const cost=quote(s.up[row],1,row)
+  const full=activeCuts(r)>=cutLimit
+  if(cost.n&&s.gold>=cost.price&&(fight.lowestHp<=16||full))
+   return {title,icon:'bolt',action:'train',row,hint:training[row].name+' +1 훈련'}
+  if(!full)return {title,icon:'switch',action:'power',hint:'전원 차단으로 약화'}
+  if(s.bag.length)return {title,icon:'bag',action:'gear',hint:'장비 강화하기'}
+  return {title,icon:'cross',action:'power',hint:'전투에서 장비 획득'}
+ }
  // When the relay objective is done, point an under-equipped crew to
  // the bag instead of repeatedly sending them into the same finale.
  if(task.boss&&!task.mark.won&&task.mark.cuts>=task.needed&&s.bag.length){
@@ -48,6 +60,7 @@ export function showStep(b:HTMLButtonElement,step:Shortcut){
  if(b.dataset.key===key)return
  b.dataset.key=key
  b.dataset.step=step.action
+ b.dataset.row=String(step.row??0)
  b.innerHTML=lobbyIcon(step.icon)+'<span><b>'+step.title+'</b><small>'+step.hint+'</small></span>'
  b.setAttribute('aria-label',step.title+' · '+step.hint)
 }

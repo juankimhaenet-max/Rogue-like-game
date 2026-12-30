@@ -177,7 +177,7 @@ for(const c of m.combos){
   return {loss:g.circuit.lost,inv:g.inv}
  }
  const ratio=n=>impact(.34,'contact',n).loss/impact(.35,'contact',n).loss
- assert(Math.abs(ratio(0)-.4)<1e-6)
+ assert(Math.abs(ratio(0)-.44)<1e-6)
  assert(ratio(0)<ratio(15)&&ratio(15)<ratio(30))
  assert.equal(ratio(30),1)
  assert.deepEqual(impact(.34,'contact',0,1),impact(1,'contact',0,1))

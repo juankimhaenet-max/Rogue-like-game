@@ -9,7 +9,7 @@ import {portrait} from '../render'
 import {ability} from '../ability'
 import weapons from '../data/weapons.json'
 import {encounter} from '../domain/encounter'
-import {autoOpen,gates,reached,stageGoal} from '../domain/progression'
+import {autoOpen,gates,reached,stageGoal,stageName} from '../domain/progression'
 import {autoKits,autoPeriod,canForge,canLevel,crewPrice,forgeWeapon,hasteBonus,milestones,unlockedCount,upcoming,weaponDamage,weaponPrice,weaponRules} from '../domain/pilotGrowth'
 
 export const levelHint=(s:Profile,h:number,i:number)=>{
@@ -57,8 +57,9 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><span>${next?'잠긴 스킬을 눌러 보세요':'적이 사거리에 들면 자동 발동'}</span></div>
   <div class="move-grid">${kit.map((spec,i)=>{
    const on=autoOpen(s,h,i,milestones[i])
+   const missing=[crew.lv<milestones[i]?'Lv.'+milestones[i]:'',!reached(s,gates.auto[i])?stageName(gates.auto[i])+' 돌파':''].filter(Boolean).join(' · ')
    return '<button class="move-cell'+(on?'':' sealed')+(next?.index===i?' next':'')+'" style="--tone:'+spec.color+'" data-slot="'+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+spec.name+' · '+(on?'사용 중':levelHint(s,h,i))+'"><i>'+moveArt(h,i)+'</i>'+
-    (on?'':'<u>'+lockIcon+'</u>')+'<b>'+spec.name+'</b><small>'+(on?'준비':crew.lv<milestones[i]?'Lv.'+milestones[i]:stageGoal(gates.auto[i]))+'</small></button>'
+    (on?'':'<u>'+lockIcon+'</u>')+'<b>'+spec.name+'</b><small>'+(on?'준비':missing)+'</small></button>'
   }).join('')}</div>
   <div class="move-facts" style="--tone:${v.color}">
    <b>${v.name}</b><small>${(v.power?v.power+'% × '+v.hits+'회  ·  ':'')+Number(autoPeriod(s,h,selected).toFixed(2))+'초마다'}</small>

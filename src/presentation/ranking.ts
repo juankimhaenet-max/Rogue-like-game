@@ -7,6 +7,7 @@ import {portrait} from '../render'
 import {openDetail} from './dock'
 import {equipmentDialog} from './gearStudio'
 import {play} from './motion'
+import {showLeague,type LeagueOptions} from './league'
 import './ranking.css'
 
 const titles={stage:'스테이지',power:'전투력',wins:'전투 승리'}
@@ -67,24 +68,33 @@ function milestone(key:Board,score:number){
 }
 
 type Online=(key:Board)=>Promise<Standings>
-export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testing:boolean,login:()=>void){
+export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testing:boolean,login:()=>void,options:Omit<LeagueOptions,'testing'|'login'>){
  panel.className='rank-room rush-panel'
- panel.innerHTML=`<article>${menuHeader('goals','랭킹','전체 서버 · 누적 기록',s)}
-  <nav aria-label="랭킹 종목">${boards.map(k=>'<button data-board="'+k+'">'+titles[k]+'</button>').join('')}</nav>
+ panel.innerHTML=`<article>${menuHeader('goals','랭킹','전체 서버 · TOP 100',s)}
+  <nav aria-label="랭킹 종목">${boards.map(k=>'<button data-board="'+k+'">'+titles[k]+'</button>').join('')}<button data-league>검증전</button></nav>
   <div class="rank-toolbar"><b></b><span role="status"></span>
-   <button aria-label="랭킹 새로고침">${refresh}</button>
+   <button type="button" class="rank-skip" hidden>끝으로</button><button aria-label="랭킹 새로고침">${refresh}</button>
   </div>
   <div class="rank-content"></div><div class="rank-personal"></div>
  </article>`
  const find=(q:string)=>panel.querySelector<HTMLElement>(q)!
  const content=find('.rank-content'),foot=find('.rank-personal'),bar=find('.rank-toolbar')
- const stamp=bar.querySelector('span')!,reload=bar.querySelector('button')!
+ const stamp=bar.querySelector('span')!,reload=bar.querySelector<HTMLButtonElement>('[aria-label="랭킹 새로고침"]')!
+ const jump=find('.rank-skip') as HTMLButtonElement
+ const refreshJump=()=>{
+  const top=content.scrollTop>content.scrollHeight*.48
+  jump.textContent=top?'↑ 처음':'↓ 끝'
+  jump.setAttribute('aria-label',top?'첫 순위로 이동':'마지막 순위로 이동')
+ }
+ jump.onclick=()=>{content.scrollTop=content.scrollTop>content.scrollHeight*.48?0:content.scrollHeight;refreshJump()}
+ content.onscroll=refreshJump
  const tabs=[...panel.querySelectorAll<HTMLButtonElement>('[data-board]')]
  const cache=new Map<Board,Standings>(),requests=new Map<Board,Promise<Standings>>()
- let current:Board='stage'
+ let current:Board|'league'='stage'
+ const challenge=find('[data-league]')
  function info(key:Board){
   return `<div class="rank-info"><b>${labels[key]} 기준</b>${hint[key]}
-   <small>Google 계정별로 자동 생성된 별칭을 사용해요. 동점은 공동 순위로 표시하고, 다음 순위는 동점자 수만큼 건너뛰어요.</small></div>`
+   <small>공동 순위는 다음 순위에서 건너뛰어요. 누적 기록은 참고용이며 경쟁 보상에서 제외돼요.</small></div>`
  }
  function offline(key:Board){
   const mine=scorecard(s)??{stage:0,power:s.run.peak,wins:0,runs:0,pilot:s.run.pilot}
@@ -140,10 +150,14 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   foot.append(message)
   stamp.textContent=new Date(table.checked).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 조회'
   bar.querySelector('b')!.textContent=rows.length<boardSize?'참가 '+number(rows.length)+'명':'상위 '+boardSize+'명'
+  jump.hidden=rows.length<=12;refreshJump()
   play(content.firstElementChild,[{opacity:.45,translate:'0 6px'},{opacity:1,translate:'0 0'}],210)
  }
  async function select(key:Board,fresh=false){
   current=key
+  challenge.setAttribute('aria-pressed','false')
+  jump.hidden=true;reload.hidden=!load
+  reload.onclick=()=>void select(key,true)
   tabs.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.board===key)))
   if(!fresh)content.scrollTop=0
   if(!fresh)reload.disabled=false
@@ -179,6 +193,14 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   }
  }
  tabs.forEach((btn,i)=>btn.onclick=()=>{if(boards[i]!==current)void select(boards[i])})
- reload.onclick=()=>void select(current,true)
- void select(current)
+ const viewLeague=()=>{
+  current='league'
+  content.scrollTop=0;jump.hidden=true
+  challenge.setAttribute('aria-pressed','true')
+  tabs.forEach(btn=>btn.setAttribute('aria-pressed','false'))
+  showLeague(content,foot,bar,{...options,testing,login},refreshJump)
+ }
+ challenge.onclick=()=>{if(current!=='league')viewLeague()}
+ if(options.focus)viewLeague()
+ else void select(current)
 }

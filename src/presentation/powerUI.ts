@@ -52,11 +52,24 @@ export function cutMission(g:Game){
    const trace=g.trace,relay=Number.isFinite(g.nextRelay),alert=trace.mark&&!trace.mark.resolved
    const event=Math.min(g.nextRelay,trace.next)
    const hint=alert?'지금 방향을 바꿔요!':g.boss?g.objective:!Number.isFinite(event)?'마지막까지 생존하세요':(relay&&event===g.nextRelay?'전원 가동':'예측탄')+' '+Math.max(0,Math.ceil(event-g.t))+'초 전'
-   return '주간 서버 · '+g.weekly.label+'<div>'+hint+'</div>'
+   return (g.weekly.ranked?'': '주간 서버 · ')+g.weekly.label+'<div>'+hint+'</div>'
   }
   const route=(g.t>=3?guideMission(g):'')||routeMission(g)
   if(route)return route
-  const danger=g.boss?.guardian?.danger
+  const boss=g.boss,opening=g.finalRules?.opening
+  if(boss?.id===10&&opening&&g.relayCount>=opening.cuts&&g.t>=300+opening.after-10){
+   const left=Math.ceil(300+opening.after-g.t)
+   const hint=g.counterBonus?'반격 +'+g.counterBonus+'% · '+Math.ceil(g.openingUntil-g.t)+'초':
+    left>0?'반격 해금 '+left+'초 전':'패턴 회피 시 반격 +'+opening.bonus+'%'
+   return hint+'<div>'+g.objective+'</div>'
+  }
+  if(!boss&&g.t-g.lastLevelAt>=16&&g.t<290&&g.manual&&!g.practice){
+   const wait=Math.max(0,Math.ceil(g.nextPassive-g.t))
+   const next=g.nextRelay<=g.nextPassive&&g.nextRelay<Infinity?'전원 가동 '+Math.ceil(g.nextRelay-g.t)+'초 전':
+    g.sparePassive?(wait?'패시브 드롭 '+wait+'초 후부터':'다음 처치 · 패시브 드롭'):'다음 Lv.까지 XP '+Math.max(0,g.need-g.xp)
+   return next+'<div>'+g.objective+'</div>'
+  }
+  const danger=boss?.guardian?.danger
   return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+g.objective+'</div>'
  }
  const preview=g.t<r.start

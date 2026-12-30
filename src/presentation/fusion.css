@@ -1,0 +1,34 @@
+/* Inventory dialogs share the same hit targets and item art as dismantling. */
+body dialog.salvage.forge.menu-detail[open]{width:min(95vw,464px);gap:9px}
+.forge-preview,.forge-tabs,.forge-choose{display:flex;align-items:center;gap:6px}
+.forge-preview{padding:10px 8px;background:linear-gradient(106deg,#11133d,#262153 57%,#3a2168);border:1px solid #8980d3;border-radius:13px;text-align:center}
+body .forge-preview .tiny-gear{position:relative;flex:none;width:clamp(46px,13.8vw,64px);aspect-ratio:1}
+body dialog.salvage.forge .swap-signal{display:none}
+.forge-preview>div:nth-child(2){flex:1;display:grid;gap:4px;line-height:1.2}
+body dialog.salvage.forge .forge-preview b{color:white!important;font-size:1.1em}
+body dialog.salvage.forge .forge-preview small{font-size:.92em;color:#e0dcff}
+body dialog.salvage.forge .forge-preview .tiny-gear:last-child{filter:drop-shadow(0 0 7px #c7abff40)}
+.forge-tabs button,.forge-choose>b{flex:1}
+body dialog.salvage.forge .forge-choose>b{text-align:left;color:#a1ffec!important}
+body dialog.salvage.forge.menu-detail .forge-tabs button[aria-pressed=true]{background:linear-gradient(#4a99ca,#3469ba)!important;border-color:#a2f9ff}
+body dialog.salvage.forge.menu-detail .salvage-row b.forge-count{width:1.2em;font:inherit;font-weight:bold;text-align:center;color:#ffeb95!important}
+body dialog.salvage.forge.menu-detail .forge-grade{font:inherit;font-weight:600;white-space:nowrap}
+body dialog.salvage.forge.menu-detail .forge-preview em.forge-grade{font-size:1.06em}
+body dialog.salvage.forge.menu-detail .salvage-row{gap:5px}
+body dialog.salvage.forge .salvage-row [data-pick]{min-width:0;gap:5px}
+body dialog.salvage.forge .salvage-row button[data-pick]>div:nth-child(2){min-width:0;line-height:1.22;word-break:keep-all;overflow-wrap:anywhere}
+.forge-cost,.forge-alert{padding:8px;text-align:center;color:#99ffe5;background:#101542;border-radius:10px;word-break:keep-all}
+.forge-alert{background:#522141;color:#ffd9ba}
+body dialog.salvage.forge .salvage-cta button{font-size:1.02em}
+body dialog.salvage.forge .salvage-cta [data-take]{flex:1.25}
+body dialog.salvage.forge .salvage-cta [data-cancel]{min-width:6em}
+body dialog.salvage.forge .salvage-list{min-height:72px}
+body dialog.salvage.forge .salvage-list .salvage-row div:not(.tiny-gear) small{color:#dfe5ff}
+@media(max-height:690px),(max-width:352px){
+ body dialog.salvage.forge.menu-detail[open]{gap:6px;padding:9px}
+ body dialog.salvage.forge.menu-detail .salvage-row{padding:4px;gap:3px}
+ body dialog.salvage.forge.menu-detail .salvage-row button{min-width:40px;min-height:42px}
+ .forge-preview{padding:7px 5px}
+ .forge-cost,.forge-alert{padding:6px}
+}
+@media(max-height:485px){body dialog.salvage.forge.menu-detail[open]{overflow:auto;display:block}body dialog.salvage.forge.menu-detail[open]>*{margin-bottom:6px}}

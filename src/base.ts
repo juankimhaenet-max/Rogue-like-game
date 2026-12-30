@@ -1,4 +1,6 @@
+import {byteSize,capacityHint,encode} from './infrastructure/profileCodec'
 import {readiness} from './presentation/bossReadiness'
+import {temper,wornLevels} from './domain/gearCatalog'
 import {bossBonus,bossLoadout,bossRules} from './domain/sortieBoss'
 import {rewardMoment} from './presentation/celebrations'
 import {celebrate,aqua,amber,pink} from './presentation/feedback'
@@ -6,6 +8,7 @@ import {pop} from './presentation/motion'
 import {attachReport,menuHeader,amount} from './presentation/menuHeader'
 import {canInvest,routeHint,gates} from './domain/progression'
 import {decision} from './presentation/decision'
+import {chooseFusion,rapidFusion} from './presentation/fusion'
 import {salvage} from './presentation/salvage'
 import {partsFor} from './domain/pilotGrowth'
 import {lobbyIcon} from './presentation/lobbyArt'
@@ -65,25 +68,23 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const list=el('.catalog'),side=el('.detail')
  const confirmBuild=(title:string,message:string,action:string,run:()=>string|false)=>{
   decision(tab===4?'bolt':'bag',title,message,action,()=>{
-   const before=s.next,result=run()
+   const result=run()
    notice=result||'보유 재화와 장비를 다시 확인하세요.'
    if(result)save()
    render(true,true)
-   if(result&&s.next>before){
-    const piece=sheet?s.bag.find(x=>x.uid===uid):undefined
-    const target=panel.querySelector(piece?'.gear-summary .gear-art':'.gear-bar b')
-    celebrate(target,piece?grades[piece.rank]+' 합성':(s.next-before)+'회 합성',piece?colors[piece.rank]:amber)
-    const best=s.bag.filter(g=>g.uid>=before).sort((a,b)=>b.rank-a.rank)[0]
-    if(best)rewardMoment({key:'fusion-gear',title:grades[best.rank]+' 합성!',detail:gear[best.id].name+(s.next-before>1?' · 총 '+(s.next-before)+'회':''),
-     tone:colors[best.rank],art:gearArt(best.id),size:best.rank>=5?2:1})
-   }
   })
   return 'exit'
  }
- const mergeAll=()=>{
-  const copy=structuredClone(s),n=M.bulk(copy)
-  if(!n)return '합성할 장비가 부족해요'
-  return confirmBuild('일괄 합성','일반~희귀 여분 장비로 '+n+'회 합성\n가방 '+s.bag.length+'개 → '+copy.bag.length+'개\n장착·잠금·프리셋 장비는 남겨 둬요.','합성하기',()=>M.bulk(s)+'회 합성 완료')
+ const afterFusion=(msg:string,piece?:M.Gear,count=0)=>{
+  notice=msg
+  if(piece){uid=piece.uid;save()}
+  if(sheet&&!s.bag.some(g=>g.uid===uid))sheet=false
+  render()
+  if(!piece)return
+  const title=grades[piece.rank]+' 합성'
+  celebrate(panel.querySelector(sheet?'.gear-summary .gear-art':'.gear-bar b'),title,colors[piece.rank])
+  rewardMoment({key:'fusion-gear',title:title+'!',detail:gear[piece.id].name+' +'+piece.lv+(count>1?' · 총 '+count+'회':''),
+   tone:colors[piece.rank],art:gearArt(piece.id),size:piece.rank>=5?2:1})
  }
  const text=(t:string,parent=side)=>{const p=document.createElement('div');p.innerHTML=t;parent.append(p);return p}
  const btn=(label:string,fn:()=>unknown,where:HTMLElement=side,disabled=false,on=false)=>{
@@ -115,13 +116,19 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  }
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
- const spareBySlot=new Map<number,number>()
+ const spareBySlot=new Map<number,number>(),identical=new Map<number,number>()
+ let canMerge=false
  for(const g of s.bag)if(!crafted(g.id)&&M.spare(s,g)){
   const key=g.rank*slots.length+gear[g.id].slot
   spareBySlot.set(key,(spareBySlot.get(key)||0)+1)
+  if(!canMerge&&!g.lv&&g.rank<3){
+   const code=g.id*3+g.rank,n=(identical.get(code)||0)+1
+   identical.set(code,n)
+   if(n>=rules.fusion[g.rank])canMerge=true
+  }
  }
- const available=(g:M.Gear)=>(spareBySlot.get(g.rank*slots.length+gear[g.id].slot)||0)+Number(crafted(g.id)&&M.spare(s,g))
- const forge=(g:M.Gear)=>g.rank<M.maxRank&&M.spare(s,g)&&s.core>=rules.cores[g.rank]&&available(g)>=rules.fusion[g.rank]
+ const available=(g:M.Gear)=>(spareBySlot.get(g.rank*slots.length+gear[g.id].slot)||0)+Number(crafted(g.id)||!M.spare(s,g))
+ const forge=(g:M.Gear)=>g.rank<M.maxRank&&!g.lock&&available(g)>=rules.fusion[g.rank]
  if(tab===0){
  dress(s)
  if(uid!==undefined&&!s.bag.some(x=>x.uid===uid))uid=s.bag[0]?.uid
@@ -189,7 +196,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  dropdown(['전체 세트',...sets.map(d=>d.name)],view.set+1,i=>{view.set=i-1;uid=undefined},controls).setAttribute('aria-label','가방 세트')
  const inv=arrange(s,view,forge,swap)
  const summary=sortNames[view.sort]+(view.reverse?' ↑':'')+' · '+inv.length+'개'+(view.hideWorn?' · 장착 숨김':'')
- if(!notice&&s.bag.length)el('.note').textContent=summary+'　/　장비를 눌러 비교'
+ if(!notice&&s.bag.length){
+  const warning=s.bag.length>=20000?capacityHint(byteSize(encode(s))):''
+  el('.note').textContent=warning||summary+'　/　장비를 눌러 비교'
+ }
 
  const grid=text('',list);grid.className='gear-grid'
  const piles=new Map<string,M.Gear[]>()
@@ -219,11 +229,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  }
  const tools=document.createElement('div');tools.className='bag-tools'
  el('.columns').after(tools)
- const canMerge=Array.from(spareBySlot).some(([key,n])=>{
-  const tier=Math.floor(key/slots.length)
-  return tier<3&&n>=rules.fusion[tier]
- })
- btn('일괄 합성',mergeAll,tools,!canMerge)
+ btn('일괄 합성',()=>rapidFusion(s,afterFusion),tools,!canMerge).setAttribute('aria-haspopup','dialog')
  const outfitText=(set:number)=>set<0?'':sets[set].name+' 발동 · '
  const change=(next:typeof current)=>{
   if(next.load.some((id,i)=>id&&!s.bag.some(g=>g.uid===id&&gear[g.id].slot===i)))return false
@@ -233,7 +239,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  }
  const recommend=(plan:typeof current,manual=false)=>{
   if(plan.load.every((v,i)=>v===s.load[i]))return '현재 장비가 이 조건에 가장 좋아요.'
-  const trade=bossLoadout({...s,load:plan.load}).percent<boss.percent||plan.damage<current.damage||plan.power<current.power||current.set>=0&&current.set!==plan.set
+  const trade=plan.boss<current.boss||plan.survival<current.survival||plan.lobby<current.lobby||plan.final<boss.percent||plan.damage<current.damage||plan.power<current.power||current.set>=0&&current.set!==plan.set
   if(trade||manual)return confirmBuild('장착할 장비 확인',changes(s,current,plan),'교체하기',()=>change(plan))
   return change(plan)
  }
@@ -309,48 +315,56 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  btn(g.lock?'잠금 해제':'잠금',()=>{g.lock=!g.lock},row)
  const parts=partsFor(g.rank)
  btn('분해 · 부품 +'+parts,()=>split(g),row,!M.spare(s,g))
- text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음')+'<br>전투 추가 피해 +'+M.fieldPower(s)+'% → +'+M.fieldPower(after)+'%'+
+ const totalLevels=wornLevels(s)
+ text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음')+'<br>로비 피해 +'+temper(totalLevels)+'% → +'+temper(wornLevels(after))+'%<br>전투 추가 피해 +'+M.fieldPower(s)+'% → +'+M.fieldPower(after)+'%'+
   '<br>최종 보스 피해 보너스 +'+boss.percent+'% → +'+bossLoadout(after).percent+'%')
  let max=g.lv
- while(max<cap&&s.gold>=M.price(max+1).gold-M.price(g.lv).gold&&s.alloy>=M.price(max+1).alloy-M.price(g.lv).alloy)max++
- const info=(n:number)=>{let a=M.price(n),b=M.price(g.lv);return (a.gold-b.gold)+' G · 다이아 '+(a.alloy-b.alloy)}
+ for(;max<cap;max++){
+  const cost=M.upgradeCost(g,max+1)
+  if(s.gold<cost.gold||s.alloy<cost.alloy)break
+ }
+ const info=(n:number)=>{
+  const cost=M.upgradeCost(g,n)
+  return '골드 '+cost.gold.toLocaleString('ko-KR')+' · 다이아 '+cost.alloy.toLocaleString('ko-KR')
+ }
  text('전투 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · '+(g.rank>M.mythicRank?'초월 파동 +'+(g.rank-M.mythicRank):'초월부터 파동 발생'))
+ text('<b>강화</b>　골드 '+s.gold.toLocaleString('ko-KR')+' · 다이아 '+s.alloy.toLocaleString('ko-KR')+' 보유').className='gear-purse'
  const upgrades=[...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])].sort((a,b)=>a-b)
  for(const n of upgrades)if(n>g.lv){
-  const preview=worn?'　보스 피해 +'+(boss.percent-bossBonus(g.lv)+bossBonus(n))+'%':''
+  const preview=worn?'<br>로비 피해 +'+temper(totalLevels-g.lv+n)+'% · 최종 보스 피해 +'+(boss.percent-bossBonus(g.lv)+bossBonus(n))+'%':''
   const b=btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+preview+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>{
    return M.upgrade(s,g,n)?d.name+' +'+n+' 강화 완료':false
   },side,n>max)
   b.className='gear-improve'
  }
  if(max===g.lv&&g.lv<cap){
-  const next=M.price(g.lv+1),current=M.price(g.lv)
-  const cost={gold:next.gold-current.gold,blue:next.alloy-current.alloy,red:0}
+  const next=M.upgradeCost(g,g.lv+1)
+  const cost={gold:next.gold,blue:next.alloy,red:0}
   btn('강화 재화 얻기 ›',()=>{
    ask({title:d.name+' +'+(g.lv+1),cost,screen:'gear',item:g.uid})
    return 'exit'
   },side).className='gear-funds'
  }
  btn('초기화 · '+M.price(g.lv).gold+' G / 다이아 '+M.price(g.lv).alloy+' 반환',()=>M.upgrade(s,g,0),side,!g.lv)
- const mat=M.materials(s,g)
  if(g.rank<M.maxRank){
-  const size=rules.fusion[g.rank],cost=rules.cores[g.rank],to=grades[g.rank+1]
-  const why=g.lock?'잠금 해제 후 합성 가능':!M.spare(s,g)?'장착 및 편성 해제 필요':'같은 부위 '+available(g)+'/'+size
-  btn('합성 → '+to+' · '+why+(cost?'<br>레드다이아 '+cost:''),()=>{
-   return confirmBuild(to+' '+d.name,mat.map(x=>gear[x.id].name+' #'+x.uid).join(' + ')+'\n'+(cost?'레드다이아 '+cost+'개 소모 · ':'')+'강화 비용 반환','합성하기',()=>{
-    if(!M.consume(s,mat))return false
-    uid=s.next-1;return to+' '+d.name+' 합성 완료'
-   })
-  },side,!forge(g))
+  const size=rules.fusion[g.rank],to=grades[g.rank+1]
+  const why=g.lock?'잠금 해제 후 가능':'같은 부위 재료 '+(available(g)-1)+'/'+(size-1)
+  const open=btn('합성 → '+to+' · '+why,()=>chooseFusion(s,g,afterFusion),side,!forge(g))
+  open.className='gear-fuse'
+  open.setAttribute('aria-haspopup','dialog')
   const batch=M.fusionBatch(s,g),count=batch.length/size
-  if(count>1)btn(to+' '+count+'개 한 번에 합성 · 레드다이아 '+count*cost,()=>{
-   const totals=new Map<string,number>()
-   for(const x of batch)totals.set(gear[x.id].name,(totals.get(gear[x.id].name)||0)+1)
-   const preview=Array.from(totals,([name,n])=>name+' ×'+n).join(', ')
-   return confirmBuild(to+' '+count+'개 합성',grades[g.rank]+' '+slots[slot]+' '+batch.length+'개와 레드다이아 '+count*cost+'개를 사용해 '+to+' '+count+'개를 만들까요?\n소모 장비 · '+preview+'\n강화·잠금·편성·장착·조립 장비는 제외됩니다.','합성하기',()=>{
-    if(!M.fuseBatch(s,batch))return false
-    uid=s.next-count;return to+' '+count+'개 합성 완료'
+  if(count>1)btn(to+' '+count+'개 한 번에 합성',()=>{
+   const totals=(list:M.Gear[])=>{
+    const names=new Map<string,number>()
+    for(const x of list)names.set(gear[x.id].name,(names.get(gear[x.id].name)||0)+1)
+    return Array.from(names,([name,n])=>name+' ×'+n).join(', ')
+   }
+   const keep=batch.filter((_,i)=>i%size===0),used=batch.filter((_,i)=>i%size!==0)
+   decision('bag',to+' '+count+'개 합성',to+' 승급 · '+totals(keep)+'\n소모 '+used.length+'개 · '+totals(used)+'\n강화·잠금·편성·장착·조립 장비는 제외돼요. 소모 장비는 복구할 수 없어요.','합성하기',()=>{
+    if(!M.fuseBatch(s,batch)){afterFusion('가방에 변동이 있어요. 재료를 다시 확인하세요.');return}
+    afterFusion(to+' '+count+'개 합성 완료',g,count)
    })
+   return 'exit'
   })
  }else text('★ '+grades[g.rank]+' · 최고 등급')
  }
@@ -361,11 +375,15 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
    text(setCard(s,set,counts[set],pieces,true))
    btn('같은 세트 모아 보기',()=>{view.set=set;view.slot=view.rank=-1;view.hideWorn=false;uid=undefined;sheet=false;render(false);return 'exit'})
   }else{
-   text('<b>자동 장착 기준</b>　같은 세트 8부위를 착용하면 효과가 발동해요. 등급이 달라도 괜찮아요.')
+   text('<b>목표별 추천</b>　자동 장착은 기본 전투력 기준이에요. 보스가 버티면 최종 보스, 먼저 쓰러지면 생존 추천을 비교해 보세요.')
    const gearPlan=equipPlan(s,hero),sortie=equipPlan(s,hero,'sortie').best
-   const plans=text('');plans.className='set-row'
-   for(const [name,plan] of [['기본 전투력',gearPlan.best],['전투 추가 피해',sortie]] as const)
-    btn(name+'<br>'+(name==='기본 전투력'?amount(plan.power):plan.damage+'%'),()=>recommend(plan,true),plans,plan.load.join()===s.load.join())
+   const plans=text('');plans.className='set-row build-goals'
+   const offense=equipPlan(s,hero,'boss').best,defense=equipPlan(s,hero,'survival').best
+   for(const [name,plan,value] of [['기본 전투력',gearPlan.best,amount(gearPlan.best.power)],['전투 추가 피해',sortie,'+'+sortie.damage+'%'],['최종 보스',offense,'+'+offense.boss+'%'],['생존',defense,defense.survival+' HP']] as const){
+    const same=plan.load.join()===s.load.join()
+    btn(name+' · '+value+'<br><small>'+(same?'착용 중':plan.set<0?'혼합 장비':sets[plan.set].name)+'</small>',()=>recommend(plan,true),plans,same)
+   }
+   text('최종 보스는 상시 적용되는 추가 피해와 강화·보스 특화 효과를 곱한 수치예요. 생존은 30 피해 기준으로 체력·방어·회피를 반영한 예상치예요. 조건부 효과는 제외해요.<br>같은 세트 8부위를 착용하면 등급에 관계없이 발동해요.')
    for(const {d,i} of sets.map((d,i)=>({d,i})).sort((a,b)=>counts[b.i]-counts[a.i]||Number(!!gearPlan.families[b.i])-Number(!!gearPlan.families[a.i]))){
     text(setCard(s,i,counts[i],pieces))
     const line=text('');line.className='set-row'

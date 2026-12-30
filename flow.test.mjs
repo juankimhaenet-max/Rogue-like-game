@@ -69,8 +69,9 @@ console.log('PASS · upgrades, equipment, forging and retries keep the live enco
 for(const autoFuse of [false,true]){
  const s=m.initial()
  s.autoFuse=autoFuse
- // Refunds from auto-fusion must be included in the actual balance changes.
- for(let i=0;i<3;i++)m.give(s,0).lv=1
+ // Auto-fusion is limited to identical spare pieces and never eats upgrades.
+ const kept=Array.from({length:3},()=>m.give(s,0));for(const g of kept)g.lv=1
+ for(let i=0;i<3;i++)m.give(s,0)
  const first=s.next
  const g=new m.Game(s.up,()=>{},0,0,s)
  g.t=123;g.gold=43;g.elite=2;g.kills=480
@@ -82,9 +83,10 @@ for(const autoFuse of [false,true]){
  assert(report.gains.items>=7)
  assert.equal(report.gains.items+report.gains.fused,s.next-first)
  assert.equal(report.gains.fused>0,autoFuse)
+ assert(kept.every(x=>s.bag.includes(x)&&x.lv===1))
  assert.equal(m.settleSortie(s,g),undefined)
 }
-console.log('PASS · actual settlement including fusion refunds and a single receipt')
+console.log('PASS · actual settlement protecting enhanced items and a single receipt')
 
 // A fractional pet rank must improve the next volley, not disappear on rounding.
 const supportDamage=[]

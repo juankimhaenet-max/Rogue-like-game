@@ -52,7 +52,8 @@ export class ServerTrace{
   if(inside(g)){
    // Armour, evasion and existing shields work exactly as for enemy attacks.
    const damageBefore=g.circuit.lost
-   g.circuit.hurt(Math.min(g.max*rules.limit,rules.damage[this.tier]*Math.sqrt(g.threat)))
+   const limit=this.tier===4&&!this.schedule?rules.agiLimit*rules.agiSkirmish[g.mission.chapter]:rules.limit
+   g.circuit.hurt(Math.min(g.max*limit,rules.damage[this.tier]*Math.sqrt(g.threat)))
    if(g.circuit.lost>damageBefore){g.lastImpact='trace';this.disruptedUntil=t+rules.disrupt[this.tier]}
    return
   }

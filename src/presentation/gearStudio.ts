@@ -111,7 +111,10 @@ export function changes(s:Profile,a:Plan,b:Plan){
  const summary=list.map(g=>gear[g.id].name+' +'+g.lv).join(', ')
  const effect=a.set===b.set?'':(a.set<0?'':sets[a.set].name+' 효과 해제\n')+(b.set<0?'':sets[b.set].name+' 효과 발동\n')
  return `기본 전투력　${amount(a.power)} → ${amount(b.power)}
+로비 강화 피해　+${a.lobby}% → +${b.lobby}%
 전투 추가 피해　${a.damage}% → ${b.damage}%
+최종 보스 총 보너스　+${a.boss}% → +${b.boss}%
+생존 예상　${a.survival} → ${b.survival} HP
 최종 보스 피해 보너스　+${bonus(a)}% → +${bonus(b)}%
 ${effect}
 교체 ${list.length}개 · ${summary}`

@@ -45,7 +45,7 @@ function play(hero,upgrade,n,build=profile,input){
   if(g.t<=300+1e-7)maxAtBoss=g.maxedWeapons
   if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
  }
- let minHealth=1,bossEntry=0,contacts=0
+ let minHealth=1,bossEntry=0,contacts=0,hpAt60=null
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
  // One large pickup can create several choices at the same game time.
  // Budget extra iterations for menus, and reject incomplete runs.
@@ -95,6 +95,7 @@ function play(hero,upgrade,n,build=profile,input){
   }
   if(g.t>=300){
    if(!at){at=g.t;bossEntry=round(100*g.hp/g.max);contacts=g.circuit.contacts}
+   if(hpAt60===null&&g.t>=360-1e-7&&g.boss?.id===10)hpAt60=round(100*g.boss.hp/g.boss.max)
    const cast=g.boss?.guardian?.cast
    if(cast&&cast!==prev){casts++;prev=cast}
   }
@@ -107,7 +108,7 @@ function play(hero,upgrade,n,build=profile,input){
   return {hero,fullAt,won:g.won,t:round(g.t),hp:round(g.hp),lv:g.lv,kills:g.kills,first:round(firstOffer),
    maxAtBoss,reachedBoss:g.t>=300-1e-7,lastCause:g.lastImpact??null,cuts:g.relayCount,
    skills:g.circuit.evo.size,evolved:g.evolutions.size,
-   hits,damage:round(g.circuit.lost),orders,picks,timings,casts,bossEntry,routes:g.power.count,finish:Number(g.power.fired),
+   hits,damage:round(g.circuit.lost),orders,picks,timings,casts,bossEntry,hpAt60,openings:g.openings||0,boost:g.power.boost,routes:g.power.count,finish:Number(g.power.fired),
    expired:g.timedOut&&!g.won,bossHits:at?g.circuit.contacts-contacts:0,
    remaining:g.won?0:g.boss?.id===10?round(g.boss.hp*100/g.boss.max):null}
  }

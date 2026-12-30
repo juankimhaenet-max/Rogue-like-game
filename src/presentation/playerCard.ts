@@ -1,7 +1,7 @@
 import {crewGates} from '../domain/crewAccess'
 import type {AccountSave} from '../cloud'
 import {heroes,type Profile} from '../meta'
-import {level,rules} from '../domain/campaign'
+import {difficulties,level,rules} from '../domain/campaign'
 import {avatarReady,frameReady,frames,highestClear,validName,type Identity} from '../domain/identity'
 import {allCombos} from '../domain/arsenal'
 import {records,weekOf} from '../domain/weekly'
@@ -47,6 +47,10 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
   const w=s.weekly,history=records(w,weekOf()),score=Math.max(0,...history.flat().map(card=>card?.points??0))
   const rows=[['최고 스테이지 돌파',highestClear(s.run.best)],['최고 기본 전투력',count(s.run.peak)],['전투 승리 / 정산',count(s.wins)+' / '+count(s.runs)],
    ['한 판 최다 처치',count(s.goals.record)],['전투 최장 생존',time(s.best)],['누적 처치',count(s.goals.total)],['발견한 진화',s.evolutionLog.found.length+' / '+allCombos.length],['환생',count(s.run.cycles)+'회']]
+  const times=Object.entries(s.times).map(([key,r])=>{
+   const n=Number(key),stage=n%rules.chapters.length,tier=Math.floor(n/rules.chapters.length)
+   return '<li><b>'+difficulties[tier].name+' '+(stage+1)+'장</b><span>'+heroes[r.hero].name+' · 평균 +'+Number(r.average.toFixed(2))+'</span><strong>'+(r.ms/1000).toFixed(2)+'초</strong></li>'
+  })
   d.innerHTML=`<div class="card-top"><h2>내 프로필</h2><button data-close aria-label="닫기">×</button></div>
    <div class="card-body">
    <div class="player-id"><button data-edit aria-label="프로필 사진 변경">${avatar(s)}</button>
@@ -55,6 +59,9 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
    <div class="account-line"><div><b>${testing?'테스트 모드':account?'Google 계정':'계정 연동'}</b><small></small></div>
     ${testing?'':'<button data-connect>'+(account?'계정 관리':'연동하기')+'</button>'}</div>
    <div class="record-grid">${rows.map(([label,value])=>'<div><small>'+label+'</small><b>'+value+'</b></div>').join('')}</div>
+   <details class="clear-times"><summary>최종 보스 최단 격파 · ${times.length} / ${difficulties.length*rules.chapters.length}</summary>
+    <div class="time-guide">보스가 등장한 뒤 처치하기까지 걸린 시간과 당시 장비의 평균 강화 단계예요. 난이도와 챕터별로 가장 빠른 승리만 기록해요.</div>
+    <ol>${times.join('')||'<li>이번 업데이트 이후 첫 승리부터 기록해요.</li>'}</ol></details>
    <button class="profile-week" data-week><div>주간 서버　›<small>${w.unlocked?'이번 주 최고 '+count(score)+'점 · 트리오 '+w.trios+'회':'영원 장비 1개 획득 시 개방'}</small></div>
    <div>${w.careers.map((r,i)=>weeklyBadge(i,r.badge)).join('')}</div></button>
    </div>`

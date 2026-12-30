@@ -1,3 +1,4 @@
+import {difficulties,endStage,rules} from './campaign'
 import type {Profile} from '../meta'
 
 export const freshGoals=()=>({day:'',daily:[] as number[],claimed:[] as number[],auto:0,time:0,kills:0,total:0,record:0})
@@ -27,8 +28,15 @@ export function goals(s:Profile){
  add(3,1,'최종 보스 첫 승리',s.wins,1,0,0,1,3)
  ;[5,30,120,600].forEach((n,i)=>add(20+i,1,'전투 누적 '+n+'분',s.seconds/60,n,200*(i+1),5*(i+1)))
  ;[1,5,15,30,60,90,120,150,180,210,240,270,300].forEach((n,i)=>add(30+i,2,n%30?n+'구역 돌파':n/30+'장 해방',s.run.best,n,100*(i+1),3,i<3?0:2))
+ // The permanent frontier spans every difficulty and survives map revisits
+ // and rebirth. Reserve a new ID range so old claimed rewards stay claimed.
+ difficulties.slice(1).forEach(({name},i)=>{
+  const start=(i+1)*endStage
+  for(const [step,n,label] of [[0,1,'첫 돌파'],[1,5*rules.length,'5장 해방'],[2,endStage,'10장 해방']] as const)
+   add(100+i*3+step,2,name+' '+label,s.run.best-start<0?0:s.run.best-start,n,500*(i+2)*(step+1),5*(step+1),2+step,step)
+ })
  add(0,3,'한 번의 전투에서 100마리',g.record,100,0,0,1,3)
- add(1,3,'한 번의 전투에서 5,000마리',g.record,5000,0,0,1,3)
+ add(1,3,'한 번의 전투에서 3,500마리',g.record,3500,0,0,1,3)
  ;[500,2500,10000,50000,200000,1000000].forEach((n,i)=>add(50+i,3,'누적 '+n.toLocaleString('ko-KR')+'마리 처치',g.total,n,250*(i+1),5*(i+1)))
  ;[1,5,10,20,30,40,50,58,66,74,82].forEach((n,i)=>add(60+i,4,'장비 '+n+'종 발견',seen,n,100*(i+1),3+i,1))
  return tasks

@@ -1,5 +1,4 @@
-// Local, disposable guest profiles. These probes report observations even if
-// a known issue is present. Do not turn undesired behavior into a passing test.
+// Disposable guest profiles and an isolated, deterministic input stream.
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
@@ -54,6 +53,7 @@ const guest=reload=>async(p,{step,tap,shot})=>{
    return {visible:sizes.length,below40:sizes.filter(s=>s<39.95).length,smallest:Math.round(Math.min(...sizes))}
   })
   emit('lobby buttons',buttons)
+  assert(buttons.visible>0);assert.equal(buttons.below40,0)
  }
  await p.locator('.town-dock button[data-menu]').nth(2).tap()
  await step(350)
@@ -65,6 +65,9 @@ const guest=reload=>async(p,{step,tap,shot})=>{
  const hud=(await p.locator('#hud').innerText()).replace(/\s+/g,' ').slice(0,145)
  await p.locator('.pauseBtn').tap()
  await step(160)
+ const paused=await p.evaluate(()=>({raw:localStorage.ag1,now:Date.now()}))
+ const receipt=JSON.parse(paused.raw).interrupted
+ assert(receipt?.t>30)
  if(reload){
   await shot('guestDonePause')
   await p.clock.resume()
@@ -72,12 +75,53 @@ const guest=reload=>async(p,{step,tap,shot})=>{
   await p.locator('.launch,.pauseBtn:visible,[data-resume-game]:visible').first().waitFor({timeout:12000})
   await p.evaluate(()=>document.fonts.ready)
   await shot('guestDoneReload')
+  for(const [width,height] of [[320,568],[390,844]]){
+   await p.setViewportSize({width,height})
+   const rows=p.locator('.run-receipt:is([open]) :is(dt,dd)')
+   assert.equal(await rows.count(),10)
+   assert(await rows.evaluateAll(list=>list.every(x=>{
+    const {top,bottom}=x.getBoundingClientRect()
+    return top>=0&&bottom<=innerHeight&&parseFloat(getComputedStyle(x).fontSize)>=13&&x.scrollWidth<=x.clientWidth+1
+   })))
+  }
  }else{
   await tap('정산 후 종료')
   await step(400)
   await shot('guestNormalEnd')
  }
- emit(reload?'reload':'settle',{hud,saved:await saved(),lobby:await p.locator('.launch').isVisible()})
+ const data=await saved()
+ emit(reload?'reload':'settle',{hud,saved:data,lobby:await p.locator('.launch').isVisible()})
+ assert.equal(data.runs,1)
+ assert(data.record>0&&data.items>0&&data.xp>=300)
+ const loot=await p.evaluate(()=>JSON.parse(localStorage.ag1).bag)
+ if(reload){
+  assert(await p.locator('.run-receipt[open]').isVisible())
+  assert.equal(data.seconds,receipt.t)
+  await p.reload()
+  await p.locator('.launch').waitFor()
+  assert.equal(await p.locator('.run-receipt').count(),0)
+  assert.deepEqual(await saved(),data)
+ }else{
+  // Reuse this very pause. Two independent browser runs may differ by a frame.
+  assert.equal(data.seconds,receipt.t)
+  const shadow=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,
+   storageState:{cookies:[],origins:[{origin:base.origin,localStorage:[{name:'ag1',value:paused.raw}]}]}})
+  try{
+   shadow.on('pageerror',e=>errors.push(e.message))
+   await shadow.clock.setFixedTime(new Date(paused.now))
+   await shadow.goto(base.href)
+   await shadow.locator('.run-receipt[open]').waitFor({timeout:10000})
+   const recovered=await shadow.evaluate(()=>JSON.parse(localStorage.ag1))
+   const settled=await p.evaluate(()=>JSON.parse(localStorage.ag1))
+   for(const key of ['runs','seconds','boxSeconds','gold','alloy','core','best','wins','bag','seen','known','unseen'])
+    assert.deepEqual(recovered[key],settled[key],key)
+   assert.deepEqual(recovered.bag,loot)
+   assert.equal(recovered.goals.record,data.record)
+   assert.equal(recovered.run.xp,data.xp)
+   assert.equal(recovered.run.lastSortie,receipt.id)
+   assert(!recovered.interrupted)
+  }finally{await shadow.close()}
+ }
 }
 
 async function rapid(p,{step,shot}){
@@ -103,12 +147,88 @@ async function rapid(p,{step,shot}){
  const second=await state()
  await p.touchscreen.tap(x,y)
  await step(240)
- emit('two taps, 110ms',{first,second,after:await state()})
+ const after=await state()
+ emit('two taps, 110ms',{first,second,after})
+ assert.equal(second.level,first.level+1)
+ assert.deepEqual(after,second)
+ await p.touchscreen.tap(x,y)
+ await step(80)
+ assert.equal((await state()).level,second.level+1)
+ await p.keyboard.press('1')
+ await step(60)
+ assert.equal(await p.locator('section.rewards:visible .pick').count(),0)
  await shot('tapRaceAfter')
 }
+async function additions(p,{step,tap,shot}){
+ p.setDefaultTimeout(7000)
+ await p.goto(base.href);await tap('게스트로 시작')
+ await p.locator('.launch').waitFor()
+ for(const [width,height] of [[320,568],[390,844]]){
+  await p.setViewportSize({width,height});await step(300)
+  const issues=await p.evaluate(()=>{
+   const buttons=Array.from(document.querySelectorAll('button:not([disabled]),[role=button]')).filter(el=>!el.closest('[inert]')).map(el=>({el,b:el.getBoundingClientRect()})).filter(({el,b})=>b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))
+   const errors=[]
+   for(const [i,{el,b}] of buttons.entries()){
+    const name=el.getAttribute('aria-label')||el.className
+    if(Math.min(b.width,b.height)<39.95)errors.push([name,b.width,b.height])
+    for(const {el:other,b:n} of buttons.slice(i+1))if(Math.min(b.right,n.right)-Math.max(b.left,n.left)>1&&Math.min(b.bottom,n.bottom)-Math.max(b.top,n.top)>1)
+     errors.push([name,other.getAttribute('aria-label')||other.className,b.x,n.right,b.width,getComputedStyle(el).left,getComputedStyle(el).getPropertyValue('--speaker-x')])
+   }
+   return errors
+  })
+  assert.deepEqual(issues,[],'Tap regions '+width+' '+JSON.stringify(issues))
+ }
+ const fixture=async data=>{
+  await p.evaluate(d=>localStorage.ag1=JSON.stringify(d),data)
+  await p.reload();await p.locator('.launch').waitFor();await step(250)
+ }
+ await fixture({run:{last:await p.evaluate(()=>Date.now()-3600000)},times:{0:{ms:65300,average:2.5,hero:0}}})
+ const msg=await p.locator('.away-rewards').innerText()
+ assert.match(msg,/42분 적용.*구역 유지/);assert.match(msg,/골드 \+504.*다이아 \+42.*레드다이아 \+2/)
+ assert(await p.locator('.away-rewards').evaluate(e=>e.clientHeight<120&&e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))
+ await shot('retested-away')
+ await tap('방치 보상 닫기');await tap('내 프로필')
+ await p.locator('.clear-times summary').tap();await step(240)
+ assert.match(await p.locator('.clear-times li').innerText(),/이지 1장[\s\S]*키온[\s\S]*2.5[\s\S]*65.30초/)
+ assert(await p.locator('.clear-times li').evaluate(e=>[...e.children].every(n=>parseFloat(getComputedStyle(n).fontSize)>=12)))
+ await shot('retested-time')
+ for(const [lv,best,match] of [[1,0,/Lv.3 · 1-5 돌파/],[3,0,/^1-5 돌파$/],[1,5,/^Lv.3$/],[3,5,/초|준비/]]){
+  await fixture({run:{best,cleared:best},crew:[{lv,star:1,awake:0}]});await tap('스킬');await step(220)
+  assert.match(await p.locator('.move-cell[data-slot="1"] small').innerText(),match)
+ }
+ await p.goto(new URL('?bench',base).href);await p.waitForFunction(()=>window.benchmark)
+ await p.evaluate(()=>{
+  const g=window.probe=window.benchmark(0,true)
+  g.sortieId='1-a9tx'
+  Object.assign(g,{t:365,won:true,kills:2900,elite:5,bossKills:5})
+ })
+ await step(290)
+ const link=k=>p.locator('.loot-links [data-loot="'+k+'"]')
+ const runs=()=>p.evaluate(()=>window.probe.circuit.profile.runs)
+ assert.equal(await runs(),1)
+ await link('better').scrollIntoViewIfNeeded();await shot('retested-outcome')
+ for(const kind of ['discovered','outfits','better']){
+  await link(kind).tap();await step(210)
+  const sheet=p.locator('.loot-review[open]')
+  await sheet.waitFor()
+  assert(await sheet.locator('.loot-list button').count()>=1)
+  assert(await sheet.evaluate(d=>[d,...d.querySelectorAll('button')].every(e=>e.scrollWidth<=e.clientWidth+1)))
+  assert(await sheet.locator('.loot-list strong').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=12))
+  await shot('retested-'+kind)
+  await sheet.locator('button:enabled:not([data-close])').first().tap();await step(180)
+  assert(await p.locator('.gear-screen .detail').isVisible())
+  await tap('닫기');await step(130)
+  await p.locator('.back-report').tap();await step(210)
+  assert.equal(await runs(),1)
+ }
+ console.log('Mobile regions, away rewards, four skill states, record, all three loot filters and receipt return passed')
+}
 try{
+ await observe(additions)
+ if(!process.argv.includes('--extra')){
  await observe(guest(true))
  await observe(guest(false))
  await observe(rapid)
+ }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

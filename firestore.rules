@@ -1,4 +1,7 @@
 rules_version = '2';
+// neonRushLeague/{cardId} contains only an integer week/points sort key and
+// a server receipt. The account key is private to the owner for writes.
+// The verified ranking service authenticates receipts before displaying them.
 // neonRushProgress/{uid} is private. revision is a positive integer, payload is
 // the encoded game save. An optional rank map lets older clients keep saving.
 // neonRushRanks/{cardId} contains only integer stage, power, wins, runs, pilot.
@@ -42,6 +45,23 @@ service cloud.firestore {
         && request.resource.data.revision == 1;
       allow update: if isOwner(uid) && uidNotModified() && isValidSave(request.resource.data)
         && request.resource.data.revision == resource.data.revision + 1;
+    }
+    match /neonRushLeague/{cardId} {
+      // Cards are untrusted until the game server validates the receipt.
+      // Never authorize a payout from a client-written document.
+      function ownsResult() {
+        return isAuthenticated() && cardId == hashing.sha256('neonrush.ranks.v1/' + request.auth.uid).toHexString().lower();
+      }
+      function isValidResult(d) {
+        let base = int((request.time.toMillis() - 313200000) / 604800000) * 20000;
+        return d.keys().hasOnly(['mark','seal']) && d.keys().hasAll(['mark','seal'])
+          && d.mark is int && d.mark > base && d.mark <= base + 10000
+          && d.seal is string && d.seal.size() == 64 && d.seal.matches('^[0-9a-f]+$');
+      }
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit != null && request.query.limit <= 100;
+      allow create: if ownsResult() && uidUnchanged() && isValidResult(request.resource.data);
+      allow update: if ownsResult() && uidNotModified() && isValidResult(request.resource.data);
     }
     match /neonRushRanks/{cardId} {
       function ownsCard() {

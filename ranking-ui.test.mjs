@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {replay} from './server/replay.bundle.mjs'
 
 // Everything below is a disposable browser fixture. No requests to Firebase.
 const origin=process.env.RANK_TEST_ORIGIN||process.env.TEST_ORIGIN||'http://127.0.0.1:5268'
@@ -25,7 +26,7 @@ try{
   export function getAuth(){return {currentUser:null,async authStateReady(){}}}
   export class GoogleAuthProvider{setCustomParameters(){}}
   export async function signInWithPopup(auth){
-   auth.currentUser={uid:'runner',email:'test@fixture.invalid'}
+   auth.currentUser={uid:'runner',email:'test@fixture.invalid',async getIdToken(){return 'fixture-identity'}}
    return {user:auth.currentUser}
   }`,
   'firebase-firestore.js':`
@@ -77,6 +78,8 @@ try{
  const home=async()=>{await tap('로비');await step(200)}
  await open()
  assert(await $('[data-guest]').isVisible())
+ await tap('검증전')
+ assert(await $('.league-intro').isVisible())
  await tap('전투 승리');assert.match(await $('.rank-poster strong').innerText(),/0승/)
  await tap('Google로 로그인')
  await tap('Google 계정 진행도 불러오기')
@@ -89,6 +92,51 @@ try{
  const actual=await p.evaluate(()=>window.rows[0].card)
  assert.deepEqual(actual,{stage:506,wins:5,runs:18,power:22134,pilot:0})
  assert.equal(await p.evaluate(()=>window.writes),1)
+ {
+ const week=2975
+ let sent=0,posted,clientError
+ const rows=Array.from({length:100},(_,i)=>({place:i+1,id:i===99?mine:createHash('sha256').update(String(i)).digest('hex'),points:10000-i}))
+ await p.route('**/api/league',async route=>{
+  try{
+   const req=route.request(),body=req.postDataJSON()
+   assert.equal(req.headers().authorization,'Bearer fixture-identity')
+   assert.equal(body.uid,'runner')
+   if(body.action==='board')return route.fulfill({json:{week,rows,self:rows[99]}})
+   if(body.action==='start')return route.fulfill({json:{week,ticket:'fixture'}})
+   assert.equal(body.action,'finish');assert.equal(body.ticket,'fixture')
+   assert.equal(body.points,undefined);sent++
+   if(sent===1){posted=body;return route.abort()}
+   assert.deepEqual(body,posted)
+   const result=replay(week,body.inputs)
+   assert(result?.cleared)
+   return route.fulfill({json:{points:result.points,best:9901,updated:false}})
+  }catch(e){clientError=e;return route.abort()}
+ })
+ await tap('검증전')
+ await $('.league-rows .is-me').waitFor()
+ assert.equal(await $('.league-rows>div').count(),100)
+ for(const [width,height]of [[390,844],[320,568]]){
+  await p.setViewportSize({width,height})
+  await step(200)
+  assert(await $('.rank-room').evaluate(e=>[...e.querySelectorAll('article,nav,nav button,.rank-toolbar,.league-intro,.league-rows,.rank-personal')].every(n=>n.scrollWidth<=n.clientWidth+2)))
+  assert(await $('.rank-personal button').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight))
+  if(process.env.LEAGUE_SHOTS)await p.screenshot({path:'reports/verified-'+width+'.png'})
+ }
+ await tap('마지막 순위로 이동');await step(110)
+ assert(await $('.league-rows .is-me').evaluate(e=>e.getBoundingClientRect().bottom<innerHeight))
+ await tap('90초 도전 시작')
+ await p.locator('.rank-room').waitFor({state:'detached'})
+ await step(90800)
+ await $('.server-review p').filter({hasText:'다시 보낼'}).waitFor()
+ await tap('검증전 순위')
+ await tap('완주 기록 다시 보내기')
+ await $('.rank-personal p').filter({hasText:'검증 완료'}).waitFor()
+ assert(!clientError,String(clientError));assert.equal(sent,2)
+ assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.endsWith(':league-retry')).length),0)
+ assert.equal(await p.evaluate(()=>JSON.parse(window.remote.payload).runs),18)
+ await tap('스테이지');await $('.rank-mine').waitFor()
+ console.log('Verified challenge 90s completed, server replay, retry, guest, 100 entries, no ordinary win or currency payout')
+ }
  assert.match(await $('.rank-mine').innerText(),/1위/)
  assert.match(await $('.rank-mine').innerText(),/노말 7-26/)
  assert(!/비공개닉네임|test@|runner/.test(await $('.rank-room').innerText()))
@@ -115,16 +163,20 @@ try{
    const own=window.rows.find(x=>x.id===mine)
    window.rows=Array.from({length:count},(_,i)=>({
     id:'ff'+i.toString(16).padStart(62,'0'),
-    card:{stage:tied&&i>=49?506:1200-i,wins:16,runs:22,pilot:i%3,power:130000-i}
+    card:{stage:tied&&i>=99?506:1200-i,wins:16,runs:22,pilot:i%3,power:130000-i}
    })).concat(own)
   },{mine,count,tied})
   await tap('랭킹 새로고침');await step(360)
  }
- await rows(54,true)
- assert.equal(await $('[data-result]').count(),50)
- assert.match(await $('.rank-mine em').innerText(),/50위/)
- await rows(60)
- assert.match(await $('.rank-mine em').innerText(),/61위/)
+ await rows(105,true)
+ assert.equal(await $('[data-result]').count(),100)
+ assert.match(await $('.rank-mine em').innerText(),/100위/)
+ await rows(120)
+ assert.match(await $('.rank-mine em').innerText(),/121위/)
+ await tap('마지막 순위로 이동');await step(120)
+ assert(await $('.rank-content').evaluate(e=>e.scrollTop>0))
+ await tap('첫 순위로 이동');await step(120)
+ assert.equal(await $('.rank-content').evaluate(e=>e.scrollTop),0)
  for(const [width,height] of [[320,568],[375,667],[390,844],[430,932],[1280,720]]){
   await p.setViewportSize({width,height});await step(160)
   const fit=await p.evaluate(()=>{
@@ -132,7 +184,7 @@ try{
    const y=mine.getBoundingClientRect().top
    zone.scrollTop=zone.scrollHeight
    const box=mine.getBoundingClientRect()
-   const end=document.querySelector('[data-result="49"]').getBoundingClientRect()
+   const end=document.querySelector('[data-result="99"]').getBoundingClientRect()
    const checks=['.rank-room article','.rank-podium button','.rank-list button','.rank-toolbar','.rank-personal','.rank-mine','.rank-content']
    return [...document.querySelectorAll(checks.join(','))].every(el=>el.scrollWidth<=el.clientWidth+1)
     &&box.top===y&&box.bottom<innerHeight&&box.height>=41.8&&end.top>=0&&end.bottom<=box.top
@@ -165,5 +217,5 @@ try{
  assert.match(await $('.rank-room').innerText(),/테스트 모드/)
  assert.equal(await $('[data-result]').count(),0)
  assert.deepEqual(errors,[])
- console.log('Guest, login, private alias, synchronization, 1/3/50 rows, rank 61, ties, delayed requests, offline, test isolation passed')
+ console.log('Guest, login, private alias, synchronization, 1/3/100 rows, rank 121, ties, delayed requests, offline, test isolation passed')
 }finally{await b.close()}

@@ -22,6 +22,12 @@ export function wornPieces(s:Pick<Profile,'bag'|'load'>){
  }
  return pieces
 }
+// Account-wide lobby damage for worn gear only. Front-load the first few
+// levels without multiplying the late-game ceiling by eight full pieces.
+export function temper(levels:number){
+ return +(4*Math.min(5,levels)+.5*Math.max(0,Math.min(35,levels-5))+.075*Math.max(0,levels-40)).toFixed(3)
+}
+export const wornLevels=(s:Pick<Profile,'bag'|'load'>)=>wornPieces(s).reduce((n,g)=>n+(g?.lv||0),0)
 export function setsOn(s:Pick<Profile,'bag'|'load'>){
  const counts=sets.map(()=>0)
  for(const g of wornPieces(s))if(g)counts[gear[g.id].set]++

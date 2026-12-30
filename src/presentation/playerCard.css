@@ -72,3 +72,12 @@ body dialog.player-card[open] .frame-sample:not([hidden]){
 body dialog.player-card[open] .frame-sample small{display:block;font-size:max(10px,3cqw)}
 body dialog.player-card[open] .frame-sample button{width:auto;min-height:44px;padding:0 10px;color:#fff199}
 body main .beta-store.rush-panel[data-dock] button.back-editor{min-height:42px;padding:0 2cqw;margin:0;font-size:max(12px,3.65cqw);color:#c2f7ff!important}
+
+.clear-times{background:#171542;border:1px solid #554d88;color:#e5e7ff;border-radius:12px;font-size:14px;text-align:left;padding:0 10px;margin:8px 0}
+.clear-times summary{cursor:pointer;min-height:44px;line-height:44px;color:#9fefff}
+.clear-times :is(ol,p){margin:0 0 8px;padding:0;line-height:1.45;font-size:13px}
+.clear-times li{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:8px 0;border-top:1px solid #3c356b}
+body dialog .clear-times li :is(strong,b,span){font:inherit;letter-spacing:0;line-height:1.35;width:auto;height:auto;overflow:visible;display:inline;color:#edf2ff;border:0;background:none}
+body dialog .clear-times li strong{color:#ffe480}
+body dialog .clear-times .time-guide{font:inherit;line-height:1.45;color:#ced8ff;font-size:13px;padding:4px 0 10px}
+body dialog .clear-times summary{font:inherit;line-height:44px}

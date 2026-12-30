@@ -19,6 +19,9 @@ try{
  const press=async q=>{await p.locator(q).tap();await step(90)}
 
  await tab(4)
+ assert.match(await p.locator('.first-relic').innerText(),/첫 유물/)
+ assert.equal(await p.locator('.first-routes progress').count(),2)
+ await press('[data-all]')
  const card=i=>'.relic-cell[data-relic="'+i+'"]'
  assert.equal(await p.locator('.relic-cell>.keepsake').count(),30)
  assert.equal(await p.locator('.relic-cell.sealed').count(),30)

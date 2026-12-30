@@ -1,3 +1,5 @@
+import {restoreTimes} from './domain/clearTimes'
+import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from './run'
 import {recruit} from './domain/crewAccess'
 import {defaultIdentity,normalizeIdentity} from './domain/identity'
 import {emptyWeekly,restoreWeekly} from './domain/weekly'
@@ -16,7 +18,9 @@ import {unpack} from './infrastructure/profileCodec'
 import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
-import {crafted,setsOn,activeSet} from './domain/gearCatalog'
+import {setsOn,activeSet} from './domain/gearCatalog'
+import {spare,price,bulk,fuseOne} from './domain/gearForge'
+export * from './domain/gearForge'
 import sets from './data/sets.json'
 import gear from './data/gear.json'
 import skills from './data/skills.json'
@@ -35,10 +39,10 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
- crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
-export type Profile=ReturnType<typeof initial>
+ crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
+export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
  if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
@@ -75,6 +79,7 @@ export function migrate(raw:string|null){
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
  if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
  s.seconds=Number.isFinite(s.seconds)?Math.max(0,s.seconds):0
+ s.boxSeconds=Number.isFinite(old.boxSeconds)?Math.max(0,old.boxSeconds):s.seconds
  // Existing profiles can replay training from the guide without an unsolicited prompt.
  s.lesson=!raw?'new':old.lesson==='done'?'done':old.lesson==='new'?'new':'later'
  s.cutGuide=old.cutGuide===true
@@ -84,6 +89,7 @@ export function migrate(raw:string|null){
  s.unseen=restoreUnseen(s)
  s.evolutionLog=restoreLog(s,old.evolutionLog)
  s.beta=restoreBeta(old.beta)
+ s.times=restoreTimes(old.times)
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
  s.run={...fresh(),...run}
@@ -140,7 +146,11 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
  if(c.awake)add(v,d.awake,c.awake)
  s.bag.forEach(g=>{if(s.load.includes(g.uid))add(v,itemStats(g))})
  const set=activeSet(setsOn(s))
- if(set>=0)add(v,sets[set].effect)
+ if(set>=0){
+  add(v,sets[set].effect)
+  const field=sets[set].field
+  if(mode==='sortie'&&field)add(v,field)
+ }
  add(v,relicStats(s,mode))
  if(mode==='sortie'){
   talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
@@ -153,41 +163,9 @@ export function give(s:Profile,id:number,rank=0){
  if(rank===maxRank)s.weekly.unlocked=true
  s.bag.push(g);if(!s.seen.includes(id))s.seen.push(id);return g
 }
-export const spare=(s:Profile,g:Gear)=>!g.lock&&!s.load.includes(g.uid)&&!s.presets.some(p=>p.includes(g.uid))
-export const price=(lv:number)=>({gold:5*lv*(lv+1),alloy:lv*(lv+1)/2})
 export function pay(s:Profile,g:number,a=0,c=0){
  if(s.gold<g||s.alloy<a||s.core<c)return false
  s.gold-=g;s.alloy-=a;s.core-=c;return true
-}
-export function upgrade(s:Profile,g:Gear,lv:number){
- if(!s.bag.includes(g)||lv<0||lv>balance.gearCaps[g.rank]||!Number.isInteger(lv))return false
- const a=price(g.lv),b=price(lv)
- if(!pay(s,b.gold-a.gold,b.alloy-a.alloy))return false
- g.lv=lv;return true
-}
-export function materials(s:Profile,g:Gear){
- if(g.rank>=maxRank||!spare(s,g))return []
- const needed=rules.fusion[g.rank]-1
- const list=s.bag.filter(x=>x!==g&&spare(s,x)&&x.rank===g.rank&&!crafted(x.id)&&gear[x.id].slot===gear[g.id].slot)
- return list.length>=needed?[g,...list.slice(0,needed)]:[]
-}
-// Manual batches only. Every output keeps its own first piece, just like single fusion.
-export function fusionBatch(s:Profile,g:Gear){
- if(g.rank<3||g.rank>=mythicRank||crafted(g.id)||g.lv||!spare(s,g))return []
- const size=rules.fusion[g.rank]
- const list=[g,...s.bag.filter(x=>x!==g&&x.rank===g.rank&&!crafted(x.id)&&!x.lv&&spare(s,x)&&gear[x.id].slot===gear[g.id].slot)]
- const count=Math.min(Math.floor(list.length/size),Math.floor(s.core/rules.cores[g.rank]))
- return list.slice(0,count*size)
-}
-export function fuseBatch(s:Profile,arr:Gear[]){
- if(!arr.length)return false
- const g=arr[0],list=fusionBatch(s,g),size=rules.fusion[g.rank]
- if(list.length!==arr.length||list.some((x,i)=>x!==arr[i])||!s.bag.includes(g))return false
- if(!pay(s,0,0,arr.length/size*rules.cores[g.rank]))return false
- const used=new Set(arr)
- s.bag=s.bag.filter(x=>!used.has(x))
- for(let i=0;i<arr.length;i+=size)give(s,arr[i].id,g.rank+1)
- return true
 }
 export const assemblyCost=2
 export function ingredients(s:Profile,id:number){
@@ -225,34 +203,14 @@ export function dismantle(s:Profile,list:Gear[]){
  return true
 }
 export function consume(s:Profile,arr:Gear[],recipe=-1){
- if(!arr.length||new Set(arr).size!==arr.length||arr.some(x=>!s.bag.includes(x)||!spare(s,x)))return false
+ if(recipe===-1)return fuseOne(s,arr)
  if(recipe===-2)return arr.length===1&&dismantle(s,arr)
- const g=arr[0]
- const result=recipe>=0?assemblyQuote(s,recipe,arr):undefined
- if(!result){
-  if(recipe!==-1)return false
-  const check=materials(s,g)
-  if(!check.length||arr.length!==check.length||check.some((x,i)=>x!==arr[i]))return false
- }
- if(!pay(s,0,0,result?.cost??rules.cores[g.rank]))return false
- for(const x of arr)upgrade(s,x,0)
+ const result=assemblyQuote(s,recipe,arr)
+ if(!result||!pay(s,0,0,result.cost))return false
+ s.gold+=result.gold;s.alloy+=result.blue
  s.bag=s.bag.filter(x=>!arr.includes(x))
- give(s,result?.id??g.id,result?.rank??(g.rank+1))
+ give(s,result.id,result.rank)
  return true
-}
-export function bulk(s:Profile){
- let n=0
- for(let r=0;r<3;r++){
- const bins=new Map<number,Gear[]>()
- for(const x of s.bag)if(x.rank===r&&!crafted(x.id)&&spare(s,x)){const key=gear[x.id].slot,a=bins.get(key)||[];a.push(x);bins.set(key,a)}
- const used=new Set<Gear>()
- for(const a of bins.values())while(a.length>=rules.fusion[r]){
- const g=a.splice(0,rules.fusion[r]);for(const x of g){upgrade(s,x,0);used.add(x)}
- give(s,g[0].id,r+1);n++
- }
- s.bag=s.bag.filter(x=>!used.has(x))
- }
- return n
 }
 export function train(s:Profile,i:number,action:string){
  if(!heroes[i])return false
@@ -321,10 +279,10 @@ export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
 export function loot(s:Profile,n:number,h=0,manual=false){
  return openBoxes(s,n,h,manual).text
 }
-function openBoxes(s:Profile,n:number,h:number,manual:boolean){
+function openBoxes(s:Profile,n:number,h:number,manual:boolean,rand=Math.random){
  rating(s,h)
  const special:string[]=[]
- const v=calc(s,h,manual?'sortie':'auto'),rand=Math.random
+ const v=calc(s,h,manual?'sortie':'auto')
  let count=0,cores=0,frags=0
  for(let j=0;j<n;j++){
  const amount=1+Number(rand()<dropTable.bonus+(v.loot||0)/100)
@@ -343,17 +301,20 @@ function openBoxes(s:Profile,n:number,h:number,manual:boolean){
  return {text,items:count,fused,special}
 }
 export function settle(...args:Parameters<typeof settleRewards>){return settleRewards(...args).rewards}
-export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number){
- const minutes=t/60,old=Math.floor(s.seconds/60/rewards.milestone)
- s.seconds+=t;s.runs++
- const n=Math.floor(minutes/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.seconds/60/rewards.milestone)-old
+export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number,rand=Math.random){
+ // A quick clear pays the whole boss window. Actual play time still drives
+ // unlocks, survival records and the pass. Stalling never adds time boxes.
+ const survival=30*WAVE_SECONDS,old=Math.floor(s.boxSeconds/60/rewards.milestone)
+ const credit=won&&t>=survival?RUN_LIMIT_SECONDS:Math.min(survival,t)
+ s.seconds+=t;s.boxSeconds+=credit;s.runs++
+ const n=Math.floor(credit/60/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.boxSeconds/60/rewards.milestone)-old
  recordBattle(s,kills,t)
  const xp=Math.floor(Math.min(t,300)*10)+Number(won)*2000
  s.run.xp+=xp
  if(won)s.core++
  const extra=Math.min(10,Math.floor(kills/250))
- const boxes=n+extra?openBoxes(s,n+extra,h,true):{text:'30초 생존 또는 강적 처치로 장비 획득',items:0,fused:0,special:[]}
- const drops='계정 EXP +'+xp+(won?' · 레드다이아 +1':'')+' · '+boxes.text
+ const boxes=n+extra?openBoxes(s,n+extra,h,true,rand):{text:'30초 생존 또는 강적 처치로 장비 획득',items:0,fused:0,special:[]}
+ const drops='계정 EXP +'+xp+(won?' · 레드다이아 +1 · 보스 시간 상자 전부 지급':'')+' · '+boxes.text
  const bonus=Number(t>=120)+Number(won)
  s.alloy+=bonus
  return {rewards:drops+(bonus?' · 보너스 다이아 +'+bonus:''),items:boxes.items,fused:boxes.fused,special:boxes.special,xp}

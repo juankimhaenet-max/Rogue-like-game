@@ -17,7 +17,7 @@ export function wallet(s:Profile,g:Goal|undefined,go:(way:Way)=>void){
  d.classList.add('fund-sheet')
  d.querySelector('[data-close]')!.setAttribute('aria-label','닫기')
  const balance=purse(s),missing=g&&need(g,balance)
- const rows=([['gold','골드','로비 강화 · 장비와 대원 성장'],['blue','다이아','대원 성장 · 장비 강화 · 유물 복원'],['red','레드다이아','고급 합성 · 특수 제작 · 유물 승급']] as const)
+ const rows=([['gold','골드','로비 강화 · 장비와 대원 성장'],['blue','다이아','대원 성장 · 장비 강화 · 유물 복원'],['red','레드다이아','장비 조립 · 유물 승급']] as const)
  .map(([k,name,desc])=>{
    if(g&&!g.cost[k])return ''
    const n=balance[k],deficit=missing?.[k]

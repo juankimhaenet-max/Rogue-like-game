@@ -5,3 +5,5 @@ dependencies-win.tar.gz
 .env
 .env.*
 !.env.example
+
+/server/replay.bundle.mjs

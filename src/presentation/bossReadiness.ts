@@ -23,6 +23,8 @@ function retryTip(g:Game,recommended:number,average:number){
   if(cast&&g.lastImpact==='boss'&&g.hp<=0){
    return '<button data-dodge>'+cast.skill.name+' 회피 연습 ›</button>'
   }
+  const opening=g.finalRules?.opening
+  if(g.timedOut&&opening&&!g.openings)return '<small>전원 '+opening.cuts+'회 차단 후 보스전 '+opening.after+'초부터 패턴을 피하면 '+opening.seconds+'초간 피해 +'+opening.bonus+'%</small>'
   const hint=g.power.armed?'보스 체력 '+routing.finish+'% 이하에서 금색 스위치를 밟으세요.':'전원을 차단하고 칼날 회로를 밟아 보세요.'
   return '<small>권장 강화 도달 · '+hint+'</small>'
  }
