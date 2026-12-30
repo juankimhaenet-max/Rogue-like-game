@@ -8,7 +8,7 @@ const square=(p,q)=>(p.x-q.x)**2+(p.y-q.y)**2
 
 export function player(m,style,seed,move){
  assert(style==='flex'||playStyles.includes(style))
- assert(['orbit','touch','casual'].includes(move))
+ assert(['orbit','touch','casual','react','still'].includes(move))
  const casual=move==='casual'
  const decide=randomStream(Math.imul(seed,2654435761)>>>0)
  const steer=randomStream((seed^0xab73437b)>>>0)
@@ -34,10 +34,20 @@ export function player(m,style,seed,move){
    default:return jitter
   }
  }
- let until=0,axis=[0,0],phase=steer()*Math.PI*2
+ let turned,until=0,axis=[0,0],phase=steer()*Math.PI*2
  const stick=(g,x,y)=>{
   const r=g.relay
   if(move==='orbit')return [x,y]
+  if(move==='still')return [0,0]
+  // Same thumb movement and draft choices as touch until a visible '예측'
+  // warning. Make one 90-degree turn after 280 ms, no collision oracle.
+  if(move==='react'&&g.t>=300){
+   const cast=g.boss?.guardian?.cast
+   if(cast?.led&&cast!==turned&&g.t-cast.started>=.28&&g.t-cast.started<cast.wind){
+    turned=cast;until=cast.started+cast.wind+.14
+    return axis=[-axis[1],axis[0]]
+   }
+  }
   if(g.t<until)return axis
   until=g.t+(casual ? .28+steer()*.32 : .17+steer()*.22)
   if(casual&&steer()<.10)return axis=[0,0]

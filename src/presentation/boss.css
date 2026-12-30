@@ -53,6 +53,7 @@ body dialog.menu-detail.boss-practice[open] button{
 body dialog.menu-detail.boss-practice .trial-title button{width:44px;font:25px Arial;margin-left:auto}
 .trial-skills,.trial-actions{display:grid;grid-template-columns:1fr 1fr;gap:1.7cqw;margin:2.5cqw 0}
 .trial-actions{grid-template-columns:1fr 1fr 1.2fr;margin-top:0}
+.trial-actions:has(button:nth-child(4)){grid-template-columns:1fr 1fr 1fr 1.5fr}
 body dialog.menu-detail.boss-practice button[aria-pressed=true]{
  background:#232544;border-color:#ffce67;color:#ffe397
 }

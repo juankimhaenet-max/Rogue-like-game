@@ -1,9 +1,10 @@
 // Reproducible gameplay samples. Fixed movement and input are not human win rates.
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
+import {runChapters} from './chapter-lab.mjs'
 import {player,playStyles,printSummary} from './mixed-drafts.mjs'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/gearCatalog','domain/relics','domain/progression'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=1
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -44,9 +45,11 @@ function play(hero,upgrade,n,build=profile,input){
   if(g.t<=300+1e-7)maxAtBoss=g.maxedWeapons
   if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
  }
- let minHealth=1
+ let minHealth=1,bossEntry=0,contacts=0
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
- for(let frame=1;frame<=420*60+1&&g.hp>0&&!g.won&&!g.timedOut;frame++){
+ // One large pickup can create several choices at the same game time.
+ // Budget extra iterations for menus, and reject incomplete runs.
+ for(let frame=1;frame<=(g.timeLimit+5)*60&&g.hp>0&&!g.won&&!g.timedOut;frame++){
   let x=Math.cos(orbit*g.t),y=Math.sin(orbit*g.t)
   const r=g.relay
   if(process.env.HOLD){x=y=0}
@@ -91,26 +94,30 @@ function play(hero,upgrade,n,build=profile,input){
    maxWave=Math.max(maxWave,g.kills-last);last=g.kills
   }
   if(g.t>=300){
-   if(!at)at=g.t
+   if(!at){at=g.t;bossEntry=round(100*g.hp/g.max);contacts=g.circuit.contacts}
    const cast=g.boss?.guardian?.cast
    if(cast&&cast!==prev){casts++;prev=cast}
   }
-  if(frame===18000)cleared=1
+  if(g.t>=300-1e-7)cleared=1
  }
  assert(Number.isFinite(g.hp))
+ assert(g.hp<=0||g.won||g.timedOut,'Lab stopped before the final frame')
  if(input){
   assert(!g.god&&!g.auto&&picks.length===g.lv-1)
   return {hero,fullAt,won:g.won,t:round(g.t),hp:round(g.hp),lv:g.lv,kills:g.kills,first:round(firstOffer),
    maxAtBoss,reachedBoss:g.t>=300-1e-7,lastCause:g.lastImpact??null,cuts:g.relayCount,
    skills:g.circuit.evo.size,evolved:g.evolutions.size,
-   hits,damage:round(g.circuit.lost),orders,picks,timings}
+   hits,damage:round(g.circuit.lost),orders,picks,timings,casts,bossEntry,routes:g.power.count,finish:Number(g.power.fired),
+   expired:g.timedOut&&!g.won,bossHits:at?g.circuit.contacts-contacts:0,
+   remaining:g.won?0:g.boss?.id===10?round(g.boss.hp*100/g.boss.max):null}
  }
  return {hero,upgrade,fullAt,first:round(firstOffer),hp:round(100*Math.max(0,g.hp/g.max)),trace:g.trace.fired,dodged:g.trace.avoided,stunned:g.trace.stunned,contacts:g.circuit.contacts,covered:round(g.circuit.absorbed),taken:round(g.circuit.lost),minHealth:round(100*minHealth),longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
 }
 // Compare the last boss with the next chapter and a new recruit.
 // Use SAMPLES=12 for a wider sweep. The normal lab above still accepts any pilot.
 const mixed=process.argv.includes('--mixed')
-if(mixed||process.argv.includes('--recruits')){
+if(process.argv.includes('--chapters'))runChapters(m,play,samples)
+else if(mixed||process.argv.includes('--recruits')){
  const reduction=process.argv.includes('--lower')?1:0
  const cases=[
   ['start','이지 1-1',0,0,0,0],['key5','이지 5-30',149,0,1,0],['tint6','이지 6-1',150,1,1,0],

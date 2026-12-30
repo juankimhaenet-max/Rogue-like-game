@@ -249,7 +249,7 @@ export function bossPainter(add:Add,draw:Draw){
   }
   if(c.skill.id==='echo'){
    // Each fan of projectiles has a separate projection, even during the second salvo.
-   for(const i of [0,c.strikes.length/2]){
+   for(const i of [0,Math.floor(c.strikes.length/2)]){
     const s=c.strikes[i],fade=bounded((s.start+.76-age)/.57)
     if(!fade)continue
     const size=88,flip=s.x>=c.target.x?1:-1

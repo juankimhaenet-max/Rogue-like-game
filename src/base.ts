@@ -1,3 +1,5 @@
+import {readiness} from './presentation/bossReadiness'
+import {bossBonus,bossLoadout,bossRules} from './domain/sortieBoss'
 import {rewardMoment} from './presentation/celebrations'
 import {celebrate,aqua,amber,pink} from './presentation/feedback'
 import {pop} from './presentation/motion'
@@ -40,7 +42,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  let updateDialog:(()=>boolean)|undefined
  const title=()=>tab===4?'특성':'장비'
  // Don't tear down the filters, scroll position or a comparison sheet on every kill.
- const inventoryState=()=>tab===4?[canInvest(s),Math.floor(s.gold/100)].join('/'):[s.next,s.core,s.run.best,s.armory.parts,level(s.run),sheet?s.gold:0,sheet?s.alloy:0].join('/')
+ const inventoryState=()=>tab===4?[canInvest(s),Math.floor(s.gold/100)].join('/'):[s.next,s.core,s.run.best,s.run.difficulty,Math.floor(s.run.cleared/rules.length),s.armory.parts,level(s.run),sheet?s.gold:0,sheet?s.alloy:0].join('/')
  function dropHint(){
   const left=dropWait(s)
   return '로비 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 후 · 전투 30초 생존'
@@ -136,6 +138,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   return 'exit'
  },bar)
  expand.setAttribute('aria-pressed',String(view.expanded))
+ const boss=bossRules(s)
+ if(!view.expanded&&(s.load.some(Boolean)||boss.recommended))bar.insertAdjacentHTML('afterend',readiness(boss))
  const {current,swap}=compareItems(s,hero)
  const {gain,pieces:better}=recommendedGear(s,hero)
  {
@@ -229,7 +233,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  }
  const recommend=(plan:typeof current,manual=false)=>{
   if(plan.load.every((v,i)=>v===s.load[i]))return '현재 장비가 이 조건에 가장 좋아요.'
-  const trade=plan.damage<current.damage||plan.power<current.power||current.set>=0&&current.set!==plan.set
+  const trade=bossLoadout({...s,load:plan.load}).percent<boss.percent||plan.damage<current.damage||plan.power<current.power||current.set>=0&&current.set!==plan.set
   if(trade||manual)return confirmBuild('장착할 장비 확인',changes(s,current,plan),'교체하기',()=>change(plan))
   return change(plan)
  }
@@ -305,14 +309,16 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  btn(g.lock?'잠금 해제':'잠금',()=>{g.lock=!g.lock},row)
  const parts=partsFor(g.rank)
  btn('분해 · 부품 +'+parts,()=>split(g),row,!M.spare(s,g))
- text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음')+'<br>전투 추가 피해 +'+M.fieldPower(s)+'% → +'+M.fieldPower(after)+'%')
+ text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음')+'<br>전투 추가 피해 +'+M.fieldPower(s)+'% → +'+M.fieldPower(after)+'%'+
+  '<br>최종 보스 피해 보너스 +'+boss.percent+'% → +'+bossLoadout(after).percent+'%')
  let max=g.lv
  while(max<cap&&s.gold>=M.price(max+1).gold-M.price(g.lv).gold&&s.alloy>=M.price(max+1).alloy-M.price(g.lv).alloy)max++
  const info=(n:number)=>{let a=M.price(n),b=M.price(g.lv);return (a.gold-b.gold)+' G · 다이아 '+(a.alloy-b.alloy)}
  text('전투 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · '+(g.rank>M.mythicRank?'초월 파동 +'+(g.rank-M.mythicRank):'초월부터 파동 발생'))
  const upgrades=[...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])].sort((a,b)=>a-b)
  for(const n of upgrades)if(n>g.lv){
-  const b=btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>{
+  const preview=worn?'　보스 피해 +'+(boss.percent-bossBonus(g.lv)+bossBonus(n))+'%':''
+  const b=btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+preview+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>{
    return M.upgrade(s,g,n)?d.name+' +'+n+' 강화 완료':false
   },side,n>max)
   b.className='gear-improve'

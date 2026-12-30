@@ -20,12 +20,14 @@ export const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String
 export function weaponChange(g:Game,id:number){
  const rank=g.levels[id]
  const paint=id===1?tuning.bossPaintBonus[g.circuit.profile.run.difficulty]:0
+ const recoat=id===1?g.finalRules?.recoat:0
+ const brush=[paint?'보스 직격 +'+paint+'%':'',recoat?'최종 보스 덧칠 +'+recoat+'%':''].filter(Boolean).join(' · ')
  const spec=tuning.placement[id-3]
  const power=(n:number)=>Math.round(fieldPowerFor(id,n)*(spec?.power??1))
  const interval=(n:number)=>fieldInterval(id,id===g.hero?g.signatureTier(n):n).toFixed(2)
  if(!rank)return '<div class="weapon-change new-ability"><div>기본 위력 <b>'+power(1)+'</b></div><div>간격 <b>'+interval(1)+'초</b></div></div>'
  const previous=interval(rank)===interval(rank+1)?'':interval(rank)+' → '
- return (paint?'<div class="brush-bonus">보스 물감 직격 피해 +'+paint+'%</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+previous+'<b>'+interval(rank+1)+'초</b></div></div>'
+ return (brush?'<div class="brush-bonus">'+brush+'</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+previous+'<b>'+interval(rank+1)+'초</b></div></div>'
 }
 export const face=(id:number)=>'<div class="crew-frame" data-pilot="'+id+'" aria-hidden="true"></div>'
 export function sortieHeader(g:Game,title:string,subtitle:string){
@@ -161,7 +163,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  }
  bossBar.hidden=!boss
  if(boss){
-  write('.hud-boss strong',g.foeName(boss.id))
+  write('.hud-boss strong',g.foeName(boss.id)+(boss.id===10?' '+Math.ceil(Math.max(0,boss.hp)*100/boss.max)+'%':''))
   meter(bar('.hud-boss progress'),boss.hp,boss.max)
  }
  fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t)||traceLabel(g.trace.mark,g.t))

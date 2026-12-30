@@ -1,4 +1,5 @@
-import {bossSkills,dodgeHint,GuardianBrain} from '../domain/bossSkills'
+import {bossSkills,dodgeHint,GuardianBrain,type Cast} from '../domain/bossSkills'
+import {prediction} from '../domain/sortieBoss'
 import {rules} from '../domain/campaign'
 import {grid} from '../domain/powerGrid'
 import {begin,bossField,draw,end} from '../render'
@@ -6,7 +7,7 @@ import {skillIcon} from './skillArt'
 import {openDetail} from './dock'
 
 // Use a single, isolated cast. Practice owns neither a profile nor a reward ledger.
-export function practice(chapter:number,index:number,pilot:number){
+export function practice(chapter:number,index:number,pilot:number,difficulty:number,initial?:Cast){
  const dialog=document.createElement('dialog')
  dialog.className='boss-practice'
  dialog.setAttribute('aria-label','보스 회피 연습')
@@ -20,6 +21,15 @@ export function practice(chapter:number,index:number,pilot:number){
  const find=(q:string)=>dialog.querySelector<HTMLElement>(q)!
  const arena=find('.trial-arena'),status=find('.trial-state'),hint=find('.trial-hint'),pad=find('i'),bar=find('.trial-limit div')
  const [close,first,second,normal,rage,restart]=dialog.querySelectorAll('button')
+ const lead=prediction(chapter,difficulty)
+ let predict=!!(initial?.led&&lead.leadEvery)
+ if(lead.leadEvery){
+  const aim=document.createElement('button')
+  aim.textContent='예측'
+  aim.setAttribute('aria-pressed',String(predict))
+  aim.onclick=()=>{predict=!predict;aim.setAttribute('aria-pressed',String(predict));reset()}
+  restart.before(aim)
+ }
  const surface=document.querySelector('main')!,canvas=surface.querySelector('canvas')!
  document.body.append(dialog)
  openDetail(dialog)
@@ -35,7 +45,7 @@ export function practice(chapter:number,index:number,pilot:number){
   release()
   index=j
   boss={x:224,y:0,hp:angry?50:100,max:100,id:10}
-  hero={x:0,y:0};brain=new GuardianBrain(chapter);brain.index=index
+  hero={x:0,y:0};brain=new GuardianBrain(chapter,predict?1:0,lead.lockRadius);brain.index=index
   time=hits=bank=0;lastHit=-1;over=Infinity
   for(const [i,button] of [first,second,normal,rage].entries()){
    button.setAttribute('aria-pressed',String(i<2?i===index:(i===3)===angry))
@@ -81,7 +91,8 @@ export function practice(chapter:number,index:number,pilot:number){
   const v={x:drag?dx:held('D','Right')-held('A','Left'),y:drag?dy:held('S','Down')-held('W','Up')}
   const step=195*dt/(Math.hypot(v.x,v.y)||1)
   hero.x+=v.x*step;hero.y+=v.y*step
-  brain.tick(boss,hero,v,time,time>=.24&&brain.index===index,()=>{hits++;lastHit=time},()=>{})
+  const canCast=time>=.24&&brain.index===index&&(!predict||!!(v.x||v.y))
+  brain.tick(boss,hero,{x:v.x*step/dt,y:v.y*step/dt},time,canCast,()=>{hits++;lastHit=time},()=>{})
   const c=brain.cast
   if(c)over=c.started+c.ends
  }
@@ -91,7 +102,7 @@ export function practice(chapter:number,index:number,pilot:number){
   if(status.textContent!==state)status.textContent=state
   const result=done?(hits?'hit':'safe'):time-lastHit<.34?'hit':'casting'
   if(arena.dataset.result!==result)arena.dataset.result=result
-  const tip=c?dodgeHint(c,time):bossSkills[chapter][index].hint
+  const tip=c?dodgeHint(c,time):predict?'움직여서 조준 유도 · 경고가 뜨면 꺾기':bossSkills[chapter][index].hint
   if(hint.textContent!==tip)hint.textContent=tip
   bar.style.transform='scaleX('+(done?0:!c?0:age<c.wind?age/c.wind:(c.ends-age)/(c.ends-c.wind))+')'
   begin(hero.x,hero.y,chapter)
@@ -117,5 +128,5 @@ export function practice(chapter:number,index:number,pilot:number){
   document.removeEventListener('visibilitychange',clear)
   surface.prepend(canvas);dialog.remove()
  })
- reset();paint();frame=requestAnimationFrame(loop)
+ reset(index,!!initial?.rage);paint();frame=requestAnimationFrame(loop)
 }

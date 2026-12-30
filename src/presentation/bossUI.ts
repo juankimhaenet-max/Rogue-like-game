@@ -24,7 +24,7 @@ export function castLabel(c:Cast|undefined,t:number){
  const fraction=charge?age/c.wind:1-(age-c.wind)/(c.ends-c.wind)
  return '<div class="cast-label" data-skill="'+c.skill.id+'" data-phase="'+(charge?'wind':'active')+
   '" style="--tint:'+theme.color+';--light:'+theme.light+'">'+skillIcon(c.chapter)+
-  '<div>'+(c.rage?'<em>폭주</em> ':'')+c.skill.name+'</div><small>'+
+  '<div>'+(charge&&c.led?'<em>예측</em> ':c.rage?'<em>폭주</em> ':'')+c.skill.name+'</div><small>'+
   (charge?'시전 '+Math.max(.1,c.wind-age).toFixed(1)+'초':'발동')+
   '</small><i style="width:'+100*bounded(fraction)+'%"></i></div>'
 }

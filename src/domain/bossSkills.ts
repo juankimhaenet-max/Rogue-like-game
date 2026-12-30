@@ -12,7 +12,7 @@ export type Strike=Position&{
 export type Cast={
  skill:BossSkill,chapter:number,origin:Position,target:Position,started:number,
  strikes:Strike[],rage:boolean,mini:boolean,wind:number,ends:number,lockedUntil:number,
- nextSound:number,lastHit:number
+ nextSound:number,lastHit:number,led?:boolean
 }
 const pi=Math.PI,tau=pi*2
 const at=(o:Position,a:number,d:number)=>({x:o.x+Math.cos(a)*d,y:o.y+Math.sin(a)*d})
@@ -27,6 +27,7 @@ export const waveRadius=(s:Strike,age:number)=>s.inner+s.length*progress(s,age)
 export const rayAngle=(s:Strike,age:number)=>s.angle+s.turn*progress(s,age)
 export const warningAge=(s:Strike,cast:Cast)=>Math.max(0,s.start-cast.wind)
 export function dodgeHint(c:Cast,t:number){
+ if(c.led&&t-c.started<c.wind)return '예측 조준 · 경고를 보고 방향 전환'
  if(!c.rage)return c.skill.hint
  const release=t-c.started-c.wind
  switch(c.skill.id){
@@ -51,10 +52,16 @@ export function within(s:Strike,age:number,p:Position){
  return along>=0&&along<=s.length&&Math.abs(dy*c-dx*v)<=s.r
 }
 
-export function choreography(chapter:number,index:number,boss:Body,player:Position,velocity:Position,t:number):Cast{
+export function choreography(chapter:number,index:number,boss:Body,player:Position,velocity:Position,t:number,lockRadius?:number):Cast{
  const mini=boss.id===9,rage=!mini&&boss.hp<=boss.max*.5
- const skill=skills[chapter][index%2],origin=copy(boss),target=copy(player)
- const wind=skill.wind+(mini?.13:rage?-.08:0),a=direction(origin,target),side=a+pi/2
+ const skill=skills[chapter][index%2],origin=copy(boss)
+ const wind=skill.wind+(mini?.13:rage?-.08:0)
+ // The warning is locked at cast time. A turn can dodge the predicted hit.
+ const speed=lockRadius!==undefined&&!mini?Math.hypot(velocity.x,velocity.y):0
+ const advance=speed?Math.min(225,speed*(lockRadius?wind*.97:.91))/speed:0
+ const forecast=advance?{x:player.x+advance*velocity.x,y:player.y+advance*velocity.y}:undefined
+ const target=forecast&&!lockRadius?forecast:copy(player)
+ const a=direction(origin,target),side=a+pi/2
  const d=distance(origin,target),sign=index%4>=2?-1:1
  const strikes:Strike[]=[]
  const create=(shape:Shape,p:Position,delay:number,duration:number,r:number,angle=a,length=0)=>{
@@ -183,9 +190,10 @@ export function choreography(chapter:number,index:number,boss:Body,player:Positi
   }
   default:throw Error('Unknown guardian skill '+skill.id)
  }
+ if(forecast&&lockRadius)disc(forecast,0,lockRadius,.24)
  const ends=Math.max(...strikes.map(s=>s.start+s.duration))
  const lockedUntil=Math.max(wind+.18,...strikes.filter(s=>s.shape==='sweep'||s.shape==='rush').map(s=>s.start+s.duration))
- return {skill,chapter,origin,target,started:t,strikes,rage,mini,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
+ return {skill,chapter,origin,target,started:t,strikes,rage,mini,led:!!forecast,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
 }
 
 // One cast owns its hazards. The encounter discards them on death, seek or a boss change.
@@ -196,7 +204,7 @@ export class GuardianBrain{
  get danger(){return this.successiveHits*bossStreak.step}
  index=0
  next=0
- constructor(readonly chapter:number){}
+ constructor(readonly chapter:number,readonly leadEvery=0,readonly lockRadius=0){}
  tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void){
   if(this.cast&&t-this.cast.started>this.cast.ends+.18){
    // A skill with several strikes still counts as a single pattern.
@@ -205,7 +213,8 @@ export class GuardianBrain{
    this.cast=undefined
   }
   if(canCast&&!this.cast&&t>=this.next&&distance(boss,p)<(boss.id===9?368:402)){
-   const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t)
+   const predict=boss.id===10&&this.leadEvery>0&&(this.index+1)%this.leadEvery===0
+   const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t,predict?this.lockRadius:undefined)
    this.next=t+cast.skill.cycle+(cast.mini?.8:cast.rage?-.52:0)
    sound(294+this.chapter*17)
   }

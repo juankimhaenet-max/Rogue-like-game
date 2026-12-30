@@ -1,3 +1,5 @@
+import {readiness} from './bossReadiness'
+import {bossRules} from '../domain/sortieBoss'
 import {practiceBrief} from './practice'
 import type {Profile} from '../meta'
 import {heroes} from '../meta'
@@ -46,7 +48,7 @@ export function guidePage(dialog:HTMLDialogElement,s:Profile,initial:'growth'|'p
  function show(key:string){
   tabsUI.forEach((b,i)=>b.setAttribute('aria-pressed',String(tabs[i][0]===key)))
   dialog.dataset.page=key
-  body.innerHTML=key==='practice'?practiceBrief(s):key==='growth'?journeyGuide(s):key==='skills'?fusionGuide(s):powerDetails(s.run)
+  body.innerHTML=key==='practice'?practiceBrief(s):key==='growth'?journeyGuide(s):key==='skills'?fusionGuide(s):readiness(bossRules(s))+powerDetails(s.run)
   if(key==='power')body.querySelector('.cut-card')?.insertAdjacentHTML('afterend',supportBrief(s))
   dialog.querySelector('.brief-launch')?.remove()
   const action=key==='practice'?train:key==='skills'?catalogue:launch

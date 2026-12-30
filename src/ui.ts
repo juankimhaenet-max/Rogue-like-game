@@ -23,6 +23,7 @@ import {city,details,update,syncLaunch} from './presentation/story'
 import {clock,updateHud,sortieHeader,weaponChange} from './presentation/sortieHud'
 import {targetName,perCut} from './domain/outage'
 import {launchMessage,cutSummary} from './presentation/powerUI'
+import {readiness} from './presentation/bossReadiness'
 import {settlement} from './presentation/settlement'
 import {guardianBook} from './presentation/bossUI'
 import {practice} from './presentation/bossPractice'
@@ -587,7 +588,7 @@ function book(page:number){
  show(menuHeader('skills','전투 도감','전장 수첩',save)+'<nav></nav><small class="manual-tip">'+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터가 떨어뜨린 패시브 · 최대 Lv.3':'전투 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':kitIcon(page===0?recipes[i].weapon:i+6))+(page===0?kitIcon(recipes[i].weapon,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
  panel.className='guide rush-panel combat-book';menu(-1)
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
-  b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot)
+  b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot,save.run.difficulty)
  })
  panel.querySelector('nav')!.append(...tabs)
 }
@@ -818,6 +819,10 @@ function finish(g:Game){
    const top=scroller.scrollTop
    return ()=>renderReport(top)
   }
+  const improve=panel.querySelector<HTMLButtonElement>('[data-improve]')
+  if(improve)improve.onclick=()=>openBase(0,Number(improve.dataset.improve),revisit())
+  const dodge=panel.querySelector<HTMLButtonElement>('[data-dodge]'),brain=g.boss?.guardian
+  if(dodge&&brain)dodge.onclick=()=>practice(g.mission.chapter,(brain.index-1)%2,g.hero,save.run.difficulty,brain.cast)
   if(gear)gear.onclick=()=>openBase(0,undefined,revisit())
   if(awards)awards.onclick=()=>openGoals(undefined,revisit())
   const pass=panel.querySelector<HTMLButtonElement>('[data-result=pass]')
@@ -858,7 +863,7 @@ function pause(){
  }
  if(paused){
   music.pause()
-  const info=sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+cutSummary(game,true)+summary(game)
+  const info=sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+(game.finalRules?readiness(game.finalRules):'')+cutSummary(game,true)+summary(game)
   const close=game.guided&&game.relayCount?'차단 성공 · 정산 후 종료':'정산 후 종료'
   const leave=button(close,()=>finish(game!),'leave-sortie')
   leave.insertAdjacentHTML('afterbegin','<small aria-hidden="true">로비로 나가기</small>')

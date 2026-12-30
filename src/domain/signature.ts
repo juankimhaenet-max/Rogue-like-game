@@ -152,7 +152,10 @@ export class Signature{
     const repeated=p.volley?.has(e)
     const repeatPower=g.campaignMode?.79:.28
     const bossScale=p.ink!==undefined&&e.id>=9&&!g.campaignMode?1+bossPaintBonus[g.circuit.profile.run.difficulty]/100:1
-    g.circuit.hit(e,(p.damage??16)*bossScale*(coated?1+g.circuit.v.coat/100:1)*(repeated?repeatPower:1),'ranged')
+    // Tint's scatter is less effective against a single target. Reward
+    // successive direct paint hits without changing wave clear or elites.
+    const recoat=e.id===10&&p.ink!==undefined&&e.paintUntil>g.t?g.finalRules?.recoat??0:0
+    g.circuit.hit(e,(p.damage??16)*bossScale*(1+recoat/100)*(coated?1+g.circuit.v.coat/100:1)*(repeated?repeatPower:1),'ranged')
     p.volley?.add(e)
     if(coated&&g.circuit.evo.has(form.hotInk))g.circuit.blast(e,68,21,0xff7244,1)
     if(p.ink!==undefined)e.paintUntil=g.t+2

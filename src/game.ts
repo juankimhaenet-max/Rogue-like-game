@@ -7,6 +7,7 @@ import {sector,sortiePressure,rules as campaignRules} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import {chapterIndex,fieldShield} from './domain/progression'
+import {bossRules} from './domain/sortieBoss'
 import {RunPower,routeColors,routing} from './domain/powerRoute'
 import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
@@ -111,6 +112,7 @@ export class Game{
  get bestCuts(){return Math.max(this.previousCuts,this.relayCount)}
  readonly mission:ReturnType<typeof sector>
  readonly arena:typeof arenas[number]
+ readonly finalRules?:ReturnType<typeof bossRules>
  readonly threat:number
  readonly trace:ServerTrace
  readonly rewardBonus:number
@@ -132,6 +134,7 @@ export class Game{
  rating(profile,hero)
  this.discovery=weekly?undefined:nextDiscovery(profile)
  this.mission=sector(profile.run)
+ if(this.manual)this.finalRules=bossRules(profile,this.mission)
  this.journeyIndex=chapterIndex(profile)
  this.entryShield=weekly||campaignMode?0:fieldShield(profile)
  this.powerTarget=weekly||campaignMode?null:targetFor(profile.run)
@@ -185,7 +188,9 @@ export class Game{
  e.max=e.hp=E[id].hp*tuning.hpByClass[id]*(id===10?1:id===9?1+m*.04:1+m*.042+Math.max(0,m-10)**2*.007);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?0:random()*4
  if(id<8&&!this.inSight(e))e.readyAt=Infinity
  if(id>=9){
-  e.guardian=new GuardianBrain(this.mission.chapter)
+  const rules=id===10?this.finalRules:undefined
+  if(rules)e.max=e.hp=e.max*rules.health
+  e.guardian=new GuardianBrain(this.mission.chapter,rules?.leadEvery,rules?.lockRadius)
   if(!this.campaignMode&&!this.target&&this.power.guard)this.circuit.protect(this.max*this.power.guard/100)
  }
  this.enemies.push(e)
@@ -456,9 +461,16 @@ export class Game{
  }
  this.droneShot=this.t+3
  }
- for(let j=this.hostile.length-1;j>=0;j--){let p=this.hostile[j];p.x+=dt*p.vx;p.y+=dt*p.vy
- if(dist(p,this)<17**2){this.hurt(10,'shot');p.ttl=0}
- if((p.ttl-=dt)<=0)this.hostile.splice(j,1)}
+ // A low-health shield can clear nearby bullets inside hurt(). Finish
+ // collision detection before a hit is allowed to replace the array.
+ let impacts=0
+ for(let j=this.hostile.length-1;j>=0;j--){
+  const p=this.hostile[j]
+  p.x+=dt*p.vx;p.y+=dt*p.vy
+  if(dist(p,this)<17**2){impacts++;p.ttl=0}
+  if((p.ttl-=dt)<=0)this.hostile.splice(j,1)
+ }
+ for(let i=0;i<impacts;i++)this.hurt(10,'shot')
  for(let a of this.grid.values())a.length=0
  if(this.grid.size>250)this.grid.clear()
  let nearest:Bot|undefined,best=Infinity
@@ -466,7 +478,9 @@ export class Game{
  let id=e.id,def=E[id],a=angle(e,this),d=dist(this,e),v=def.speed*dt*this.circuit.status(e,dt)*(this.weekly&&id<8?this.weekly.config.pace:1)*(id<8?1.12+.05*Math.min(3,this.t/90):1)
  if(d>1100**2&&!e.guardian?.cast){if(id<8)e.readyAt=Infinity;e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
  if(e===leader&&e.guardian&&e.hp>0){
-  const locked=e.guardian.tick(e,this,{x:dx,y:dy},this.t,!this.relay,n=>this.hurt(n,'boss'),this.sound)
+  const speed=dt>0?s/dt:0
+  const impact=id===10&&this.finalRules?this.finalRules.impact:1
+  const locked=e.guardian.tick(e,this,{x:dx*speed,y:dy*speed},this.t,!this.relay,n=>this.hurt(n*impact,'boss'),this.sound)
   d=dist(this,e)
   if(locked||d<82**2)v=0
   else{

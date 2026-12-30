@@ -1,3 +1,4 @@
+import {bossRules} from '../domain/sortieBoss'
 import {firstPracticeGold} from '../domain/training'
 import {crewGates,nextRecruit} from '../domain/crewAccess'
 import type {Profile} from '../meta'
@@ -19,6 +20,12 @@ export function nextStep(s:Profile,tasks:ReturnType<typeof goals>,fight?:Encount
   return {action:'map',icon:'map',title:next?'다음 난이도':'스테이지 맵',hint:next?next.name+' 도전':r.cleared===endStage?'다시 등반하기':'최고 구역으로 이동'}
  }
  const task=chapterTask(s)
+ // When the relay objective is done, point an under-equipped crew to
+ // the bag instead of repeatedly sending them into the same finale.
+ if(task.boss&&!task.mark.won&&task.mark.cuts>=task.needed&&s.bag.length){
+  const r=bossRules(s)
+  if(r.average<r.recommended)return {action:'gear',icon:'bag',title:'최종 보스 준비',hint:'평균 강화 +'+r.recommended+' 권장'}
+ }
  if(fight?.lastFailure&&(!task.ready||fight.stage.boss&&activeCuts(r)<cutLimit)){
   return {action:'power',icon:'switch',title:'보스 약화 작전',hint:task.boss&&!task.mark.won&&task.mark.cuts>=task.needed?'전투 보스 처치':'전투에서 전원 차단'}
  }

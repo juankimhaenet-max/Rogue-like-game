@@ -1,4 +1,5 @@
 import {type Profile,type Gear,gear,grades,colors,sets,slots,heroes} from '../meta'
+import {bossLoadout} from '../domain/sortieBoss'
 import {regular,missingSlots,wornPieces} from '../domain/gearCatalog'
 import {sortNames,type View,type measure} from '../domain/autoEquip'
 import {gates,itemPool,routeHint} from '../domain/progression'
@@ -106,10 +107,12 @@ const signed=(n:number)=>(n>0?'+':'')+Number(n.toFixed(2)).toLocaleString('ko-KR
 export const comparison=(a:Plan,b:Plan)=>'기본 전투력 '+signed(b.power-a.power)+' · 전투 피해 '+signed(b.damage-a.damage)+'%p'
 export function changes(s:Profile,a:Plan,b:Plan){
  const list=b.load.map((uid,i)=>uid&&a.load[i]!==uid?s.bag.find(g=>g.uid===uid):undefined).filter((g):g is Gear=>!!g)
+ const bonus=(plan:Plan)=>bossLoadout({...s,load:plan.load}).percent
  const summary=list.map(g=>gear[g.id].name+' +'+g.lv).join(', ')
  const effect=a.set===b.set?'':(a.set<0?'':sets[a.set].name+' 효과 해제\n')+(b.set<0?'':sets[b.set].name+' 효과 발동\n')
  return `기본 전투력　${amount(a.power)} → ${amount(b.power)}
 전투 추가 피해　${a.damage}% → ${b.damage}%
+최종 보스 피해 보너스　+${bonus(a)}% → +${bonus(b)}%
 ${effect}
 교체 ${list.length}개 · ${summary}`
 }

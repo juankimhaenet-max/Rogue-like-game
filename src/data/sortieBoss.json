@@ -1,0 +1,24 @@
+{
+ "openingLevels":5, "firstPercent":1, "laterPercent":0.25,
+ "recommend":[
+  [0,1,2,4,5,6,7,8,9,10],
+  [10,11,12,13,14,15,16,17,18,19],
+  [20,21,22,23,24,25,26,27,28,30],
+  [30,30,30,30,31,32,33,34,35,35],
+  [35,35,36,37,38,39,40,41,43,45]
+ ],
+ "recoat":45,
+ "tierHp":[1,1.06,1.18,1.18,1.18],
+ "chapters":[
+  {"hp":1.11,"impact":1,"leadEvery":4,"lockRadius":92},
+  {"hp":1.36,"impact":1.1,"leadEvery":3,"lockRadius":99},
+  {"hp":1.26,"impact":0.99,"leadEvery":0,"lockRadius":0},
+  {"hp":1.28,"impact":0.93,"leadEvery":0,"lockRadius":0},
+  {"hp":1.5,"impact":1,"leadEvery":0,"lockRadius":0},
+  {"hp":1.44,"impact":1.08,"leadEvery":3,"lockRadius":99},
+  {"hp":1.4,"impact":1.04,"leadEvery":3,"lockRadius":0},
+  {"hp":1.15,"impact":1,"leadEvery":3,"lockRadius":0},
+  {"hp":1.62,"impact":1.08,"leadEvery":3,"lockRadius":104},
+  {"hp":1.59,"impact":1.1,"leadEvery":3,"lockRadius":108}
+ ]
+}

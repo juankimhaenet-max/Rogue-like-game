@@ -67,6 +67,16 @@ try{
    assert.equal(await state(),'발동')
    if(n===0&&chapter===9)await snap('rage')
   }
+  const predictive=p.locator('.trial-actions button').filter({hasText:'예측'})
+  if(await predictive.count()){
+   await predictive.tap();await step(380)
+   assert.equal(await state(),'준비')
+   await p.keyboard.down('ArrowDown');await step(290)
+   assert.match(await p.locator('.trial-hint').innerText(),/방향 전환/)
+   await p.keyboard.up('ArrowDown');await p.keyboard.down('ArrowLeft')
+   await step(1000);await p.keyboard.up('ArrowLeft')
+   assert(await p.locator('.boss-practice').evaluate(d=>d.scrollWidth<=d.clientWidth+1))
+  }
   await exitPractice()
  }
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),before)

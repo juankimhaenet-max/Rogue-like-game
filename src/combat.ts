@@ -28,6 +28,7 @@ export class Circuit extends Build{
   const factor=this.g.campaignMode?
    multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
    (1+this.equipmentPower/100)*(boss?1+((this.v.hunter||0)+(this.v.boss||0))/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
+  if(e.id===10&&this.g.finalRules)n*=1+this.g.finalRules.percent/100
   e.hp-=n*factor*(this.g.campaignMode&&e.pigmentUntil>this.g.t?1.12:1)
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }
