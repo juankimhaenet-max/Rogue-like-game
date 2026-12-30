@@ -2,7 +2,6 @@
 .home[data-dock] .city-run .battle-layer{top:0}
 .city-run .lane-trails{z-index:1}
 @media(max-height:760px){
- .city-run:has(.pilot-skill:not([hidden])) .foe b{display:none}
  .city-run .foe[data-motion=charge]:after{top:0;right:-25%}
 }
 .city-run .pilot-skill{

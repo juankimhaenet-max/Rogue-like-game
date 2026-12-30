@@ -9,7 +9,7 @@ body main>section.home[data-dock]{
  --hub-head:clamp(56px,min(16.4cqw,var(--usable)*.1),80px);
  --hub-strip:clamp(42px,min(11.4cqw,var(--usable)*.068),55px);
  --training-space:calc(clamp(42px,11cqw,55px) + 8.2cqw + 3 * clamp(65px,18.85cqw,95px));
- --hub-stage:max(162px,var(--usable) - var(--rail) - var(--hub-head) - var(--hub-strip) - var(--training-space))
+ --hub-stage:max(227px,64cqw,var(--usable) - var(--rail) - var(--hub-head) - var(--hub-strip) - var(--training-space))
 }
 body main section.home[data-dock] :is(.lobby-top,.operation,.battle-strip,.next-step,.training){
  zoom:var(--ui-scale);max-width:none

@@ -1,0 +1,133 @@
+import {readFileSync} from 'node:fs'
+const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
+const guide=read('DIALOGUE.md')
+const crew=['keyon','tint','riff'].map(key=>JSON.parse(read('src/data/dialogue/'+key+'.json')))
+const all=new Set()
+for(const {personal,facts} of crew){
+ const trivia=Object.values(facts).flat()
+ assert.equal(personal.length,60)
+ assert.equal(trivia.length,40)
+ for(const key of Object.keys(facts))assert(guide.includes('`'+key+'`'),'missing source for '+key)
+ for(const line of personal.concat(trivia)){
+  assert(line.trim()===line&&line.length>5&&!all.has(line),'empty or duplicate line '+line)
+  all.add(line)
+ }
+}
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright-core'
+import {pathToFileURL} from 'node:url'
+
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const p=await b.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
+ const url=process.env.URL||pathToFileURL('Afterglow.html').href
+ const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+ const saved=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(7000)
+ const now=new Date('2026-12-29T08:30:00Z')
+ await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
+ const step=ms=>p.clock.runFor(ms),tab=i=>p.locator('.town-dock button[data-menu]').nth(i).tap()
+ const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
+ await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
+
+ const bubble=p.locator('.pilot-bubble'),talk=p.locator('.pilot-talk')
+ assert(await bubble.isHidden())
+ await step(3450)
+ assert(await bubble.isVisible())
+ const font=await bubble.evaluate(el=>[getComputedStyle(el).fontFamily,getComputedStyle(el).fontWeight])
+ assert.match(font[0],/Pretendard/);assert.equal(font[1],'500')
+ const first=await bubble.textContent()
+ assert(crew[0].personal.includes(first))
+ await tap('키온에게 말 걸기')
+ assert.notEqual(await bubble.textContent(),first)
+ await step(3400)
+ assert(await bubble.isVisible())
+ await step(3450)
+ assert(await bubble.isHidden())
+ await step(6700)
+ assert(await bubble.isHidden(),'do not immediately interrupt a tap with automatic chatter')
+ for(let i=0;i<20&&await bubble.isHidden();i++)await step(900)
+ assert(await bubble.isVisible(),'automatic chatter did not resume')
+ await tap('설정')
+ const option=p.getByRole('button',{name:'로비 자동 대사',exact:true})
+ await option.tap()
+ assert.equal(await option.getAttribute('aria-pressed'),'false')
+ await p.emulateMedia({reducedMotion:'reduce'})
+ const stage=async(pilot=0,cleared=4,xp=0)=>fixture({characters:['키온','틴트','리프'],run:{pilot,cleared,best:cleared,weapon:-1,xp}})
+ await stage(0)
+ await step(4000)
+ assert(await bubble.isHidden(),'muted preference should survive refresh')
+ await tap('설정')
+ assert.equal(await option.getAttribute('aria-pressed'),'false')
+ await tap('돌아가기')
+ const change=async id=>{
+  await tab(1);await tap('대원')
+  await p.locator('.crew-room .catalog button').nth(id).tap()
+  assert((await p.locator('.crew-voice').textContent()).includes(crew[id].persona))
+  await tap(crew[id].name+' 선택')
+  await tap('창 닫기');await tap('로비');await step(100)
+ }
+ for(const [id,width,height] of [[0,320,568],[1,360,640],[2,390,844]]){
+  const {name,facts,personal}=crew[id],trivia=new Set(Object.values(facts).flat())
+  await p.setViewportSize({width,height})
+  if(id)await change(id)
+  await step(1350)
+  const prev=await saved()
+  const r=await talk.boundingBox()
+  assert(r.width>=44&&r.height>=44)
+  await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
+  assert.equal(await talk.getAttribute('aria-label'),name+'에게 말 걸기')
+  assert(await bubble.isVisible(),'touch the actual running pilot')
+  const result=await talk.evaluate(btn=>{
+   const q=x=>document.querySelector('.city-run '+x),node=q('.pilot-bubble')
+   const lines=[node.textContent]
+   const bounds=x=>x.getBoundingClientRect()
+   const hit=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top
+   const lane=bounds(document.querySelector('.city-run'))
+   const obstacles=['.map-open','.gate-track','.pilot-unit','.mob-hp','.pilot-skill','.lane-skill','.route']
+    .map(q).filter(e=>e&&e.getClientRects().length&&getComputedStyle(e).visibility==='visible').map(bounds)
+   const bad=[]
+   for(let i=1;i<=200;i++){
+    btn.click()
+    lines.push(node.textContent)
+    if(i>100)continue
+    const r=bounds(node),range=document.createRange()
+    range.selectNodeContents(node)
+    if(range.getBoundingClientRect().bottom>r.bottom+1||r.left<lane.left||r.right>lane.right||
+       obstacles.some(o=>hit(r,o)))bad.push(node.textContent)
+   }
+   return {lines,bad,motion:node.getAnimations().length}
+  })
+  const {lines}=result
+  assert.deepEqual(result.bad,[],'clipped or obstructed in '+width+'px')
+  assert.equal(result.motion,0)
+  assert.deepEqual(await saved(),prev,'tap must not spend currency or change progression')
+  for(const offset of [0,100]){
+   const cycle=lines.slice(offset,offset+100)
+   assert.deepEqual(new Set(cycle),new Set([...personal,...trivia]))
+   for(let i=0;i<100;i+=5)assert.equal(cycle.slice(i,i+5).filter(l=>trivia.has(l)).length,2)
+  }
+  assert(lines.every((l,i)=>!i||lines[i-1]!==l))
+  assert.equal(await p.locator('.pilot-bubble').count(),1)
+  assert.equal(await p.locator('.pilot-talk').count(),1)
+ }
+ // Leader name sits beneath the enemy on both short and tall phones.
+ for(const [cleared,width,height] of [[0,320,568],[4,360,640],[29,412,702],[299,430,932]]){
+  await p.setViewportSize({width,height});await stage(0,cleared);await step(cleared?1180:600)
+  await talk.tap()
+  const ok=await p.evaluate(()=>{
+   const title=document.querySelector('.unit:not([data-motion="death"]) b:not(:empty)')
+   if(!title)return false
+   const r=title.getBoundingClientRect(),enemy=title.parentElement.getBoundingClientRect()
+   const route=document.querySelector('.city-run .route').getBoundingClientRect()
+   return r.width>0&&r.top>=enemy.bottom-.5&&r.bottom<route.top&&r.right<=route.right+1
+  })
+  assert(ok,'enemy name misplaced on '+width+'px')
+ }
+ await tap('설정');await option.tap();await tap('돌아가기')
+ assert.equal(await p.locator('.pilot-talk').count(),1)
+ console.log('300 original lines, 2 shuffled cycles per pilot, auto, touch, mute, equipment swaps and enemy labels passed')
+ assert.deepEqual(errors,[])
+}finally{await b.close()}

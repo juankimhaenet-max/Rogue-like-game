@@ -1,4 +1,5 @@
 import {play,pop} from './motion'
+import {voices} from '../domain/dialogue'
 import {calc,fmt,heroes,type Profile,balance,train} from '../meta'
 import {basePower} from '../domain/campaign'
 import {traitText} from '../domain/traits'
@@ -96,7 +97,7 @@ export function crewDialog(s:Profile,hero:number,change:(index:number,msg:string
    side.append(act)
   }
   const legacy=unlocks.characters[who]?.desc||fmt(d.pass)
-  side.insertAdjacentHTML('beforeend','<details class="crew-growth"><summary>대원 이야기와 성장 효과 · 각성 '+c.awake+'/2</summary><div class="crew-quote">“'+d.line+'”</div><p>'+d.story+'</p>'+legacy+'<br>기본 체력 '+d.hp+' · 레벨마다 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+fmt(d.awake)+'<br>전원 공격 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%</details>')
+  side.insertAdjacentHTML('beforeend','<details class="crew-growth"><summary>대원 이야기와 성장 효과 · 각성 '+c.awake+'/2</summary><div class="crew-quote">“'+d.line+'”</div><p>'+d.story+'</p><p class="crew-voice"><strong>'+voices[who].persona+'</strong>'+voices[who].bio+'</p>'+legacy+'<br>기본 체력 '+d.hp+' · 레벨마다 체력 +1 / 공격 +0.65%<br>Lv.5 치명 +3% · Lv.10 전원 공격 +1% · Lv.15 회피 +3%<br>4성 차폐 · 5성 후광 · 각성 '+fmt(d.awake)+'<br>전원 공격 보너스 +'+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length+'%</details>')
   if(story)side.querySelector<HTMLDetailsElement>('.crew-growth')!.open=true
   side.scrollTop=top
   sheet.querySelector('.crew-hint')!.textContent=msg||(hero===who?'대원을 바꿔도 장비와 유물은 유지돼요.':heroes[hero].name+' 대비 변화 · 장비와 유물 유지')

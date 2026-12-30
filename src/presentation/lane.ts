@@ -8,7 +8,7 @@ import {laneSkill} from './laneSkill'
 import './lane.css'
 
 const reduceScroll=matchMedia('(prefers-reduced-motion: reduce)')
-const tracking=new WeakMap<HTMLElement,{distance:number,last:number,screen:number}>()
+const tracking=new WeakMap<HTMLElement,{distance:number,last:number,screen:number,shown?:number}>()
 const lastFrame=new WeakMap<HTMLCanvasElement,{fight:Encounter,until?:number}>()
 // The model can already have moved on when the hero defeats the last enemy.
 // Hold the impact for a few display frames without pausing rewards or the next fight.
@@ -73,7 +73,11 @@ export function paintLane(panel:HTMLElement,s:Profile){
  const gap=Math.min(1,(camera.screen-125)/90)*Math.max(0,Math.min(178,view.scale*103)-f.reach)
  const screen=camera.screen-gap*.7
  const x=screen+gap-g.x,y=202
- pilot.style.left=(screen/6.4-16)+'%'
+ if(camera.shown!==screen){
+  camera.shown=screen
+  pilot.style.left=(screen/6.4-16)+'%'
+  pilot.parentElement!.style.setProperty('--speaker-x',screen/6.4+'cqw')
+ }
  const pose=laneMotion(f,camera.distance,reduceScroll.matches)
  animatePilot(pilot,f,pose)
  const bg=panel.querySelector<HTMLElement>('.horizon')!

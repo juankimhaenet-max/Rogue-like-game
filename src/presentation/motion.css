@@ -31,15 +31,15 @@ body main .skill-room .move-book .cast-preview+.move-facts{
 }
 body main .skill-room .move-facts>div,body main .skill-room .move-facts em{font-size:max(13.6px,3.5cqw)}
 body main .skill-room .move-facts>small{font-size:max(12.8px,3.1cqw)}
-body main section.options.preferences article>button.effect-option{
+body main section.options.preferences article>button:is(.effect-option,.chat-option){
  display:flex;justify-content:space-between;align-items:center;text-align:left;
  font-size:max(14px,3.8cqw);margin:0;padding:1.5cqw 2.4cqw
 }
-.effect-option i{
+:is(.effect-option,.chat-option) i{
  width:auto;height:auto;border:none;font:inherit;line-height:1.2;font-style:normal;color:#dedfff;
  border-radius:8cqw;padding:1.1cqw 2.8cqw .8cqw;background:#161745
 }
-.effect-option[aria-pressed=true] i{color:#152448;background:#57f3bd}
+:is(.effect-option,.chat-option)[aria-pressed=true] i{color:#152448;background:#57f3bd}
 
 /* These elements are outside the scaled panels. Anchors come from their final
    screen rectangles, including notch insets and any list scroll offset. */
@@ -124,7 +124,7 @@ body main .home[data-dock] .city-run .map-open small{font-size:max(13.4px,3.8cqw
 .gate-track .here svg{color:#ffdc42;filter:drop-shadow(0 0 3px #ff3949)}
 body main .home[data-dock] .city-run.boss:before{background:linear-gradient(#540f43,#50155197 50%,transparent)}
 body main .home[data-dock] .city-run .history-key .lobby-icon{filter:drop-shadow(0 2px #0d0b30) drop-shadow(0 0 4px #b5dfff60)}
-@container street (height < 270px){
+@container street (height < 290px) or (aspect-ratio >= 13/10){
  body main .home[data-dock] .city-run header{padding-top:1cqw}
  body main .home[data-dock] .city-run header .map-open{gap:.42cqw 1cqw}
  .gate-track{min-height:13px;height:4cqw}
@@ -137,8 +137,6 @@ body main .home[data-dock] .city-run .history-key .lobby-icon{filter:drop-shadow
  .gate-track>div{width:2cqw}
  .gate-track>div.passed:not(:last-child):before{width:6.5cqw}
  .gate-track svg{width:5.2cqw}
- /* On short streets keep the enemy HP bar clear when the stage reward arrives. */
- body main .home .city-run:has(.city-notice:not(:empty)) .unit b{visibility:hidden}
 }
 body main .home .operation .meter,body main .home .city-run .route .meter{
  border:1px solid #110f39;overflow:hidden;background:#070a2d;border-radius:9px

@@ -51,6 +51,7 @@ const panel=$('section'),hud=$('#hud'),debug=$('aside')
 import {celebrate,chosenCard,spot} from './presentation/feedback'
 import {mountScenes} from './presentation/sceneMotion'
 import {motionControl} from './presentation/motion'
+import {dialogueControl,mountDialogue} from './presentation/dialogue'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
@@ -269,6 +270,7 @@ function restoreIdle(){
  const msg=resume(save,Date.now())
  if(msg){announce(msg);persist()}
 }
+let updateDialogue:ReturnType<typeof mountDialogue>|undefined
 function idle(dt:number,now:number){
  const lobby=panel.classList.contains('home')
  if(blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
@@ -282,7 +284,7 @@ function idle(dt:number,now:number){
  const nextItem=save.next,message=advance(save,delta)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(message)
- if(lobby)paintLane(panel,save)
+ if(lobby){paintLane(panel,save);updateDialogue?.(delta,now<until)}
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
   if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()
@@ -416,6 +418,7 @@ function openSkills(){
 function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},openWallet,start);menu(5)}
 function menu(active:number){
  const lobby=active===3
+ if(!lobby)updateDialogue=undefined
  const actions=[openGoals,()=>openBase(0),start,openSkills,openVault,openShop]
  const names=['업적','장비','전투','스킬','유물','상점']
  panel.dataset.dock=String(active)
@@ -456,7 +459,7 @@ function home(){
   const mode=testing?'테스트 모드 · 본 진행도와 별도 저장':account?'Google 계정으로 플레이 중':'게스트 · 이 기기에만 저장'
   const hint=testing?'일반 모드에서 기존 기록을 이어갈 수 있어요.':'테스트 모드의 성장과 보상은 따로 저장돼요.'
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
-   ...(testing?[]:[top]),soundPanel(),motionControl(),debugMode,button('돌아가기',home))
+   ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
   panel.className='options preferences';menu(-1)
  })
@@ -486,6 +489,7 @@ function home(){
  })
 
  panel.className='home'
+ updateDialogue=mountDialogue(panel,save.run.pilot)
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home,start))
  update(panel,save,performance.now()<until?banner:'')
@@ -664,6 +668,7 @@ function syncTraining(){
 function start(guided=false,weekly?:Game){
  if(!testing&&autosave>0){persist();autosave=0}
  acc=0;prev=0
+ updateDialogue=undefined
  panel.replaceChildren();panel.className=''
  delete panel.dataset.dock
  audio??=new AudioContext();audio.resume();music.currentTime=0;playMusic()
@@ -995,3 +1000,4 @@ import './presentation/skillRoom.css'
 import './presentation/progression.css'
 import './presentation/density.css'
 import './presentation/motion.css'
+import './presentation/dialogue.css'
