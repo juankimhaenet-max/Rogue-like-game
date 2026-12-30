@@ -1,10 +1,10 @@
 body main .rush-panel.beta-store button:is(.store-goal,.pass-link){
  width:100%;margin:0;min-height:max(50px,14cqw);display:flex;align-items:center;gap:2cqw;padding:1cqw 3cqw;
- background:linear-gradient(120deg,#433883,#372668)!important;color:#ffef91!important;
- border:1.6px solid #a395ff;border-radius:3.2cqw;text-align:left;
+ background:var(--street-surface)!important;color:#ffef91!important;
+ border:1px solid #44789c;border-radius:var(--street-round);text-align:left;
 }
 body main .rush-panel.beta-store button:is(.store-goal.met,.pass-link){
- background:linear-gradient(110deg,#194a77,#164165 60%,#1f446b)!important;border-color:#4cc3dd;
+ background:linear-gradient(117deg,#125567,#113e55 66%,#164f63)!important;border-color:#49aeb2;
 }
 body main .rush-panel.beta-store button.pass-link{margin:0 0 2.35cqw}
 .pass-link>.lobby-icon{width:9cqw;height:9cqw;flex:none}
@@ -12,10 +12,10 @@ body main .rush-panel.beta-store button.pass-link{margin:0 0 2.35cqw}
 .beta-store :is(.store-goal,.pass-link) small{display:flex;color:white;line-height:1.4;font-size:max(11px,3.1cqw)}
 .beta-store .pass-link small svg{width:4.4cqw;height:4.4cqw}
 body main .rush-panel.beta-store :is(.store-goal,.pass-link)>b{font-size:max(12px,3.6cqw);color:#92fff1!important}
-body main .beta-store .pack-perk{color:#dbfff5;font-size:max(11px,3.1cqw);line-height:1.4}
+body main .beta-store .pack-perk{color:#d0eaf3;font-size:var(--ui-label);line-height:1.4}
 body main section.beta-store .checkout{
  flex:1 1 auto;min-height:0;max-height:100%;padding:0;gap:0;display:flex;align-items:stretch;overflow:hidden;
- background:radial-gradient(ellipse at 15% 0,#5349a1,transparent 45%),linear-gradient(140deg,#3f397d,#211e57);
+ background:radial-gradient(ellipse at 30% 20%,#144566,transparent 50%),var(--street-deep);border-color:var(--street-line);box-shadow:var(--street-rim)
 }
 .beta-store .checkout .order-body{
  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1 1 auto;min-height:0;
@@ -23,6 +23,17 @@ body main section.beta-store .checkout{
 }
 .order-body>*{flex-shrink:0}
 .order-body>:first-child{margin-top:auto}
+body main section.beta-store .checkout:not(.ticket-order) .order-head{
+ padding:4cqw 2.4cqw;border-radius:var(--street-round);border:1px solid #487292;
+ background:linear-gradient(105deg,#0b213dcc,#091a32bf),var(--street-art) 80% .7% / 160% 422% no-repeat;
+ box-shadow:var(--street-rim);min-height:27cqw
+}
+body main section.beta-store .checkout:not(.ticket-order) .order-head>div:not(.pack-art,.avatar-art){
+ text-align:left;text-shadow:0 2px 2px #041124
+}
+body main section.beta-store .checkout:not(.ticket-order) .immediate{padding-block:1.4cqw;color:var(--nr-type);font-size:var(--ui-text)}
+body main section.beta-store .checkout:not(.ticket-order) .order-actions :is(button,p){font-size:var(--ui-text)}
+body main section.beta-store .checkout:not(.ticket-order) .order-actions p{font-size:var(--ui-label);color:var(--street-quiet)}
 .order-body>:last-child{margin-bottom:auto}
 .order-head,.immediate{display:flex;align-items:center;justify-content:center;gap:4cqw;line-height:1.4}
 .beta-store .checkout .order-head :is(.avatar-art,.pack-art,.lobby-icon){width:18cqw;height:18cqw;margin:0}
@@ -30,13 +41,13 @@ body main .beta-store .order-head b{color:#92f4ff!important;font-size:max(14px,4
 body main .beta-store .order-head h3{margin:0;font-size:max(20px,6cqw)}
 .beta-store .immediate{font-size:max(12px,3.55cqw);color:#e5e5ff;gap:2.5cqw}
 .beta-store .immediate .prizes{margin:0;font-size:max(13px,4cqw)}
-.order-change{display:flex;flex-wrap:wrap;gap:1px;background:#36366f;border:1px solid #6b66b3;border-radius:2.7cqw;overflow:hidden}
-.order-change>div{flex:1 1 auto;background:#171641;padding:2.2cqw 1.1cqw;font-size:max(11.5px,3.7cqw);line-height:1.35}
-.order-change small{display:block;color:#cfceff;font-size:max(11px,3.2cqw)}
+.order-change{display:flex;flex-wrap:wrap;gap:1px;background:#2d4f69;border:1px solid var(--street-line);border-radius:2.7cqw;overflow:hidden}
+.order-change>div{flex:1 1 auto;background:var(--street-well);padding:2.8cqw 1.1cqw;font-size:var(--ui-text);line-height:1.35}
+.order-change small{display:block;color:var(--street-quiet);font-size:var(--ui-label)}
 body main .beta-store .order-change strong{color:#84ffdf!important}
 body main .beta-store .checkout .order-actions{
  flex:none;display:grid;grid-template-columns:1fr 2fr;gap:2cqw;
- background:#151339;padding:3.3cqw;box-shadow:0 -1px #6763ab
+ background:#0e2037;padding:3.3cqw;box-shadow:0 -1px #355573
 }
 body main .beta-store .order-actions :is(.total,p){grid-column:1/-1;margin:0;padding:0;background:none;width:100%}
 body main .beta-store .order-actions p{font-size:max(11px,3.2cqw);color:#d7d9ff}

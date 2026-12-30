@@ -69,6 +69,18 @@ body main>section.welcome .welcome-actions button:focus-visible{outline:3px soli
 .entry-dots i{display:block;width:.52em;height:.52em;border-radius:2px;background:#6ff2ff}
 .entry-dots i:nth-child(2){animation-delay:.13s;background:#ffcb38}
 .entry-dots i:last-child{animation-delay:.26s;background:#ff75a2}
+.welcome-actions:has(.boot-art){gap:0;padding-bottom:4.5cqh}
+.welcome-actions:has(.boot-art) .entry-status{min-height:0;margin-bottom:1.8cqh}
+.welcome-actions progress.boot-art{
+ position:static;display:block;appearance:none;width:88%;height:11px;margin:0;
+ padding:2px;border:1px solid #5277a5;border-radius:9px;box-sizing:border-box;
+ background:#071330;box-shadow:0 0 0 2px #070e2b,0 0 12px #21dcff30;
+ --boot-fill:linear-gradient(90deg,#278eff,#43ffe4 75%,#fff6a4)
+}
+.boot-art::-webkit-progress-bar{background:transparent;border-radius:8px}
+.boot-art::-webkit-progress-value{background:var(--boot-fill);border-radius:8px}
+.boot-art::-moz-progress-bar{background:var(--boot-fill);border-radius:8px}
+html[data-rush-motion=full] .boot-art::-webkit-progress-value{transition:width .14s ease-out}
 body main>section.welcome .welcome-actions button.entry-back{
  width:54%;height:44px;background:#232046!important;color:#f6f5ff!important;border:2px solid #938bca!important;
  box-shadow:0 3px 0 #070724!important;font-size:clamp(14px,3.7cqw,20px)

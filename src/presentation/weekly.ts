@@ -47,7 +47,7 @@ export function weeklyRoom(panel:HTMLElement,s:Profile,start:(hero:number,tier:n
    <div><small>CH. ${map.chapter+1}　/　${map.formation.name}</small>
    <h3>${map.station}</h3><span>${weekCaption(week)}</span></div>${guardian(map.chapter)}</div>`
   const guide=`<div class="server-mission">${stationArt(map.chapter)}<div><b>${station.name} · 12 / 37 / 62초</b><span>${station.hint}</span></div></div>`
-  const head=menuHeader('skills','주간 서버','90초 기록 도전',s)
+  const head=menuHeader('challenge','주간 서버','90초 기록 도전',s)
   if(!w.unlocked){
    const best=s.bag.reduce<typeof s.bag[number]|undefined>((g,a)=>!g||a.rank>g.rank?a:g,undefined)
    panel.innerHTML=`<article>${head}<div class="server-scroll">${banner}

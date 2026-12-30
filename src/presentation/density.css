@@ -79,7 +79,7 @@ body main .town-dock button.launch.center-key>span{
 }
 body main .town-dock .launch.center-key .power-key{
  margin-top:1px;padding:0 .45em;line-height:1.12;
- font-size:clamp(9px,min(2.6cqw,var(--rail)*.176),12px);max-width:98%
+ font-size:clamp(9.7px,min(2.76cqw,var(--rail)*.18),12px);max-width:98%
 }
 body main .town-dock button[data-notice]::after{width:clamp(10px,3.1cqw,15px)}
 body main .town-dock button.claim:after{font-size:clamp(10px,3cqw,15px);width:3.8cqw;height:3.8cqw}

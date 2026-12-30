@@ -1,0 +1,111 @@
+body main section.combat-book.rush-panel[data-dock] .manual-tip{
+ display:block;margin:0;background:#12304a;border:1px solid #294d6a;border-left:3px solid #56e8cb;
+ font-size:var(--ui-label);padding:1.9cqw 2.6cqw;border-radius:2.4cqw;color:#d0e7ff;
+ line-height:1.45;letter-spacing:-.02em
+}
+body main section.guide.rush-panel.combat-book .entries{
+ gap:1.9cqw;margin:0;padding:.55cqw .35cqw 2cqw;overflow-x:hidden
+}
+body main section.guide.rush-panel.combat-book .entries .field-note{
+ --rarity:var(--nr-aqua);display:grid;grid-template-columns:13.2cqw minmax(0,1fr);
+ padding:2.45cqw;align-items:center;gap:1.3cqw 2.6cqw;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--rarity) 9%,#11283e),#11263f 72%)!important;
+ border:1px solid var(--street-line)!important;box-shadow:var(--street-rim);border-radius:var(--street-round);
+ font-size:var(--ui-label);text-align:left;line-height:1.35;word-break:keep-all
+}
+body main section.guide.rush-panel .entries .field-note>:is(.ability,img){
+ display:block;position:static;float:none;margin:0;width:13.2cqw;height:13.2cqw;object-fit:contain;
+ border-radius:2.25cqw;box-shadow:0 0 0 1px var(--rarity),0 2px 4px #07112c55
+}
+body main .combat-book .entries .field-note>img{box-shadow:none;background:#071b2e}
+body main .combat-book .field-note :is(span,b,small,em,strong,i){
+ color:var(--nr-type);margin:0;text-shadow:none;width:auto;line-height:inherit;font:inherit;
+ display:block;border:0;padding:0;letter-spacing:-.022em;text-align:left;float:none
+}
+body main .combat-book .field-note .note-copy{color:#c5dbec;font-size:max(13.5px,3.6cqw)}
+body main .combat-book .field-note .note-copy b{
+ display:flex;align-items:center;gap:1.6cqw;font-size:max(16px,4.18cqw);margin-bottom:.9cqw;
+ color:var(--nr-type)!important
+}
+body main .combat-book .field-note .note-copy em{
+ color:var(--rarity)!important;background:#0c1e33;font-size:var(--ui-label);padding:.35cqw 1.4cqw;
+ line-height:1.35;border-radius:1.2cqw
+}
+body main .combat-book .field-note .note-copy small{
+ margin-left:auto;color:var(--nr-aqua)!important;font-size:var(--ui-label);white-space:nowrap
+}
+body main .combat-book .field-note .note-path{
+ display:flex;align-items:center;gap:1.8cqw;grid-column:1/-1;
+ padding:1.5cqw 2.1cqw;border-radius:2.1cqw;line-height:1.2;
+ background:var(--street-well);font-size:max(13.4px,3.65cqw)
+}
+body main .combat-book .entries .field-note .note-path svg{
+ float:none;position:static;margin:0;width:7.45cqw;height:7.45cqw;flex:none;
+ box-shadow:none;border:0;border-radius:1.15cqw
+}
+body main .combat-book .field-note .note-path strong{color:#ffde79!important;--ui-weight:700}
+body main .combat-book .field-note .note-path>i{font-size:1.3em;color:#61e5cf;padding-inline:1.4cqw}
+body main .combat-book .field-note .note-effect{
+ color:var(--street-quiet);grid-column:1/-1;padding-inline:.7cqw;font-size:var(--ui-label)
+}
+body main section.guide .entries .guardian-note{
+ border:1px solid color-mix(in srgb,var(--tint) 64%,#132a47)!important;
+ border-radius:var(--street-round);background:linear-gradient(120deg,color-mix(in srgb,var(--tint) 14%,#17314a),#11243f 72%)!important;
+ box-shadow:var(--street-rim);padding:2.5cqw
+}
+body main section.guide .entries .guardian-note header{gap:0 2.4cqw;margin-bottom:1.8cqw}
+body main section.guide .entries .guardian-note header small{color:var(--street-quiet);font-size:var(--ui-label)}
+body main section.guide .entries .guardian-note .guardian-skill{
+ min-height:var(--touch);font-size:var(--ui-label);letter-spacing:-.025em;
+ background:#081c30dc!important;border:1px solid #31506b!important;box-shadow:inset 0 1px #c7edff17!important;
+ grid-template-columns:21.8cqw 1fr auto;padding:1.45cqw 1.85cqw
+}
+body main .combat-book .library-tools{padding:0;gap:1.4cqw;align-items:center;font-size:var(--ui-label)}
+body main .combat-book .library-tools select{
+ border-radius:2cqw;color-scheme:dark;border-color:#3f6380;
+ background:#0e2239!important;font-size:var(--ui-label);padding:0 1.6cqw
+}
+body main section.base.combat-book[data-dock] .columns :is(.catalog,.detail){
+ scrollbar-color:#3d5e79 transparent;padding:.7cqw .35cqw;
+ box-shadow:none!important;background:none!important;border:none!important
+}
+body main section.base.combat-book[data-dock] .columns .catalog :is(button.library-row,.recipe-row),
+body main section.base.combat-book[data-dock] .columns .detail .recipe-row{
+ --tag:var(--link,var(--mark,#5484b1));padding:2.55cqw 2.1cqw;margin:.55cqw 0 1.6cqw;
+ border:1px solid #385672!important;border-inline-start:3px solid var(--tag)!important;
+ font-size:var(--ui-label);border-radius:var(--street-round);
+ background:linear-gradient(110deg,color-mix(in srgb,var(--tag) 10%,#122d47),#122840 78%)!important;
+ box-shadow:var(--street-rim)!important;text-shadow:none
+}
+body main section.base.combat-book[data-dock] .columns .recipe-row:has([aria-pressed=true]){
+ border:1.5px solid var(--nr-gold)!important;background:linear-gradient(115deg,#453a36,#172942 82%)!important
+}
+body main section.base.combat-book[data-dock] .catalog :is(.library-row,.recipe-row)>div{
+ font-size:var(--ui-label);line-height:1.36;color:#d0e4f4
+}
+body main section.base.combat-book[data-dock] :is(.library-row,.recipe-row) b{font-size:max(15.6px,4.12cqw);color:#f5fbff}
+body main section.base.combat-book[data-dock] :is(.library-row,.recipe-row) small{
+ color:var(--street-quiet)!important;font-size:max(13.2px,3.4cqw);line-height:1.34;letter-spacing:-.016em
+}
+body main section.base.combat-book[data-dock] .library-row span{
+ background:var(--street-well);font-size:max(12.8px,3.1cqw);white-space:nowrap
+}
+body main section.base.combat-book[data-dock] .library-row[data-inspect] em{font-size:var(--ui-label);white-space:nowrap}
+body main section.base.combat-book[data-dock] .columns :is(.library-progress,.combo-ledger,.next-skill,.library-builds){
+ background:var(--street-deep)!important;color:#e7f4ff;
+ border:1px solid #355a75;border-radius:var(--street-round);font-size:var(--ui-label);line-height:1.4
+}
+body main section.base.combat-book[data-dock] .columns :is(.combo-ledger,.next-skill) small{font-size:var(--ui-label);color:var(--street-quiet)!important}
+body main section.base.combat-book[data-dock] .columns :is(.library-progress label,.library-builds summary){font-size:var(--ui-label)}
+body main section.base.combat-book[data-dock] .catalog :is(h3,h4){color:var(--street-bell);margin:1.8cqw 0}
+body main section.base.combat-book[data-dock] .columns .library-builds summary{min-height:36px;line-height:36px}
+body main section.base.combat-book[data-dock] .columns .library-row>div>div{flex-wrap:wrap}
+body main section.base.combat-book[data-dock] .note{color:var(--street-quiet);font-size:var(--ui-label)}
+body dialog.skill-inspector .inspect-levels,body dialog.gear-studio.skill-inspector .fusion-guide{
+ background:var(--street-well);border:1px solid #345676;border-radius:12px;color:#e7f6ff
+}
+body dialog.gear-studio.skill-inspector .fusion-guide>div{background:var(--street-surface);border-color:#355772}
+@container (max-width:359px){
+ body main section.combat-book.rush-panel[data-dock] article>nav button{font-size:12.75px}
+ body main section.base.combat-book[data-dock] .columns .catalog .library-row{padding-inline:1.7cqw}
+}

@@ -1,16 +1,16 @@
 body dialog.menu-detail.gear-studio.crew-room[open]{
  display:flex;flex-direction:column;container-type:inline-size;overflow:hidden;
  height:min(91dvh,178vw,790px);padding:clamp(8px,2.5vw,13px);gap:7px;
- background:radial-gradient(ellipse at 80% 0%,#524aa1,transparent 65%),linear-gradient(150deg,#302c70,#17143e)
+ background:var(--nr-dialog);box-shadow:var(--nr-scrim)
 }
 body dialog.menu-detail.gear-studio.crew-room header{flex:none;margin:0;gap:4px;min-height:40px}
 body dialog.menu-detail.gear-studio.crew-room header b{color:#ffe777!important}
 body dialog.menu-detail.gear-studio.crew-room .detail{
- min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#817ac7 #171439;
- width:100%;margin:0;padding:2.1cqw;border:1px solid #6662b3;border-radius:12px;background:#16153e;text-align:left
+ min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#406487 transparent;
+ width:100%;margin:0;padding:2.1cqw;border:1px solid var(--street-line);border-radius:12px;background:var(--street-well);text-align:left
 }
 body dialog.gear-studio.menu-detail button.crew-select:not(:disabled){
- background:linear-gradient(#fff795,#ffd54c 46%,#ffb030 49%,#ffa22f)!important;color:#25153d!important;
+ background:var(--nr-yellow)!important;color:#132439!important;box-shadow:var(--street-sun);
  min-height:44px;font-size:max(14px,4.15cqw);text-shadow:none;flex:none
 }
 body dialog.gear-studio.menu-detail button:disabled{opacity:.72;filter:saturate(.55)}

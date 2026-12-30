@@ -3,8 +3,24 @@ import {bossBadge} from './rushGlyphs'
 import {keyboardHit} from './keyboardHit'
 // The menu and the field share one transparent, four-by-four icon sheet.
 const cells=['keyboard','heart','coins','shoe','magnet','shield','cup','bag','bolt','relic','book','clock','map','gear','cross','switch'] as const
-type LobbyIcon=typeof cells[number]|'boss'
+type LobbyIcon=typeof cells[number]|'boss'|'critical'
+// Tiny silhouettes, also used at 16 px on the stat sheet.
+const badges={
+ cross:`<g transform="rotate(37 24 24)" stroke-width="2.7">
+ <rect x="3" y="13" width="42" height="24" rx="4" fill="#416bbd"/>
+ <rect x="3" y="11" width="42" height="22" rx="4" fill="#b0f8ff"/>
+ <path d="M7 16h4m4 0h4m4 0h4m4 0h4m-26 5h4m4 0h4m4 0h4m4 0h4M9 27h3m4 0h17" stroke="#1b315f" stroke-width="3"/>
+ <path d="M38 16h2v5h-3" fill="none" stroke="#e94e7b" stroke-width="3.6"/></g>
+ <path d="M31 2 11 26h10L10 46l30-28H29L43 2Z" fill="#ff9426" stroke-width="3.4"/>
+ <path d="M32 4 16 24h8l-6 12 16-16h-9L38 4Z" stroke="none" fill="#ffe554"/>
+ <path d="M32 6 20 21" stroke="white" stroke-width="2.1"/>`,
+ critical:`<path d="M24 3l5 11 14-7-7 13 10 5-13 4 5 15-14-10-13 10 3-13-12-2 10-10L5 8l14 6Z" fill="#ff7359" stroke-width="3"/>
+ <circle cx="23" cy="24" r="12" fill="#ffd239" stroke-width="2.5"/>
+ <path d="M22 13h5l-2 13h-4ZM21 29h4v4h-4Z" fill="#3f1631" stroke="none"/>
+ <path d="M31 11 35 5M37 16l7-3" stroke="#fff9b1" stroke-width="3"/>`
+}
 export function lobbyIcon(name:LobbyIcon){
+ if(name==='cross'||name==='critical')return `<i class="lobby-icon art-${name}" aria-hidden="true"><svg class="rush-badge" viewBox="0 0 48 48" stroke="#091328" stroke-linejoin="round" stroke-linecap="round">${badges[name]}</svg></i>`
  if(name==='boss')return '<i class="lobby-icon art-boss" aria-hidden="true">'+bossBadge+'</i>'
  if(name==='keyboard')return '<i aria-hidden="true" class="lobby-icon signature-art"></i>'
  const n=cells.indexOf(name)

@@ -28,14 +28,14 @@ body dialog[open]:is(.gear-studio,.player-card,.story-detail,.fund-sheet) :is(he
  background:linear-gradient(90deg,#45f1d6 0 45%,transparent 45% 63%,#539dea 63%)
 }
 body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet)
- :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],.piece-close,[aria-label="닫기"]){
+ :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],[data-back],.piece-close,[aria-label="닫기"]){
  display:grid;place-items:center;flex:none;padding:0;margin:0;
  font-size:0!important;color:transparent!important;text-shadow:none;
  border-radius:12px;border:1px solid #48647d!important;background:#0a182bd9!important;
  box-shadow:inset 0 1px #8bd7ff21,0 1px #051324!important;line-height:1
 }
 body dialog[open]:is(.gear-studio,.piece-sheet,.smithy,.player-card,.story-detail,.fund-sheet)
- :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],.piece-close,[aria-label="닫기"]):before{
+ :is(header,.card-top,.piece-head,.smith-top) button:is([data-close],[data-back],.piece-close,[aria-label="닫기"]):before{
  content:'';display:block;width:19px;height:19px;position:static;transform:rotate(45deg);
  background:linear-gradient(#d7edff,#d7edff) center/100% 2.5px no-repeat,
   linear-gradient(#d7edff,#d7edff) center/2.5px 100% no-repeat

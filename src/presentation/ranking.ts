@@ -71,7 +71,7 @@ function milestone(key:Board,score:number){
 type Online=(key:Board)=>Promise<Standings>
 export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testing:boolean,login:()=>void,options:Omit<LeagueOptions,'testing'|'login'>){
  panel.className='rank-room rush-panel'
- panel.innerHTML=`<article>${menuHeader('goals','랭킹','전체 서버 · TOP '+boardSize,s)}
+ panel.innerHTML=`<article>${menuHeader('podium','랭킹','전체 서버 · TOP '+boardSize,s)}
   <nav aria-label="랭킹 종목">${boards.map(k=>'<button data-board="'+k+'">'+titles[k]+'</button>').join('')}<button data-league>검증전</button></nav>
   <div class="rank-toolbar"><b></b><span role="status"></span>
    <button type="button" class="rank-skip" hidden>끝으로</button><button aria-label="랭킹 새로고침">${refresh}</button>

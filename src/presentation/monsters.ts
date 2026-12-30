@@ -31,11 +31,11 @@ export function sprite(chapter:number,boss:boolean,color:string){
  const shell=color
  return `<svg aria-hidden="true" viewBox="0 0 100 100" stroke="#0b1430" stroke-linejoin="round" stroke-linecap="round">
  <path fill="${shell}" stroke-width="6" d="${body}"/>
- <path fill="#304068" stroke-width="5" d="${armor}"/>
+ <path fill="#415784" stroke-width="5" d="${armor}"/>
  <path d="${crests[chapter]}" fill="${color}" stroke-width="4"/>
  <path d="M23 78 13 91H27M77 78 87 91H73" fill="${shell}" stroke-width="5"/>
  <path fill="#fff4ae" fill-rule="evenodd" stroke="#fff8c9" stroke-width="4" d="${core}"/>
  <g stroke-width="3">
- <path d="M29 41Q50 36 71 41L69 55Q50 62 31 55Z" fill="#251a38"/>
- <path stroke="#fff9b0" stroke-width="5" d="${chapter%2?'M37 50 41 45 45 50M55 50 59 45 63 50':'M40 45V51M60 45V51'}"/></g></svg>`
+ <path d="M23 41Q50 34 77 41L74 57Q50 66 26 57Z" fill="#101834"/>
+ <path fill="none" stroke="#fff9b0" stroke-width="7" d="${chapter%2?'M33 52 39 45 44 51M56 51 61 45 67 52':'M36 45L42 51M64 45L58 51'}"/></g></svg>`
 }

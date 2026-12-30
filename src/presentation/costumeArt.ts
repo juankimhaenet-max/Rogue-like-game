@@ -2,13 +2,10 @@ import sheet from './crew-outfits.webp'
 import shoesUrl from './crew-footwear.webp'
 import faceUrl from './crew-expression.webp'
 import weaponsUrl from './crew-tools.webp'
+import {bootImage} from './bootArt'
 import type {Costume} from './wardrobe'
 
-const [clothing,shoes,faces,weapons]=[sheet,shoesUrl,faceUrl,weaponsUrl].map(url=>{
- const image=new Image()
- image.src=url
- return image
-})
+const [clothing,shoes,faces,weapons]=[sheet,shoesUrl,faceUrl,weaponsUrl].map(bootImage)
 export const pilotReady=Promise.all([clothing,shoes,faces,weapons].map(img=>img.decode()))
 type C=CanvasRenderingContext2D
 const ink='#170f28',cream='#fff7e4',white='#fffaff'

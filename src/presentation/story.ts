@@ -142,7 +142,15 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
   resetFight(s);save();dialog.close();back()
  })}else if(action==='story'){
  dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">AI의 세계 지배를 막아라!</b><p>“뭐? AI가 세계를 지배하기 직전이라고? 내가 구하지!”<br>오픈아이에이, 엠트로픽, Y의 서버를 돌파해 통합 명령을 멈춰라.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
- rules.chapters.map(([title,boss],i)=>'<div class="log">'+sprite(i,true,rules.chapters[i][3])+(i+1)+'. '+title+'　'+(clearedAt(r,r.difficulty)>=(i+1)*rules.length?'해방':i===t.chapter?'진행 중':'대기')+'<br><small>보스 · '+boss+'</small></div>').join('')+
+ rules.chapters.map(([title,boss,,accent],i)=>{
+  const n=Math.max(0,Math.min(rules.length,clearedAt(r,r.difficulty)-i*rules.length))
+  const status=n===rules.length?'해방':i===t.chapter?'진행 중':'대기'
+  return `<div class="log" data-state="${status}" style="--log-tint:${accent}">
+    ${sprite(i,true,accent)}
+    <div><b>${i+1}. ${title}</b><small>보스 · ${boss}</small></div>
+    <div><strong>${status}</strong><small>${n} / ${rules.length}</small></div>
+   </div>`
+ }).join('')+
  '<p>로비 사냥 중 1분당 약 '+goldPerMinute(s)+' G를 모아요. 구역 돌파 보상은 별도예요.</p><p>접속을 종료해도 최대 12시간 동안 70% 효율로 보상을 모읍니다. 다시 접속하면 자동 수령합니다.</p>'
  const grade=tier(r.peak),next=rules.thresholds[grade+1],missing=dropTable.mythic.power-r.peak
  const entry=button(!canRebirth(r)?'환생 · '+climbed(r)+'/240':'환생 가능 ×'+r.cycles,()=>{dialog.close();details('rebirth',s,save,back)})
@@ -153,8 +161,10 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  dialog.innerHTML='<h2>환생 · '+r.cycles+'회</h2><p>8장 마지막 보스까지 돌파하면 환생할 수 있습니다. 매 회차 실제 전투로 240구역을 돌파해야 합니다. 지도 이동은 횟수에 포함되지 않습니다.</p><b>현재 '+climbed(r)+' / 240　최종 피해 +'+r.cycles*10+'%</b><p>현재 난이도 1-1로 돌아가고 로비 최종 피해가 영구적으로 10%p 증가합니다. 대원, 장비, 고유 무기, 유물과 챕터 지원 기록은 유지됩니다. 이미 깬 구간은 최대 8배속으로 돌파합니다.</p>'
  button('1-1로 돌아가고 환생하기',()=>{dialog.close();decision('switch','환생하기',t.difficulty.name+' 1-1에서 다시 시작해요.\n로비 최종 피해 +'+r.cycles*10+'% → +'+(r.cycles+1)*10+'%\n다음 보스의 일회성 약화는 사라져요.','환생 확정',()=>{if(rebirth(r)){save();back();rewardMoment({area:'street',key:'rebirth',title:'환생 ×'+r.cycles,detail:'로비 최종 피해 +'+r.cycles*10+'%',size:2})}})}).disabled=!canRebirth(r)
  }
+ // The map keeps this in its bottom action row. Other sheets move it up.
  const close=button('닫기',()=>dialog.close())
  if(action!=='map'){
+  close.setAttribute('aria-label','닫기')
   const header=document.createElement('header')
   const heading=dialog.querySelector('h2')
   if(heading){

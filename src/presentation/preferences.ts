@@ -21,10 +21,11 @@ export function soundPanel(){
  const refresh=()=>{
   controls.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{
    const k=b.dataset.sound as Option|'all',on=k==='all'?!silent():volume[k]
-   b.setAttribute('aria-pressed',String(on))
+   const mixed=k==='all'&&volume.music!==volume.fx
+   b.setAttribute('aria-pressed',mixed?'mixed':String(on))
    const title=k==='all'?'소리':k==='music'?'배경음':'효과음'
    b.setAttribute('aria-label',title+(on?' 끄기':' 켜기'))
-   b.innerHTML=title+'<i>'+(k==='all'&&volume.music!==volume.fx?'일부':on?'켬':'끔')+'</i>'
+   b.innerHTML=title+'<i>'+(mixed?'일부':on?'켬':'끔')+'</i>'
   })
  }
  for(const k of ['all','music','fx'] as const){

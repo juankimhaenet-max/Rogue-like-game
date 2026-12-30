@@ -26,6 +26,11 @@ function medal(icon:string,i:number){
  return '<div class="goal-emblem" style="--award:'+tint+'">'+icon+'<small>'+(i+1)+'</small></div>'
 }
 const shortcut=(t:Task)=>t.id===10||t.group===2?'로비로':t.id===13?'진행 중':'전투 시작'
+function claimSummary(tasks:Task[]){
+ if(!tasks.length)return '<strong>수령할 보상이 없어요</strong>'
+ const sum=(key:'gold'|'blue'|'red'|'boxes')=>tasks.reduce((n,t)=>n+t[key],0)
+ return '<strong>전체 탭 보상</strong><div class="pay-row">'+payout(sum('gold'),sum('blue'),sum('red'),sum('boxes'))+'</div>'
+}
 export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'all')=>string,go:(way:'home'|'battle')=>void,g:Goal|undefined,back:(goal:Goal)=>void,report?:()=>void){
  panel.className='achievements rush-panel'
  let group=goals(s).find(t=>t.ready)?.group??0
@@ -44,13 +49,15 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
    <nav>${groups.map((name,i)=>'<button aria-pressed="'+(i===group)+'">' +name+'</button>').join('')}</nav>
    <div class="goal-overview"><div><b>${group?groups[group]+' 업적':'오늘의 임무'} <span>${rows.filter(t=>t.paid||t.ready).length} / ${rows.length}</span></b>
    <small>${['매일 자정에 초기화','전투 시간과 보스 처치','환생해도 최고 기록 유지','전투 기록은 정산 후 반영','합성해도 발견 기록 유지'][group]}</small></div>
-   <button class="primary" data-all ${available.length?'':'disabled'}>모두 받기 · ${available.length}</button></div>
+   <progress max="${rows.length}" value="${rows.filter(t=>t.paid||t.ready).length}" aria-label="${groups[group]} 달성"></progress></div>
    ${g?'<button class="fund-back" data-go-back>'+g.title+' · '+(enough(need(g,purse(s)))?'준비 완료':destination(g))+' 돌아가기 ›</button>':''}
    <div class="goal-list">${rows.map(t=>`<div class="goal-row ${t.ready?'available':t.paid?'collected':''}">
    <div class="goal-picture" aria-hidden="true">${taskArt(t)}</div><div class="goal-work"><b>${t.name}</b>
    <div class="goal-data"><progress aria-label="${t.name}" max="${t.target}" value="${t.value}"></progress> ${t.value.toLocaleString('ko-KR')} / ${t.target.toLocaleString('ko-KR')}</div>
    <div class="pay-row">${payout(t.gold,t.blue,t.red,t.boxes)}</div></div><button data-claim="${t.id}" ${t.ready?'class="primary"':t.paid||t.id===13?'disabled':'class="goal-go"'}>${t.paid?'수령 완료':t.ready?'받기':shortcut(t)}</button></div>`).join('')}</div>
-   <div role="status"></div></article>`
+   <div role="status"></div></article>
+   <div class="claim-tray"><div class="claim-summary">${claimSummary(available)}</div>
+   <button class="primary" data-all ${available.length?'':'disabled'}>모두 받기 · ${available.length}</button></div>`
   attachReport(panel,report)
   mark(available)
   const list=panel.querySelector('.goal-list')!
@@ -85,7 +92,10 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
   const collect=panel.querySelector<HTMLButtonElement>('[data-all]')!
   collect.disabled=!ready.length
   collect.textContent='모두 받기 · '+ready.length
-  panel.querySelector('.goal-overview span')!.textContent=rows.filter(t=>t.paid||t.ready).length+' / '+rows.length
+  const done=rows.filter(t=>t.paid||t.ready).length
+  panel.querySelector('.goal-overview span')!.textContent=done+' / '+rows.length
+  panel.querySelector('progress')!.value=done
+  panel.querySelector('.claim-summary')!.innerHTML=claimSummary(ready)
   mark(ready)
   for(const task of rows){
    const b=panel.querySelector<HTMLButtonElement>('[data-claim="'+task.id+'"]')!

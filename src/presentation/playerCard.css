@@ -54,7 +54,7 @@ body dialog.player-card .portrait-caption span{width:auto;background:none;paddin
 .player-card .frame-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 body dialog.player-card[open] :is(.portrait-list,.frame-list) button:not(.primary){padding:5px 1px;background:#112238;min-width:0;box-shadow:none;overflow-wrap:anywhere}
 body dialog.player-card[open] :is(.portrait-list,.frame-list) button[aria-pressed=true]{border-color:var(--sun);background:#203650;box-shadow:inset 0 0 14px #ffad434d}
-body dialog.player-card[open] .portrait-list small{margin-top:5px;font-size:clamp(10.5px,2.8vw,13px);letter-spacing:-.04em;color:#fff}
+body dialog.player-card[open] .portrait-list small{margin-top:5px;font-size:clamp(calc(10.5px / var(--sheet-scale,1)),3cqw,15px);letter-spacing:-.04em;color:#fff}
 .player-card .portrait-list .avatar-art{width:76%;padding:1px}
 .player-card .portrait-list button>svg{position:absolute;right:5%;top:29%;width:36%}
 .player-card .frame-list button{font-size:.9em}
@@ -69,7 +69,7 @@ body dialog.player-card[open] .frame-sample:not([hidden]){
 }
 .frame-sample>.avatar-art{width:clamp(45px,13cqw,62px)}
 .frame-sample>div:nth-child(2){flex:1;min-width:0}
-body dialog.player-card[open] .frame-sample small{display:block;font-size:max(10px,3cqw)}
+body dialog.player-card[open] .frame-sample small{display:block;font-size:max(calc(10.5px / var(--sheet-scale,1)),3cqw)}
 body dialog.player-card[open] .frame-sample button{width:auto;min-height:44px;padding:0 10px;color:#fff199}
 body main .beta-store.rush-panel[data-dock] button.back-editor{min-height:42px;padding:0 2cqw;margin:0;font-size:max(12px,3.65cqw);color:#c2f7ff!important}
 

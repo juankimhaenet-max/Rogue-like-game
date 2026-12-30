@@ -50,7 +50,7 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
  const equipment=a.items?'<button data-result="equipment"><div class="earned-items">'+pieces+'</div><div>장비 '+a.items+'개 획득<small>'+(a.fused?'자동 합성 '+a.fused+'회 · ':'')+'가방 열기 ›</small></div></button>':''
  const awards=available?'<button data-result="goals">'+lobbyIcon('cup')+'업적 보상 '+available+'개 ›</button>':''
  const pass=passCount?'<button data-result="pass">'+lobbyIcon('bag')+'패스 보상 '+passCount+'개 ›</button>':''
- return '<div class="sortie-report" data-outcome="'+(g.won?'victory':g.hp<=0?'down':g.relayCount?'cut':'return')+'">'+sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
+ return '<div class="sortie-report" data-outcome="'+(g.won?'victory':g.timedOut?'timeout':g.hp<=0?'down':g.relayCount?'cut':'return')+'">'+sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
   (result.bestTime?'<b class="result-unlock">챕터 최단 격파 · '+(result.bestTime.ms/1000).toFixed(2)+'초 · 평균 +'+Number(result.bestTime.average.toFixed(1))+'</b>':'')+

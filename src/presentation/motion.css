@@ -210,32 +210,12 @@ body main .rush-panel[data-dock] article>nav>button:is(.selected,[aria-current=p
  content:"";z-index:-1;position:absolute;inset:2px 4px auto;height:42%;border-radius:2.25cqw 2.25cqw 1cqw 1cqw;
  background:linear-gradient(110deg,#ffffff6b,transparent 42% 62%,#fff7a5b8 63% 69%,transparent 70% 76%,#ffffff5d 77% 84%,transparent 85%)
 }
-body main .rush-panel[data-dock] article :is(.pack,.goal-row,.pass-step,.move-lead,.library-row,.forge-box){
- background:
-  linear-gradient(116deg,#ffffff06 16%,transparent 16.1% 85%,#ffffff04 85.1%),
-  linear-gradient(112deg,color-mix(in srgb,var(--room) 9%,#383675),#262455);
- box-shadow:inset 0 1.5px #b9b6ff69,inset 0 -3px #100e393f,0 2px #0e0b32
-}
-body main .rush-panel .goal-row.available{
- border-color:#ffd75c;background:linear-gradient(115deg,#584382,#352957 66%);box-shadow:inset 2px 0 #ffe665,0 0 7px #feb93e5e
-}
-body main .rush-panel .goal-row.available .goal-picture{filter:drop-shadow(0 0 6px #ffd1466e)}
-body main .rush-panel .goal-row.collected{opacity:.82}
+body main .rush-panel .goal-row.available .goal-picture{filter:drop-shadow(0 0 6px #28ecc42e)}
 body main .rush-panel progress::-webkit-progress-value{
  background:linear-gradient(#c4ffff,#45eadb 38%,#24c3cb 42%,#46ecff);border-radius:10px
 }
-body main .rush-panel .move-cell[aria-pressed=true]{
- background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--tone) 36%,#2e2661),#161639 82%)!important;
- box-shadow:inset 0 -3px var(--tone),0 0 0 1px #09072b,0 0 9px color-mix(in srgb,var(--tone) 42%,transparent)!important;
- border-color:var(--tone)!important
-}
 body main .rush-panel .gear-bar b{color:#fff070}
 body main .rush-panel .gear-screen .outfit{background-size:cover}
-body main .beta-store.rush-panel[data-dock] article .pack{
- background:radial-gradient(ellipse at left top,color-mix(in srgb,var(--highlight,#ab7dff) 30%,#353173),transparent 70%),linear-gradient(115deg,#363378,#27265c)
-}
-body main .beta-store.rush-panel[data-dock] .pack:has([data-offer="daily"]){--highlight:#21d8ff}
-body main .beta-store.rush-panel[data-dock] .pack:has([data-offer="pass"]){--highlight:#ff65bc;border-color:#fcacff}
 body main .beta-store .pack-art{filter:drop-shadow(0 3px #0d0a2e) drop-shadow(0 0 8px #f6ddff34)}
 html[data-rush-motion=full] :is(main,dialog) button:not(:disabled){
  transition-property:scale,box-shadow,filter,background-color;transition-duration:.13s;transition-timing-function:ease-out

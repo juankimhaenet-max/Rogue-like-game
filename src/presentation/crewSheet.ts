@@ -41,7 +41,7 @@ export function crewCompare(s:Profile,current:number,i:number){
   <div class="bio-title"><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ${locked?'합류 시':'★'+c.star} Lv.${c.lv}</b></div>
   <div class="crew-focus"><b>${weapons[i].name}</b>　${traitText[i]}</div>
   <div class="crew-numbers">${compare(0,'기본 전투력','','출전 중')}
-   ${compare(1,'전투 체력','','보유 유물 포함')}${compare(2,'자동 스킬',' / 6','고유 무기 +'+n)}</div></div>`+
+   ${compare(1,'전투 체력','','유물 포함')}${compare(2,'자동 스킬',' / 6','고유 무기 +'+n)}</div></div>`+
    `<div class="crew-info"><div class="crew-tech">${moveArt(d.id,0)}<div><b>전투 · ${d.skill}　${(6-.28*c.star).toFixed(2)}초</b><br>${signatures[i].summary}</div></div>
    <div class="crew-next"><b>로비 · 고유 무기 +${n} · 피해 +${weaponDamage(n)}%</b><br>${gate}</div></div>`
 }
@@ -76,6 +76,7 @@ export function crewDialog(s:Profile,hero:number,change:(index:number,msg:string
   heroes.forEach((d,i)=>{
    const joined=s.characters.includes(d.name),b=document.createElement('button')
    b.setAttribute('aria-pressed',String(i===who))
+   b.style.setProperty('--pilot',d.color)
    b.innerHTML=' <img src="'+portrait(i)+'" alt=""><b>'+d.name+'</b><small>'+(joined?'★'+s.crew[i].star+' Lv.'+s.crew[i].lv:hint(i))+'</small>'+(hero===i?'<em class="on-duty">출전</em>':'')
    b.classList.toggle('missing',!joined)
    b.onclick=()=>{if(i!==who){who=i;msg='';draw(true);list.children[i].scrollIntoView({block:'nearest'})}}

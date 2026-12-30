@@ -36,7 +36,12 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
    const i=Number(el.dataset.slot),left=moves?.remaining(i)??0
    const time=left>0?left.toFixed(1)+'초':'준비'
    const timer=el.querySelector('small')!
-   if(timer.textContent!==time)timer.textContent=time
+   if(timer.textContent!==time){
+    timer.textContent=time
+    // Update the line only at the precision of the clock. No per-frame layout.
+    const fraction=Math.min(1,Math.max(0,1-left/autoPeriod(s,h,i)))
+    el.style.setProperty('--charged',fraction.toFixed(3))
+   }
    el.classList.toggle('ready',left<=0)
    el.classList.toggle('firing',!!moves&&moves.g.t-(i?moves.last[i]:moves.g.signature.burstAt)<.55)
   })

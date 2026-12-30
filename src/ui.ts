@@ -27,7 +27,7 @@ import {targetName,perCut} from './domain/outage'
 import {launchMessage,cutSummary} from './presentation/powerUI'
 import {readiness} from './presentation/bossReadiness'
 import {settlement} from './presentation/settlement'
-import {guardianBook} from './presentation/bossUI'
+import {battleBook} from './presentation/battleBook'
 import {practice} from './presentation/bossPractice'
 import {advance,resume,type Away} from './application/expedition'
 import {showReceipt} from './presentation/recovery'
@@ -41,10 +41,8 @@ import {WAVE_SECONDS,pendingLevels} from './run'
 import {base,describe} from './base'
 import {crewDialog} from './presentation/crewSheet'
 import {rating,initial,migrate,heroes,colors,grades,gear,Profile} from './meta'
-import {dress,enemyPortrait,portrait} from './render'
+import {dress,portrait} from './render'
 import {crewGates,joinedPilot,nextRecruit} from './domain/crewAccess'
-import recipes from './data/evolutions.json'
-import enemies from './data/enemies.json'
 import {Game,items} from './game'
 import {splash,welcome,loginError} from './presentation/welcome'
 export {Game}
@@ -58,6 +56,7 @@ const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
 import {celebrate,chosenCard,spot} from './presentation/feedback'
 import {mountScenes} from './presentation/sceneMotion'
+import {installTapFeedback} from './presentation/tap'
 import {rewardMoment,impactAudio,prizePulse,aquaSky} from './presentation/celebrations'
 import {firstCutHighlight,streetHighlights,settlementHighlights,weeklyHighlights} from './presentation/highlights'
 import {playImpact} from './presentation/impact'
@@ -70,7 +69,7 @@ import {leagueGame,leagueTick} from './application/league'
 import {notice,verified} from './presentation/league'
 import {metric} from './presentation/weekly'
 import {volume,setSound,soundPanel} from './presentation/preferences'
-const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
+const music=new Audio();music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
 impactAudio(strength=>{
  if(muted||!volume.fx||speed>2||location.search.includes('bench')||!navigator.userActivation?.hasBeenActive)return
@@ -82,6 +81,9 @@ impactAudio(strength=>{
 })
 function playMusic(){
  if(muted||!volume.music||location.search.includes('bench'))return
+ // Avoid buffering battle music while a player is signing in, in the lobby,
+ // or playing with music disabled. Set the URL in the first play gesture.
+ if(!music.hasAttribute('src'))music.src='/theme.wav'
  // Pause or leave can cancel an in-flight media request on a cold mobile connection.
  void music.play().catch((e:DOMException)=>{
   if(e.name!=='AbortError'&&e.name!=='NotAllowedError')console.warn('배경음 재생 실패',e)
@@ -166,10 +168,15 @@ function show(html:string,...buttons:HTMLElement[]){
  delete panel.dataset.room
  panel.hidden=false;panel.className='';panel.innerHTML='<article>'+html+'</article>';panel.firstElementChild!.append(...buttons)
 }
+function accountSheet(html:string,...actions:HTMLElement[]){
+ show(html,...actions)
+ panel.className='account-sheet'
+ panel.querySelector('p')?.setAttribute('role','status')
+}
 function accountTask(task:()=>Promise<void>){
  if(accountBusy)return
  accountBusy=true
- show('<h2>Google 계정 연결 중</h2><p>진행도를 확인하고 있습니다.</p>')
+ accountSheet('<h2>Google 계정 연결 중</h2><p>진행도를 확인하고 있습니다.</p>')
  void task().catch(error=>{
  accountMenu(error instanceof Error?error.message:'계정 연결을 다시 시도하세요.')
  }).finally(()=>{accountBusy=false})
@@ -212,7 +219,7 @@ function accountMenu(message=''){
  const cloud=migrate(remote.payload)
  const local=migrate(current.pending?.payload??null)
  const description=(profile:Profile)=>'최고 구역 '+profile.run.best+' · 클리어 '+profile.wins+'회 · 골드 '+profile.gold+' · 대원 '+profile.characters.length+'명'
- show('<h2>저장 충돌</h2><p>클라우드 · '+description(cloud)+'<br>이 기기 · '+description(local)+'</p>',
+ accountSheet('<h2>저장 충돌</h2><p><b>클라우드</b>'+description(cloud)+'<b>이 기기</b>'+description(local)+'</p>',
  button('클라우드 진행도 사용',()=>{
  current.useRemote(remote);save=read(current.key);hero=0;accountMenu('동기화 완료')
  }),
@@ -232,7 +239,7 @@ function accountMenu(message=''){
  localStorage.removeItem('neonrush:resume')
  if(loadedSave)home();else entry()
  })))
- show('<small>NEON RUSH</small><h2>계정과 진행도</h2><p></p>',...actions,button('로비',home))
+ accountSheet('<h2>계정과 진행도</h2><p></p>',...actions,button('로비',home))
  if(!current.conflict)menu(-1)
  const status=panel.querySelector('p')!
  if(current.localOnly){status.textContent=message||'기기 전용 저장 중 · 여분 장비를 정리하세요.';return}
@@ -270,7 +277,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  const existing=migrate(remote.payload)
  const details=(profile:Profile)=>'최고 구역 '+profile.run.best+' · 클리어 '+profile.wins+'회 · 골드 '+profile.gold+' · 대원 '+profile.characters.length+'명'
  const previous=remote
- show('<h2>이어갈 진행도 선택</h2><p>Google 계정 · '+details(existing)+'<br>이 기기의 게스트 · '+details(guest)+'</p>',
+ accountSheet('<h2>이어갈 진행도 선택</h2><p><b>Google 계정</b>'+details(existing)+'<b>이 기기의 게스트</b>'+details(guest)+'</p>',
  button('Google 계정 진행도 불러오기',()=>{current.useRemote(previous);enter()},'primary'),
  button('게스트 진행도로 계정 저장 교체',()=>{
  if(!confirm('Google 계정의 진행도를 게스트 진행도로 교체할까요? 기존 계정 저장은 이 기기에 백업합니다.'))return
@@ -301,7 +308,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  enter()
  }
  if(!resume&&!blocked&&localStorage.getItem('ag1')){
- show('<h2>첫 계정 저장</h2><p>이 기기의 게스트 진행도를 가져올 수 있습니다.</p>',
+ accountSheet('<h2>첫 계정 저장</h2><p>이 기기의 게스트 진행도를 가져올 수 있습니다.</p>',
  button('게스트 진행도 가져오기',()=>accountTask(()=>create(migrate(localStorage.getItem('ag1')))),'primary'),
  button('새 진행도로 시작',()=>accountTask(()=>create(initial()))),
  button('취소',()=>accountTask(async()=>{await current.logout();home()})))
@@ -402,6 +409,7 @@ function syncReturn(primary:boolean){
 }
 panel.parentElement!.append(dock,returnKey)
 mountScenes(panel)
+installTapFeedback()
 panel.addEventListener('click',e=>{
  if((e.target as Element).closest('.wallet-line'))openWallet()
 })
@@ -668,8 +676,8 @@ function book(page:number){
   return tab
  })
  if(page>=3){
-  const count=page===5?'스킬 해금 '+availableCount(save)+' / '+fieldSkills.length:page===4?'장비 '+save.seen.length+' / '+gear.length+' · 눌러서 미리보기':'스킬 조합 '+allCombos.length+'종'
-  show(menuHeader('skills','전투 도감',count,save)+'<nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div>'+(page===5?'<div class="note">'+skillNote(save)+'</div>':''))
+  const count=page===5?'스킬 해금 '+availableCount(save)+' / '+fieldSkills.length:page===4?'장비 '+save.seen.length+' / '+gear.length:'스킬 조합 '+allCombos.length+'종'
+  show(menuHeader('codex','전투 도감',count,save)+'<nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div>'+(page===5?'<div class="note">'+skillNote(save)+'</div>':''))
   panel.className='base rush-panel combat-book'
   panel.dataset.room=page===5?'6':page===4?'5':'7'
   panel.querySelector('nav')!.append(...tabs)
@@ -679,8 +687,7 @@ function book(page:number){
   menu(-1)
   return
  }
- const rows=page===0?recipes.map(r=>['<span style="background:'+colors[weapon(r.weapon).rarity]+';color:#15162c!important;text-shadow:none;padding:1px 4px;border-radius:4px">'+grades[weapon(r.weapon).rarity]+'</span> '+items[r.weapon].name,items[r.weapon].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6,12).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.slice(0,9).map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자'][i],''])
- show(menuHeader('skills','전투 도감','전장 수첩',save)+'<nav></nav><small class="manual-tip">'+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터가 떨어뜨린 패시브 · 최대 Lv.3':'전투 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':kitIcon(page===0?recipes[i].weapon:i+6))+(page===0?kitIcon(recipes[i].weapon,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
+ show(menuHeader('codex','전투 도감','전장 수첩',save)+'<nav></nav>'+battleBook(page,sector(save.run).chapter),button('돌아가기',home))
  panel.className='guide rush-panel combat-book';menu(-1)
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
   b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot,save.run.difficulty)
@@ -1149,7 +1156,7 @@ window.addEventListener('pagehide',()=>{
  if(game)backupRun(game,true)
  if(!testing&&!blocked&&!accountBusy&&!account?.conflict&&attached===save&&autosave>0){persist();autosave=0}
 })
-const pauseButton=button('Ⅱ',()=>{if(!paused&&panel.hidden)pause()},'pauseBtn')
+const pauseButton=button('<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="5" width="7" height="22" rx="2.4"/><rect x="19" y="5" width="7" height="22" rx="2.4"/></svg>',()=>{if(!paused&&panel.hidden)pause()},'pauseBtn')
 pauseButton.hidden=true
 pauseButton.setAttribute('aria-label','일시 정지')
 // Chromium can suppress the first synthetic click after a fast stick drag.
@@ -1244,3 +1251,9 @@ import './presentation/density.css'
 import './presentation/motion.css'
 import './presentation/dialogue.css'
 import './presentation/nightPanels.css'
+import './presentation/streetChrome.css'
+import './presentation/progressRooms.css'
+import './presentation/codex.css'
+import './presentation/fieldHud.css'
+import './presentation/fieldPanels.css'
+import './presentation/utilityRooms.css'

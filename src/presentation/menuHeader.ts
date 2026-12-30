@@ -11,6 +11,7 @@ export function warmMenuArt(){
  warmed=true
  for(const url of [
   new URL('./rush-banners.webp',import.meta.url),
+  new URL('./streets.webp',import.meta.url),
   new URL('./heritage.webp',import.meta.url)
  ]){
   const image=new Image()
@@ -21,7 +22,7 @@ export function warmMenuArt(){
  }
 }
 
-type Page='goals'|'equipment'|'skills'|'vault'|'shop'
+type Page='goals'|'equipment'|'skills'|'vault'|'shop'|'podium'|'challenge'|'codex'
 const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
 export const amount=(n:number)=>n>=1000000?compact.format(n):n.toLocaleString('ko-KR')
 export function payout(gold:number,blue:number,red:number,boxes=0,balances=false){

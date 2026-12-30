@@ -26,11 +26,19 @@ const arrows=Object.fromEntries(Object.entries(signal).map(([kind,d],i)=>{
 export const setMark=(set:number)=>marks[set]
 export const signalText=(change:number,worn:boolean)=>worn?'착용 중':change===0?'전투력 동일':'전투력 '+(change>0?'상승 ':'하락 ')+Math.abs(change).toLocaleString('ko-KR')
 export const gearRanks=grades.map((_,i)=>['C','R','SR','SSR','L'][i]??'★'.repeat(i-4))
+// A fixed-width emblem avoids fallback fonts stretching four stars over +45.
+const starInk=gearRanks.map((_,rank)=>{
+ const n=rank-4
+ if(n<1)return ''
+ const marks=Array.from({length:n},(_,i)=>`<path transform="translate(${i*22})" d="M11 0 14.3 7.2 22 8.5 16.2 14.2 17.9 22 11 18.1 4.1 22 5.8 14.2 0 8.5 7.7 7.2Z"/>`).join('')
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n*22} 22" preserveAspectRatio="none">${marks}</svg>`
+ return ` data-stars="${n}" style='--stars:${n};--emblem:url("data:image/svg+xml,${encodeURIComponent(svg)}")'`
+})
 export function gearTile(g:Gear,change:number,worn=false){
  const set=gear[g.id].set,kind=change>0?'up':change<0?'down':'same'
  return `<div class="gear-pic" title="${sets[set].name} · ${grades[g.rank]} ${gear[g.id].name} · ${signalText(change,worn)}" data-rank="${g.rank}" data-change="${change}"${worn?' data-worn':''} style="--grade:${colors[g.rank]}">
   ${gearArt(g.id)}${worn?'':arrows[kind]}
-  <div class="gear-flag">${marks[set]}<b class="gear-grade" title="${grades[g.rank]}">${gearRanks[g.rank]}</b><small>+${g.lv}</small></div></div>`
+  <div class="gear-flag">${marks[set]}<b class="gear-grade" title="${grades[g.rank]}"${starInk[g.rank]}>${gearRanks[g.rank]}</b><small>+${g.lv}</small></div></div>`
 }
 export function legend(){
  return `<div class="gear-legend"><b>교체 시 기본 전투력</b>

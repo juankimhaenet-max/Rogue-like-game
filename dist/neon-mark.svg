@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 96 96">
+ <defs>
+  <linearGradient id="street" x2=".25" y2="1">
+   <stop stop-color="#37227b"/><stop offset=".77" stop-color="#0a1734"/>
+  </linearGradient>
+  <linearGradient id="glow" x2=".3" y2="1">
+   <stop stop-color="#bcffff"/><stop offset=".4" stop-color="#2effda"/><stop offset="1" stop-color="#278dfc"/>
+  </linearGradient>
+  <linearGradient id="spark" x2=".4" y2="1">
+   <stop stop-color="#fffa99"/><stop offset=".55" stop-color="#ffe241"/><stop offset="1" stop-color="#ff8533"/>
+  </linearGradient>
+ </defs>
+ <rect width="96" height="96" rx="21" fill="url(#street)"/>
+ <path d="m1 32 27 11-27-3zm93-2L68 43l27-6ZM2 73l23-9L4 79zm90 6L69 65l26 7" fill="#824dcc"/>
+ <g stroke="#071127" stroke-width="5.5" stroke-linejoin="round">
+  <path fill="url(#glow)" d="M18 35C30 22 66 22 78 35Q88 45 83 68 80 83 50 84 16 84 13 68 8 46 18 35Z"/>
+  <path d="M18 41Q48 22 78 41L76 65Q74 73 48 74T20 65Z" fill="#161336" stroke-width="3.5"/>
+  <path d="M26 29 20 9l18 8L48 4l10 13 18-8-6 20Q48 24 26 29Z" fill="url(#spark)" stroke-width="4"/>
+  <path d="M25 46q1 25 18 10zm46 0Q70 71 53 56Z" fill="#ff4270" stroke="#ff3c74" stroke-width="2.5"/>
+  <path d="M43 69h9" stroke="#ffc4ce" stroke-linecap="round" stroke-width="3.5"/>
+  <path d="m34 81 15-22H38l14-24h17L54 51h11Z" fill="url(#spark)" stroke-width="3" transform="translate(0 13) scale(.98)"/>
+ </g>
+ <path d="m28 17 3 8m17-14-7 9" stroke="#fffad1" stroke-width="3.4" stroke-linecap="round"/>
+ <path d="m14 25 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#fff"/>
+</svg>

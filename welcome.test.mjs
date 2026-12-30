@@ -13,6 +13,8 @@ try{
  p.setDefaultTimeout(7000)
  const failures=[]
  p.on('pageerror',err=>failures.push(err.message))
+ let musicRequests=0
+ p.on('request',r=>{if(r.url().endsWith('/theme.wav'))musicRequests++})
  const title=p.getByRole('heading',{name:'네온러시'})
  const guest=p.getByRole('button',{name:'게스트로 시작',exact:true})
  const google=p.getByRole('button',{name:'Google로 로그인',exact:true})
@@ -66,8 +68,32 @@ try{
  await p.getByRole('button',{name:'설정',exact:true}).tap()
  await p.getByRole('button',{name:'Google 계정 연결'}).tap()
  await p.getByRole('button',{name:'게스트로 계속하기'}).tap()
- await lobby.tap()
+ assert.equal(musicRequests,0,'Do not buffer the battle soundtrack during sign-in or lobby navigation')
+ if(web)await Promise.all([p.waitForRequest('**/theme.wav'),lobby.tap()])
+ else await lobby.tap()
  await p.locator('.hud-zone').waitFor()
+ if(web){
+  // One late sprite must hold the actual meter, and a failed download must
+  // recover without creating a save or leaving an unhandled decode rejection.
+  const cold=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:568}})
+  cold.setDefaultTimeout(9000)
+  cold.on('pageerror',err=>failures.push(err.message))
+  await cold.route(/\/crew-outfits[^/]*\.webp$/,r=>r.abort(),{times:1})
+  await cold.goto(url,{waitUntil:'commit'})
+  await cold.getByRole('button',{name:'다시 불러오기'}).waitFor()
+  let release
+  const sheet=new Promise(resolve=>{release=resolve})
+  await cold.route(/\/crew-tools[^/]*\.webp$/,async r=>{await sheet;await r.continue()},{times:1})
+  try{
+   await cold.getByRole('button',{name:'다시 불러오기'}).tap()
+   await cold.waitForFunction(()=>{const m=document.querySelector('progress.boot-art');return m?.value===6&&m.max===7})
+   assert.equal(await cold.locator('.entry-guest').count(),0)
+  }finally{release()}
+  await cold.getByRole('button',{name:'게스트로 시작'}).waitFor()
+  assert.equal(await cold.locator('.boot-art').count(),0)
+  assert.equal(await cold.evaluate(()=>localStorage.getItem('ag1')),null)
+  await cold.close()
+ }
  assert.deepEqual(failures,[])
  console.log('Title, eight viewports, guest consent, resume, settings, sortie OK',url)
 }finally{await browser.close()}

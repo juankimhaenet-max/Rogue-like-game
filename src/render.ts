@@ -3,21 +3,28 @@ import {paintPilot,portraitPose,pilotReady} from './presentation/runner'
 import {costumes} from './presentation/wardrobe'
 import {outfitRank} from './domain/gearCatalog'
 import {signaturePainter} from './presentation/signatureArt'
+import kitURL from './presentation/kit.webp'
 import floorURL from './presentation/rush-floors.webp'
 import instrumentURL from './presentation/signature-icons.webp'
 import {enemyStamp,floorPlan} from './presentation/arena'
 import {powerPainter} from './presentation/powerField'
 import {bossPainter} from './presentation/bossField'
 import {Application,Texture,Sprite} from 'pixi.js'
+import {bootImage} from './presentation/bootArt'
+// Start loading all required sprites together. Texture creation still waits
+// for the renderer and for the respective images to finish decoding.
+const [kitSheet,floors,instruments]=[kitURL,floorURL,instrumentURL].map(bootImage)
 export const app=new Application()
-await app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222})
+await Promise.all([
+ app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222}),
+ pilotReady,kitSheet.decode(),floors.decode(),instruments.decode()
+])
 document.querySelector('main')!.prepend(app.canvas)
 function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
  const a=document.createElement('canvas');a.width=a.height=n
  paint(a.getContext('2d')!);let t=Texture.from(a);t.source.scaleMode='linear';return t
 }
 import {bot,effects} from './art'
-await pilotReady
 const avatar=(id:number)=>texture(384,c=>portraitPose(c,id,costumes[id][0]))
 const icons=[...Array.from({length:11},(_,i)=>texture(160,c=>bot(c,i))),avatar(0),texture(32,c=>{c.translate(16,16);c.rotate(Math.PI/4);c.fillStyle='#fff';c.fillRect(-9,-9,18,18);c.fillStyle='#aaa';c.fillRect(0,0,9,9)}),texture(32,c=>{c.fillStyle='#ffb632';c.fillRect(1,5,30,23);c.fillStyle='#582947';c.fillRect(3,14,26,4);c.fillStyle='#fff';c.fillRect(13,13,6,8)})]
 icons.push(avatar(1),avatar(2))
@@ -27,12 +34,6 @@ icons.push(texture(128,c=>{
 }))
 export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark, KitFrame=100, KitIcon=112 }
 icons.push(...effects.map(fn=>texture(128,fn)))
-import kitURL from './presentation/kit.webp'
-const kitSheet=new Image()
-kitSheet.src=kitURL
-const floors=new Image(),instruments=new Image()
-floors.src=floorURL;instruments.src=instrumentURL
-await Promise.all([kitSheet.decode(),floors.decode(),instruments.decode()])
 const frame=texture(72,c=>{
  c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle='#fff';c.fill()
 })

@@ -3,7 +3,7 @@ body main .rank-room.rush-panel article{
  --champ:#ffe66d;--ice:#acfcff;
  overflow:hidden;text-align:left
 }
-.rank-room .menu-art.goals{background-position:0 20%}
+.rank-room .rank-content{scrollbar-color:#42637c transparent}
 .rank-room :is(.rank-toolbar,.rank-personal){flex:none}
 .rank-room .rank-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:.7cqw 1px 1.5cqw}
 .rank-room .rank-toolbar{display:flex;align-items:center;gap:2cqw;min-height:3em}
@@ -19,11 +19,11 @@ body main .rank-room :is(.rank-toolbar b,.rank-info,.rank-personal p,.rank-empty
  font-size:max(14px,3.75cqw);line-height:1.44
 }
 body main .rank-room .rank-poster,.rank-room .rank-empty{
- --tile:radial-gradient(ellipse at 68% 26%,#8645cb70,transparent 56%),
+ --tile:radial-gradient(ellipse at 68% 26%,#29cbdc44,transparent 56%),
   linear-gradient(110deg,#0d1c2f 2%,#11223893 43%,#0d1c2f11 89%),
   url('./neon-skyline.webp') center 62%/cover;
- --edge:#081424;--raise:inset 0 0 0 2px #998bff,0 3px #081424;
- background:var(--tile);border:2px solid var(--edge);border-radius:4cqw;box-shadow:var(--raise);
+ --edge:#4a7692;--raise:var(--street-rim);
+ background:var(--tile);border:1px solid var(--edge);border-radius:var(--street-round);box-shadow:var(--raise);
  isolation:isolate;position:relative;overflow:hidden
 }
 body main .rank-room .rank-poster{
@@ -39,8 +39,8 @@ body main .rank-room button.rank-poster{--raise:inset 0 0 0 2px #ffe671,0 3px #0
 .rank-room .rank-poster>div{width:68%;display:grid;justify-items:start;position:relative;z-index:1}
 .rank-room .rank-poster span{
  display:inline-flex;align-items:center;gap:1.1cqw;font-size:max(15px,4cqw);
- background:linear-gradient(#fff298,#ffb320);padding:.7cqw 2.5cqw;
- border-radius:99px;border:2px solid #281234;color:#331242;text-shadow:none;box-shadow:0 2px #291244
+ background:var(--nr-yellow);padding:.7cqw 2.5cqw;
+ border-radius:99px;border:1px solid #ffed9a;color:#182337;text-shadow:none;box-shadow:0 2px #0b1833
 }
 .rank-room .rank-poster svg{width:6.8cqw}
 body main .rank-room .rank-poster h3{
@@ -174,7 +174,7 @@ body main .rank-room .rank-list button.is-me small:after{
 /* Weekly competition. No private account names in the board. */
 body main .rank-room.rush-panel nav:has([data-league]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw}
 body main .rank-room.rush-panel nav :is([data-league],[data-board]){width:100%;min-width:0;padding-inline:0;font-size:max(13px,3.5cqw);white-space:nowrap;min-height:42px}
-.league-intro{display:flex;align-items:center;gap:2cqw;background:linear-gradient(110deg,#203650,#164975);border:2px solid #68f7eb;border-radius:4cqw;padding:2cqw}
+.league-intro{display:flex;align-items:center;gap:2cqw;background:linear-gradient(110deg,#103346,#15486b);border:1px solid #45caca;border-radius:4cqw;padding:2cqw}
 .league-intro img{width:24cqw;height:24cqw;object-fit:contain}
 .league-intro h3,.league-rows strong{color:var(--champ)}
 .league-intro h3{font-size:6cqw;margin:.5cqw 0}

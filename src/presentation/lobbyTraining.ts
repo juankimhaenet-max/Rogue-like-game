@@ -6,7 +6,11 @@ import {trainingInput} from './trainingInput'
 
 const fmt=(value:number)=>value.toLocaleString('ko-KR')
 const effect=(i:number,lv:number)=>'+'+Number(bonus(i,lv).toFixed(2))+training[i].unit
-const scrollCue=(el:HTMLElement)=>el.classList.toggle('more-upgrades',el.scrollHeight-el.scrollTop>el.clientHeight+2)
+const scrollCue=(el:HTMLElement)=>{
+ const range=el.scrollHeight-el.clientHeight
+ el.classList.toggle('more-upgrades',range-el.scrollTop>2)
+ el.classList.toggle('past-upgrades',el.scrollTop>2)
+}
 const bounds=new ResizeObserver(items=>items.forEach(item=>scrollCue(item.target as HTMLElement)))
 type Buy=(i?:number,count?:number,held?:boolean)=>void
 
@@ -50,12 +54,12 @@ export function lobbyTraining(host:HTMLElement,s:Profile,buy:Buy){
   last=key
   const plan=recommendedTraining(s.up,gold)
   const capped=s.up.every(v=>v>=trainingMax)
-  const preview=plan.count?'+'+fmt(plan.count)+' · '+fmt(plan.price)+' G':capped?'모두 완료':'골드 부족'
+  const preview=plan.count?'총 +'+fmt(plan.count)+' · −'+fmt(plan.price)+' G':capped?'모두 완료':'골드 부족'
   all.disabled=blocked||!plan.count
   all.querySelector('small')!.textContent=preview
   all.title=plan.count?'보유 골드로 낮은 레벨부터 균형 있게 강화 · 잔액 '+fmt(gold-plan.price)+' G':preview
   all.setAttribute('aria-description',preview+' · '+all.title)
-  all.classList.toggle('long-cost',preview.length>15)
+  all.classList.toggle('long-cost',plan.count>0)
   const first=s.lesson==='done'&&s.run.best<15?[0,1].find(i=>!s.up[i]&&gold>=quote(0,1,i).price):undefined
   const suggest=first??(failure==='hp'?1:failure==='time'&&gold>=quote(s.up[4],1,4).price?4:failure==='time'||s.up.every(lv=>lv===0)?0:-1)
   for(const {i,row,b} of rows){

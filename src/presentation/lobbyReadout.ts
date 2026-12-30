@@ -8,7 +8,7 @@ import {showGearSpecs} from './gearSpecs'
 
 const metrics=[
  ['keyboard','공격력'],['heart','최대 체력'],['clock','대기시간 감소'],
- ['cross','치명타 확률'],['boss','보스 피해'],['shield','피해 감소']
+ ['critical','치명타 확률'],['boss','보스 피해'],['shield','피해 감소']
 ] as const
 const value=(n:number)=>Number(n.toFixed(2)).toLocaleString('ko-KR')
 const percent=(n:number)=>(n>0?'+':'')+value(n)+'%'

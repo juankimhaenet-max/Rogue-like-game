@@ -64,8 +64,9 @@ function mount(hud:HTMLElement,g:Game){
    <div class="hud-face">${face(g.hero)}<b></b></div>
    <div class="hud-bars"><label><b></b>${lifeBar('체력','health')}</label>
     <label><b></b><progress aria-label="${g.weekly?'회피 횟수':'경험치'}"></progress></label></div>
-   <div class="hud-supply"></div><em hidden></em>
+   <div class="hud-supply"></div>
   </div>
+  <em class="hud-shield" hidden></em>
   <div class="hud-clock"><small></small><b></b></div>
   <div class="hud-score"><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><div class="hud-guardian">${guardian(g.mission.chapter,'body')}</div><strong></strong>${lifeBar('보스 체력')}</div>
@@ -141,9 +142,9 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  status.classList.toggle('critical',g.hp/g.max<=.25)
  meter(health,g.hp,g.max)
  meter(bar('.hud-bars label:last-child progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
- const shield=el('.hud-status em')
+ const shield=el('.hud-shield')
  shield.hidden=!g.circuit.shield
- if(!shield.hidden)write('.hud-status em','보호막 '+Math.ceil(g.circuit.shield))
+ if(!shield.hidden)write('.hud-shield','보호막 '+Math.ceil(g.circuit.shield))
  const jam=el('.trace-debuff'),seconds=Math.ceil(g.trace.disruptedUntil-g.t)
  jam.hidden=seconds<=0
  if(!jam.hidden)write('.trace-debuff','회복 −'+traceRules.reduction+'% · '+seconds+'초')
@@ -154,7 +155,16 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  }
  const final=g.t>=30*WAVE_SECONDS,boss=g.boss
  write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
- write('.hud-clock b',clock(Math.max(0,Math.ceil((g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))))
+ const end=g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS
+ const left=Math.max(0,Math.ceil(end-g.t))
+ const timer=el('.hud-clock')
+ if(timer.dataset.seconds!==String(left)){
+  timer.dataset.seconds=String(left)
+  timer.classList.toggle('last-seconds',left<=10)
+  const duration=final&&!g.weekly?end-30*WAVE_SECONDS:end
+  timer.style.setProperty('--remaining',String(Math.min(1,left/Math.max(1,duration))))
+  write('.hud-clock b',clock(left))
+ }
  write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
  const bossBar=el('.hud-boss')

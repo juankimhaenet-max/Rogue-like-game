@@ -82,7 +82,7 @@ body main section.rush-panel[data-dock] article button:disabled{
  background:linear-gradient(#353267,#27234f)!important;box-shadow:inset 0 2px #55568d,inset 0 -3px #171738!important;
  color:#c6c8f0!important;opacity:1;text-shadow:0 2px #15112f
 }
-body main .rush-panel[data-dock] button:active{transform:scale(.97)}
+body main .rush-panel.archive-room[data-dock] button:active{transform:scale(.97)}
 body main .rush-panel[data-dock] :focus-visible{outline:3px solid #79f6ff;outline-offset:-3px}
 .rush-panel :is(.catalog,.collection,.detail,.skill-list,.record,.goal-list){scrollbar-width:thin;scrollbar-color:#787dde #17133c;touch-action:pan-y;overscroll-behavior:contain}
 .rush-panel progress{position:static;vertical-align:middle;border:none;border-radius:99px;appearance:none;background:#120f38;overflow:hidden}

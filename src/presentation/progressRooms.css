@@ -1,0 +1,148 @@
+/* Rewards are collected across tabs. The summary and action share the rail,
+   so scrolling never moves either the return key or the player's total. */
+body main section.achievements[data-dock] .claim-tray{
+ position:absolute;display:flex;align-items:center;gap:1.5cqw;
+ inset:auto calc(var(--return-width) + 4.3cqw) var(--bottom) 2.5cqw;
+ height:var(--rail);z-index:1
+}
+body main section.achievements[data-dock] .claim-tray [data-all]{
+ min-height:44px;height:var(--return-height);width:clamp(98px,30cqw,146px);margin:0;
+ padding:0;flex:none;font-size:clamp(12px,3.38cqw,18px);white-space:nowrap;
+ background:var(--nr-turquoise)!important;box-shadow:var(--street-glow)!important;
+ color:#092136!important;border:1px solid #5df1cd!important;border-radius:var(--street-round);text-shadow:none
+}
+body main section.achievements[data-dock] .claim-tray [data-all]:disabled{
+ background:var(--nr-chip)!important;color:#a7bdd4!important;box-shadow:var(--nr-press)!important;
+ border-color:var(--nr-stroke)!important;opacity:1
+}
+.claim-summary{flex:1;min-width:0;display:grid;gap:3px;justify-items:start;color:var(--street-quiet);
+ font-size:clamp(11px,2.95cqw,15px);line-height:1.2}
+.claim-summary .pay-row{flex-wrap:wrap;color:white;gap:3px .95cqw;font-size:clamp(10px,2.85cqw,15px);letter-spacing:-.01em}
+body main .claim-summary .pay-row>span{gap:.38cqw}
+body main .claim-summary .pay-row>span>:is(svg,.lobby-icon){width:4.1cqw;height:4.1cqw}
+body main .achievements .goal-overview{
+ border:1px solid #305472;box-shadow:var(--street-rim);border-radius:var(--street-round);
+ background:linear-gradient(116deg,#064c566e,transparent 58%),var(--street-deep);
+ display:flex;align-items:center;gap:2cqw;padding:2.4cqw 3.25cqw;min-height:0;line-height:1.3
+}
+body main .achievements .goal-overview>div{flex:1;min-width:0}
+body main .achievements .goal-overview b{font-size:max(16.5px,4.35cqw);color:white}
+body main .achievements .goal-overview b span{color:var(--nr-aqua)}
+body main .achievements .goal-overview small{color:var(--street-quiet);font-size:var(--ui-label);display:block}
+body main .achievements .goal-overview progress{
+ width:34%;height:clamp(8px,2.4cqw,12px);background:#061528;box-shadow:inset 0 1px #000a,0 1px #45708c
+}
+body main section.achievements[data-dock] .goal-list{padding:.65cqw .5cqw 1.5cqw}
+body main section.achievements[data-dock] .goal-row{
+ background:var(--street-surface);border:1px solid var(--street-line);border-radius:var(--street-round);
+ box-shadow:var(--street-rim);margin-bottom:2cqw;gap:2.7cqw;padding:3cqw 2.45cqw;
+ grid-template-columns:13.6cqw minmax(0,1fr) 22cqw
+}
+body main section.achievements[data-dock] .goal-row.available{
+ border-color:#3ca18f;
+ background:linear-gradient(108deg,#184552,#16334a 50%,#123249);
+ box-shadow:var(--street-rim),inset 3px 0 #44ecc8
+}
+body main section.achievements[data-dock] .goal-row.collected{
+ background:var(--street-deep);border-color:#233e55;opacity:.85
+}
+body main section.achievements[data-dock] .goal-picture{
+ background:#091d32;border-radius:30%;box-shadow:inset 0 0 0 1px #41708a,0 1px #071022;
+ width:13.6cqw;height:13.6cqw
+}
+body main .achievements .goal-picture>i{width:84%}
+body main section.achievements[data-dock] .goal-work b{font-size:clamp(15.5px,4.3cqw,21px);letter-spacing:-.024em}
+body main section.achievements[data-dock] .goal-data{color:#c6dae9;margin:1.35cqw 0;font-size:var(--ui-label);line-height:1.16}
+body main section.achievements[data-dock] .goal-row progress{
+ height:2.18cqw;box-shadow:0 1px #4b6b80;max-width:28cqw
+}
+body main section.achievements[data-dock] .goal-row .pay-row{
+ font-size:clamp(13.6px,3.6cqw,18px);column-gap:1.75cqw;line-height:1.15
+}
+body main section.achievements[data-dock] .goal-row button{
+ font-size:clamp(14px,3.87cqw,19px);border-radius:2.66cqw;letter-spacing:-.026em
+}
+body main section.achievements[data-dock] .goal-row button.goal-go{
+ background:var(--street-key)!important;box-shadow:var(--nr-press)!important;
+ border:1px solid #507591!important;color:#def8ff!important
+}
+body main section.achievements[data-dock] [role=status]:not(:empty){
+ color:#8afbeb;background:#103139;border:1px solid #24706e;padding:1.6cqw;line-height:1.3
+}
+
+/* Auto skill timing and the locked preview use the same icon, with a
+   moving charge line only for learned skills. Gold remains the next unlock. */
+body main section.skill-room .move-book{gap:2.1cqw;padding-bottom:1.5cqw;font-size:var(--ui-text)}
+body main .skill-room[data-dock] .move-book :is(.move-lead,.forge-box){
+ background:radial-gradient(ellipse 60% 140% at 0% 0%,#235e745e,transparent),var(--street-surface);
+ border-color:var(--street-line);border-radius:var(--street-round);box-shadow:var(--street-rim)
+}
+body main .skill-room .move-lead .move-profile{
+ background:linear-gradient(150deg,#2d7487,#102442)!important;box-shadow:var(--nr-press)!important;
+ border:1px solid #61decb!important
+}
+body main .skill-room .move-profile span{background:#051b2cdb;color:#aeffef;font-size:max(12px,3cqw)}
+body main .skill-room .move-book :is(.move-lead small,.move-tip,.move-title>span,.forge-bottom small){
+ color:var(--street-quiet);font-size:max(13px,3.3cqw);letter-spacing:-.026em
+}
+body main .skill-room .move-book .move-lead small:first-of-type{color:#86fff3}
+body main .skill-room .move-title b:before{
+ background:linear-gradient(120deg,#f9dc66 0 42%,transparent 43% 53%,#55f6cc 54%);height:4.1cqw
+}
+body main .skill-room .move-book :is(.move-level,.move-forge){min-height:var(--touch)}
+body main .skill-room .move-book .pay-row{font-size:max(12.4px,3.27cqw)}
+body main section.base[data-room="4"] .columns .catalog button[data-talent] strong{font-size:var(--ui-label)}
+body main .skill-room .move-book :is(.move-title b,.move-lead b,.forge-head b){font-size:max(16px,4.35cqw)}
+body main .skill-room.rush-panel[data-dock] .move-book button.move-cell{
+ overflow:hidden;border:1px solid color-mix(in srgb,var(--tone) 47%,#203d55)!important;
+ background:radial-gradient(ellipse 96% 83% at 50% 15%,color-mix(in srgb,var(--tone) 28%,#122843),#132941)!important;
+ box-shadow:var(--street-rim)!important;color:#f7fcff!important;text-shadow:0 1px #030a19;
+ gap:.7cqw;padding:1.7cqw .25cqw 2.35cqw;border-radius:var(--street-round)
+}
+body main .skill-room.rush-panel[data-dock] .move-book button.move-cell.sealed{
+ background:var(--street-deep)!important;border-color:#304963!important;color:#c2d7ec!important
+}
+body main .skill-room .move-book .move-cell.sealed i{opacity:.55;filter:grayscale(.85)}
+body main .skill-room.rush-panel[data-dock] .move-book button.move-cell.next{
+ border-color:#bea355!important
+}
+body main .skill-room.rush-panel[data-dock] .move-book button.move-cell[aria-pressed=true]{
+ border-color:#73f9ed!important;box-shadow:var(--street-rim),inset 0 0 0 1.6px #66ecdd,inset 0 0 18px #66ecdd2b!important;
+ background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--tone) 34%,#142b47),#0e3344 90%)!important;
+ color:white!important
+}
+.move-cell:not(.sealed):before{
+ content:"";position:absolute;inset:auto 14% .87cqw;height:max(2.5px,.75cqw);border-radius:9px;
+ background:var(--tone);transform-origin:left;transform:scaleX(var(--charged,1))
+}
+html[data-rush-motion=full] .move-cell:not(.sealed):before{transition:transform .1s linear}
+body main .skill-room .move-book button.move-cell b{font-size:max(14.3px,3.8cqw);line-height:1.2}
+body main .skill-room .move-book button.move-cell small{
+ font-size:max(12.7px,3.23cqw);letter-spacing:-.04em;color:#c1d5ea;white-space:normal;line-height:1.18
+}
+body main .skill-room .move-book .cast-preview+.move-facts{
+ color:#e6f4ff;background:var(--street-surface);border-color:color-mix(in srgb,var(--tone) 48%,#143658);
+ padding-inline:3.1cqw;gap:1.2cqw
+}
+body main .skill-room .move-book .cast-preview+.move-facts b{color:color-mix(in srgb,var(--tone) 66%,white)}
+body main .skill-room .move-book .cast-preview+.move-facts small{color:#c9e1f6;font-size:var(--ui-label)}
+body main .skill-room .move-book .move-facts>div{font-size:var(--ui-text)}
+body main .skill-room .move-book :is(.move-converted,.to-gear,.move-funds){
+ border:1px solid #446c89!important;background:var(--street-key)!important;
+ color:#d5fbff!important;box-shadow:var(--nr-press)!important;font-size:var(--ui-label)
+}
+body main .skill-room .move-book .forge-head{border-color:#47617c}
+body main .skill-room .move-book .forge-bottom strong{font-size:var(--ui-text);color:var(--nr-aqua)}
+body main .skill-room .move-book .move-feedback span{background:#0a2130;border-color:#6aecda}
+body main section.base[data-room="4"] .catalog button[data-talent]{
+ border:1px solid #3c607e!important;border-radius:var(--street-round);background:var(--street-surface)!important;
+ box-shadow:var(--street-rim)!important;font-size:var(--ui-text)
+}
+body main section.base[data-room="4"] .catalog button[data-talent]:disabled{opacity:.95}
+body main section.base[data-room="4"] .catalog button[data-talent] strong{color:var(--nr-gold)}
+body main section.base[data-room="4"] .columns .detail>div{
+ background:var(--street-deep);border:1px solid #345674;box-shadow:var(--street-rim);color:var(--street-quiet);
+ font-size:var(--ui-label);line-height:1.42
+}
+body main section.base[data-room="4"] .columns .detail>div h3{color:var(--nr-type)}
+body main section.base[data-room="4"] article>.note{color:var(--street-quiet)}
