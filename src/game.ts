@@ -3,7 +3,7 @@ import type {WeeklyCourse} from './domain/weeklyCourse'
 import {found} from './domain/evolutionGoals'
 import {ServerTrace} from './domain/serverTrace'
 import {Signature,type Shot} from './domain/signature'
-import {sector,sortiePressure} from './domain/campaign'
+import {sector,sortiePressure,rules as campaignRules} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import {chapterIndex,fieldShield} from './domain/progression'
@@ -12,13 +12,13 @@ import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {weaponKinds} from './domain/traits'
-import {weaponPower,attackInterval} from './domain/weaponStats'
+import {weaponPower,attackInterval,fieldRank,fieldPowerFor,fieldInterval} from './domain/weaponStats'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP,levelCost} from './run'
 import {Circuit} from './combat'
 import {initial,heroes,balance,Profile,colors,gear,mythicGear,rating} from './meta'
 import {nextDiscovery} from './domain/discovery'
-import {items,weaponIds,weapon as tool,isWeapon,skillOffset,fieldSkills,allCombos} from './domain/arsenal'
-import {FieldWeapons} from './domain/fieldWeapons'
+import {items,activeWeaponIds,weaponIds,weapon as tool,isWeapon,skillOffset,fieldSkills,allCombos} from './domain/arsenal'
+import {FieldWeapons,placementFocus,type Placement} from './domain/fieldWeapons'
 import tuning from './data/fieldBalance.json'
 import P from './data/passives.json'
 import E from './data/enemies.json'
@@ -51,7 +51,7 @@ export class Game{
  get bonusChoice(){return this.spentCuts<this.relayCount}
  get evolved(){return this.evolutions.has(0)}
  budget=20;formation=-1
- zones:(Point&{kind:number,time:number,r:number,pulse:number,hit?:Set<Bot>})[]=[]
+ zones:(Placement&{kind:number,time:number,r:number,pulse:number,hit?:Set<Bot>})[]=[]
  hostile:(Point&{vx:number,vy:number,ttl:number})[]=[]
  droneShot=3
  enemies:Bot[]=[];grid=new Map<number,Bot[]>()
@@ -76,7 +76,17 @@ export class Game{
  }
  nextPassive=balance.sortie.firstPassive
  private discovery:ReturnType<typeof nextDiscovery>
- powerRank(n:number){return this.campaignMode?n:[0,1,3,5][n]??5}
+ get manual(){return !this.campaignMode&&!this.weekly}
+ powerRank(n:number){return this.campaignMode?n:fieldRank(n)}
+ get activeCount(){
+  let count=0
+  for(const id of activeWeaponIds)if(this.levels[id])count++
+  return count
+ }
+ signatureTier(level:number){
+  if(!level||!this.manual||level>=3)return level
+  return Math.min(3,Math.max(level,1+this.activeCount))
+ }
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
  relay?:PowerRelay
@@ -140,15 +150,26 @@ export class Game{
  get timeLimit(){return this.weekly?weeklyRules.seconds:RUN_LIMIT_SECONDS}
  get timedOut(){return this.t>=this.timeLimit}
  get need(){return levelCost(this.lv)}
+ // When just one weapon can still be upgraded the two skill alternatives
+ // can trade places with it. A booking still costs the next level's XP.
+ reserveUpgrade=true
+ reservedWeapon=-1
+ get lastUpgrade(){
+  const [first,second]=this.choices
+  return isWeapon(first)&&second>=skillOffset?first:-1
+ }
  get maxedWeapons(){
   return [this.hero,...this.activeSkills].filter(id=>this.levels[id]===items[id].max).length
  }
  private levelUp(){
-  if(this.weekly||this.campaignMode||this.xp<this.need)return
+  if(!this.manual||this.xp<this.need)return
   this.xp-=this.need
   this.lv++
   if(this.lv%5===0)this.collectGems()
-  this.reward()
+  const id=this.reservedWeapon
+  this.reservedWeapon=-1
+  if(id>=0&&this.levels[id]>0&&this.levels[id]<items[id].max)this.choose(id)
+  else this.reward()
  }
  get range(){return 1+(this.campaignMode?0:tuning.reach[this.levels[10]])+Math.min(.24,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
@@ -206,7 +227,9 @@ export class Game{
  if(i>=skillOffset){
  if(this.bonusChoice&&this.choices[0]>=skillOffset&&this.choices.includes(i))this.spentCuts++
  const b=this.circuit,n=b.evo.size
- if(b.take(i-skillOffset)){this.hp+=b.hp-this.max;this.max=b.hp;this.upgradeEffect(fieldSkills[i-skillOffset].name,b.rank[i-skillOffset],parseInt(colors[fieldSkills[i-skillOffset].rarity].slice(1),16))}
+ if(b.take(i-skillOffset)){
+  if(this.reserveUpgrade&&this.choices.includes(i))this.reservedWeapon=this.lastUpgrade
+  this.hp+=b.hp-this.max;this.max=b.hp;this.upgradeEffect(fieldSkills[i-skillOffset].name,b.rank[i-skillOffset],parseInt(colors[fieldSkills[i-skillOffset].rarity].slice(1),16))}
  if(b.evo.size>n){
   const added=Array.from(b.evo).slice(n)
   for(const id of added)if(!found(b.profile,id))this.discoveries.add(id)
@@ -232,7 +255,7 @@ export class Game{
  this.upgradeRings.push({x:point.x,y:point.y,until:this.t+duration,rank,color})
  }
  // One signature, two player-selected active skills and six dropped passives.
- get activeSkills(){return weaponIds(this.hero).slice(1).filter(i=>this.levels[i]>0)}
+ get activeSkills(){return activeWeaponIds.filter(i=>this.levels[i]>0)}
  get canTrain(){
   return this.levels[this.hero]<3||this.activeSkills.length<2||this.activeSkills.some(id=>this.levels[id]<3)
  }
@@ -325,7 +348,16 @@ export class Game{
  }
  lastImpact?:'trace'|'shot'|'boss'|'contact'
  hurt(d:number,source:NonNullable<Game['lastImpact']>='contact'){
-  const before=this.circuit.lost,hit=this.circuit.hurt(d*Math.sqrt(this.threat))
+  const contact=this.manual&&source==='contact'
+ // Ease repeated collisions only. Boss patterns, bullets and the weekly
+ // challenge keep their damage and immunity windows.
+ if(contact&&!this.circuit.profile.run.difficulty){
+  const intro=Math.max(0,1-(this.mission.n-1)/campaignRules.length)
+  d*=1-tuning.contact.easyRelief*intro
+  if(this.hp<this.max*tuning.contact.lowHealth)d*=1-tuning.contact.lowHealthRelief*intro
+ }
+ const before=this.circuit.lost,hit=this.circuit.hurt(d*Math.sqrt(this.threat))
+ if(hit&&contact)this.inv+=tuning.contact.grace
   if(this.circuit.lost>before)this.lastImpact=source
   return hit
  }
@@ -390,9 +422,9 @@ export class Game{
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
  // Resolve overflow before enemies can hit the player between two choices.
- if(this.xp>=this.need){
+ if(this.manual&&this.xp>=this.need){
   this.levelUp()
-  if(this.choices.length)return
+  if(this.choices.length||this.xp>=this.need)return
  }
  this.t=Math.min(this.timeLimit,this.t+dt);if(this.weekly&&this.timeLimit-this.t<1e-7)this.t=this.timeLimit;if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+tuning.speed[l[8]]+(this.hero===1?.08:0))*dt/(Math.hypot(dx,dy)||1)
@@ -496,7 +528,9 @@ export class Game{
  }
  attack(dt:number,first:Bot,fire=true){
  const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+(this.campaignMode?bonus(0,this.upgrades[0]||0)/100:tuning.power[this.levels[6]]),cool=Math.max(.38,(1-(this.campaignMode?0:tuning.cooldown[this.levels[7]]))*(this.hero===2?.85:1)*(1-this.circuit.haste/100))/(1+bonus(3,this.upgrades[3]||0)/100)
- let damage=(i:number)=>weaponPower(i,l[i],this.weaponScale,v.pierce||0)*mult
+ const damage=(i:number)=>(this.manual
+  ?fieldPowerFor(i,this.levels[i],this.weaponScale,v.pierce||0)
+  :weaponPower(i,l[i],this.weaponScale,v.pierce||0))*mult
  let hit=(e:Bot,d:number,id:number)=>this.circuit.hit(e,d,weaponKinds[id])
  this.signature.update(this,dt,first,fire,cool,damage)
  if(!this.campaignMode&&fire)this.field.fire(this,dt,first,cool,damage)
@@ -505,19 +539,29 @@ export class Game{
  const spec=tuning.placement[kind-3]
  const remaining=!this.campaignMode&&kind===4?tuning.maxMines-this.zones.filter(z=>z.kind===4).length:3
  if(remaining<=0)continue
- this.cd[kind]=attackInterval(kind,l[kind],cool)*(this.campaignMode?1:spec.interval)
  const enhanced=this.evolutions.has(kind)
- let center:Point=kind===4?this:first
- if(kind===5){
- let max=0
- for(let cells of this.grid.values())if(cells.length>max&&cells[0]&&this.canHit(cells[0])){max=cells.length;center=cells[0]}
+ let center:Placement=kind===4?this:first
+ if(this.manual){
+  const focus=placementFocus(this,kind,first)
+  if(!focus)continue
+  center=focus
+  this.cd[kind]=fieldInterval(kind,this.levels[kind],cool)
+ }else{
+  this.cd[kind]=attackInterval(kind,l[kind],cool)*(this.campaignMode?1:spec.interval)
+  if(kind===5){
+   let max=0
+   for(const cells of this.grid.values())if(cells.length>max&&cells[0]&&this.canHit(cells[0])){max=cells.length;center=cells[0]}
+  }
  }
+ const placementTime=this.manual
+  ?(enhanced?tuning.aim.evolvedPullTime:tuning.aim.pullTime)
+  :(enhanced?1.65:.75)
  const count=enhanced&&kind!==3?Math.min(3,remaining):1
  const hitSet=count>1&&!this.campaignMode?new Set<Bot>():undefined
  for(let j=0;j<count;j++){
- const target=kind===5&&j?pick(this.enemies.filter(e=>this.canHit(e)))||center:center
- this.zones.push({kind,x:target.x+(kind===4?(j-(count-1)/2)*70:0),y:target.y,
- time:kind===3?(enhanced?1.65:.75):kind===4?5:.58,
+ const target=kind===5&&j?pick(this.enemies.filter(e=>e.hp>0&&this.canHit(e)))||center:center
+ this.zones.push({kind,anchor:center.anchor,x:target.x+(kind===4?(j-(count-1)/2)*70:0),y:target.y,
+ time:kind===3?placementTime:kind===4?5:this.manual?tuning.aim.lunchTime:.58,
  hit:hitSet,r:this.campaignMode?(kind===3?155:kind===4?78:118)*this.range:(enhanced?spec.evolved:spec.radius)*Math.min(tuning.placementRangeCap,this.range),pulse:0})
  }
  }
@@ -526,7 +570,13 @@ export class Game{
  private expireZones(dt:number,damage?:(id:number)=>number,hit?:(e:Bot,d:number,id:number)=>void){
  for(let j=this.zones.length-1;j>=0;j--){
  const z=this.zones[j];z.time-=dt;z.pulse-=dt
- if(z.kind===4&&z.time>0&&this.enemies.some(e=>dist(z,e)<48**2&&this.canHit(e)))z.time=0
+ if(z.anchor){
+  const e=z.anchor
+  if(z.time<=tuning.aim.release||e.hp<=0||!this.canHit(e)||!this.enemies.includes(e))z.anchor=undefined
+  else {z.x=e.x;z.y=e.y}
+ }
+ if(z.kind===4&&z.time>0&&(!this.manual||z.time<=5-tuning.aim.armTime)
+    &&this.enemies.some(e=>e.hp>0&&dist(z,e)<48**2&&this.canHit(e)))z.time=0
  if(damage&&hit&&(z.kind===3||z.time<=0)){
  const spec=tuning.placement[z.kind-3],power=damage(z.kind)*(this.campaignMode?1:spec.power)
  let targets=0

@@ -45,6 +45,71 @@ function enemy(g,x,y=0){
 const advance=(g,frames)=>{for(let i=0;i<frames;i++){g.t+=dt;g.signature.advance(g,dt)}}
 const lost=e=>e.max-e.hp
 {
+ const g=sortie(0),front=enemy(g,84),rear=enemy(g,-74)
+ // Unlocking both actives changes the keyboard pattern, never its level.
+ g.levels[12]=g.levels[13]=1
+ g.cd[12]=g.cd[13]=100
+ for(let swing=1;swing<=3;swing++){
+  g.t+=1;g.cd[0]=0;g.attack(dt,front)
+  assert.equal(lost(rear)>0,swing===3)
+ }
+ assert.equal(g.levels[0],1)
+ assert(!g.evolved)
+}
+{
+ const g=sortie(0),boss=enemy(g,165)
+ boss.id=10
+ g.levels[3]=1
+ g.attack(dt,boss)
+ const zone=g.zones[0]
+ assert.equal(zone.anchor,boss)
+ boss.x=100
+ g.attack(dt,boss)
+ assert.equal(zone.x,100)
+ for(let frame=0;frame<22;frame++)g.attack(dt,boss)
+ assert(zone.time>0&&zone.time<=.12)
+ assert.equal(zone.anchor,undefined)
+ boss.x=234
+ g.attack(dt,boss)
+ assert.equal(zone.x,100,'a late dash can still escape the vortex')
+}
+{
+ const g=sortie(0),boss=enemy(g,160)
+ boss.id=10
+ g.levels[3]=1
+ g.attack(dt,boss)
+ const zone=g.zones[0],last=zone.x
+ boss.x=650
+ g.attack(dt,boss)
+ assert.equal(zone.anchor,undefined)
+ assert.equal(zone.x,last,'a vortex must not track enemies out of view')
+}
+{
+ const g=sortie(0),first=enemy(g,65),other=enemy(g,-93)
+ first.hp=1
+ g.levels[4]=g.levels[13]=1
+ g.attack(dt,first)
+ assert(first.hp<=0&&lost(other)>0,'chain should retarget after the first kill')
+ assert.equal(g.zones.length,1)
+ assert(g.zones[0].x<0&&g.zones[0].r<60,'mine should cover the live target')
+ const previous=other.hp
+ for(let frame=0;frame<16;frame++)g.attack(dt,other)
+ assert(!g.zones.length&&other.hp<previous,'mine should detonate after arming')
+}
+{
+ const g=sortie(0),falling=enemy(g,72),hidden=enemy(g,640),late=enemy(g,-80)
+ falling.hp=1;late.readyAt=10
+ g.levels[3]=g.levels[4]=1
+ g.attack(dt,falling)
+ assert.equal(g.zones.length,0)
+ assert(g.cd[3]<=0&&g.cd[4]<=0,'no cooldown for a dead or ineligible target')
+ assert(!lost(hidden)&&!lost(late))
+ g.t=11;g.attack(dt,late);assert.equal(g.zones.length,2)
+ late.hp=0
+ for(let frame=0;frame<16;frame++)g.attack(dt,late)
+ assert(g.zones.some(z=>z.kind===4),'dead targets cannot detonate an armed mine')
+}
+{
  const g=sortie(0),front=enemy(g,78),flank=enemy(g,70,63),rear=enemy(g,-90),far=enemy(g,194)
  g.attack(dt,front)
  assert(lost(front)>0&&lost(flank)===lost(front))
@@ -71,6 +136,35 @@ const lost=e=>e.max-e.hp
  g.cd[0]=0;g.evolutions.add(0)
  const previous=rear.hp;g.attack(dt,front)
  assert(rear.hp<previous,'evolved keyboard should sweep the back arc')
+}
+{
+ // Filling the active slots changes the attack shape without granting
+ // a rank, its base damage, or the extra projectiles/echoes of evolution.
+ for(const hero of [1,2]){
+  const base=sortie(hero),linked=sortie(hero),max=sortie(hero)
+  linked.levels[12]=linked.levels[13]=1
+  linked.cd[12]=linked.cd[13]=100
+  max.levels[hero]=3
+  const target=[base,linked,max].map(g=>{
+   const bot=enemy(g,200)
+   g.attack(dt,bot)
+   return bot
+  })
+  assert(linked.cd[hero]<base.cd[hero])
+  assert.equal(linked.cd[hero],max.cd[hero])
+  assert.equal(linked.levels[hero],1)
+  assert.equal(linked.evolutions.size,0)
+  if(hero===1){
+   assert.equal(linked.shots.length,3)
+   assert.equal(linked.shots[1].damage,base.shots[0].damage)
+   assert(linked.shots[1].damage<max.shots[1].damage)
+  }else{
+   assert(linked.signature.casts[0].r>base.signature.casts[0].r)
+   assert.equal(lost(target[0]),lost(target[1]))
+   assert(lost(target[1])<lost(target[2]))
+   assert(!linked.signature.echoes.length)
+  }
+ }
 }
 {
  const g=sortie(1),target=enemy(g,246),edge=enemy(g,231,33),outside=enemy(g,231,98)

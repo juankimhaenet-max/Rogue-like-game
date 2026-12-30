@@ -73,15 +73,64 @@ try{
   assert.equal(await label.getAttribute('data-next'),'스킬+')
   assert(await label.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
  }
+ // The available weapon can be the hero (id 0). A booking can be
+ // disabled while choosing a card or cancelled after choosing a skill.
+ const order=choices.getByRole('switch')
+ const tap=name=>p.getByRole('button',{name,exact:true}).tap()
+ for(const [width,height,mode] of [[320,568,'cancel'],[360,740,'manual'],[390,844,'reserve'],[430,932,'reserve']]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>{
+   const g=window.xpTest=window.benchmark(0,true)
+   g.wave=()=>{};g.auto=false;g.evolutions.clear()
+   g.levels.fill(0);g.levels[0]=2;g.levels[3]=g.levels[12]=3
+   g.lv=15;g.xp=g.need
+  })
+  await step(180)
+  assert.equal(await order.getAttribute('aria-checked'),'true')
+  assert.match(await order.innerText(),/Lv\.17에 엔터 키보드 자동 강화/)
+  assert(await order.locator('.order-copy').evaluate(el=>el.offsetHeight>22&&el.scrollWidth<=el.clientWidth+1))
+  assert(await choices.locator('.pick').last().evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+  if(mode==='manual'){
+   await order.tap()
+   assert.equal(await order.getAttribute('aria-checked'),'false')
+  }
+  await choices.locator('.pick').nth(1).tap()
+  await step(250)
+  assert.equal(await p.evaluate(()=>window.xpTest.maxedWeapons),2)
+  if(mode!=='manual'){
+   assert.equal(await label.getAttribute('data-next'),'예약')
+   assert.equal(await p.locator('[data-item="0"][data-reserved]').count(),1)
+  }
+  if(mode==='cancel'){
+   await tap('일시 정지')
+   const cancel=p.locator('.cancel-order')
+   assert(await cancel.locator('.order-copy').evaluate(el=>el.offsetHeight>=12))
+   await cancel.tap();await tap('계속하기');await step(180)
+  }
+  await add();await step(220)
+  assert.equal(await p.evaluate(()=>window.xpTest.reservedWeapon),-1)
+  assert.equal(await p.evaluate(()=>window.xpTest.lv),17)
+  if(mode==='reserve'){
+   assert.equal(await p.evaluate(()=>window.xpTest.maxedWeapons),3)
+   assert.equal(await p.locator('[data-reserved]').count(),0)
+   assert.equal(await label.getAttribute('data-next'),'스킬')
+   assert(!await choices.isVisible())
+   assert.equal(await p.locator('.rush-award[data-award="arsenal"]').count(),1)
+  }else{
+   assert.equal(await p.evaluate(()=>window.xpTest.maxedWeapons),2)
+   assert(await p.locator('section.skillpick').isVisible())
+   await choices.locator('.pick').first().tap()
+  }
+ }
  // A player who has reached the boss still has all three options without advice.
  await p.evaluate(()=>{
   const g=window.xpTest
-  g.circuit.profile.best=300
+  g.circuit.profile.best=300;g.relayCount=0;g.spentCuts=0
   g.levels.fill(0);g.levels[g.hero]=1;g.lv=1;g.xp=0
  })
  await add();await step(180)
  assert.equal(await choices.locator('.pick').count(),3)
  assert.equal(await choices.getByText('초반 추천').count(),0)
  assert.deepEqual(errors,[])
- console.log('Gem-only leveling, touch choices, overflow, 3 max weapons, skill-only follow-ups and 4 phone layouts passed.')
+ console.log('Gem-only leveling, touch choices, overflow, reserving and cancelling the next upgrade, 3 max weapons, skill-only follow-ups and 4 phone layouts passed.')
 }finally{await browser.close()}

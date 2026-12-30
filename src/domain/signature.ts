@@ -2,10 +2,10 @@ import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
 import {weaponDamage} from './pilotGrowth'
 import {canEquipWeapon} from './traits'
-import {bossPaintBonus} from '../data/fieldBalance.json'
+import {bossPaintBonus,signature} from '../data/fieldBalance.json'
 import kits from '../data/signatures.json'
 import enemies from '../data/enemies.json'
-import {attackInterval} from './weaponStats'
+import {attackInterval,fieldInterval} from './weaponStats'
 
 type Point={x:number,y:number}
 export type Shot=Point&{a:number,life:number,left:number,hits:Set<Bot>,damage?:number,splash?:number,ink?:number,volley?:Set<Bot>}
@@ -72,10 +72,11 @@ export class Signature{
   if(!special)this.beats++
   if(i===0){
    const r=reach(0,rank,scale)*(full?1.12:1)
-   const half=full?Math.PI:(kits[0].angle!+(rank-1)*12)*Math.PI/360
-   this.effect(g,'smash',g,angle,r,rank,full)
+   const round=full||g.manual&&g.activeCount===2&&this.beats%signature.sweepEvery===0
+   const half=round?Math.PI:(kits[0].angle!+(rank-1)*12)*Math.PI/360
+   this.effect(g,'smash',g,angle,r,rank,round)
    const extra=!special&&v.repeat&&this.beats%3===0
-   this.sweep(g,angle,r,half,damage*(full?1.4:1)*(extra?1+v.repeat/100:1),false)
+   this.sweep(g,angle,r,half,damage*(round?1.4:1)*(extra?1+v.repeat/100:1),false)
    if(extra&&evo.has(form.macro))for(const side of [-.36,0,.36]){
     g.shots.push({x:g.x,y:g.y,a:angle+side,life:.38,left:3,hits:new Set(),damage:damage*.42})
    }
@@ -115,12 +116,12 @@ export class Signature{
  update(g:Game,dt:number,first:Bot,fire:boolean,cool:number,damage:(i:number)=>number){
   const d=dist2(g,first),scale=g.range,bonus=g.circuit.v.pierce||0
   for(let i=0;i<3;i++){
-   const rank=g.powerRank(g.levels[i])
+   const tier=g.signatureTier(g.levels[i]),rank=g.powerRank(tier)
    if(!rank||!canEquipWeapon(g.hero,i))continue
    g.cd[i]-=dt
    if(i===g.hero&&fire&&d<=(reach(i,rank,scale)+enemies[first.id].size+12)**2){this.aiming=g.t;this.nextAngle=aim(g,first)}
    if(!fire||g.cd[i]>0||d>(reach(i,rank,scale)+enemies[first.id].size)**2)continue
-   g.cd[i]=attackInterval(i,rank,cool)*(!g.campaignMode&&i===2?.9:1)
+   g.cd[i]=g.manual?fieldInterval(i,tier,cool):attackInterval(i,rank,cool)*(!g.campaignMode&&i===2?.9:1)
    this.cast(g,i,first,rank,damage(i),false)
    if(i===g.hero)g.sound([215,430,550][i])
   }

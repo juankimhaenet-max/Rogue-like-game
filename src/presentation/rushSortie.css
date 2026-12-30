@@ -198,6 +198,27 @@ body main section.rewards:is(.loot,.skillpick) .pick-title{
  box-shadow:0 1px #09072d;border-bottom:2px solid color-mix(in srgb,var(--accent) 60%,transparent)
 }
 body main section.rewards .pick-title .draft-heading{min-width:0}
+body main section.rewards button.turn-order,
+body main section.intermission .sortie-report button.cancel-order{
+ display:flex;align-items:center;gap:1.5cqw;width:100%;min-height:44px;margin:-.7cqw 0 2.2cqw;
+ padding:1.2cqw 2cqw;line-height:1.24;color:#edeaff;text-shadow:none;text-align:left;
+ background:#181638!important;border:1px solid #807aaf!important;border-radius:2.9cqw;
+ box-shadow:inset 0 1px #edeaff25,0 .6cqw #0d0b2b!important;
+ font-size:max(11px,3.05cqw);letter-spacing:-.02em;touch-action:manipulation
+}
+body main section.rewards button.turn-order[aria-checked=true]{background:linear-gradient(112deg,#173d54,#212154)!important;border-color:#4fd3c8!important}
+body main section button:is(.turn-order,.cancel-order) .ability{flex:none;width:8.4cqw;height:8.4cqw;box-shadow:none}
+body main section button:is(.turn-order,.cancel-order) .order-copy{min-width:0;flex:1;line-height:1.3;word-break:keep-all;text-align:left;color:#eeeaff!important;font:inherit}
+body main section.rewards button.turn-order .order-copy small{display:block;font-size:max(12px,3.28cqw);color:#fff!important}
+body main section button:is(.turn-order,.cancel-order) b{
+ flex:none;font-size:max(11px,3.1cqw);white-space:nowrap;color:#dedbff!important;
+ border-radius:4cqw;background:#46406c;padding:1.2cqw 2.2cqw
+}
+body main section.rewards button.turn-order[aria-checked=true] b{color:#0b2531!important;background:#7bf7d6}
+body main section.rewards button.turn-order[aria-checked=true] .order-copy small{color:#aaffeb!important}
+body main section.intermission .sortie-report button.cancel-order{margin:1.4cqw 0;font-size:max(12px,3.45cqw)}
+main #hud .hud-items span[data-reserved]{outline:2px solid #7bffe7;outline-offset:1px;box-shadow:0 0 2cqw #5bffe6}
+main #hud .hud-status label+label b[data-next="예약"]::after{color:#79ffe5}
 body main section.rewards .pick-title .draft-progress{
  margin-top:.8cqw;font-size:max(12px,3.4cqw);line-height:1.2;color:#fff1bb;text-shadow:0 2px #100d2e
 }

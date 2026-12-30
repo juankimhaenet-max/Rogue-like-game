@@ -864,6 +864,16 @@ function pause(){
   leave.insertAdjacentHTML('afterbegin','<small aria-hidden="true">로비로 나가기</small>')
   leave.setAttribute('aria-description','전투 보상을 확인하고 로비로 나가요.')
   pausePanel(info,leave)
+  const g=game,id=g.reservedWeapon
+  if(id>=0){
+   const cancel=button(kitIcon(id)+'<strong class="order-copy">Lv.'+(g.lv+1)+'에 '+items[id].name+' 강화</strong><b>예약 취소</b>',()=>{
+    g.reservedWeapon=-1
+    g.reserveUpgrade=false
+    cancel.remove()
+    updateHud(hud,g,hud.querySelector('output')?.textContent||'')
+   },'cancel-order')
+   panel.querySelector('.sortie-report')?.prepend(cancel)
+  }
  }
  else playMusic()
 }
@@ -872,6 +882,28 @@ function summary(g:Game){
  const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
  return goalStrip(g)+nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>경험치 '+g.xp+' / '+g.need+' · 무기 최대 강화 '+g.maxedWeapons+' / 3</small>'
+}
+function arsenalComplete(g:Game,id:number){
+ if(g.maxedWeapons===3)rewardMoment({area:'fight',key:'arsenal',size:2,title:'무기 3종 최대 강화!',detail:'전용 무기와 액티브 2개 모두 Lv.3',art:kitIcon(id)})
+}
+function orderControl(g:Game,id:number){
+ const control=button('',()=>{g.reserveUpgrade=!g.reserveUpgrade;refresh()},'turn-order')
+ control.setAttribute('role','switch')
+ control.setAttribute('aria-label','스킬 선택 시 다음 레벨에 무기 강화 예약')
+ function refresh(){
+  control.setAttribute('aria-checked',String(g.reserveUpgrade))
+  const next=g.reserveUpgrade?'Lv.'+(g.lv+1)+'에 '+items[id].name+' 자동 강화':'다음 레벨에도 직접 선택'
+  control.innerHTML=kitIcon(id)+'<strong class="order-copy">스킬을 먼저 고르면<small>'+next+'</small></strong><b>'+ (g.reserveUpgrade?'예약 켬':'예약 끔')+'</b>'
+  control.setAttribute('aria-description',next)
+ }
+ refresh()
+ return control
+}
+function activeLink(g:Game){
+ const n=g.activeCount+1
+ if(g.hero===0&&n===2&&!g.evolved)return '3타마다 회전'
+ if(n<g.levels[g.hero])return ''
+ return g.hero===0?'키보드 가속':g.hero===1?(n===1?'붓 세 갈래':'물감 범위 증가'):'음파 범위 증가'
 }
 function choice(g:Game){
  pauseButton.hidden=true
@@ -887,11 +919,9 @@ function choice(g:Game){
   g.choose(x);panel.hidden=true
   if(from&&badge&&x>=0){
    // The new weapon slot must exist before measuring the landing point.
-   if(x<skillOffset)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
+   if(x<skillOffset||g.reservedWeapon>=0)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
    chosenCard(from,badge,x<skillOffset?x:null,source.style.getPropertyValue('--tint'))
-   if(x<skillOffset&&g.maxedWeapons===3){
-    rewardMoment({area:'fight',key:'arsenal',size:2,title:'무기 3종 최대 강화!',detail:'전용 무기와 액티브 2개 모두 Lv.3',art:kitIcon(x)})
-   }
+   if(x<skillOffset)arsenalComplete(g,x)
   }
   if(!(g instanceof Practice)&&g.circuit.evo.size>before&&checkpoint(save,g))persist()
  }
@@ -901,8 +931,9 @@ function choice(g:Game){
  const link=draftRecipe(g,x)
  const completesSet=!skill&&next===3&&g.maxedWeapons===2
  const starter=x===g.hero&&g.lv<=6&&c.profile.best<30*WAVE_SECONDS
- const hint=completesSet?'3종 완성':starter?'초반 추천':link?.badge||(next===3?'최대 강화':'')
- const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+g.activeSkills.length+'/2'
+ const linkHint=!skill&&!level&&x!==g.hero?activeLink(g):''
+ const hint=completesSet?'3종 완성':starter?'초반 추천':linkHint||link?.badge||(next===3?'최대 강화':'')
+ const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+(g.activeCount+Number(!level))+'/2'
  const debut=skill&&c.debut===i&&!level
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
  const color=colors[rarity]
@@ -947,9 +978,10 @@ function choice(g:Game){
  const title=draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브'
  const ready=pendingLevels(g.lv,g.xp)
  const progress=draft?'':'<div class="draft-progress">무기 최대 강화 '+g.maxedWeapons+' / 3</div>'
- const extra=ready?'<div class="draft-queue">선택 '+ready+'회 더</div>':''
+ const extra=ready?'<div class="draft-queue">'+(g.lastUpgrade>=0?'레벨 +'+ready:'선택 '+ready+'회 더')+'</div>':''
  show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><div class="draft-heading"><h2>'+title+'</h2>'+progress+'</div><div class="pick-level">Lv. '+g.lv+extra+'</div></div>'+(draft?goalStrip(g,true):''),...cards)
  panel.className=draft?'skillpick rewards':'loot rewards'
+ if(g.lastUpgrade>=0)panel.querySelector('.pick-title')!.after(orderControl(g,g.lastUpgrade))
  if(g instanceof Practice){practiceChoice(panel,g,resultAction('연습 나가기',()=>leavePractice(g),'lesson-exit'));return}
  if(draft&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers(g.bonusChoice);choice(g)}))
 }
@@ -1050,7 +1082,7 @@ function frame(now:number){
  let g=game;pauseButton.hidden=!g||!panel.hidden;if(!g||paused||!panel.hidden)return
  acc+=dt*speed
  while(acc>=1/60){
- const cuts=g.relayCount,secured=g.mythicDrops.length
+ const cuts=g.relayCount,secured=g.mythicDrops.length,reserved=g.reservedWeapon
  if(g.drive||g.target&&location.search.includes("bench"))g.tick(1/60,Math.cos(g.t),Math.sin(g.t));else if(touch&&Math.hypot(tx,ty)>5)g.tick(1/60,tx,ty);else g.tick(1/60,held('D','Right')-held('A','Left'),held('S','Down')-held('W','Up'));acc-=1/60
  if(g instanceof Practice){
   if(g.step==='done'&&g.t-g.since>.7){practiceComplete(g);return}
@@ -1058,6 +1090,11 @@ function frame(now:number){
   continue
  }
  if(g.won||g.hp<=0||g.timedOut){finish(g);return}
+ if(reserved>=0&&g.reservedWeapon<0){
+  // Refresh the level and slot in the same frame as the completion banner.
+  prev=-Infinity
+  arsenalComplete(g,reserved)
+ }
  if(!g.weekly&&(g.relayCount!==cuts||g.mythicDrops.length!==secured)&&checkpoint(save,g)){
   if(!testing)save.run.last=Math.max(save.run.last,Date.now())
   persist()

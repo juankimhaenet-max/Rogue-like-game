@@ -6,6 +6,11 @@ try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept())
 p.setDefaultTimeout(3000)
+// Keep idle income out of the equipment save round-trip. The pagehide
+// handler flushes pending lobby rewards that may not be in localStorage yet.
+const time=new Date('2026-12-29T06:00:00Z')
+await p.clock.install({time})
+await p.clock.pauseAt(new Date(+time+1000))
 await p.goto(process.env.URL||pathToFileURL('Afterglow.html').href)
 const click=async (name,exact=true)=>p.getByRole('button',{name,exact}).first().click()
 const state=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
@@ -25,7 +30,7 @@ assert(s.bag.length>=3&&s.load.some(Boolean)&&s.crew[0].lv===2&&s.active[0]===0&
 await p.reload();await p.locator('.launch').waitFor()
 await p.screenshot({path:'reports/deploy3.png'})
 assert.deepEqual({...s,run:{...s.run,last:0,seconds:0,progress:0}},await state().then(p=>({...p,run:{...p.run,last:0,seconds:0,progress:0}})))
-await click('설정');await click('테스트 모드',false);await p.locator('.launch').click()
+await click('설정');await click('테스트 모드',false);await p.clock.resume();await p.locator('.launch').click()
 const level=p.getByRole('button',{name:'레벨업',exact:true})
 const equipment=p.getByRole('heading',{name:'무기 강화'})
 const reroll=p.getByRole('button',{name:/새로고침/})

@@ -8,7 +8,7 @@ import {ability,kitIcon} from '../ability'
 import {items,type Game} from '../game'
 import {icon} from '../lobby'
 import {colors,heroes} from '../meta'
-import {attackInterval,weaponPower} from '../domain/weaponStats'
+import {fieldInterval,fieldPowerFor} from '../domain/weaponStats'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
 import {weapon,recipeFor,fieldSkills} from '../domain/arsenal'
 import tuning from '../data/fieldBalance.json'
@@ -21,10 +21,11 @@ export function weaponChange(g:Game,id:number){
  const rank=g.levels[id]
  const paint=id===1?tuning.bossPaintBonus[g.circuit.profile.run.difficulty]:0
  const spec=tuning.placement[id-3]
- const power=(n:number)=>Math.round(weaponPower(id,g.powerRank(n))*(spec?.power??1))
- const interval=(n:number)=>(attackInterval(id,g.powerRank(n))*(spec?.interval??(id===2?.9:1))).toFixed(2)
+ const power=(n:number)=>Math.round(fieldPowerFor(id,n)*(spec?.power??1))
+ const interval=(n:number)=>fieldInterval(id,id===g.hero?g.signatureTier(n):n).toFixed(2)
  if(!rank)return '<div class="weapon-change new-ability"><div>기본 위력 <b>'+power(1)+'</b></div><div>간격 <b>'+interval(1)+'초</b></div></div>'
- return (paint?'<div class="brush-bonus">보스 물감 직격 피해 +'+paint+'%</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+interval(rank)+' → <b>'+interval(rank+1)+'초</b></div></div>'
+ const previous=interval(rank)===interval(rank+1)?'':interval(rank)+' → '
+ return (paint?'<div class="brush-bonus">보스 물감 직격 피해 +'+paint+'%</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+previous+'<b>'+interval(rank+1)+'초</b></div></div>'
 }
 export const face=(id:number)=>'<div class="crew-frame" data-pilot="'+id+'" aria-hidden="true"></div>'
 export function sortieHeader(g:Game,title:string,subtitle:string){
@@ -41,7 +42,7 @@ function slots(g:Game,start:number){
   const evolved=g.evolutions.has(i)
   const name=evolved?recipeFor(i)!.name:items[i].name
   const tint=start?'#5ce2ef':colors[weapon(i).rarity]
-  return '<span data-item="'+i+'" style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
+  return '<span data-item="'+i+'"'+(i===g.reservedWeapon?' data-reserved':'')+' style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
  }).filter(Boolean)
  if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>'
  return row.join('')+'<span aria-hidden="true"></span>'.repeat(6-row.length)
@@ -117,14 +118,14 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const bar=(s:string)=>hud.querySelector<HTMLProgressElement>(s)!
  write('.hud-face b',g.weekly?heroes[g.hero].name:'Lv.'+g.lv)
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
- const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬+1':'스킬'
+ const upcoming=g.reservedWeapon>=0?'예약':g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬+1':'스킬'
  const progress=Math.min(100,Math.floor(g.xp*100/g.need))
  write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':'XP '+progress+'%')
  if(!g.weekly){
   const kind=el('.hud-bars label:last-child b'),short=upcoming==='스킬+1'?'스킬+':upcoming
   if(kind.dataset.next!==short)kind.dataset.next=short
   const xp=bar('.hud-bars label:last-child progress')
-  const text='경험치 '+g.xp+' / '+g.need+' · 다음 '+upcoming
+  const text='경험치 '+g.xp+' / '+g.need+' · 다음 '+(g.reservedWeapon>=0?items[g.reservedWeapon].name+' 강화 예약':upcoming)
   if(xp.title!==text){xp.title=text;xp.setAttribute('aria-valuetext',text)}
  }
  starterTip(el('.hud-coach'),g)
@@ -167,7 +168,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const zone=el('.hud-zone')
  zone.classList.toggle('boss-hint',!!boss&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
  fragment(zone,cutMission(g))
- const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
+ const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+g.reservedWeapon+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
  if(inventory.dataset.load!==key){
   fragment(el('[data-label="무기"]'),g.weekly?'<span>'+kitIcon(g.hero)+'<b>3</b></span><i>'+items[g.hero].name+'</i>':slots(g,0))
   fragment(el('[data-label="패시브"]'),g.weekly?'주간 서버 · 90초 생존':slots(g,6))

@@ -11,7 +11,8 @@ import recipes from '../data/evolutions.json'
 // Extra sortie weapons live after the passives. Draft IDs never enter a save.
 export const items=[...primary,...passives,...support]
 export const skillOffset=items.length
-export const weaponIds=(hero:number)=>[hero,3,4,5,12,13]
+export const activeWeaponIds=[3,4,5,12,13] as const
+export const weaponIds=(hero:number)=>[hero,...activeWeaponIds]
 export const isWeapon=(id:number)=>id>=0&&(id<6||id>=12&&id<skillOffset)
 export const weapon=(id:number)=>id<6?primary[id]:support[id-12]
 export const recipeFor=(id:number)=>recipes.find(r=>r.weapon===id)

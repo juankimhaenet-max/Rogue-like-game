@@ -1,6 +1,7 @@
 // Reproducible gameplay samples. Fixed movement and input are not human win rates.
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
+import {player,playStyles,printSummary} from './mixed-drafts.mjs'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
 const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
@@ -30,11 +31,19 @@ function profile(hero,upgrade){
  }
  return s
 }
-function play(hero,upgrade,n,build=profile){
+function play(hero,upgrade,n,build=profile,input){
  seed=n+42
  const s=build(hero,upgrade)
  const g=new m.Game(s.up,()=>{},hero,0,s)
+ if(process.env.MANUAL==='1')g.reserveUpgrade=false
+ const picks=[],orders=[],timings=[]
+ let maxAtBoss=0
  let firstOffer=0,lastChoice=0,longestGap=0,fullAt=null
+ function record(id){
+  picks.push(id);timings.push(round(g.t))
+  if(g.t<=300+1e-7)maxAtBoss=g.maxedWeapons
+  if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
+ }
  let minHealth=1
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
  for(let frame=1;frame<=420*60+1&&g.hp>0&&!g.won&&!g.timedOut;frame++){
@@ -55,7 +64,14 @@ function play(hero,upgrade,n,build=profile){
    const a=g.trace.mark
    if(Math.hypot(g.x-a.x,g.y-a.y)<168){x=g.x-a.x;y=g.y-a.y}
   }
+  if(input)[x,y]=input.stick(g,x,y)
+  const pending=g.reservedWeapon,oldLevel=g.lv
   g.tick(1/60,x,y)
+  if(pending>=0&&g.lv>oldLevel){
+   assert.equal(g.reservedWeapon,-1)
+   orders.push(g.lv)
+   record(pending)
+  }
   if(g.hp<hp-.01)hits++
   hp=g.hp;minHealth=Math.min(minHealth,Math.max(0,g.hp/g.max))
   if(g.t<=300)longestGap=Math.max(longestGap,g.t-lastChoice)
@@ -63,8 +79,10 @@ function play(hero,upgrade,n,build=profile){
    firstOffer||=g.t;lastChoice=g.t
    for(const id of g.choices)if(id>=m.skillOffset)skills.add(id)
    const alternative=oneMoreSkill&&g.lv===16?g.choices.find(i=>i>=m.skillOffset):undefined
-   g.choose(alternative??g.choices[0])
-   if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
+   const choice=input?input.pick(g):alternative??g.choices[0]
+   assert(g.choices.includes(choice))
+   g.choose(choice)
+   record(choice)
   }
   if(frame===1800)kills30=g.kills
   if(frame===7200)kills120=g.kills
@@ -80,24 +98,47 @@ function play(hero,upgrade,n,build=profile){
   if(frame===18000)cleared=1
  }
  assert(Number.isFinite(g.hp))
+ if(input){
+  assert(!g.god&&!g.auto&&picks.length===g.lv-1)
+  return {hero,fullAt,won:g.won,t:round(g.t),hp:round(g.hp),lv:g.lv,kills:g.kills,first:round(firstOffer),
+   maxAtBoss,reachedBoss:g.t>=300-1e-7,lastCause:g.lastImpact??null,cuts:g.relayCount,
+   skills:g.circuit.evo.size,evolved:g.evolutions.size,
+   hits,damage:round(g.circuit.lost),orders,picks,timings}
+ }
  return {hero,upgrade,fullAt,first:round(firstOffer),hp:round(100*Math.max(0,g.hp/g.max)),trace:g.trace.fired,dodged:g.trace.avoided,stunned:g.trace.stunned,contacts:g.circuit.contacts,covered:round(g.circuit.absorbed),taken:round(g.circuit.lost),minHealth:round(100*minHealth),longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
 }
 // Compare the last boss with the next chapter and a new recruit.
 // Use SAMPLES=12 for a wider sweep. The normal lab above still accepts any pilot.
-if(process.argv.includes('--recruits')){
+const mixed=process.argv.includes('--mixed')
+if(mixed||process.argv.includes('--recruits')){
  const reduction=process.argv.includes('--lower')?1:0
  const cases=[
-  ['이지 1-1',0,0,0,0],['이지 5-30',149,0,1,0],['이지 6-1',150,1,1,0],
-  ['이지 10-30',299,0,2,0],['이지 10-30',299,1,2,0],
-  ['노말 1-1',0,2,2,1],['노말 5-30',149,2,2,1]
+  ['start','이지 1-1',0,0,0,0],['key5','이지 5-30',149,0,1,0],['tint6','이지 6-1',150,1,1,0],
+  ['key10','이지 10-30',299,0,2,0],['tint10','이지 10-30',299,1,2,0],
+  ['riff1','노말 1-1',0,2,2,1],['riff5','노말 5-30',149,2,2,1]
  ]
- for(const [name,pos,id,tier,difficulty] of cases){
+ if(mixed)cases.push(
+  ['early','이지 1-5',4,0,0,0],['hard','하드 10-30',299,0,3,2],
+  ['hell','헬 10-30',299,1,4,3],['agi','AGI 10-30',299,2,5,4])
+ const summary=process.argv.includes('--summary')?[]:null
+ for(const [group,name,pos,id,tier,difficulty] of cases){
+  if(mixed&&process.env.GROUPS&&!process.env.GROUPS.split(',').includes(group))continue
   const build=()=>{
    const s=m.initial()
    Object.assign(s.run,{best:difficulty*m.endStage+pos,cleared:pos,difficulty,pilot:id})
    m.recruit(s)
    assert(s.characters.includes(m.heroes[id].name))
-   if(tier){
+   if(group==='early'){
+    s.seconds=120
+    if(!process.env.GEARLESS)for(const k of [0,1,2])s.load[k]=m.give(s,k*6,0).uid
+   }else if(tier>=3){
+    s.seconds=4000;s.crew[id]={lv:15,star:4,awake:1}
+    const rank=[5,6,8][tier-3]-reduction
+    if(!process.env.GEARLESS)for(let k=0;k<8;k++){
+     const piece=m.give(s,k*6+(k+1)%6,rank)
+     piece.lv=m.balance.gearCaps[rank];s.load[k]=piece.uid
+    }
+   }else if(tier){
     s.seconds=4000;s.run.xp=tier===1?25000:150000
     s.up.fill(8*tier);s.crew[0].lv=tier*8;s.armory.levels[0]=tier*6
     // New pilots only have their joining levels and starting weapons.
@@ -108,6 +149,18 @@ if(process.argv.includes('--recruits')){
     }
    }
    return s
+  }
+  if(mixed){
+   const styles=process.env.STYLES?.split(',')??playStyles
+   const moves=(process.env.MOVE??'orbit,touch').split(',')
+   for(const style of styles)for(const move of moves)for(let i=0;i<samples;i++){
+    const n=Number(process.env.OFFSET||0)+i
+    const row=play(id,0,n,build,player(m,style,42+n,move))
+    const entry={group,style,move,seed:n+42,...row}
+    if(summary)summary.push(entry)
+    else console.log(JSON.stringify(entry))
+   }
+   continue
   }
   const runs=Array.from({length:samples},(_,n)=>play(id,5*tier,n,build))
   const boss=m.sector(build().run).boss
@@ -122,6 +175,7 @@ if(process.argv.includes('--recruits')){
   const metrics=['fullAt','t','hp','minHealth','first','kills','lv','cuts','routes','ttk'].map(k=>[k,avg(runs.map(r=>r[k]).filter(x=>x!==null))])
   console.log(JSON.stringify({name,pilot:m.heroes[id].name,level:build().crew[id].lv,rank:process.env.GEARLESS||!tier?null:2*tier-reduction,samples,wins:runs.filter(r=>r.won).length,full:runs.filter(r=>r.fullAt!==null&&r.fullAt<=300).length,...Object.fromEntries(metrics),lobby:boss?{wins,seconds:avg(seconds)}:undefined}))
  }
+ if(mixed&&summary)printSummary(summary)
 }else standardLab()
 
 function standardLab(){
