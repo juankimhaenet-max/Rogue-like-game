@@ -68,7 +68,7 @@ try{
   if(!i)await snap('pulse')
  }
  await quit()
- assert.match(await p.locator('.cut-card').innerText(),/415 → 340.*18%/)
+ assert.match(await p.locator('.cut-card').innerText(),/803 → 658.*18%/)
  assert.equal((await stored()).runs,1)
  await snap('result');await tap('메인 화면');await step(120)
  const checkBoss=async()=>{

@@ -1,3 +1,4 @@
+import {goldPerMinute} from '../application/expedition'
 import {stageMap} from './stageMap'
 import {openDetail} from './dock'
 import {encounter,weaponOf,resetFight} from '../domain/encounter'
@@ -96,7 +97,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
   const b=document.createElement('button');b.textContent=label;b.onclick=fn;dialog.append(b);return b
  }
  if(action==='wallet'){
-  dialog.innerHTML='<h2>내 재화</h2><div class="log">골드　'+s.gold.toLocaleString()+'<br><small>영구 강화 · 장비와 대원 성장</small></div><div class="log">다이아　'+s.alloy.toLocaleString()+'<br><small>장비 강화 · 대원 승성 · 유물 복원</small></div><div class="log">레드다이아　'+s.core.toLocaleString()+'<br><small>고급 합성 · 특수 제작 · 각성 · 유물 승급</small></div>'
+  dialog.innerHTML='<h2>내 재화</h2><div class="log">골드　'+s.gold.toLocaleString()+'<br><small>자동 전투 강화 · 장비와 대원 성장</small></div><div class="log">다이아　'+s.alloy.toLocaleString()+'<br><small>장비 강화 · 대원 승성 · 유물 복원</small></div><div class="log">레드다이아　'+s.core.toLocaleString()+'<br><small>고급 합성 · 특수 제작 · 각성 · 유물 승급</small></div>'
  }else if(action==='power'){
   dialog.classList.add('power-info')
   dialog.innerHTML=powerDetails(r)
@@ -111,7 +112,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  })}else if(action==='story'){
  dialog.innerHTML='<small>NEON RUSH　 /　작전 기록</small><h2>AI의 세계 지배를 막아라!</h2><p>“뭐? AI가 세계를 지배하기 직전이라고? 내가 구하지!”<br>오픈아이에이, 엠트로픽, Y의 서버를 돌파해 통합 명령을 멈춰라.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
  rules.chapters.map(([title,boss],i)=>'<div class="log">'+sprite(i,true,rules.chapters[i][3])+(i+1)+'. '+title+'　'+(clearedAt(r,r.difficulty)>=(i+1)*rules.length?'해방':i===t.chapter?'진행 중':'대기')+'<br><small>보스 · '+boss+'</small></div>').join('')+
- '<p>접속을 종료해도 최대 12시간 동안 70% 효율로 보상을 모읍니다. 다시 접속하면 자동 수령합니다.</p>'
+ '<p>자동 전투 중 1분당 약 '+goldPerMinute(s)+' G를 모아요. 구역 돌파 보상은 별도예요.</p><p>접속을 종료해도 최대 12시간 동안 70% 효율로 보상을 모읍니다. 다시 접속하면 자동 수령합니다.</p>'
  const grade=tier(r.peak),next=rules.thresholds[grade+1]
  const entry=button(!canRebirth(r)?'환생 · '+climbed(r)+'/240':'환생 가능 ×'+r.cycles,()=>{dialog.close();details('rebirth',s,save,back)})
  entry.dataset.action='rebirth'

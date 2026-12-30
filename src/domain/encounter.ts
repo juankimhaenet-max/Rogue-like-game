@@ -8,7 +8,7 @@ import {activeCuts,reducedHp} from './outage'
 import {LaneSkill} from './bossSkills'
 
 export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
-export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?590:400))
+export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?1640:610+part*33))
 // Only a different battlefield, pilot or fighting style needs a fresh encounter.
 export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),s.run.pilot,weaponOf(s)].join('/')
 type DamageText={x:number,value:number,life:number,ongoing?:boolean}
@@ -59,11 +59,11 @@ export class Encounter{
   g.levels[primary]=1
   if(weapon){
    g.levels[primary]=Math.min(5,1+Math.floor(weapon.rank/2)+Math.floor(weapon.lv/15))
-   if(weapon.id===48&&!g.levels[2])g.levels[2]=1
+   if(weapon.id===48&&!g.levels[3])g.levels[3]=1
    if(weapon.id===56&&!g.levels[5])g.levels[5]=1
   }
   for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)build.take(i,true)
-  g.weaponScale=(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
+  g.weaponScale=[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
   // Retain live cooldowns, buffs, shield, spent revives and enemy state.
   g.circuit.v=build.v
   g.circuit.rank=build.rank
@@ -73,12 +73,12 @@ export class Encounter{
   const {boss,chapter,part,hpScale}=this.stage
   const e=new Bot(boss?(part===30?10:9):(this.spawned+chapter)%3,0)
   e.x=this.g.x+(this.spawned?365:388);e.y=0
-  this.baseHp=boss?bossMaxHp(this.stage):Math.round(hpScale*(28+e.id*4))
+  this.baseHp=boss?bossMaxHp(this.stage):Math.round(hpScale*(48+e.id*7))
   e.max=e.hp=reducedHp(this.baseHp,this.cuts)
   this.motion.set(e,{walking:true,charging:false,attack:-1,hit:-1})
   e.dash=1.5
   this.g.enemies.push(e);this.spawned++
-  this.nextSpawn=this.g.t+1.1
+  this.nextSpawn=this.g.t+1.5
  }
  tick(dt:number){
   const g=this.g,r=g.circuit.profile.run
@@ -86,7 +86,7 @@ export class Encounter{
   if(this.stage.boss)r.attempt=g.t
   if(g.t>=this.nextSpawn&&this.spawned<this.goal)this.spawn()
   const nearest=g.enemies.reduce((x,e)=>Math.min(x,e.x),Infinity)
-  const step=Number.isFinite(nearest)?Math.min(235*dt,Math.max(0,nearest-g.x-this.reach)):0
+  const step=Number.isFinite(nearest)?Math.min(215*dt*(1+(g.circuit.v.speed||0)/100),Math.max(0,nearest-g.x-this.reach)):0
   g.x+=step
   this.running=step>0
   g.grid.clear()
@@ -116,7 +116,7 @@ export class Encounter{
    if(this.technique){
     const skill=this.technique
     if(e.x<=stop&&speed>0){
-     const base=(e.x-g.x>48?9:10)+this.stage.chapter
+     const base=(e.x-g.x>48?9:10)+this.stage.chapter+Math.floor(this.stage.part/10)
      if(skill.tick(g.t,scale=>g.circuit.hurt(base*scale*this.stage.difficulty.damage)))pose.attack=g.t
      pose.charging=skill.phase(g.t)<1
     }

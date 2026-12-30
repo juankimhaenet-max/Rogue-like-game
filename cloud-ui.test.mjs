@@ -105,7 +105,7 @@ try{
  await click('로그아웃')
  await page.getByText(/750 G/).waitFor()
  assert.deepEqual(errors,[])
- assert.equal(JSON.parse(remote.payload).gold,700)
+ assert.equal(JSON.parse(remote.payload).gold,725)
  assert.equal(JSON.parse(remote.payload).run.outage.count,3)
  console.log('Google account UI: guest import, progression sync, resume and logout passed against mock services')
 }finally{await browser.close()}

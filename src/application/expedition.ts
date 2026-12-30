@@ -1,18 +1,23 @@
 import {canEquipSkill} from '../domain/traits'
-import {slotted} from '../domain/training'
+import {bonus,slotted} from '../domain/training'
 import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
-import {skills,bulk,gearDrop,rating,type Profile} from '../meta'
+import {calc,skills,bulk,gearDrop,rating,type Profile} from '../meta'
 import {elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
 const dropInterval=180
 export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInterval)
 
+export const incomeRate=(s:Profile)=>1+(bonus(2,s.up[2])+(calc(s,s.run.pilot).gold||0))/100
+export const goldPerMinute=(s:Profile)=>Math.floor((2+Math.floor(s.run.best/30))*6*incomeRate(s))
 export function accrue(s:Profile,seconds:number){
  const r=s.run,before=r.seconds,previousLevel=level(r)
  r.seconds+=seconds
  const units=(period:number)=>Math.floor(r.seconds/period)-Math.floor(before/period)
- const xp=units(6)*(10+Math.floor(r.best/30)),gold=units(10)*(2+Math.floor(r.best/30))
+ const xp=units(6)*(10+Math.floor(r.best/30))
+ // Carry fractional gold across ten-second ticks. The cadence is identical offline.
+ const value=units(10)?(2+Math.floor(r.best/30))*incomeRate(s):0
+ const gold=Math.floor(Math.floor(r.seconds/10)*value+1e-7)-Math.floor(Math.floor(before/10)*value+1e-7)
  r.xp+=xp;s.gold+=gold;s.alloy+=units(60);s.core+=units(900)
  const i=r.trainingTarget,old=r.research[i]
  let trained=''
@@ -46,11 +51,12 @@ export function advance(s:Profile,dt:number){
  const cut=activeCuts(r)
  if(simulate(s,dt)){
   const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
-  r.xp+=bonus;s.gold+=bonus/5
+  const gold=Math.floor(bonus/5*incomeRate(s))
+  r.xp+=bonus;s.gold+=gold
   if(first&&target.boss)s.core++
   if(r.cleared===endStage&&first)return difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!'
-  if(cut)return '약화된 보스 격파!  EXP +'+bonus+' · '+bonus/5+' G'+(trained?' · '+trained:'')
-  return trained||(bonus?'돌파!  EXP +'+bonus+'　+'+bonus/5+' G':'재돌파 완료')
+  if(cut)return '약화된 보스 격파!  EXP +'+bonus+' · '+gold+' G'+(trained?' · '+trained:'')
+  return trained||(bonus?'돌파!  EXP +'+bonus+'　+'+gold+' G':'재돌파 완료')
  }
  return trained
 }

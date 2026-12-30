@@ -26,7 +26,7 @@ for(const cleared of [0,4]){
   assert(g.enemies[0]===target)
   assert.equal(g.max-g.hp,23)
  }
- assert.equal(g.max,115)
+ assert.equal(g.max,110)
  const reference=()=>new m.Encounter(structuredClone(s)).g
  const compareBuild=()=>{
   const expected=reference()
@@ -90,7 +90,7 @@ console.log('PASS · actual settlement including fusion refunds and a single rec
 const supportDamage=[]
 for(let rank=1;rank<=3;rank++){
  const s=m.initial(),g=new m.Game(s.up,()=>{},0,0,s)
- for(let n=0;n<rank;n++)g.choose(12+29)
+ for(let n=0;n<rank;n++)g.choose(m.skillOffset+29)
  const e=new m.Bot(0,0)
  e.hp=e.max=1000
  g.enemies=[e];g.circuit.update(.01,e)
@@ -112,17 +112,17 @@ console.log('PASS · 40 descriptions for 3 sortie ranks and 5 training ranks')
 for(let hero=0;hero<3;hero++){
  const s=m.initial()
  const g=new m.Game(s.up,()=>{},hero,0,s)
- g.levels.fill(1,0,6)
+ g.levels[3]=1
  if(hero===2)g.levels[0]=0
  for(const lv of [2,4]){
   g.lv=lv;g.reward()
   assert.equal(g.choices[0],hero,'starter upgrade missing or misplaced')
-  assert.equal(g.choices.length,2)
+  assert.equal(g.choices.length,3)
   assert.notEqual(g.choices[0],g.choices[1])
   g.choose(hero)
  }
  g.lv=6;g.reward()
  assert(!g.choices.includes(hero))
- assert(g.choices.every(i=>i!==0||hero!==2))
+ assert(g.choices.every(i=>i>=3||i===hero))
 }
 console.log('PASS · every pilot can choose their own weapon at both opening upgrades')

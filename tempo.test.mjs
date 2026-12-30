@@ -18,12 +18,14 @@ for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
    assert(g.t-last>=9.99)
    last=g.t;count++
    const options=g.choices
-   assert(options.every(id=>g.lv%2?id>=12:id>=0&&id<6&&g.levels[id]>0&&g.levels[id]<3))
+   assert(options.every(id=>id>=m.skillOffset?g.circuit.allowed(id-m.skillOffset):g.lv%2===0&&m.weaponIds(hero).includes(id)&&g.levels[id]<3))
+   assert(g.activeSkills.length<=2)
+   assert(options.length>=2&&options.length<=4)
    assert.equal(new Set(options).size,options.length)
    if(options.length===1)singles++
    g.choose(options[0])
   }
-  if(i===17999)passives=g.levels.slice(6).reduce((a,b)=>a+b)
+  if(i===17999)passives=g.levels.slice(6,12).reduce((a,b)=>a+b)
  }
  assert(g.levels.every(n=>n<=3)&&g.circuit.rank.every(n=>n<=3))
  if(hero===2)assert(!g.levels[0])
@@ -49,11 +51,12 @@ for(const c of m.combos){
 
 const loot=new m.Game(s.up,()=>{})
 for(let i=0;i<6;i++){
- loot.spawnKit(i,loot)
+ loot.spawnKit(i+6,loot)
  loot.pickupKits(1/60)
  assert.equal(loot.pickups.length,0)
  assert.equal(loot.bursts.length,1)
- assert(loot.notice.includes(m.grades[m.items[i].rarity]))
+ assert(loot.notice.includes(m.items[i+6].name))
+ assert.equal(loot.levels[i+6],1)
  loot.t++
  loot.pickupKits(1/60)
  assert.equal(loot.bursts.length,0)

@@ -101,10 +101,15 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
  })
  const notes=['#ff81ed','#98fdff','#ffe86d'].map(fill=>sprite(c=>path(c,note,fill,19)))
  const sparkle=sprite(c=>path(c,star,'#fff9ae',12,'#fc73be'))
+ const letter=sprite(c=>{
+  rounded(c,-104,-71,208,142,22,'#ff8559',17)
+  path(c,'M-99 -43L0 24L99 -43L99 -68H-99Z','#fff8d8',10)
+  path(c,'M-110 5H-18V-19L39 16L-18 59V36H-110Z','#64fff9',10)
+ })
  const shadow=sprite(c=>{c.fillStyle='#110c37b0';c.beginPath();c.arc(0,0,120,0,tau);c.fill()})
- function effect(e:Cast,t:number){
+ function effect(e:Cast,t:number,opacity:number){
   const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches
-  const fade=Math.min(1,(1-u)*2)*(reducedMotion?.58:1)
+  const fade=opacity*Math.min(1,(1-u)*2)*(reducedMotion?.58:1)
   const {angle:a,x,y,rank,full}=e
   const progress=reducedMotion?.64:1-(1-u)**3
   const r=e.r*(.65+.35*progress)
@@ -124,7 +129,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
    if(e.origin&&!reducedMotion&&u<.62){
     const dx=x-e.origin.x,dy=y-e.origin.y,distance=Math.hypot(dx,dy)
     if(distance>68){
-     const alpha=Math.min(1,3*(.62-u))
+     const alpha=opacity*Math.min(1,3*(.62-u))
      draw(strings,x-dx*.5,y-dy*.5,distance,Math.min(195,distance*.7),0xffffff,a,.9*alpha)
      const q=Math.min(1,u*1.8)
      draw(notes[rank%3],e.origin.x+q*dx,e.origin.y+q*dy-13,38,38,0xffffff,.34,alpha)
@@ -140,8 +145,9 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw){
   }
  }
  return {
-  paint(g:Game){
-   for(const e of g.signature.casts)effect(e,g.t)
+  paint(g:Game,opacity=1){
+   for(const e of g.signature.casts)effect(e,g.t,opacity)
+   for(const e of g.field.letters)draw(letter,e.x,e.y,55,55,e.evolved?0xffdf53:0xffffff,e.a+g.t*8)
    for(const p of g.shots)draw(droplets[p.ink??2],p.x,p.y,50,50,0xffffff,p.a)
   },
   hero(g:Game){

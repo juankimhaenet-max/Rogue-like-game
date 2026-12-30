@@ -1,4 +1,5 @@
 import skills from '../data/bossSkills.json'
+import {bossStreak} from '../data/fieldBalance.json'
 export {skills as bossSkills}
 export type BossSkill=typeof skills[number][number]
 export type Position={x:number,y:number}
@@ -190,11 +191,19 @@ export function choreography(chapter:number,index:number,boss:Body,player:Positi
 // One cast owns its hazards. The encounter discards them on death, seek or a boss change.
 export class GuardianBrain{
  cast?:Cast
+ private connected=false
+ private successiveHits=0
+ get danger(){return this.successiveHits*bossStreak.step}
  index=0
  next=0
  constructor(readonly chapter:number){}
- tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>void,sound:(hz:number)=>void){
-  if(this.cast&&t-this.cast.started>this.cast.ends+.18)this.cast=undefined
+ tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void){
+  if(this.cast&&t-this.cast.started>this.cast.ends+.18){
+   // A skill with several strikes still counts as a single pattern.
+   this.successiveHits=!this.cast.mini&&this.connected?Math.min(bossStreak.limit,this.successiveHits+1):0
+   this.connected=false
+   this.cast=undefined
+  }
   if(canCast&&!this.cast&&t>=this.next&&distance(boss,p)<(boss.id===9?368:402)){
    const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t)
    this.next=t+cast.skill.cycle+(cast.mini?.8:cast.rage?-.52:0)
@@ -215,7 +224,7 @@ export class GuardianBrain{
    }
    if(s.hit||age-cast.lastHit<.64||!within(s,age,p))continue
    s.hit=true;cast.lastHit=age
-   hurt(Math.round(cast.skill.damage*(cast.mini?.64:1)))
+   if(hurt(Math.round(cast.skill.damage*(cast.mini?.64:1+this.danger/100))))this.connected=true
   }
   return age<=cast.lockedUntil
  }

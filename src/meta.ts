@@ -1,6 +1,10 @@
+import {emptyBeta,restoreBeta} from './application/betaShop'
 import {freshGoals,recordBattle} from './domain/goals'
+import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
 import {trainingMax} from './domain/training'
-import {canEquipSkill} from './domain/traits'
+import {canEquipSkill,canEquipWeapon} from './domain/traits'
+import {fieldSkills,skillFamily,skillOffset,allCombos,comboRank} from './domain/arsenal'
+export {fieldSkills,skillFamily,skillOffset,weaponIds} from './domain/arsenal'
 import {unpack} from './infrastructure/profileCodec'
 import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
@@ -21,8 +25,8 @@ export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
 export const grades=['일반','고급','희귀','영웅','전설','신화','초월']
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee']
-export function initial(){return {goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
- next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],autoFuse:false,
+export function initial(){return {beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:4,gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+ next:1,bag:[] as Gear[],load:slots.map(()=>0),presets:[[],[],[]] as number[][],alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],autoFuse:false,
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>
 export function migrate(raw:string|null){
@@ -60,13 +64,17 @@ export function migrate(raw:string|null){
  s.goals={...freshGoals(),...old.goals}
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
  if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
+ s.seconds=Number.isFinite(s.seconds)?Math.max(0,s.seconds):0
+ s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]))]:[]
+ s.unseen=restoreUnseen(s)
+ s.beta=restoreBeta(old.beta)
  s.run={...fresh(),...old.run}
  if(!Array.isArray(s.run.research)||s.run.research.length!==skills.length||!Array.isArray(s.run.skills)||s.run.skills.some(i=>!Number.isInteger(i)||!skills[i]))throw Error('연구 기록 손상')
  if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
  const remembered=s.run.primary
  s.run.primary=heroes.map((_,id)=>{
   const weapon=id===s.run.pilot?s.run.weapon:remembered?.[id]
-  return Number.isInteger(weapon)&&weapon>=0&&weapon<6?weapon:-1
+  return Number.isInteger(weapon)&&canEquipWeapon(id,weapon)?weapon:-1
  })
  s.run.weapon=s.run.primary[s.run.pilot]
  if(!Number.isInteger(s.run.trainingTarget)||!skills[s.run.trainingTarget])s.run.trainingTarget=0
@@ -93,7 +101,7 @@ export function add(dst:Stats,src:object,f=1){
  return dst
 }
 export const statNames:Record<string,string>=Object.fromEntries(skills.map(s=>[s.stat,s.name]))
-Object.assign(statNames,{attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동'})
+Object.assign(statNames,{attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동',boss:'보스 피해%'})
 export const fmt=(v:object)=>Object.entries(v).filter(([,n])=>n).map(([k,n])=>(statNames[k]||k)+' '+(n>0?'+':'')+Number(n.toFixed(2))).join(' · ')
 export function itemStats(x:Gear){
  const d=gear[x.id],v:Stats={}
@@ -104,7 +112,13 @@ export function itemStats(x:Gear){
  return v
 }
 export function setsOn(s:Profile){return sets.map((_,i)=>s.bag.filter(g=>s.load.includes(g.uid)&&gear[g.id].set===i).length)}
-export function calc(s:Profile,h:number){
+// The only shared combat loadout is the equipped crew member and gear.
+export function fieldPower(s:Profile){
+ let value=0
+ for(const g of s.bag)if(s.load.includes(g.uid))value+=Math.min(5,g.lv)*.75+Math.max(0,g.lv-5)*.25+g.rank*1.5
+ return value
+}
+export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
  const v:Stats={},c=s.crew[h],d=heroes[h]
  add(v,{hp:d.hp+c.lv-1+3*(c.star-1),attack:(c.lv-1)*.65+(c.star-1)*1.5+s.crew.slice(0,heroes.length).filter(x=>x.lv>=10).length,crit:c.lv>=5?3:0,evade:c.lv>=15?3:0,shield:c.star>=4?1:0})
  add(v,d.pass)
@@ -113,6 +127,10 @@ export function calc(s:Profile,h:number){
  const counts=setsOn(s)
  counts.forEach((n,i)=>sets[i].bonus.forEach((b,j)=>{if(n>=2*(j+1))add(v,b)}))
  if(counts.filter(n=>n>=2).length>=2)add(v,{haste:4,crit:3})
+ if(mode==='sortie'){
+  talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
+  return v
+ }
  s.vault.forEach((r,i)=>{
  if(!r.lv)return
  add(v,relics[i].own,.4+.1*r.lv+.15*r.rank)
@@ -120,7 +138,6 @@ export function calc(s:Profile,h:number){
  if(i%3===2&&s.vault[i-1].lv&&s.vault[i-2].lv)add(v,{hp:2,attack:.5})
  })
  if(s.active.some(i=>s.active.some(j=>i!==j&&Math.floor(i/3)===Math.floor(j/3))))add(v,{element:12,haste:3})
- talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
  return v
 }
 export function give(s:Profile,id:number,rank=0){
@@ -218,7 +235,7 @@ export function loot(s:Profile,n:number,h=0,manual=false){
 function openBoxes(s:Profile,n:number,h:number,manual:boolean){
  rating(s,h)
  const special:string[]=[]
- const v=calc(s,h),rand=Math.random
+ const v=calc(s,h,manual?'sortie':'auto'),rand=Math.random
  let count=0,cores=0,frags=0
  for(let j=0;j<n;j++){
  const amount=1+Number(rand()<dropTable.bonus+(v.loot||0)/100)
@@ -253,40 +270,78 @@ export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:bo
  return {rewards:drops+(bonus?' · 보너스 다이아 +'+bonus:''),items:boxes.items,fused:boxes.fused,special:boxes.special,xp}
 }
 export function skillGain(id:number,rank:number,cap=5){
+ if(cap===3&&id>=skills.length)return fieldSkills[id].amount
  if(cap===3)return skills[id].amount*(id===26?[1,0,1]:[1,.5,.75])[rank]
  return skills[id].amount*(id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5])[rank]
 }
 export class Build{
- v:Stats;rank=skills.map(()=>0);evo=new Set<number>();rolls=1
+ fieldTime=0
+ readonly presented=new Set<number>()
+ debut=-1
+ private previous:number[]=[]
+ v:Stats;rank:number[];evo=new Set<number>();rolls=1
  constructor(public profile:Profile,public hero:number,readonly rankCap=5){
- this.v=calc(profile,hero)
- const growth=level(profile.run)-1
+ this.rank=(rankCap===3?fieldSkills:skills).map(()=>0)
+ this.v=calc(profile,hero,rankCap===3?'sortie':'auto')
+ const growth=rankCap===3?0:level(profile.run)-1
  if(growth)add(this.v,{attack:growth*.6,hp:growth})
  this.rolls+=Math.floor(this.v.reroll||0)
  if(this.v.start)this.take(0)
  }
  take(id:number,researched=false){
- const d=skills[id]
- if(!canEquipSkill(this.hero,id))return false
+ const d=fieldSkills[id]
+ if(!d||id>=this.rank.length||d.owner>=0&&d.owner!==this.hero||!canEquipSkill(this.hero,id))return false
  if(researched?this.rank[id]>=this.rankCap:!this.allowed(id))return false
  this.rank[id]++
  add(this.v,{[d.stat]:skillGain(id,this.rank[id]-1,this.rankCap)})
- combos.forEach((c,i)=>{if(this.rank[c.a]>=this.rankCap&&this.rank[c.b])this.evo.add(i)})
+ this.recipes.forEach((c,i)=>{if(this.rank[c.a]>=comboRank(i,this.rankCap)&&this.rank[c.b])this.evo.add(i)})
  return true
  }
+ get recipes(){return this.rankCap===3?allCombos:combos}
+ pairing(i:number){
+  return this.recipes.flatMap((c,j)=>{
+   if(this.evo.has(j)||c.a!==i&&c.b!==i)return []
+   const other=c.a===i?c.b:c.a,rank=comboRank(j,this.rankCap)
+   if(!this.rank[other]&&!this.allowed(other))return []
+   const ready=this.rank[c.a]+Number(c.a===i)>=rank&&this.rank[c.b]+Number(c.b===i)>0
+   return [{...c,other,rank,ready,owned:this.rank[other]>0}]
+  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.owned)-Number(a.owned))[0]
+ }
  allowed(i:number){
- const d=skills[i]
- return canEquipSkill(this.hero,i)&&this.rank[i]<this.rankCap&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
+ const d=fieldSkills[i]
+ return !!d&&i<this.rank.length&&(this.rankCap!==3||discovered(this.profile,i,this.fieldTime))&&(d.owner<0||d.owner===this.hero)&&canEquipSkill(this.hero,i)&&this.rank[i]<this.rankCap&&(d.requires<0||this.rank[d.requires])&&(d.exclude<0||!this.rank[d.exclude])
  }
  recommend(i:number){
- return !!this.v[skills[i].stat]||combos.some(c=>c.a===i&&this.rank[c.b]||c.b===i&&this.rank[c.a])||[0,5,18,16,17,2,24,29][this.hero]===i
+ return fieldSkills[i].owner===this.hero||!!this.v[fieldSkills[i].stat]||this.recipes.some(c=>c.a===i&&this.rank[c.b]||c.b===i&&this.rank[c.a])||[0,5,18,16,17,2,24,29][this.hero]===i
  }
- offers(){
- const weight=(i:number)=>skills[i].weight*(this.recommend(i)?2:1)*(skills[i].rarity>1?1+(this.v.rare||0)/100:1)
- const candidates=skills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.random())/weight(d.id)})).sort((a,b)=>a.key-b.key)
- const count=(this.rankCap===3?2:3)+Number(!!this.v.choice||!!this.v.luck&&Math.random()<.45)
- const owned=candidates.find(x=>this.rank[x.id]>0&&combos.some(c=>c.a===x.id&&this.rank[c.b]))??candidates.find(x=>this.rank[x.id]>0)
- const selected=owned?[owned,...candidates.filter(x=>x!==owned)]:candidates
- return selected.slice(0,count).map(x=>x.id+12)
+ offers(extra=false,limit=extra?4:3){
+ const weight=(i:number)=>fieldSkills[i].weight*(this.recommend(i)?1.55:1)*(fieldSkills[i].rarity>1?1+(this.v.rare||0)/100:1)
+ const all=fieldSkills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.max(1e-9,Math.random()))/weight(d.id)})).sort((a,b)=>a.key-b.key)
+ const fresh=all.filter(x=>!this.previous.includes(x.id))
+ const pool=fresh.length>=4?fresh:all
+ const count=limit
+ const cards:number[]=[]
+ const take=(accept:(id:number)=>boolean)=>{
+  const next=pool.find(x=>!cards.includes(x.id)&&accept(x.id)&&!cards.some(i=>skillFamily(i)===skillFamily(x.id)))
+  if(next)cards.push(next.id)
+ }
+ // Teach each pilot's play style. Later drafts mix an upgrade, a new tool
+ // and a different role. Rerolls replace the full set of cards.
+ if(!this.previous.length&&this.rankCap===3)take(i=>fieldSkills[i].owner===this.hero)
+ else take(i=>!!this.pairing(i)?.ready)
+ const pending=this.rankCap===3?awaitingDraft(this.profile,this.fieldTime,this.presented):[]
+ const first=pending.find(i=>pool.some(x=>x.id===i)&&!cards.some(id=>skillFamily(id)===skillFamily(i)))
+ if(first!==undefined)take(i=>i===first)
+ if(!cards.length)take(i=>this.pairing(i)?.owned===true)
+ if(!cards.length)take(i=>this.rank[i]>0)
+ if(cards.length===0)take(i=>skillFamily(i)<3)
+ if(cards.length<count)take(i=>this.rank[i]===0&&skillFamily(i)<3)
+ if(cards.length<count)take(i=>skillFamily(i)===3||skillFamily(i)===4)
+ for(let j=cards.length;j<count;j++)take(()=>true)
+ for(const x of pool)if(cards.length<count&&!cards.includes(x.id))cards.push(x.id)
+ this.previous=cards
+ this.debut=cards.find(id=>pending.includes(id))??-1
+ for(const id of cards)this.presented.add(id)
+ return cards.map(i=>i+skillOffset)
  }
 }

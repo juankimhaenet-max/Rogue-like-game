@@ -1,6 +1,8 @@
+import {nextSkill} from './presentation/library'
+import {betaStore,storefront} from './presentation/betaStore'
+import {redeem,readyPass} from './application/betaShop'
 import {sector} from './domain/campaign'
-import {bonus,nextTraining,quote,slotted,trainingMax} from './domain/training'
-import {canEquipWeapon} from './domain/traits'
+import {bonus,nextTraining,quote,slotted,trainingMax,training} from './domain/training'
 import {paintLane} from './presentation/lane'
 import {encounter,refreshEquipment,weaponOf} from './domain/encounter'
 import {nextStep,showStep} from './presentation/nextStep'
@@ -14,14 +16,14 @@ import {practice} from './presentation/bossPractice'
 import {advance,resume} from './application/expedition'
 import {checkpoint,settleSortie} from './application/sortie'
 import {readLocal,commitLocal} from './infrastructure/local'
-import {ability} from './ability'
+import {ability,kitIcon} from './ability'
+import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS} from './run'
 import {base,describe} from './base'
-import {rating,initial,migrate,heroes,skills,combos,colors,grades,Profile} from './meta'
+import {rating,initial,migrate,heroes,colors,grades,Profile} from './meta'
 import {dress,enemyPortrait} from './render'
 import unlocks from './data/unlocks.json'
-import weapons from './data/weapons.json'
 import recipes from './data/evolutions.json'
 import enemies from './data/enemies.json'
 import {Game,items} from './game'
@@ -266,7 +268,7 @@ function idle(dt:number,now:number){
  if(lobby)paintLane(panel,save)
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
-  if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()}
+  if(lobby){if(message)panel.querySelector('.open-shop')?.classList.toggle('available',readyPass(save));update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()}
   else {syncPage?.(tasks);syncWallet(panel,save)}
   dock.firstElementChild?.classList.toggle('claim',tasks.some(t=>t.ready))
   dock.children[3]?.classList.toggle('claim',nextTraining(save.run)>=0)
@@ -309,6 +311,20 @@ function openBase(tab:number){
   r.pilot=hero=i
   r.weapon=r.primary[i]??-1
  },saveBuild,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
+}
+function openShop(){
+ syncPage=betaStore(panel,save,id=>{
+  if(blocked||accountBusy||account?.conflict)return
+  const {gold,alloy,core}=save,previous=structuredClone(save.beta)
+  const reward=redeem(save,id)
+  if(!reward)return
+  if(!persist()){
+   Object.assign(save,{gold,alloy,core,beta:previous})
+   return
+  }
+  return reward
+ })
+ menu(-1)
 }
 function openSkills(){syncPage=skillRoom(panel,save,saveBuild,openBase);menu(4)}
 function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},home);menu(5)}
@@ -366,7 +382,10 @@ function home(){
  update(panel,save,performance.now()<until?banner:'')
  const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
- panel.querySelector('.city-run')!.append(guide)
+ const shop=button(storefront+'상점',openShop,'history-key open-shop')
+ shop.setAttribute('aria-label','베타 상점')
+ shop.classList.toggle('available',readyPass(save))
+ panel.querySelector('.city-run')!.append(guide,shop)
  const strip=button('',openSkills,'battle-strip')
  strip.setAttribute('aria-label','자동 전투 편성 열기')
  const next=button('',()=>{
@@ -385,8 +404,8 @@ function home(){
 }
 function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){
- const rows=page===0?recipes.map((r,i)=>['<span style="background:'+colors[weapons[i].rarity]+';color:#15162c!important;text-shadow:none;padding:1px 4px;border-radius:4px">'+grades[weapons[i].rarity]+'</span> '+items[i].name,items[i].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.slice(0,9).map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자'][i],''])
- show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터 드롭으로 자동 획득 · 단계별 효과 1배 / 3배 / 5배':'출격 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':ability(i+page*6))+(page===0?ability(i,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
+ const rows=page===0?recipes.map(r=>['<span style="background:'+colors[weapon(r.weapon).rarity]+';color:#15162c!important;text-shadow:none;padding:1px 4px;border-radius:4px">'+grades[weapon(r.weapon).rarity]+'</span> '+items[r.weapon].name,items[r.weapon].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6,12).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.slice(0,9).map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자'][i],''])
+ show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터가 떨어뜨린 패시브 · 최대 Lv.3':'출격 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':kitIcon(page===0?recipes[i].weapon:i+6))+(page===0?kitIcon(recipes[i].weapon,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
  panel.className='guide';menu(6)
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
   b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot)
@@ -406,10 +425,7 @@ function syncStrip(tasks=goals(save)){
   return i==null?'<i>＋</i>':'<i>'+ability(i+12)+'<em>'+Math.floor(r.research[i]/50)+'</em></i>'
  }).join('')
 }
-const training=[
- ['공격력','%'],['최대 체력',''],['골드 정산','%'],
- ['이동 속도','%'],['수집 반경','%'],['피해 감소','']
-] as const
+
 function scrollCue(list:HTMLElement){
  list.classList.toggle('more-upgrades',list.scrollHeight-list.scrollTop>list.clientHeight+2)
 }
@@ -417,24 +433,24 @@ const trainingBounds=new ResizeObserver(items=>items.forEach(item=>scrollCue(ite
 function mountTraining(){
  const list=document.createElement('div')
  list.className='training'
- list.setAttribute('aria-label','영구 강화')
+ list.setAttribute('aria-label','자동 전투 강화')
  list.setAttribute('role','group')
  list.dataset.count='1'
  const modes=document.createElement('div')
  modes.className='training-modes'
- modes.innerHTML='영구 강화<i class="scroll-cue" aria-hidden="true"></i>'
+ modes.innerHTML='자동 전투 강화<i class="scroll-cue" aria-hidden="true"></i>'
  for(const n of [1,10,100]){
   const mode=button('×'+n,()=>{list.dataset.count=String(n);syncTraining()})
   modes.append(mode)
  }
  list.append(modes)
- training.forEach(([name],i)=>{
+ training.forEach(({name},i)=>{
   const row=document.createElement('div')
   row.className='training-row'
   row.dataset.stat=String(i)
   row.innerHTML=upgradeIcon(i)+'<div class="train-info"><b>'+name+'</b><small></small><div class="bonus"></div></div>'
   const buy=button('',()=>{
-   const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count))
+   const level=save.up[i],{n,price}=quote(level,Number(list.dataset.count),i)
    if(blocked||!n||price>save.gold)return
    save.gold-=price;save.up[i]+=n
    persist();refreshEquipment(save)
@@ -455,10 +471,10 @@ function mountTraining(){
 function syncTraining(){
  const count=Number(panel.querySelector<HTMLElement>('.training')?.dataset.count)
  const failure=encounter(save)?.lastFailure
- const suggest=failure==='hp'?1:failure==='time'||save.up.every(lv=>lv===0)?0:-1
+ const suggest=failure==='hp'?1:failure==='time'&&save.gold>=quote(save.up[4],count,4).price?4:failure==='time'||save.up.every(lv=>lv===0)?0:-1
  panel.querySelectorAll('.training-modes button').forEach((b,i)=>b.setAttribute('aria-pressed',String(count===10**i)))
  panel.querySelectorAll<HTMLElement>('.training-row').forEach((row,i)=>{
-  const [name,unit]=training[i],lv=save.up[i],{n,price}=quote(lv,count),max=lv>=trainingMax
+  const {name,unit}=training[i],lv=save.up[i],{n,price}=quote(lv,count,i),max=lv>=trainingMax
   const buy=row.querySelector('button')!
   buy.disabled=blocked||max||save.gold<price
   row.classList.toggle('suggested',suggest===i&&!buy.disabled)
@@ -468,7 +484,7 @@ function syncTraining(){
   row.classList.toggle('capped',max)
   let digits=2
   while(n&&digits<4&&bonus(i,lv).toFixed(digits)===bonus(i,lv+n).toFixed(digits))digits++
-  const label=(l:number)=>i===5&&l>5?'5 + '+Number((bonus(i,l)-5).toFixed(digits))+'%':Number(bonus(i,l).toFixed(digits))+unit
+  const label=(l:number)=>Number(bonus(i,l).toFixed(digits))+unit
   const stat=row.querySelector<HTMLElement>('.bonus')!
   const current='+'+label(lv),next='+'+label(lv+n)
   const summary=current+(max?'':' → '+next)
@@ -476,11 +492,7 @@ function syncTraining(){
   const compact=summary.length>16
   stat.classList.toggle('compact',compact)
   if(max)stat.textContent=current
-  else if(i===5&&lv>=5){
-   // The first five ranks absorb a fixed 5 damage. Later ranks add percentage reduction.
-   const rate=(l:number)=>Number((bonus(i,l)-5).toFixed(digits))
-   stat.innerHTML='5+'+rate(lv)+'<em>→'+rate(lv+n)+'%</em>'
-  }else if(compact){
+  else if(compact){
    stat.innerHTML=label(lv).replace('%','')+'<em> → '+label(lv+n)+'</em>'
   }else stat.innerHTML=current+'<em> → '+next+'</em>'
   buy.innerHTML=max?'최대 달성':'<strong>강화</strong><div>'+icon('coin')+price+'</div>'
@@ -524,44 +536,64 @@ function pause(){
  else playMusic()
 }
 function summary(g:Game){
- const tiles=g.levels.map((n,i)=>n?'<div>'+ability(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipes[i].name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
- const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+skills[i].name+' <b>Lv.'+n+'</b></div>':'')
- const evolved=Array.from(g.circuit.evo,i=>combos[i].name)
- return '<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>출격 무기·스킬은 이번 판에만 적용 · 최대 Lv.3</small>'
+ const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipeFor(i)!.name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
+ const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
+ const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
+ return nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>전용 무기 1개 · 액티브 2개 · 출격 최대 Lv.3</small>'
 }
 function choice(g:Game){
  pauseButton.hidden=true
- const c=g.circuit,skill=g.choices[0]>=12
+ const c=g.circuit,draft=g.choices[0]>=skillOffset
  const cards=g.choices.map((x,j)=>{
- const pick=()=>{g.choose(x);panel.hidden=true}
+ const pick=()=>{
+  if(panel.hidden||game!==g||!g.choices.includes(x))return
+  g.choose(x);panel.hidden=true
+ }
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
- const i=x-12,d=skills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
- const next=level+1,rarity=skill?d.rarity:weapons[x].rarity,kind=grades[rarity]
- const recipe=skill?undefined:recipes.find(r=>r.weapon===x||r.passive+6===x)
- const partner=recipe?(x<6?recipe.passive+6:recipe.weapon):-1
- const recommend=skill?c.recommend(i):!!g.levels[partner]||x===g.hero
- const combosForSkill=skill?combos.filter(q=>q.a===i||q.b===i):[]
- const hint=recipe?(g.levels[partner]?'보유 중 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
- combosForSkill.map(q=>skills[q.a===i?q.b:q.a].name+' → '+q.name).join(' / ')
- const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):'신규 · Lv.1'
+ const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
+ const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=grades[rarity]
+ const recipe=skill?undefined:recipeFor(x)
+ const partner=recipe?recipe.passive+6:-1
+ const pair=skill?c.pairing(i):undefined
+ const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?'전용 무기':'액티브 '+g.activeSkills.length+'/2'
+ const hint=recipe?(g.levels[partner]?'보유 · ':'조합 · ')+items[partner].name+' → '+recipe.name:
+ pair?(pair.ready?'★ 지금 진화 · '+pair.name+'　'+pair.effect:
+  (pair.owned?'보유 · ':'조합 · ')+fieldSkills[pair.other].name+(pair.a===i?' · 내 스킬 Lv.'+pair.rank:' Lv.'+pair.rank)+' → '+pair.name):''
+ const debut=skill&&c.debut===i&&!level
+ const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
  const color=colors[rarity]
- const html='<div class="pick-art">'+ability(x)+'<small>'+kind+'</small></div>'+
+ const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
- '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill&&x<6?weaponChange(g,x):'')+(hint?'<em>'+hint+'</em>':'')+
+ '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+(hint?'<em>'+hint+'</em>':'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
- (recommend?'<small>'+(!skill&&x===g.hero?'주 무기':'추천')+'</small>':'')+((skill||x<6)&&[2,3].includes(next)?'<small>효과 강화</small>':'')+'</div></div>'
+ '<small>'+role+'</small>'+((pair?.ready||recipe&&g.levels[partner]&&next===3)?'<small>진화</small>':next===3?'<small>최대 강화</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
+ // On mobile a drag ending on the canvas can suppress the next synthetic
+ // click. Accept a separate tap that began on this card, never a drag release.
+ let start:{x:number,y:number,id:number}|undefined
+ card.onpointerdown=e=>{
+  if(e.pointerType==='touch')start={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }
+ card.onpointercancel=()=>{start=undefined}
+ card.onpointerup=e=>{
+  if(start?.id!==e.pointerId)return
+  const tap=Math.hypot(e.clientX-start.x,e.clientY-start.y)<12
+  start=undefined
+  if(tap){e.preventDefault();card.click()}
+ }
  card.style.setProperty('--tint',color)
  card.dataset.rarity=String(rarity)
+ if(pair?.ready)card.classList.add('evolves')
+ if(debut)card.classList.add('debut')
  card.setAttribute('aria-keyshortcuts',String(j+1))
  return card
  })
- const mark=skill
+ const mark=draft
   ? '<path d="M14 1Q15 12 26 14Q15 16 14 27Q12 16 2 14Q12 12 14 1M24 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>'
   : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
- show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><h2>'+(skill?'스킬 선택':'무기 강화')+'</h2><div class="pick-level">Lv. '+g.lv+'</div></div>',...cards)
- panel.className=skill?'skillpick rewards':'loot rewards'
- if(skill&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers();choice(g)}))
+ show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><h2>'+(draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브')+'</h2><div class="pick-level">Lv. '+g.lv+'</div></div>',...cards)
+ panel.className=draft?'skillpick rewards':'loot rewards'
+ if(draft&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers(g.bonusChoice);choice(g)}))
 }
 function tools(){
  let g=game;if(!g)return
@@ -576,8 +608,8 @@ function tools(){
  })
  debug.append(document.createElement('br'))
  add('무적 '+(g.god?'ON':'OFF'),()=>g!.god=!g!.god);add('자동 선택 '+(g.auto?'ON':'OFF'),()=>g!.auto=!g!.auto)
- add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.nextLevelAt=0;g!.xp=g!.need});add('무기 MAX',()=>{for(let i=0;i<6;i++)if(canEquipWeapon(g!.hero,i))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
- add('패시브 MAX',()=>g!.levels.fill(3,6));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
+ add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.nextLevelAt=0;g!.xp=g!.need});add('무기 MAX',()=>{for(const i of [g!.hero,...g!.activeSkills,...[3,12].filter(x=>!g!.levels[x])].slice(0,3))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
+ add('패시브 MAX',()=>g!.levels.fill(3,6,12));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
  add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=0;home()})
 }
 onkeydown=e=>{
@@ -680,7 +712,7 @@ else entry()
 if(location.search.includes('bench')){
  Object.assign(window,{benchmark:(n:number,idle:boolean)=>{
  testing=true;save=initial();start();debug.hidden=true
- const g=game!;g.target=n;g.god=g.auto=true;g.idle=idle;g.levels.fill(3,0,6);g.levels.fill(3,6);g.evolutions=new Set([0,1,2,3,4,5])
+ const g=game!;g.target=n;g.god=g.auto=true;g.idle=idle;g.levels.fill(3,6,12);for(const id of [g.hero,3,12]){g.levels[id]=3;g.evolutions.add(id)}
  muted=true;music.pause()
  return g
  }})

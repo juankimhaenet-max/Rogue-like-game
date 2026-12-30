@@ -1,3 +1,5 @@
+import {nextDiscovery,duration,unlockTime} from '../domain/discovery'
+import {fieldSkills,allCombos} from '../domain/arsenal'
 import type {Game} from '../game'
 import type {settleSortie} from '../application/sortie'
 import {gearArt} from '../gearArt'
@@ -23,6 +25,12 @@ function nextGoal(g:Game,opened:string[]){
 
 export function settlement(g:Game,result:Receipt,opened:string[],available:number){
  const {gains:a}=result
+ const next=nextDiscovery(g.circuit.profile)
+ const discoveries=a.unlocked.map(i=>fieldSkills[i].name)
+ const learned=Array.from(g.circuit.evo,i=>allCombos[i].name)
+ const progress=(discoveries.length?'<b>스킬 해금 · '+discoveries.join(' / ')+'</b>':'')+
+  (learned.length?'<div>이번 판 진화 · '+learned.join(' / ')+'</div>':'')+
+  (next?'<small>다음 스킬 · '+fieldSkills[next.id].name+'까지 '+duration(unlockTime(g.circuit.profile,next.id))+'</small>':'')
  const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'출격 정산'
  const level=a.before===a.after?'Lv.'+a.after:'Lv.'+a.before+' → '+a.after
  const pieces=a.gear.map(v=>'<i style="--tint:'+colors[v.rank]+'" title="'+grades[v.rank]+' '+gear[v.id].name+'">'+gearArt(v.id)+'</i>').join('')
@@ -31,7 +39,7 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
  return sortieHeader(g,title,(g.test?'TEST · ':'')+'작전 정산 · '+g.location)+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
-  cutSummary(g)+
+  cutSummary(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
   '<div class="result-goal">'+nextGoal(g,opened)+'</div>'+
   (equipment||awards?'<div class="result-links">'+equipment+awards+'</div>':'')

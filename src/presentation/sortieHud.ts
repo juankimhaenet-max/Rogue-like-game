@@ -1,19 +1,21 @@
-import {ability} from '../ability'
+import {ability,kitIcon} from '../ability'
 import {items,type Game} from '../game'
 import {icon} from '../lobby'
 import {colors,heroes} from '../meta'
 import {attackInterval,weaponPower} from '../domain/weaponStats'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
-import weapons from '../data/weapons.json'
-import recipes from '../data/evolutions.json'
+import {weapon,recipeFor} from '../domain/arsenal'
+import tuning from '../data/fieldBalance.json'
 import {castLabel} from './bossUI'
 import {cutMeter,cutMission,launchMessage} from './powerUI'
 
 export const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
 export function weaponChange(g:Game,id:number){
  const rank=g.levels[id]
- const power=(n:number)=>Math.round(weaponPower(id,g.powerRank(n)))
- const interval=(n:number)=>attackInterval(id,g.powerRank(n)).toFixed(2)
+ const spec=tuning.placement[id-3]
+ const power=(n:number)=>Math.round(weaponPower(id,g.powerRank(n))*(spec?.power??1))
+ const interval=(n:number)=>(attackInterval(id,g.powerRank(n))*(spec?.interval??(id===2?.9:1))).toFixed(2)
+ if(!rank)return '<div class="weapon-change new-ability"><div>기본 위력 <b>'+power(1)+'</b></div><div>간격 <b>'+interval(1)+'초</b></div></div>'
  return '<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+interval(rank)+' → <b>'+interval(rank+1)+'초</b></div></div>'
 }
 export const face=(id:number)=>'<div class="crew-frame" data-pilot="'+id+'" aria-hidden="true"></div>'
@@ -24,13 +26,16 @@ export function sortieHeader(g:Game,title:string,subtitle:string){
 }
 
 function slots(g:Game,start:number){
- const row=g.levels.slice(start,start+6).map((value,idx)=>{
+ const ids=start?[6,7,8,9,10,11]:[g.hero,...g.activeSkills]
+ const row=ids.map(i=>{
+  const value=g.levels[i]
   if(!value)return ''
-  const i=start+idx,evolved=g.evolutions.has(i)
-  const name=evolved?recipes[i].name:items[i].name
-  const tint=start?'#5ce2ef':colors[weapons[i].rarity]
-  return '<span style="--edge:'+tint+'" title="'+name+'">'+ability(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
+  const evolved=g.evolutions.has(i)
+  const name=evolved?recipeFor(i)!.name:items[i].name
+  const tint=start?'#5ce2ef':colors[weapon(i).rarity]
+  return '<span style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
  }).filter(Boolean)
+ if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>'
  return row.join('')+'<span aria-hidden="true"></span>'.repeat(6-row.length)
 }
 
@@ -93,7 +98,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  write('.hud-face b','Lv.'+g.lv)
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
  const waiting=g.xp>=g.need?Math.ceil(g.nextLevelAt-g.t):0
- const upcoming=g.lv%2?(g.levels.slice(0,6).some(n=>n&&n<3)?'무기':'+20 G'):'스킬'
+ const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬 +1':'스킬'
  write('.hud-bars label:last-child b',waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
  starterTip(el('.hud-coach'),g)
  meter(bar('.health'),g.hp,g.max)
@@ -116,7 +121,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const zone=el('.hud-zone')
  zone.classList.toggle('boss-hint',!!boss&&!g.relay)
  fragment(zone,cutMission(g))
- const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+Array.from(g.evolutions).join(',')
+ const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
  if(inventory.dataset.load!==key){
   fragment(el('[data-label="무기"]'),slots(g,0))
   fragment(el('[data-label="패시브"]'),slots(g,6))
@@ -132,6 +137,21 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  write('output',diagnostics)
  const notice=g.until>g.t?g.notice:''
  const line=el('h3')
+ const h=g.highlight
+ if(h&&h.until>g.t){
+  if(line.dataset.skill!==h.name){
+   const evolved=h.second!==undefined
+   line.classList.remove('opener')
+   line.dataset.skill=h.name
+   line.dataset.type=evolved?'evolve':'unlock'
+   line.innerHTML=ability(h.first+12)+(h.second!==undefined?ability(h.second+12):'')+
+    '<em>'+(evolved?'스킬 진화':'스킬 해금')+'</em><b>'+h.name+'</b>'
+  }
+  return
+ }
+ if(line.dataset.skill){
+  delete line.dataset.skill;delete line.dataset.type;line.textContent=''
+ }
  if(g.t<3&&notice===launchMessage(g)){
   if(!line.classList.contains('opener')){
    const h=heroes[g.hero]

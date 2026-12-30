@@ -1,0 +1,17 @@
+{
+ "products":[
+  {"id":"starter","name":"첫 출근 팩","description":"첫 자동 강화와 장비 강화에","daily":false,"gold":160,"blue":12,"red":1},
+  {"id":"supplies","name":"야근 지원 팩","description":"매일 받는 강화 재료","daily":true,"gold":90,"blue":20,"red":2},
+  {"id":"pass","name":"러시 패스 플러스","description":"달성한 구간까지 추가 보상 개방","daily":false,"gold":30,"blue":5,"red":1}
+ ],
+ "steps":[
+  {"name":"출격 30초 생존","stat":"best","target":30,"free":[25,3,0],"plus":[50,5,1]},
+  {"name":"자동 전투 1-5 돌파","stat":"stage","target":5,"free":[40,5,0],"plus":[60,10,1]},
+  {"name":"출격 2분 생존","stat":"best","target":120,"free":[60,8,1],"plus":[80,12,2]},
+  {"name":"자동 전투 1-15 돌파","stat":"stage","target":15,"free":[80,10,1],"plus":[120,16,2]},
+  {"name":"최종 보스 첫 처치","stat":"wins","target":1,"free":[100,15,2],"plus":[160,20,3]},
+  {"name":"1장 해방","stat":"stage","target":30,"free":[150,18,2],"plus":[220,24,4]},
+  {"name":"출격 누적 15분","stat":"seconds","target":900,"free":[180,20,3],"plus":[270,30,5]},
+  {"name":"3장 해방","stat":"stage","target":90,"free":[250,25,4],"plus":[360,40,6]}
+ ]
+}

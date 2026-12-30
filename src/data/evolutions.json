@@ -3,6 +3,8 @@
 {"name":"프리즘 폭우","weapon":1,"passive":4,"minute":10,"desc":"물감 다섯 줄기가 퍼져 연달아 터져요"},
 {"name":"초신성 콘서트","weapon":2,"passive":1,"minute":10,"desc":"마법진이 커지고 두 번째 음파가 폭발해요"},
 {"name":"통돌이태풍","weapon":3,"passive":3,"minute":10,"desc":"거센 물살로 계속 피해를 줘요"},
-{"name":"뽁뽁카펫","weapon":4,"passive":2,"minute":10,"desc":"넓게 터지는 함정을 세 개씩 깔아요"},
-{"name":"급식대잔치","weapon":5,"passive":5,"minute":10,"desc":"세 곳에 동시에 도시락을 투하해요"}
+{"name":"뽁뽁카펫","weapon":4,"passive":2,"minute":10,"desc":"좁은 길에 작은 지뢰를 세 개 깔아요"},
+{"name":"급식대잔치","weapon":5,"passive":5,"minute":10,"desc":"세 곳에 동시에 도시락을 투하해요"},
+{"name":"속달 특급","weapon":12,"passive":4,"minute":10,"desc":"갈라진 두 봉투가 돌아오며 다시 타격해요"},
+{"name":"문어발 방전","weapon":13,"passive":0,"minute":10,"desc":"더 멀리 이어지고 마지막 적을 다시 감전시켜요"}
 ]

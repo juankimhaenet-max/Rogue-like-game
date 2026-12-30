@@ -1,3 +1,4 @@
+import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
 import {canEquipWeapon} from './traits'
 import kits from '../data/signatures.json'
@@ -5,7 +6,7 @@ import enemies from '../data/enemies.json'
 import {attackInterval} from './weaponStats'
 
 type Point={x:number,y:number}
-export type Shot=Point&{a:number,life:number,left:number,hits:Set<Bot>,damage?:number,splash?:number,ink?:number}
+export type Shot=Point&{a:number,life:number,left:number,hits:Set<Bot>,damage?:number,splash?:number,ink?:number,volley?:Set<Bot>}
 export type Cast=Point&{kind:'smash'|'stroke'|'paint'|'chord'|'echo',angle:number,r:number,born:number,life:number,rank:number,full:boolean,origin?:Point}
 type Echo=Point&{r:number,at:number,damage:number,rank:number}
 const dist2=(a:Point,b:Point)=>(a.x-b.x)**2+(a.y-b.y)**2
@@ -21,6 +22,7 @@ export class Signature{
  burstAt=-Infinity
  remaining(g:Game){return Math.max(0,this.burstAt+g.circuit.pulseInterval-g.t)}
  last=-1
+ private beats=0
  private effect(g:Game,kind:Cast['kind'],p:Point,angle:number,r:number,rank:number,full=false){
   if(this.casts.length>=24)this.casts.shift()
   const life=kind==='paint'?.29:kind==='chord'||kind==='echo'?.48:.26
@@ -29,45 +31,72 @@ export class Signature{
  }
  private sweep(g:Game,angle:number,r:number,halfAngle:number,damage:number,brush:boolean){
   const dx=Math.cos(angle),dy=Math.sin(angle),cos=Math.cos(halfAngle)
+  let hit=0
   for(const e of g.enemies){
    const d=dist2(g,e)
    if(e.hp<=0||d>(r+enemies[e.id].size)**2)continue
    if(d>26**2&&(e.x-g.x)*dx+(e.y-g.y)*dy<Math.sqrt(d)*cos)continue
-   g.circuit.hit(e,damage,brush?'ranged':'melee')
+   if(!g.canHit(e))continue
+   g.circuit.hit(e,damage*(e.id>=8&&!brush&&!g.campaignMode?1.22:1),brush?'ranged':'melee')
+   if(!g.campaignMode&&++hit>=14)break
   }
  }
  private chord(g:Game,at:Point,r:number,damage:number,rank:number,echo:boolean){
   this.effect(g,echo?'echo':'chord',at,aim(g,at),r,rank,echo)
-  for(const e of g.enemies)if(e.hp>0&&dist2(e,at)<=(r+enemies[e.id].size*.5)**2)g.circuit.hit(e,damage,'magic')
+  const {v,evo}=g.circuit
+  const group=g.enemies.filter(e=>e.hp>0&&dist2(e,at)<=(r+enemies[e.id].size*.5)**2&&g.canHit(e))
+  if(v.solo&&group.length<=3){
+   damage*=1+v.solo/100
+   if(!echo&&evo.has(form.encore))this.echoes.push({x:at.x,y:at.y,at:g.t+.16,r:r*.65,damage:damage*.36,rank})
+  }
+  // Prioritize the aimed target when the crowd exceeds the cast budget.
+  if(group.length>12)group.sort((a,b)=>dist2(a,at)-dist2(b,at))
+  for(const e of group.slice(0,12)){
+   g.circuit.hit(e,damage,'magic')
+   if(v.bass&&e.id<8){
+    e.bass=g.t+1.4
+    if(evo.has(form.freeze))e.stop=Math.max(e.stop,g.t+.42)
+   }
+  }
  }
  private cast(g:Game,i:number,first:Bot,rank:number,damage:number,special:boolean){
   const angle=aim(g,first),scale=g.range,full=special||g.evolutions.has(i)
   this.last=g.t
+  const {v,evo}=g.circuit
+  if(!special)this.beats++
   if(i===0){
    const r=reach(0,rank,scale)*(full?1.12:1)
    const half=full?Math.PI:(kits[0].angle!+(rank-1)*12)*Math.PI/360
    this.effect(g,'smash',g,angle,r,rank,full)
-   this.sweep(g,angle,r,half,damage*(full?1.4:1),false)
+   const extra=!special&&v.repeat&&this.beats%3===0
+   this.sweep(g,angle,r,half,damage*(full?1.4:1)*(extra?1+v.repeat/100:1),false)
+   if(extra&&evo.has(form.macro))for(const side of [-.36,0,.36]){
+    g.shots.push({x:g.x,y:g.y,a:angle+side,life:.38,left:3,hits:new Set(),damage:damage*.42})
+   }
   }else if(i===1){
    // The wide brush stroke and the travelling paint are independently useful.
    const r=(g.campaignMode?kits[1].laneSweep!:kits[1].sweep!)*Math.min(1.45,scale),n=full?5:rank>=3?3:1
    this.effect(g,'stroke',g,angle,r,rank,full)
    if(g.hero!==2)this.sweep(g,angle,r,1.21,damage*.5,true)
-   const splash=(kits[1].splash!+rank*4)*scale
+   const volley=g.campaignMode?undefined:new Set<Bot>()
+   const splash=(kits[1].splash!+rank*3)*Math.min(1.18,scale)
+   if(!special&&v.twin&&this.beats%2===0)for(const side of evo.has(form.prism)?[-.42,0,.42]:[0]){
+    g.shots.push({x:g.x,y:g.y,a:angle+side,life:.48,left:2,hits:new Set(),ink:0,damage:damage*v.twin/100,splash:splash*.57})
+   }
    for(let j=0;j<n;j++){
     const side=j-Math.floor(n/2)
     g.shots.push({x:g.x,y:g.y,a:angle+.235*side,life:reach(1,rank,scale)/720,left:1+Math.min(4,Math.floor(g.circuit.v.pierce||0)),hits:new Set(),
-     ink:(j+1)%3,damage:damage*(side?.45:1),splash})
+     ink:(j+1)%3,damage:damage*(side?.45:1),splash,volley})
    }
   }else{
-   const radius=(kits[2].radius!+rank*8)*scale*(full?1.16:1)
+   const radius=(kits[2].radius!+rank*5)*Math.min(1.17,scale)*(full?1.08:1)
    // Aim into a group, with bounded work even in a 500-enemy wave.
    let at=first,best=1,checked=0
-   if(!g.campaignMode){
+   if(!g.campaignMode&&first.id<8&&dist2(g,first)>70**2){
     for(const e of g.enemies){
-     if(e.hp<=0||dist2(e,first)>radius**2||dist2(e,g)>(reach(2,rank,scale)+enemies[e.id].size)**2)continue
+     if(!g.canHit(e)||e.hp<=0||dist2(e,first)>radius**2||dist2(e,g)>(reach(2,rank,scale)+enemies[e.id].size)**2)continue
      let count=0
-     for(const other of g.enemies)if(other.hp>0&&dist2(other,e)<radius**2)count++
+     for(const other of g.enemies)if(other.hp>0&&dist2(other,e)<radius**2&&g.canHit(other))count++
      if(count>best){at=e;best=count}
      if(++checked===7)break
     }
@@ -83,7 +112,7 @@ export class Signature{
    if(!rank||!canEquipWeapon(g.hero,i))continue
    g.cd[i]-=dt
    if(!fire||g.cd[i]>0||d>(reach(i,rank,scale)+enemies[first.id].size)**2)continue
-   g.cd[i]=attackInterval(i,rank,cool)
+   g.cd[i]=attackInterval(i,rank,cool)*(!g.campaignMode&&i===2?.9:1)
    this.cast(g,i,first,rank,damage(i),false)
    if(i===g.hero)g.sound([215,430,550][i])
   }
@@ -109,14 +138,22 @@ export class Signature{
    p.life-=dt
    let hit=false
    for(const e of g.enemies){
-    if(e.hp<=0||p.hits.has(e)||dist2(e,p)>(enemies[e.id].size+(p.splash?13:8))**2)continue
-    g.circuit.hit(e,p.damage??16,'ranged')
+    if(e.hp<=0||p.hits.has(e)||!g.canHit(e)||dist2(e,p)>(enemies[e.id].size+(p.splash?13:8))**2)continue
+    const coated=p.ink!==undefined&&g.circuit.v.coat&&e.paintUntil>g.t
+    const repeated=p.volley?.has(e)
+    g.circuit.hit(e,(p.damage??16)*(coated?1+g.circuit.v.coat/100:1)*(repeated?.28:1),'ranged')
+    p.volley?.add(e)
+    if(coated&&g.circuit.evo.has(form.hotInk))g.circuit.blast(e,68,21,0xff7244,1)
+    if(p.ink!==undefined)e.paintUntil=g.t+2
     hit=true;p.hits.add(e)
     if(--p.left<=0)break
    }
    if(p.splash&&(hit||p.life<=0&&!p.hits.size)){
     this.effect(g,'paint',p,p.a,p.splash,p.ink??0)
-    for(const e of g.enemies)if(e.hp>0&&!p.hits.has(e)&&dist2(p,e)<=p.splash**2)g.circuit.hit(e,(p.damage??0)*.72,'ranged')
+    let count=0
+    for(const e of g.enemies)if(e.hp>0&&!p.hits.has(e)&&!p.volley?.has(e)&&dist2(p,e)<=p.splash**2&&g.canHit(e)){
+     p.volley?.add(e);g.circuit.hit(e,(p.damage??0)*.60,'ranged');if(++count>=6)break
+    }
    }
    if(p.life<=0||p.left<=0)g.shots.splice(i,1)
   }

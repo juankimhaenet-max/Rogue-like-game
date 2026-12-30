@@ -20,13 +20,13 @@ await tap('돌아가기')
 await tap('자동 전투 스킬')
 await tap('스킬 도감')
 icons.push(...await art())
-assert.equal(new Set(icons).size,52)
+assert.equal(new Set(icons).size,65)
 assert(!icons.includes(''))
 await tap('복귀 ×')
 await tap('설정');await tap('테스트 모드')
 await p.locator('.launch').tap()
 await p.locator('.hud-zone').waitFor()
-await p.locator('.hud-items>div:first-child span[title]').nth(1).waitFor({timeout:8000})
+assert.equal(await p.locator('.hud-items>div:first-child span[title]').count(),1)
 for(const name of ['picks','circuits']){
  if(!await p.locator('.pick').first().isVisible())await tap('레벨업')
  await p.locator('.pick').first().waitFor()
@@ -45,18 +45,21 @@ for(const name of ['picks','circuits']){
  }
  await p.screenshot({path:'reports/'+name+'.png'})
  const n=await p.locator('.pick .ability').count()
- assert([2,3].includes(n))
+ assert.equal(n,3)
  assert.equal(await p.locator('.pick .ticks i').count(),3*n)
  if(name==='picks'){
   const deltas=await p.locator('.pick .weapon-change').allInnerTexts()
   assert.equal(deltas.length,n)
-  for(const line of deltas){
+  assert.equal(await p.locator('.new-ability').count(),2)
+  assert.doesNotMatch(await p.locator('.rewards').innerText(),/스플래시 붓|스타 기타/)
+  for(const [k,line] of deltas.entries()){
    const values=line.match(/[0-9.]+/g).map(Number)
+   if(k>0){assert.equal(values.length,2);assert(values.every(v=>v>0));continue}
    assert.equal(values.length,4)
    assert(values[0]<values[1]&&values[2]>values[3],line)
   }
  }else assert.equal(await p.locator('.pick .weapon-change').count(),0)
- await p.getByText(name==='picks'?'무기 강화':'스킬 선택',{exact:true}).first().waitFor()
+ await p.getByText(name==='picks'?'무기 강화 · 액티브':'스킬 선택',{exact:true}).first().waitFor()
  await p.locator('.pick').first().tap()
 }
 assert.deepEqual(errors,[])

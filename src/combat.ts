@@ -1,20 +1,35 @@
+import {evolution as form} from './domain/arsenal'
 import {effect,squadCount,volleyPower} from './domain/skillEffects'
 import {bonus} from './domain/training'
 import {damageFactor,canUse,type AttackKind} from './domain/traits'
 import {multiplier} from './domain/campaign'
 import type {Game,Bot} from './game'
-import {Build,Profile,balance as cap} from './meta'
+import {Build,Profile,fieldPower,balance as cap} from './meta'
 import {draw} from './render'
 type P={x:number,y:number}
 const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r
 export class Circuit extends Build{
  cooldownReady=0;recoveryReady=0;propagation=4;skillGlowAt=0;attackGlow=0;shield=0;spent=0;pulse=0;timer=0;shots=0;fast=0;combo=0;quota=0;regen=0;guard=0
  fog:(P&{end:number})[]=[]
- constructor(p:Profile,h:number,public g:Game){super(p,h,g.campaignMode?5:cap.sortie.cap)}
+ readonly equipmentPower:number
+ backupReady=0;probeReady=0;iceReady=0;ghostReady=0
+ constructor(p:Profile,h:number,public g:Game){
+  super(p,h,g.campaignMode?5:cap.sortie.cap)
+  this.equipmentPower=g.campaignMode?0:fieldPower(p)
+ }
+ private deal(e:Bot,n:number){
+  if(!this.g.canHit(e))return
+  const boss=e.id>=8
+  const factor=this.g.campaignMode?
+   multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
+   (1+this.equipmentPower/100)*(boss?1+(this.v.hunter||0)/100:1)
+  e.hp-=n*factor
+  if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
+ }
  get c(){return this.profile.crew[this.hero]}
  get pulseInterval(){return 6-this.c.star*.28}
  get count(){return squadCount(this.v)}
- get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp+15*(Math.min(5,this.g.upgrades[1]||0))))+Math.max(0,bonus(1,this.g.upgrades[1]||0)-75)}
+ get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp))+bonus(1,this.g.upgrades[1]||0)}
  get fury(){return this.v.fury&&this.g.hp<this.g.max*.35?1:0}
  get surge(){return this.v.surge&&this.g.t%12<3?1:0}
  get attack(){return Math.min(cap.attack,(this.v.attack||0)+this.fury*15*(this.v.fury||0)+this.surge*14*(this.v.surge||0)+(this.shield&&this.hero===6?10:0))}
@@ -28,13 +43,17 @@ export class Circuit extends Build{
  hurt(n:number){
  const g=this.g,v=this.v
  if(g.god||g.inv>0||Math.random()*100<Math.min(cap.evade,v.evade||0))return
- const dmg=Math.max(1,n-Math.min(cap.armor,Math.min(5,g.upgrades[5]||0)+(v.armor||0)+(v.drone||0)))*(1-Math.max(0,bonus(5,g.upgrades[5]||0)-5)/100)
+ const dmg=Math.max(1,n-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
  const absorb=Math.min(this.shield,dmg);this.shield-=absorb;g.hp-=dmg-absorb
+ if(v.reserve&&g.hp>0&&g.hp<=.30*g.max&&g.t>=this.backupReady){this.protect(v.reserve);this.backupReady=g.t+24;g.ring(g,5,0x70ebff)
+  if(this.evo.has(form.backup)){g.hostile=g.hostile.filter(p=>!near(g,p,185));this.heal(g.max*.12);g.ring(g,6,0x69ffcf,.6)}
+ }
  g.inv=.5+effect.phase(v.phase||0);g.sound(95)
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12)}
  if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
+ return true
  }
  flash(a:P,b:P,c:number){
  if(this.g.fx.length<220)this.g.fx.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,a:Math.atan2(b.y-a.y,b.x-a.x),life:.13,w:Math.hypot(b.x-a.x,b.y-a.y),c})
@@ -42,14 +61,14 @@ export class Circuit extends Build{
  blast(p:P,r:number,d:number,c:number,spread=0,kind:AttackKind='area'){
  if(!canUse(this.hero,kind))return
  d*=damageFactor(this.hero,kind)
- if(this.quota++>=10)return
+ if(this.quota++>=(this.g.campaignMode?10:4))return
  let n=0
- for(const e of this.g.enemies)if(e.hp>0&&near(p,e,r)){
- e.hp-=multiplier(this.profile.run)*d
+ for(const e of this.g.enemies)if(e.hp>0&&near(p,e,r)&&this.g.canHit(e)){
+ this.deal(e,d)
  if(spread===1)e.burn=this.g.t+2
  if(spread===2)e.venom=this.g.t+3
  if(n<5)this.flash(p,e,c)
- if(++n>=26)break
+ if(++n>=(this.g.campaignMode?26:9))break
  }
  if(this.g.campaignMode){
   if(this.g.fx.length<220)this.g.fx.push({x:p.x,y:p.y,w:r,a:0,c,life:.23,blast:true})
@@ -58,14 +77,26 @@ export class Circuit extends Build{
  hit(e:Bot,d:number,kind:AttackKind='ranged'){
  if(!canUse(this.hero,kind))return
  const factor=damageFactor(this.hero,kind)
- if(e.hp<=0)return
+ if(e.hp<=0||!this.g.canHit(e))return
  const g=this.g,v=this.v,t=g.t,z=this.evo,crit=Math.random()*100<Math.min(cap.crit,v.crit||0),element=1+Math.min(1,(v.element||0)/100)
  if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
  if(e.cold>t&&v.shatter)d*=1.18
  if(e.curse>t)d*=1+effect.curse(v.curse||1)
- e.direct=true;e.hp-=multiplier(this.profile.run)*factor*d;e.flash=t+.06
+ if(kind==='melee'&&v.push&&e.id<8&&t>=e.pushReady){
+  const len=Math.hypot(e.x-g.x,e.y-g.y)||1
+  e.x+=(e.x-g.x)*v.push/len;e.y+=(e.y-g.y)*v.push/len;e.pushReady=t+.75
+  if(z.has(form.eject))this.blast(e,74,27,0xca93ff)
+ }
+ e.direct=true;this.deal(e,factor*d);e.flash=t+.06
+ if(e.id>=8&&z.has(form.probe)&&t>=this.probeReady){
+  this.probeReady=t+2;this.deal(e,80)
+  this.flash({x:e.x+18,y:e.y-112},e,0xca93ff);g.ring(e,3,0xffdc48)
+ }
+ if(z.has(form.frost)&&this.shots%4===3&&t>=this.iceReady){
+  this.iceReady=t+.5;this.blast(e,84,26,0x6adcff);g.ring(e,3,0x6adcff)
+ }
  if(v.fire){e.burn=t+2+(v.ember||0);e.heat=Math.min(4,e.heat+1)}
  if(v.cold){e.cold=t+1.6;if(++e.frost>=3){e.stop=t+effect.cold(v.cold);e.frost=0}}
  if(v.bleed)e.cut=t+2
@@ -77,8 +108,8 @@ export class Circuit extends Build{
  this.skillGlowAt=t+.28
  g.ring(e,effectRank,e.cold>t?0x7deeff:e.burn>t?0xff9050:0xda9bff)
  }
- if(++this.shots%5===0&&v.burst){e.hp-=multiplier(this.profile.run)*factor*d*effect.burst(v.burst);this.flash(g,e,0xffcc74)}
- if(v.extra&&this.shots%4===0){e.hp-=multiplier(this.profile.run)*factor*d*effect.extra(v.extra);this.flash(g,e,0x88ffaa)}
+ if(++this.shots%5===0&&v.burst){this.deal(e,factor*d*effect.burst(v.burst));this.flash(g,e,0xffcc74)}
+ if(v.extra&&this.shots%4===0){this.deal(e,factor*d*effect.extra(v.extra));this.flash(g,e,0x88ffaa)}
  if(crit){
  if(v.critBolt)this.blast(e,120,20*element,0x66baff)
  if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb)
@@ -94,15 +125,19 @@ export class Circuit extends Build{
  }
  death(e:Bot){
  const g=this.g,v=this.v,z=this.evo
+ if(e.erased&&z.has(form.shred)){this.blast(e,84,16,0x62ff8d,2);g.ring(e,3,0x6df466)}
  if(e.direct&&this.propagation>=1){
  if(e.burn>g.t||e.venom>g.t||e.curse>g.t)this.propagation--
  if(e.burn>g.t&&(v.spread||z.has(0)))this.blast(e,z.has(0)?165:95,24,0xff6745,z.has(0)?1:0)
  if(e.venom>g.t&&z.has(2)&&this.fog.length<6)this.fog.push({x:e.x,y:e.y,end:g.t+3})
  if(e.curse>g.t&&z.has(10))this.blast(e,120,16,0x73ee79,2)
  }
- if(v.rush&&g.kills%8===0)this.fast=g.t+effect.rush(v.rush)
+ if(v.rush&&g.kills%8===0){
+  this.fast=g.t+effect.rush(v.rush)
+  if(z.has(form.sprint)&&g.t>=this.ghostReady){this.ghostReady=g.t+6;g.inv=Math.max(g.inv,.68);g.ring(g,3,0x86b8ff)}
+ }
  if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-effect.reset(v.reset))}
- if(v.harvest&&g.kills%20===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest)}
+ if(v.harvest&&g.kills%20===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.ring(g,3,0x55ff89)}}
  if(v.barrier&&Math.random()<.015)this.protect(1)
  }
  status(e:Bot,dt:number){
@@ -112,22 +147,26 @@ export class Circuit extends Build{
  if(e.venom>t)dot+=7*(v.poison||1)
  dot*=damageFactor(this.hero,'magic')
  if(e.cut>t)dot+=6*(v.bleed||1)
- if(dot)e.hp-=multiplier(this.profile.run)*dot*dt*(1+Math.min(1,(v.element||0)/100))
- return e.id>=8?1:e.stop>t?0:e.cold>t?(v.slow?.5:.7):v.slow?.93:1
+ if(dot)this.deal(e,dot*dt*(1+Math.min(1,(v.element||0)/100)))
+ if(e.id>=8)return 1
+ if(e.stop>t)return 0
+ const speed=e.cold>t?(v.slow?.5:.7):v.slow?.93:1
+ return e.bass>t?Math.min(speed,1-(v.bass||0)/100):speed
  }
  point(i:number){const a=this.g.t*2+i*6.28/Math.max(1,this.count);return {x:this.g.x+65*Math.cos(a),y:this.g.y+65*Math.sin(a)}}
  update(dt:number,first?:Bot){
  const g=this.g,v=this.v,z=this.evo
  this.propagation=Math.min(4,this.propagation+dt*6)
  this.attackGlow=Math.max(this.rank[8],this.rank[9],this.rank[12],this.rank[15],...this.rank.slice(16,23))
- this.quota=0;this.regen=Math.min(2,this.regen+dt*2)
+ this.quota=0;const leechCap=g.campaignMode?2:.9;this.regen=Math.min(leechCap,this.regen+dt*leechCap)
  if(v.regen||v.medic)this.heal(dt*(effect.regen(v.regen||0)+effect.medic(v.medic||0)))
  if(!first)return
  if((this.timer-=dt)<=0){
  this.timer=.8/(1+Math.min(1,(v.petRate||0)/100))
  const count=this.count,shotPower=count?volleyPower(v)/count:0
  for(let j=0;j<count;j++){
- const e=j?g.enemies[Math.floor(Math.random()*g.enemies.length)]:first
+ const other=j?g.enemies[Math.floor(Math.random()*g.enemies.length)]:null
+ const e=other&&g.canHit(other)?other:first
  this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
  if(v.petBolt||z.has(5))this.blast(e,140,21,0x42ceff)

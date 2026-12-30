@@ -1,5 +1,6 @@
 import {effect,volleyPower} from '../domain/skillEffects'
-import {skillGain,skills} from '../meta'
+import {skillGain} from '../meta'
+import {fieldSkills as skills} from '../domain/arsenal'
 
 // Describe the total at the selected skill level, before gear and other buffs.
 const format=(n:number)=>String(Number(n.toFixed(2)))
@@ -48,6 +49,15 @@ export function skillText(id:number,level:number,cap=3){
   case 'stack':return '화상 3중첩 시 폭발 피해 '+36*n
   case 'surge':return '12초마다 3초간 공격력 +'+14*n+'%'
   case 'reset':return '8마리 처치 시 재사용 −'+format(effect.reset(n))+'초'
+  case 'push':return '키보드 타격 시 일반 적을 '+n+'만큼 밀어내요'
+  case 'repeat':return '키보드 3회마다 타격 피해 +'+n+'%'
+  case 'coat':return '2초 내 같은 적에게 물감 피해 +'+n+'%'
+  case 'twin':return '두 번 쏠 때마다 위력 '+n+'% 물감 추가'
+  case 'bass':return '음파로 일반 적 1.4초간 '+n+'% 둔화'
+  case 'solo':return '마법진 안에 적 3마리 이하 시 피해 +'+n+'%'
+  case 'hunter':return '엘리트·보스에게 피해 +'+n+'%'
+  case 'execute':return '체력 '+n+'% 이하 일반 적 처형'
+  case 'reserve':return '체력 30% 이하 시 보호막 +'+n+' · 24초 재사용'
   default:return d.desc
  }
 }

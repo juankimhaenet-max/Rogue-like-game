@@ -223,3 +223,44 @@ main #hud .opener small{display:block;font-size:3.02cqw;color:#ffe276;margin-top
  main #hud .opener{animation:radio-in .25s cubic-bezier(.18,.86,.38,1.32)}
  @keyframes radio-in{from{opacity:0;translate:0 -2.3cqw}to{opacity:1;translate:0 0}}
 }
+
+main #hud .hud-items [data-label="무기"]{grid-template-columns:11.9cqw 1fr 12cqw 1fr 1fr 1.4fr}
+main #hud .hud-items [data-label] i{color:#88efff;font-style:normal;font-size:3.05cqw;text-align:center;line-height:1.15}
+main #hud .hud-items [data-label] i:last-child{color:#ffe36c}
+main .rewards .vector-kit{filter:drop-shadow(0 2px #11092b)}
+body main section.rewards:is(.loot,.skillpick) .pick-title h2{font-size:5.5cqw}
+body main section.rewards .pick-info em{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+body main section.rewards .pick.evolves{background:linear-gradient(130deg,#7050ba,#53336c 63%,#9d5341)!important;outline:2px solid #ffdc56}
+body main section.rewards .pick.evolves .pick-info em{color:#ffed88!important}
+body main section.rewards button.pick.debut .pick-info strong{background:linear-gradient(#fff595,#ffba3b)!important;color:#311640!important;text-shadow:none}
+main #hud:has(.hud-power) h3[data-skill]:not(:empty){
+ display:flex;align-items:center;justify-content:center;gap:1.7cqw;
+ font-size:3.6cqw;line-height:1.15;padding:.9cqw 3.2cqw .9cqw 1.2cqw;
+ background:linear-gradient(115deg,#292776f5,#101135f5);color:#85fff0;
+ border:1.5px solid currentColor;box-shadow:0 2px #09072f,0 0 3cqw #41e2ff44;border-radius:5cqw
+}
+main #hud:has(.hud-power) h3[data-type=evolve]:not(:empty){color:#ffdf69;background:linear-gradient(115deg,#722e8f,#200d4af5)}
+main #hud h3[data-skill] em{font:inherit;color:inherit;white-space:nowrap}
+main #hud h3[data-skill] b{font-size:4cqw;color:white}
+main #hud h3[data-skill] .ability{width:7.2cqw;height:7.2cqw;flex:none}
+main #hud h3[data-skill] .ability+.ability{margin-left:-3.2cqw;transform:rotate(8deg)}
+body main section:is(.intermission,.base) .next-skill{
+ display:flex;align-items:center;justify-content:flex-start;gap:2.5cqw;margin:1.6cqw 0 2.3cqw;
+ padding:2cqw 3cqw;border-radius:3cqw;border:1.5px solid #56e9f5;box-shadow:0 2px #0c092f;
+ background:linear-gradient(122deg,#155580,#282364 65%,#382975);line-height:1.25;text-align:left
+}
+body main section .next-skill>.ability{width:11cqw;height:11cqw;flex:none}
+body main section .next-skill>div{flex:1;min-width:0}
+body main section .next-skill b{display:block;color:#8bfff1!important;font-size:3.75cqw}
+body main section .next-skill small{display:block;color:white!important;font-size:3.15cqw}
+body main section .next-skill progress{display:block;position:static;height:1.8cqw;width:100%;margin:1cqw 0 0;border:none;background:#100f32;border-radius:2cqw;overflow:hidden}
+body main section .next-skill progress::-webkit-progress-value{background:linear-gradient(90deg,#53c7ff,#72ffcc)}
+body main section .next-skill progress::-webkit-progress-bar{background:#100f32}
+body main section.debrief .discovery{background:#181342;border:1px solid #665dc6;border-radius:2.5cqw;padding:1.8cqw 2cqw;line-height:1.32;display:grid;gap:.8cqw;text-align:center;margin:1cqw 0;color:#ffdf74;font-size:3.42cqw}
+body main section.debrief .discovery b{color:#8fffd7}
+body main section.debrief .discovery small{color:#dcd3ff;font-size:.91em}
+@media(max-aspect-ratio:1/2),(max-height:730px){
+ body main section.rewards:is(.loot,.skillpick) .pick-title h2{font-size:5cqw}
+ body main section.rewards:is(.loot,.skillpick) button.pick{padding:1.6cqw 2cqw;line-height:1.2;margin-bottom:2.1cqw}
+ body main section.rewards button.pick .pick-info>div:nth-child(2){margin-block:.4cqw;font-size:3.38cqw}
+}

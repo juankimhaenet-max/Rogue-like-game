@@ -97,7 +97,7 @@ const lost=e=>e.max-e.hp
  assert.equal(lost(a),lost(b))
 }
 {
- const g=sortie(2),a=enemy(g,184),b=enemy(g,252),c=enemy(g,334),d=enemy(g,400,240)
+ const g=sortie(2),a=enemy(g,125),b=enemy(g,202),c=enemy(g,278),d=enemy(g,400,240)
  g.attack(dt,a)
  assert(lost(a)>0&&lost(b)===lost(a)&&lost(c)===lost(a))
  assert(!lost(d))
@@ -115,14 +115,14 @@ const lost=e=>e.max-e.hp
  assert(!lost(near),'composer must not perform keyboard or brush contact damage')
  assert(!g.signature.casts.some(c=>c.kind==='smash'))
  advance(g,12)
- assert(lost(near)>0)
+ assert(!lost(near),'the composer must not fire the designer’s paint either')
 }
 for(let id=0;id<3;id++){
  for(let weapon=-1;weapon<6;weapon++){
   const p=initial()
   p.run.pilot=id;p.run.weapon=weapon
   const f=new Encounter(p)
-  const expected=weapon===-1||id===2&&weapon===0?id:weapon
+  const expected=weapon<3?id:weapon
   assert.equal(f.g.levels[expected],1)
   assert.equal(f.g.levels.reduce((a,n)=>a+n,0),1)
   for(let i=0;i<180&&f.g.signature.burstAt<0;i++)f.tick(dt)

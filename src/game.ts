@@ -5,12 +5,15 @@ import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
-import {canEquipWeapon,weaponKinds} from './domain/traits'
+import {weaponKinds} from './domain/traits'
 import {weaponPower,attackInterval} from './domain/weaponStats'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
-import {initial,heroes,skills,combos,balance,Profile,colors,grades} from './meta'
-import W from './data/weapons.json'
+import {initial,heroes,balance,Profile,colors} from './meta'
+import {nextDiscovery} from './domain/discovery'
+import {items,weaponIds,weapon as tool,isWeapon,skillOffset,fieldSkills,allCombos} from './domain/arsenal'
+import {FieldWeapons} from './domain/fieldWeapons'
+import tuning from './data/fieldBalance.json'
 import P from './data/passives.json'
 import E from './data/enemies.json'
 import trench from './data/trench.json'
@@ -18,8 +21,9 @@ import waves from './data/waves.json'
 import events from './data/events.json'
 import evolutions from './data/evolutions.json'
 import {Art,draw,begin,end,view,lootBeam,powerField,bossField,signatureField} from './render'
-export const evo=evolutions[0],items=[...W,...P],rand=Math.random
-const kitColors=items.map((_,i)=>parseInt((W[i]?colors[W[i].rarity]:'#abff89').slice(1),16))
+export {items}
+export const evo=evolutions[0],rand=Math.random
+const kitColors=items.map((_,i)=>parseInt((isWeapon(i)?colors[tool(i).rarity]:'#abff89').slice(1),16))
 type Point={x:number,y:number}
 const dist=(a:Point,b:Point)=>(a.x-b.x)**2+(a.y-b.y)**2
 const angle=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x)
@@ -27,20 +31,25 @@ export const gridKey=(x:number,y:number)=>Math.floor(x/96)*65536+Math.floor(y/96
 const pick=<T>(a:T[])=>a[Math.floor(rand()*a.length)]
 export class Bot{
  guardian?:GuardianBrain
+ erased=false;readyAt=0;pushReady=0;bass=0;paintUntil=0
  direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
  x=0;y=0;hp=0;max=0;hit=0;dash=0;dir=0;flash=0
  constructor(public id:number,public minute:number){}
 }
 export class Game{
  x=0;y=0;t=0;hp=100;max=100;xp=0;lv=1;gold=0;kills=0;inv=0;event=0
- levels:number[]=Array(12).fill(0);evolutions=new Set<number>();cd=Array(6).fill(0)
+ levels:number[]=items.map(()=>0);evolutions=new Set<number>();cd=items.map(()=>0)
+ field=new FieldWeapons()
+ private spentCuts=0
+ get bonusChoice(){return this.spentCuts<this.relayCount}
  get evolved(){return this.evolutions.has(0)}
  budget=20;formation=-1
- zones:(Point&{kind:number,time:number,r:number,pulse:number})[]=[]
+ zones:(Point&{kind:number,time:number,r:number,pulse:number,hit?:Set<Bot>})[]=[]
  hostile:(Point&{vx:number,vy:number,ttl:number})[]=[]
  droneShot=3
  enemies:Bot[]=[];grid=new Map<number,Bot[]>()
  drops:(Point&{value:number,chest:number})[]=[]
+ private nextGem=0
  shots:Shot[]=[]
  signature=new Signature()
  moving=false;facing=1
@@ -48,14 +57,17 @@ export class Game{
  drive=false;auto=false;god=false;test=false;target=0;idle=false;won=false
  upgradeRings:(Point&{until:number,rank:number,color:number})[]=[]
  notice='';until=0;choices:number[]=[]
+ highlight?:{first:number,second?:number,name:string,until:number}
  pickups:(Point&{id:number,born:number})[]=[]
  bursts:(Point&{id:number,born:number})[]=[]
  spawnKit(id:number,p:Point){
+  if(!items[id]||isWeapon(id))return
   const drop={id,x:p.x,y:p.y,born:this.t}
   this.pickups.push(drop)
   this.bursts.push({...drop})
  }
- weaponDrops=0;nextPassive=balance.sortie.firstPassive;nextLevelAt=0
+ nextPassive=balance.sortie.firstPassive;nextLevelAt=0
+ private discovery:ReturnType<typeof nextDiscovery>
  powerRank(n:number){return this.campaignMode?n:[0,1,3,5][n]??5}
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
@@ -89,6 +101,8 @@ export class Game{
   return (next.type===10?'최종 보스':next.type===9?'중간 보스':'엘리트')+' '+left+'초 후'
  }
  constructor(public upgrades:number[],public sound:(f:number)=>void,public hero=0,public stage=0,profile:Profile=initial(),readonly campaignMode=false){
+ if(!campaignMode)this.upgrades=Array(6).fill(0)
+ this.discovery=nextDiscovery(profile)
  this.mission=sector(profile.run)
  this.powerTarget=campaignMode?null:targetFor(profile.run)
  this.previousCuts=storedCuts(profile.run,this.powerTarget)
@@ -97,33 +111,42 @@ export class Game{
  const m=this.mission
  this.arena=arenas[m.chapter]
  this.stage=Number(!!stage||m.chapter===3)
- this.threat=(1+profile.run.difficulty*.35)*(1+(m.n-1)*.0015)
+ this.threat=(1+profile.run.difficulty*.36)*(1+(m.n-1)*.0034)
  this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
  this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
  get timedOut(){return this.t>=RUN_LIMIT_SECONDS}
  get need(){return Math.ceil(12+this.lv*6+1.3*this.lv**2+1.05*Math.max(0,this.lv-9)**3)}
- get range(){return 1+this.powerRank(this.levels[10])*.1+Math.min(.4,(this.circuit.v.range||0)/100)}
+ get range(){return 1+(this.campaignMode?0:tuning.reach[this.levels[10]])+Math.min(.24,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
+ inSight(e:Point){
+  // In a portrait viewport the top and bottom are covered by the HUD.
+  return this.campaignMode||Math.abs(e.x-this.x)<(view?.width??640)*.45&&Math.abs(e.y-this.y)<Math.min(365,(view?.height??1100)*.335)
+ }
+ canHit(e:Bot){return this.campaignMode||this.t>=e.readyAt&&this.inSight(e)}
  msg(s:string){this.notice=s;this.until=this.t+3}
  spawn(id:number,m=(this.t+1e-8)/WAVE_SECONDS){
- let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:this.t<3?240+rand()*90:760
+ let e=new Bot(id,m),a=rand()*6.283,r=this.target?120+rand()*230:this.t<3?210+rand()*75:560+rand()*90
  e.x=this.x+Math.cos(a)*r;e.y=this.y+Math.sin(a)*r
- e.max=e.hp=E[id].hp*(id===10?.76:1+m*.055+Math.max(0,m-10)**2*.012);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?0:rand()*4
+ e.max=e.hp=E[id].hp*tuning.hpByClass[id]*(id===10?1:id===9?1+m*.04:1+m*.042+Math.max(0,m-10)**2*.007);e.hp=e.max=e.max*this.threat*(this.stage?1+.18*Math.min(1,m/12):1);e.dash=id===10?0:rand()*4
+ if(id<8&&!this.inSight(e))e.readyAt=Infinity
  if(id>=9)e.guardian=new GuardianBrain(this.mission.chapter)
  this.enemies.push(e)
  if(id===8)this.msg(this.foeName(id)+' 출현')
  }
  seek(m:number){
+  this.highlight=undefined
+  this.discovery=nextDiscovery(this.circuit.profile,m*WAVE_SECONDS)
   this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
-  this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.zones=[];this.hostile=[];this.budget=20
-  this.formation=-1;this.signature=new Signature();this.droneShot=this.t+3
+  this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.nextGem=0;this.zones=[];this.hostile=[];this.budget=20
+  this.formation=-1;this.signature=new Signature();this.field=new FieldWeapons();this.droneShot=this.t+3
  }
  wave(){
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
- if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.signature=new Signature()}
+ if(type===9&&this.boss)continue
+ if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.signature=new Signature();this.field=new FieldWeapons()}
  this.spawn(type,minute)
  if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+240;boss.y=this.y}
  }
@@ -131,8 +154,8 @@ export class Game{
  if(i<0&&!this.target)return
  let w=schedule[Math.max(0,i)],n=schedule[Math.max(0,i)+1]
  let limit=this.target||Math.floor(w.count+(n.count?w.minute===n.minute?0:(n.count-w.count)*((this.t+1e-8)/WAVE_SECONDS-w.minute)/(n.minute-w.minute):0))
- if(!this.target&&w.burst&&this.formation!==Math.floor((this.t+1e-8)/WAVE_SECONDS)){
- this.formation=Math.floor((this.t+1e-8)/WAVE_SECONDS);const count=Math.max(0,Math.floor(limit*w.burst)-this.enemies.length)
+ if(!this.target&&w.burst&&this.formation!==w.minute){
+ this.formation=w.minute;const count=Math.max(0,Math.floor(limit*w.burst)-this.enemies.length)
  for(let j=0;j<count;j++){this.spawn(pick(w.types));let e=this.enemies[this.enemies.length-1],a=j*6.283/count,r=330+100*rand();e.x=this.x+r*Math.cos(a);e.y=this.y+r*Math.sin(a)}
  this.msg('경보 · 포위 대형')}
  if(this.target){while(this.enemies.length<limit)this.spawn(pick([0,1,2,3,4,5,6]));return}
@@ -140,13 +163,17 @@ export class Game{
  while(this.enemies.length<limit&&this.budget>=1){this.budget--;this.spawn(this.stage&&this.t<45?0:pick(w.types))}
  }
  choose(i:number){
- if(i>=12){
+ if(i>=skillOffset){
+ if(this.bonusChoice&&this.choices[0]>=skillOffset&&this.choices.includes(i))this.spentCuts++
  const b=this.circuit,n=b.evo.size
- if(b.take(i-12)){this.hp+=b.hp-this.max;this.max=b.hp;this.upgradeEffect(skills[i-12].name,b.rank[i-12],parseInt(colors[skills[i-12].rarity].slice(1),16))}
- if(b.evo.size>n)this.ring(this,6,0xff82bb,.88)
- if(b.evo.size>n)this.msg('스킬 진화 · '+combos[Array.from(b.evo).pop()!].name)
+ if(b.take(i-skillOffset)){this.hp+=b.hp-this.max;this.max=b.hp;this.upgradeEffect(fieldSkills[i-skillOffset].name,b.rank[i-skillOffset],parseInt(colors[fieldSkills[i-skillOffset].rarity].slice(1),16))}
+ if(b.evo.size>n){
+  const recipe=allCombos[Array.from(b.evo).pop()!]
+  this.ring(this,6,0xff82bb,.88)
+  this.highlight={first:recipe.a,second:recipe.b,name:recipe.name,until:this.t+2.8}
+ }
  }else if(i<0){if(i===-1)this.circuit.heal(30);else this.gold+=15+5*(-i-2)}
- else if(canEquipWeapon(this.hero,i)&&this.levels[i]<items[i].max){this.levels[i]++;if(i<6)this.upgradeEffect(items[i].name,this.levels[i],kitColors[i])}
+ else if(items[i]&&(i>=3||i===this.hero)&&this.levels[i]<items[i].max&&(!isWeapon(i)||this.levels[i]||i===this.hero||this.activeSkills.length<2)){this.levels[i]++;if(isWeapon(i))this.upgradeEffect(items[i].name,this.levels[i],kitColors[i])}
  this.choices=[];this.sound(650)
  }
  upgradeEffect(name:string,rank:number,color:number){
@@ -158,25 +185,28 @@ export class Game{
  if(this.upgradeRings.length>=24)return
  this.upgradeRings.push({x:point.x,y:point.y,until:this.t+duration,rank,color})
  }
- // Weapons enter the build from kills. Even levels only upgrade owned weapons.
- dropKit(e:Bot){
-  const rules=balance.sortie
-  const held=(i:number)=>this.levels[i]+this.pickups.filter(p=>p.id===i).length
-  const due=rules.weaponTimes[this.weaponDrops]
-  if(due!==undefined&&this.t>=due&&this.kills>=1+this.weaponDrops*2){
-   const pool=W.map((_,i)=>i).filter(i=>!held(i)&&canEquipWeapon(this.hero,i))
-   if(pool.length){
-    // Give each profession an opening where its own attacks remain legible.
-    const support=this.weaponDrops<2?pool.filter(i=>i>=3):[]
-    const id=pick(support.length?support:pool)
-    this.spawnKit(id,e)
-    this.weaponDrops++
-    return
-   }
-   this.weaponDrops=rules.weaponTimes.length
+ // One signature, two player-selected active skills and six dropped passives.
+ get activeSkills(){return weaponIds(this.hero).slice(1).filter(i=>this.levels[i]>0)}
+ get canTrain(){
+  return this.levels[this.hero]<3||this.activeSkills.length<2||this.activeSkills.some(id=>this.levels[id]<3)
+ }
+ private attackCards(){
+  const owned=this.activeSkills
+  const pool=weaponIds(this.hero).filter(id=>this.levels[id]<3&&(this.levels[id]||owned.length<2))
+  const cards:number[]=[]
+  const add=(fn:(id:number)=>boolean)=>{
+   const group=pool.filter(id=>fn(id)&&!cards.includes(id))
+   if(group.length)cards.push(pick(group))
   }
+  add(id=>id===this.hero)
+  add(id=>id>=12)
+  add(id=>id>=3&&id<6)
+  while(cards.length<3&&cards.length<pool.length)add(()=>true)
+  return cards
+ }
+ dropKit(e:Bot){
   if(this.t<this.nextPassive)return
-  this.nextPassive=this.t+rules.passiveInterval
+  this.nextPassive=this.t+balance.sortie.passiveInterval
   this.dropPassive(e)
  }
  dropPassive(p:Point){
@@ -193,11 +223,12 @@ export class Game{
    const p=this.pickups[i],distance=Math.sqrt(dist(this,p)),age=this.t-p.born
    if(distance<33){
     this.pickups.splice(i,1)
+    if(isWeapon(p.id))continue
     const rank=this.levels[p.id]=Math.min(items[p.id].max,this.levels[p.id]+1)
     this.ring(this,this.powerRank(rank),kitColors[p.id],.6)
-    this.msg((p.id<6?grades[W[p.id].rarity]+' 무기':'패시브')+' 획득 · '+items[p.id].name+' Lv.'+rank)
+    this.msg('패시브'+' 획득 · '+items[p.id].name+' Lv.'+rank)
     this.sound(760)
-   }else if(age>.25&&(distance<195||age>=(p.id<6?.65:balance.sortie.magnetDelay))){
+   }else if(age>.25&&(distance<195||age>=balance.sortie.magnetDelay)){
     const step=Math.min(1,dt*825/distance)
     p.x+=(this.x-p.x)*step;p.y+=(this.y-p.y)*step
    }
@@ -205,24 +236,36 @@ export class Game{
  }
  reward(chest=-1){
   if(chest>=0){
-   const evo=evolutions.find(e=>canEquipWeapon(this.hero,e.weapon)&&chest>=e.minute&&!this.evolutions.has(e.weapon)&&this.levels[e.weapon]>=W[e.weapon].max&&this.levels[6+e.passive])
+   const evo=evolutions.find(e=>weaponIds(this.hero).includes(e.weapon)&&chest>=e.minute&&!this.evolutions.has(e.weapon)&&this.levels[e.weapon]>=items[e.weapon].max&&this.levels[6+e.passive])
    if(evo){
     this.evolutions.add(evo.weapon);this.ring(this,6,0xffb536,.88);this.msg('진화 완료 · '+evo.name);this.sound(990)
     this.fx.push({x:this.x,y:this.y,w:800,c:0xffd252,a:0,life:.35})
    }else if(chest>0||!this.dropPassive(this)){this.gold+=15;this.msg('상자 · 15 G')}
    return
   }
-  if(this.lv%2)this.choices=this.circuit.offers()
+  if(this.lv%2||!this.canTrain)this.choices=this.circuit.offers(this.bonusChoice)
   else{
-   const pool=W.map((_,i)=>i).filter(i=>this.levels[i]>0&&this.levels[i]<W[i].max&&canEquipWeapon(this.hero,i))
-   // Give each pilot a reliable path to their signature weapon before the
-   // first boss. The second card and all later selections stay random.
-   const starter=pool.indexOf(heroes[this.hero].weapon)
-   if(this.lv<=4&&starter>=0)this.choices.push(pool.splice(starter,1)[0])
-   while(pool.length&&this.choices.length<2)this.choices.push(pool.splice(Math.floor(rand()*pool.length),1)[0])
+   this.choices=this.attackCards()
+   // A last upgrade never forces the player into a one-card choice.
+   if(this.choices.length<2)this.choices.push(...this.circuit.offers(false,2))
   }
   if(!this.choices.length){this.gold+=20;this.msg('강화 완료 · 20 G');return}
   if(this.auto)this.choose(this.choices[0])
+ }
+ dropGem(p:Point){
+  // Rotate the overflow through the pool. A single unreachable gem must not
+  // swallow the experience from every subsequent kill in a crowded arena.
+  if(this.drops.length>=350){
+   for(let n=0;n<this.drops.length;n++){
+    this.nextGem=(this.nextGem+1)%this.drops.length
+    const gem=this.drops[this.nextGem]
+    if(gem.chest>=0)continue
+    gem.value+=GEM_XP
+    if(dist(gem,this)>195**2){gem.x=p.x;gem.y=p.y}
+    return
+   }
+  }
+  this.drops.push({x:p.x,y:p.y,value:GEM_XP,chest:-1})
  }
  collectGems(){
  let total=0
@@ -234,7 +277,7 @@ export class Game{
  this.xp+=total
  if(total)this.msg('전역 보석 회수 · XP +'+total)
  }
- hurt(d:number){this.circuit.hurt(d*Math.sqrt(this.threat))}
+ hurt(d:number){return this.circuit.hurt(d*Math.sqrt(this.threat))}
  updateRelay(dt:number){
   if(this.discharge&&this.t-this.discharge.born>.85)this.discharge=undefined
   if(this.target||this.campaignMode||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
@@ -273,14 +316,20 @@ export class Game{
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
  this.t=Math.min(RUN_LIMIT_SECONDS,this.t+dt);if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
- let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+this.powerRank(l[8])*.08+(this.hero===1?.2:0)+bonus(3,this.upgrades[3]||0)/100)*dt/(Math.hypot(dx,dy)||1)
+ let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+tuning.speed[l[8]]+(this.hero===1?.08:0))*dt/(Math.hypot(dx,dy)||1)
  this.moving=!!(dx||dy);if(dx)this.facing=dx>0?-1:1
- this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(this.powerRank(l[11])*.3*dt)
+ this.x+=dx*s;this.y+=dy*s;if(l[11])this.circuit.heal(tuning.recovery[l[11]]*dt)
+ this.circuit.fieldTime=this.t
+ if(this.discovery&&this.circuit.profile.seconds+this.t+1e-7>=this.discovery.seconds){
+  const first=this.discovery.id
+  this.highlight={first,name:fieldSkills[first].name,until:this.t+2.5}
+  this.discovery=nextDiscovery(this.circuit.profile,this.t)
+ }
  this.updateRelay(dt)
  this.wave()
  const leader=this.boss
  if(this.stage&&this.t>=this.droneShot&&this.t>=45&&!leader){
- const source=this.enemies.find(e=>e.id===1||e.id===8)
+ const source=this.enemies.find(e=>(e.id===1||e.id===8)&&this.inSight(e))
  if(source){
  for(let k=-1;k<=1;k++){
  const a=angle(source,this)+k*.24
@@ -296,13 +345,16 @@ export class Game{
  if(this.grid.size>250)this.grid.clear()
  let nearest:Bot|undefined,best=Infinity
  for(let e of this.enemies){
- let id=e.id,def=E[id],a=angle(e,this),d=dist(this,e),v=def.speed*dt*this.circuit.status(e,dt)
- if(d>1100**2&&!e.guardian?.cast){e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
+ let id=e.id,def=E[id],a=angle(e,this),d=dist(this,e),v=def.speed*dt*this.circuit.status(e,dt)*(id<8?1.12+.05*Math.min(3,this.t/90):1)
+ if(d>1100**2&&!e.guardian?.cast){if(id<8)e.readyAt=Infinity;e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
  if(e===leader&&e.guardian&&e.hp>0){
   const locked=e.guardian.tick(e,this,{x:dx,y:dy},this.t,!this.relay,n=>this.hurt(n),this.sound)
   d=dist(this,e)
   if(locked||d<82**2)v=0
-  else if(d>252**2)v=Math.max(v,dt*Math.min(390,160+(Math.sqrt(d)-252)*1.8))
+  else{
+   const chase=this.hero===0?130:213
+   if(d>chase**2)v=Math.max(v,dt*Math.min(390,169+(Math.sqrt(d)-chase)*1.85))
+  }
  }
  if(id===4){
  e.dash-=dt
@@ -317,23 +369,20 @@ export class Game{
  let other=bucket[bucket.length-1]
  if(!e.guardian?.cast&&other&&d<340**2&&dist(other,e)<400){let b=angle(other,e);e.x+=Math.cos(b)*dt*48;e.y+=Math.sin(b)*dt*48}
  bucket.push(e)
- if(d<best&&e.hp>0){best=d;nearest=e}
- if(d<(def.size+11)**2&&!(e===leader&&e.guardian?.cast)){this.hurt(id===10?38:id>=8?19:id===5?16:9);if(id===5&&!this.idle)e.hp=0}
+ if(e.readyAt===Infinity&&this.inSight(e))e.readyAt=this.t+.4
+ if(d<best&&e.hp>0&&this.canHit(e)){best=d;nearest=e}
+ if(d<(def.size+11)**2&&!(e===leader&&e.guardian?.cast)){this.hurt(id===10?38:id>=8?19:id===5?17:10);if(id===5&&!this.idle)e.hp=0}
  }
  if(!this.idle)this.circuit.update(dt,nearest)
  if(!this.idle&&nearest)this.attack(dt,nearest)
- if(!this.idle)this.signature.advance(this,dt)
+ else if(!this.idle&&this.zones.length)this.expireZones(dt)
+ if(!this.idle){this.signature.advance(this,dt);this.field.advance(this,dt)}
  for(let i=this.enemies.length-1;i>=0;i--){
  let e=this.enemies[i];if(e.hp>0)continue
  this.kills++;if(!this.target&&e.id<8)this.dropKit(e);this.circuit.death(e);if(e.id===8)this.elite++;if(e.id===9)this.bossKills++;this.gold+=e.id>=8?30:this.kills%75===0?1:0
  if(e.id===10){if(this.hp>0){this.won=true;this.gold+=300}}
  else if(e.id>=8)this.drops.push({x:e.x,y:e.y,chest:e.id===9?e.minute:0,value:0})
- else if(this.drops.length<350)this.drops.push({x:e.x,y:e.y,value:GEM_XP,chest:-1})
- else {
- const gem=this.drops.find(drop=>drop.chest<0)
- if(gem){gem.value+=GEM_XP;if(dist(gem,this)>550**2){gem.x=e.x;gem.y=e.y}}
- else this.drops.push({x:e.x,y:e.y,value:GEM_XP,chest:-1})
- }
+ else this.dropGem(e)
  for(let j=0;j<3&&this.fx.length<240;j++)this.fx.push({x:e.x,y:e.y,a:rand()*6.28,w:8,c:0xff815b,life:.18})
  this.enemies[i]=this.enemies[this.enemies.length-1];this.enemies.pop()
  }
@@ -341,41 +390,52 @@ export class Game{
  for(let i=this.drops.length-1;i>=0;i--){
  let g=this.drops[i],d=dist(g,this)
  if(d<24**2){this.drops.splice(i,1);if(g.chest>=0){this.reward(g.chest);break}this.xp+=g.value}
- else if(d<(100*(1+(this.circuit.v.magnet||0)/100+this.powerRank(l[9])*.25+bonus(4,this.upgrades[4]||0)/100))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
+ else if(d<(100*(1+(this.circuit.v.magnet||0)/100+tuning.magnet[l[9]]))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
  }
- if(!this.choices.length&&this.xp>=this.need&&this.t>=this.nextLevelAt&&!(this.lv===1&&this.pickups.some(p=>p.id<6))){this.nextLevelAt=this.t+balance.sortie.levelInterval;this.xp-=this.need;this.lv++;if(this.lv%5===0)this.collectGems();this.reward()}
+ if(!this.choices.length&&this.xp>=this.need&&this.t>=this.nextLevelAt){this.nextLevelAt=this.t+balance.sortie.levelInterval;this.xp-=this.need;this.lv++;if(this.lv%5===0)this.collectGems();this.reward()}
  for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
  }
  attack(dt:number,first:Bot,fire=true){
- const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+.1*l[6]+bonus(0,this.upgrades[0]||0)/100,cool=Math.max(.38,(1-.05*l[7])*(this.hero===2?.85:1)*(1-this.circuit.haste/100))
+ const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+(this.campaignMode?bonus(0,this.upgrades[0]||0)/100:tuning.power[this.levels[6]]),cool=Math.max(.38,(1-(this.campaignMode?0:tuning.cooldown[this.levels[7]]))*(this.hero===2?.85:1)*(1-this.circuit.haste/100))/(1+bonus(3,this.upgrades[3]||0)/100)
  let damage=(i:number)=>weaponPower(i,l[i],this.weaponScale,v.pierce||0)*mult
  let hit=(e:Bot,d:number,id:number)=>this.circuit.hit(e,d,weaponKinds[id])
  this.signature.update(this,dt,first,fire,cool,damage)
+ if(!this.campaignMode&&fire)this.field.fire(this,dt,first,cool,damage)
  for(let kind=3;kind<6;kind++){
  if(!l[kind]||(this.cd[kind]-=dt)>0||!fire)continue
- this.cd[kind]=attackInterval(kind,l[kind],cool)
+ const spec=tuning.placement[kind-3]
+ const remaining=!this.campaignMode&&kind===4?tuning.maxMines-this.zones.filter(z=>z.kind===4).length:3
+ if(remaining<=0)continue
+ this.cd[kind]=attackInterval(kind,l[kind],cool)*(this.campaignMode?1:spec.interval)
  const enhanced=this.evolutions.has(kind)
  let center:Point=kind===4?this:first
  if(kind===5){
  let max=0
- for(let cells of this.grid.values())if(cells.length>max){max=cells.length;center=cells[0]}
+ for(let cells of this.grid.values())if(cells.length>max&&cells[0]&&this.canHit(cells[0])){max=cells.length;center=cells[0]}
  }
- const count=enhanced&&kind!==3?3:1
+ const count=enhanced&&kind!==3?Math.min(3,remaining):1
+ const hitSet=count>1&&!this.campaignMode?new Set<Bot>():undefined
  for(let j=0;j<count;j++){
- const target=kind===5&&j?pick(this.enemies):center
- this.zones.push({kind,x:target.x+(kind===4?(j-1)*70*(count>1?1:0):0),y:target.y,
- time:kind===3?(enhanced?2.4:.85):kind===4?8:.6,
- r:(kind===3?155:kind===4?(enhanced?125:78):118)*this.range,pulse:0})
+ const target=kind===5&&j?pick(this.enemies.filter(e=>this.canHit(e)))||center:center
+ this.zones.push({kind,x:target.x+(kind===4?(j-(count-1)/2)*70:0),y:target.y,
+ time:kind===3?(enhanced?1.65:.75):kind===4?5:.58,
+ hit:hitSet,r:this.campaignMode?(kind===3?155:kind===4?78:118)*this.range:(enhanced?spec.evolved:spec.radius)*Math.min(tuning.placementRangeCap,this.range),pulse:0})
  }
  }
+ this.expireZones(dt,damage,hit)
+ }
+ private expireZones(dt:number,damage?:(id:number)=>number,hit?:(e:Bot,d:number,id:number)=>void){
  for(let j=this.zones.length-1;j>=0;j--){
  const z=this.zones[j];z.time-=dt;z.pulse-=dt
- if(z.kind===4&&z.time>0&&this.enemies.some(e=>dist(z,e)<48**2))z.time=0
- if(z.kind===3||z.time<=0){
- for(const e of this.enemies)if(dist(z,e)<z.r*z.r){
+ if(z.kind===4&&z.time>0&&this.enemies.some(e=>dist(z,e)<48**2&&this.canHit(e)))z.time=0
+ if(damage&&hit&&(z.kind===3||z.time<=0)){
+ const spec=tuning.placement[z.kind-3],power=damage(z.kind)*(this.campaignMode?1:spec.power)
+ let targets=0
+ for(const e of this.enemies)if(e.hp>0&&dist(z,e)<z.r*z.r&&this.canHit(e)&&!z.hit?.has(e)){
+ if(!this.campaignMode&&targets++>=spec.targets)break
  if(z.kind===3&&e.id<8){e.x+=(z.x-e.x)*dt*3;e.y+=(z.y-e.y)*dt*3}
- if(z.time<=0)hit(e,damage(z.kind),z.kind)
- else if(z.pulse<=0&&this.evolutions.has(3))hit(e,damage(3)*.23,3)
+ if(z.time<=0){hit(e,power,z.kind);z.hit?.add(e)}
+ else if(z.pulse<=0&&this.evolutions.has(3))hit(e,power*.15,3)
  }
  if(z.pulse<=0)z.pulse=.22
  }
@@ -387,6 +447,21 @@ export class Game{
  this.zones.splice(j,1)
  }
  }
+ }
+ private paintEnemy(e:Bot){
+ let n=E[e.id].size*(e.id===0?4.2:e.id<8?3.15:2.85)
+ if(e.id>=8){
+  const width=Math.max(n,42)
+  draw(-1,e.x,e.y-n*.58,width,7,0x191732)
+  const hp=Math.max(0,e.hp/e.max)
+  draw(-1,e.x-width*(1-hp)/2,e.y-n*.58,width*hp,4,e.id===10?0xff6587:0xffc445)
+ }
+ if(e.id===4){
+ if(e.dash<1.25&&e.dash>.55)draw(-1,e.x+Math.cos(e.dir)*145,e.y+Math.sin(e.dir)*145,290,n*.7,0xff3355,e.dir,.38)
+ }
+ const shade=e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff
+ if(e.id>=9)bossField.actor(e,n,shade,this.t,this.x,e.guardian?.cast)
+ else draw(e.id===0?-4:e.id,e.x,e.y,n,n,shade,Math.sin(this.t*5+e.y)*.11)
  }
  paint(){
  begin(this.x,this.y,this.mission.chapter)
@@ -404,23 +479,9 @@ export class Game{
  draw(13,x,y,scale>1?22:34)
  }else draw(12,g.x,g.y,g.value>1?20:14,g.value>1?24:18,g.value>1?0x97ff52:0x30efee)
  const leader=this.boss,cast=leader?.guardian?.cast
- if(cast)bossField.ground(cast,this.t)
- for(let e of this.enemies){
- let n=E[e.id].size*(e.id===0?4.2:e.id<8?3.15:2.85)
- if(e.id>=8){
-  const width=Math.max(n,42)
-  draw(-1,e.x,e.y-n*.58,width,7,0x191732)
-  const hp=Math.max(0,e.hp/e.max)
-  draw(-1,e.x-width*(1-hp)/2,e.y-n*.58,width*hp,4,e.id===10?0xff6587:0xffc445)
- }
- if(e.id===4){
- if(e.dash<1.25&&e.dash>.55)draw(-1,e.x+Math.cos(e.dir)*145,e.y+Math.sin(e.dir)*145,290,n*.7,0xff3355,e.dir,.38)
- }
- const shade=e.stop>this.t?0x65ffff:e.burn>this.t?0xffaa55:e.venom>this.t?0x88ff88:e.flash>this.t?0xff8877:0xffffff
- if(e.id>=9)bossField.actor(e,n,shade,this.t,this.x,e.guardian?.cast)
- else draw(e.id===0?-4:e.id,e.x,e.y,n,n,shade,Math.sin(this.t*5+e.y)*.11)
- }
- signatureField.paint(this)
+ for(const e of this.enemies)if(e.id<8)this.paintEnemy(e)
+ signatureField.paint(this,cast ? .49 : leader ? .73 : 1)
+ this.circuit.paint()
  for(const r of this.upgradeRings){
  const remaining=r.until-this.t,size=(r.rank===6?216:r.rank===5?154:92)*(1-Math.min(.65,remaining*.8))
  draw(16,r.x,r.y,size,size,r.color,this.t,Math.min(1,remaining*7))
@@ -438,7 +499,7 @@ export class Game{
  draw(bolt?Art.Bolt:Art.Spark,f.x,f.y,f.w,bolt?23:9,f.c,f.a,alpha)
  if(bolt)draw(Art.Bolt,f.x,f.y,f.w,10,0xffffff,f.a,alpha)
  }
- for(const p of this.bursts)lootBeam(p.x,p.y,this.t-p.born,kitColors[p.id],W[p.id]?.rarity??0)
+ for(const p of this.bursts)lootBeam(p.x,p.y,this.t-p.born,kitColors[p.id],isWeapon(p.id)?tool(p.id).rarity:0)
  for(const p of this.pickups){
   const y=p.y+Math.sin(this.t*6)*4
   draw(16,p.x,y,68,68,kitColors[p.id],this.t*2)
@@ -446,10 +507,14 @@ export class Game{
  }
  if(this.relay)powerField.guide(this.relay,this,this.t)
  if(this.discharge)powerField.flash(this.discharge,this.t)
+ // Keep lethal warnings and bosses readable even when all skills overlap.
+ if(cast)bossField.ground(cast,this.t)
+ for(const e of this.enemies)if(e.id>=8&&e!==leader)this.paintEnemy(e)
+ if(leader)this.paintEnemy(leader)
  if(cast)bossField.front(cast,this.t)
  if(leader&&!this.relay)bossField.indicator(leader,this,this.mission.chapter,view)
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
- this.circuit.paint();signatureField.hero(this)
+ signatureField.hero(this)
  draw(-1,this.x,this.y+43,66,8,0x070917);draw(-1,this.x-33+33*this.hp/this.max,this.y+43,66*this.hp/this.max,5,0x48ffb7)
  end()
  }

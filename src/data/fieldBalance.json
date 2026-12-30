@@ -1,0 +1,17 @@
+{
+ "power":[0,0.08,0.16,0.24],
+ "cooldown":[0,0.04,0.08,0.12],
+ "speed":[0,0.06,0.12,0.18],
+ "magnet":[0,0.2,0.5,0.85],
+ "reach":[0,0.06,0.12,0.18],
+ "recovery":[0,0.12,0.3,0.55],
+ "placement":[
+  {"radius":83,"evolved":89,"power":0.72,"interval":1.08,"targets":10},
+  {"radius":49,"evolved":59,"power":0.78,"interval":1.25,"targets":7},
+  {"radius":65,"evolved":75,"power":0.87,"interval":1,"targets":9}
+ ],
+ "placementRangeCap":1.24,
+ "maxMines":6,
+ "bossStreak":{"step":15,"limit":3},
+ "hpByClass":[1.65,1.95,1.7,1.35,1.35,1.85,1.62,1.23,2.2,2.55,0.88]
+}

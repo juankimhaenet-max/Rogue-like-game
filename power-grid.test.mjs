@@ -67,11 +67,16 @@ const campaign=new Game(initial().up,()=>{},0,0,initial(),true)
 campaign.t=45;campaign.updateRelay(dt);assert(!campaign.relay)
 console.log('900 paths at base speed, longest per chapter (s)',times.join(', '),'· preview, expiry, fake, order, knockback, replay and idle isolation OK')
 
-// Play a complete Easy sortie in each district with level 5 training and no invulnerability.
+// Play a complete Easy sortie in each district with an endgame equipment fixture and no invulnerability.
 for(let chapter=0;chapter<10;chapter++){
  const s=initial(),cuts=[],hero=chapter%3
  s.run.cleared=s.run.best=chapter*30+29
- s.up.fill(5)
+ // The ten districts test attainable post-progression builds, without idle boosts.
+ s.seconds=4000;s.crew[hero].lv=20
+ for(let k=0;k<8;k++){
+  const piece=mod.exports.give(s,k*6+(k+1)%6,5)
+  piece.lv=26;s.load[k]=piece.uid
+ }
  const session=new Game(s.up,()=>{},hero,0,s)
  session.auto=true
  let boss=false

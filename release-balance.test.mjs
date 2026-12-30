@@ -25,8 +25,11 @@ for(let tier=0;tier<3;tier++)for(let pilot=0;pilot<3;pilot++){
  s.run.pilot=pilot
  if(tier){
   s.run.xp=tier===1?25000:150000
-  for(let i=0;i<8;i++)s.load[i]=m.give(s,i*6+pilot,2*tier).uid
-  s.up.fill(2*tier)
+  for(let i=0;i<8;i++){
+   const piece=m.give(s,i*6+pilot,2*tier)
+   piece.lv=5*tier;s.load[i]=piece.uid
+  }
+  s.up.fill(8*tier)
   s.crew[pilot].lv=tier*8
   s.run.skills=[0,16,18];s.run.research.fill(tier===1?100:250)
  }
@@ -34,6 +37,7 @@ for(let tier=0;tier<3;tier++)for(let pilot=0;pilot<3;pilot++){
   m.advance(s,.25)
   if(s.run.stuck)break
  }
+ if(tier===0)assert(s.run.cleared>=9&&s.run.cleared<20)
  if(tier===2)assert.equal(s.run.cleared,300)
  if(tier===1)assert(s.run.cleared>=240&&s.run.cleared<300)
  console.log({tier,pilot,cleared:s.run.cleared,seconds:s.run.seconds,level:m.status(s).lv})

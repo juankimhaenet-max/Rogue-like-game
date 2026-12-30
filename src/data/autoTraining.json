@@ -1,0 +1,8 @@
+[
+ {"name":"공격력","unit":"%","price":25,"step":20,"gain":4,"late":135,"icon":"keyboard"},
+ {"name":"최대 체력","unit":"","price":20,"step":16,"gain":10,"late":345,"icon":"heart"},
+ {"name":"골드 수급","unit":"%","price":45,"step":23,"gain":8,"late":240,"icon":"coins"},
+ {"name":"공격 속도","unit":"%","price":50,"step":27,"gain":2.5,"late":55,"icon":"clock"},
+ {"name":"보스 피해","unit":"%","price":60,"step":30,"gain":5,"late":125,"icon":"bolt"},
+ {"name":"피해 감소","unit":"%","price":35,"step":24,"gain":2,"late":33,"icon":"shield"}
+]

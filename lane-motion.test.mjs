@@ -15,7 +15,7 @@ function fight(pilot,weapon=-1,stage=4){
 }
 // The opening special often shares a tick with a basic attack. It needs one unambiguous pose,
 // and the next two attacks should swing in opposite directions without changing the combat clock.
-for(const [hero,first,next,third,hp] of [[0,66,99,132,352.6],[1,50,81,112,394.2],[2,44,94,144,353.9]]){
+for(const [hero,first,next,third,hp] of [[0,71,104,137,740.6],[1,53,84,115,784.19],[2,47,97,147,736.62]]){
  const f=fight(hero),g=f.g
  for(let i=1;i<first;i++)f.tick(dt)
  assert(!f.strike)
@@ -36,7 +36,7 @@ for(const [hero,first,next,third,hp] of [[0,66,99,132,352.6],[1,50,81,112,394.2]
  assert.equal(f.strike.at,g.t)
  assert.notEqual(f.strike.reverse,second.reverse)
 }
-for(const [hero,weapon] of [[0,1],[1,0],[2,1],[2,5]]){
+for(const [hero,weapon] of [[0,3],[1,4],[2,3],[2,5]]){
  const f=fight(hero,weapon)
  for(let i=0;i<130&&!f.strike;i++)f.tick(dt)
  assert.equal(f.strike?.weapon,hero,'a signature should take precedence over a simultaneous equipped weapon')
@@ -48,7 +48,7 @@ for(const weapon of [3,4,5]){
  for(let i=0;i<180&&!f.g.fx.some(effect=>effect.blast);i++)f.tick(dt)
  assert.equal(f.g.fx.filter(effect=>effect.blast).length,1,'one readable lane impact per area weapon')
  assert.equal(f.g.fx.find(effect=>effect.blast).tool,weapon,'even a mine consumed on placement must leave a weapon-specific impact')
- assert(f.g.enemies[0].hp<390)
+ assert(f.g.enemies[0].hp<f.g.enemies[0].max)
 }
 // Fire and venom tick every simulation frame. They must not obscure the simultaneous
 // weapon impact or continuously restart the monster's white contact flash.

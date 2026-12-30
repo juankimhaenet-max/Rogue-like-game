@@ -169,3 +169,34 @@ for(let chapter=0;chapter<10;chapter++){
 }
 assert(!encounter(initial()).technique)
 console.log('Passed prediction, tracking lock, phase changes, pause, death, relay priority, seek, weakening and retry')
+
+// Multiple hits in the same pattern share one multiplier. A fully dodged
+// pattern ends the chain. The idle boss and mid-boss rules stay independent.
+for(const id of [9,10]){
+ const brain=new GuardianBrain(0),boss={x:180,y:0,id,hp:100,max:100}
+ const pattern=(hit=true,avoid=false)=>{
+  let t=brain.next+.1
+  const previous=brain.danger
+  const damage=[]
+  for(let frame=0;frame<300;frame++,t+=dt){
+   const pos=avoid&&frame?{x:0,y:600}:zero
+   brain.tick(boss,pos,zero,t,frame===0,n=>{damage.push(n);return hit},noop)
+   if(!brain.cast)break
+   assert.equal(brain.danger,previous)
+  }
+  return damage
+ }
+ for(const count of [1,2,3,3,3]){
+  const danger=brain.danger,index=brain.index
+  const raw=bossSkills[0][index%2].damage
+  const hits=pattern()
+  assert(hits.length)
+  assert(hits.every(n=>n===Math.round(raw*(id===9?.64:1+danger/100))))
+  assert.equal(brain.danger,id===9?0:15*count)
+ }
+ assert.equal(pattern(true,true).length,0)
+ assert.equal(brain.danger,0)
+ pattern()
+ pattern(false)
+ assert.equal(brain.danger,0)
+}

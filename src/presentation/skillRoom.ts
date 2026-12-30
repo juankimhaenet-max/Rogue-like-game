@@ -16,9 +16,9 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
  panel.className='skill-room rush-panel'
  const pilot=heroes[hero]
  panel.innerHTML=`<article>
- ${menuHeader('skills','스킬',pilot.name+' · '+pilot.job+' / 자동 전투')}
- <nav class="skill-links"><button aria-pressed="true">편성</button><button>특성</button><button>스킬 도감</button><button>진화</button></nav>
- <div class="sr-line"><b>주 무기</b><button id="sr-reset">${pilot.name} 기본 무기</button></div>
+ ${menuHeader('skills','스킬',pilot.name+' · 훈련과 편성은 자동 전투 전용')}
+ <nav class="skill-links"><button aria-pressed="true">자동 편성</button><button>출격 특성</button><button>스킬 도감</button><button>진화</button></nav>
+ <div class="sr-line"><b>주 무기 · 자동 전투</b><button id="sr-reset">${pilot.name} 기본 무기</button></div>
  <div class="sr-arms"></div><div class="sr-info"></div>
  <div class="sr-line"><b>자동 스킬 <em></em></b><button id="sr-sort">높은 레벨로 편성</button></div>
  <div class="sr-set"></div>
@@ -57,8 +57,8 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
   points=r.research[r.trainingTarget]
   countdown()
   const w=weaponOf(s)
-  el('.sr-arms').innerHTML=weapons.map((d,i)=>'<button aria-label="'+d.name+'" aria-pressed="'+(w===i)+'" '+(canEquipWeapon(hero,i)?'':'disabled')+'>'+ability(i)+'</button>').join('')
-  el('.sr-info').innerHTML='<b>'+weapons[w].name+'</b><span>'+(hero===2&&w===1?'물감을 멀리 쏴요. 근접 타격은 없어요.':weapons[w].desc)+'</span>'
+  el('.sr-arms').innerHTML=weapons.map((d,i)=>'<button title="'+(i<3?heroes[i].name+' 전용':d.name)+'" aria-label="'+d.name+'" aria-pressed="'+(w===i)+'" '+(canEquipWeapon(hero,i)?'':'disabled')+'>'+ability(i)+'</button>').join('')
+  el('.sr-info').innerHTML='<b>'+weapons[w].name+'</b><span>'+(w===hero?pilot.name+' 전용 · ':'')+weapons[w].desc+'</span>'
   const equipped=slotted(r)
   el('.sr-line em').textContent=equipped.length+'/3'
   el('.sr-set').innerHTML=Array.from({length:3},(_,k)=>{
@@ -104,7 +104,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
    else {pending=pending===i?-1:i;draw()}
   })
  }
- function arm(i:number){r.primary[hero]=r.weapon=i;save();draw('주 무기를 변경했어요')}
+ function arm(i:number){if(i!==-1&&!canEquipWeapon(hero,i))return;r.primary[hero]=r.weapon=i;save();draw('주 무기를 변경했어요')}
  function equip(ids:number[]){r.skills=ids;pending=-1;save();draw('자동 전투에 적용했어요')}
  el('#sr-reset').onclick=()=>arm(-1)
  el('#sr-sort').onclick=()=>equip(available.slice(0,3))

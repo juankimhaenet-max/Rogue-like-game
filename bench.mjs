@@ -13,7 +13,13 @@ await page.waitForFunction(()=>window.benchmark)
 console.log(browser.version(),await page.evaluate(()=>{let gl=document.querySelector("main>canvas").getContext("webgl2")||document.querySelector("main>canvas").getContext("webgl");return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}))
 for(let n of (process.argv.length>2?process.argv.slice(2).map(Number):[500,100,300,1000]))for(let idle of process.env.COMBAT_ONLY?[false]:[false,true]){
 let result=await page.evaluate(async({n,idle})=>{
-let g=window.benchmark(n,idle);if(!idle)for(const i of [16,16,15,17,17,18,29,29,32,22,22,24,19,19,12,33,33,14,2,2,9,1,1,8])g.circuit.take(i)
+const g=window.benchmark(n,idle)
+if(!idle){
+ // Stress a late save with a full draft. All skills still respect prerequisites.
+ g.circuit.profile.seconds=4000
+ const draft=[16,16,16,15,17,17,17,18,29,29,32,22,22,24,19,19,12,33,33,14,2,2,9,1,1,8]
+ for(const i of draft)if(!g.circuit.take(i))throw Error('Invalid benchmark build at skill '+i)
+}
 let minimum=Infinity,maximum=0,frames=[],start=performance.now(),last=start,acc=0,t0=0,k=0,sim=0
 return new Promise(resolve=>{function run(){
 let now=performance.now(),dt=now-last;last=now;acc+=Math.min(dt,250)

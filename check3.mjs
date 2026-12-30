@@ -51,37 +51,38 @@ assert.deepEqual(m.migrate(JSON.stringify(p)),p)
 console.log('3-4..10 model pass')
 for(const d of m.skills){
  const g=new m.Game([0,0,0,0,0,0],()=>{})
- const b=g.circuit
+ const b=g.circuit;b.fieldTime=4000
  if(d.requires>=0)b.take(d.requires)
  assert(b.take(d.id));assert(b.v[d.stat]>0)
- while(b.take(d.id)){} assert(!b.offers().includes(d.id+12))
+ while(b.take(d.id)){} assert(!b.offers().includes(d.id+m.skillOffset))
 }
 for(const h of m.heroes){
  const g=new m.Game([0,0,0],()=>{},h.id);g.auto=true
  for(let i=0;i<1800;i++)g.tick(1/60,1,0)
  assert(g.kills>0,h.name)
 }
-const t=new m.Game([0,0,0],()=>{});t.circuit.take(26);t.hurt(300);assert(t.hp>0);t.inv=0;t.hurt(300);assert(t.hp<=0)
+const t=new m.Game([0,0,0],()=>{});t.circuit.fieldTime=4000;t.circuit.take(26);t.hurt(300);assert(t.hp>0);t.inv=0;t.hurt(300);assert(t.hp<=0)
 console.log('skill caps, heroes, revive pass')
 for(const d of m.gear){
  const p=m.initial(),g=m.give(p,d.id,6);p.load[d.slot]=g.uid;g.lv=35
  const game=new m.Game(p.up,()=>{},0,0,p)
- assert.deepEqual(game.circuit.v,m.calc(p,0))
+ assert.deepEqual(game.circuit.v,m.calc(p,0,'sortie'))
  game.target=20;game.god=game.auto=true
  for(let i=0;i<300;i++)game.tick(1/60,1,0)
  assert(game.kills&&Number.isFinite(game.hp),d.name)
 }
 for(const d of m.skills){
  const game=new m.Game([0,0,0],()=>{})
- if(d.requires>=0)game.choose(d.requires+12)
- game.choose(d.id+12)
+ game.circuit.fieldTime=4000
+ if(d.requires>=0)game.choose(d.requires+m.skillOffset)
+ game.choose(d.id+m.skillOffset)
  game.target=40;game.auto=true
  for(let i=0;i<360;i++)game.tick(1/60,1,0)
  assert(game.circuit.rank[d.id]&&Number.isFinite(game.hp)&&game.kills,d.name)
 }
 for(const [i,c] of m.combos.entries()){
  const game=new m.Game([0,0,0],()=>{})
- const b=game.circuit
+ const b=game.circuit;b.fieldTime=4000
  for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
  for(let rank=0;rank<5;rank++)b.take(c.a);b.take(c.b);assert(b.evo.has(i))
  game.target=60;game.auto=true;game.hp=30
@@ -91,7 +92,7 @@ for(const [i,c] of m.combos.entries()){
 console.log('live loadouts pass')
 for(let i=0;i<m.relics.length;i++){
  const p=m.initial();p.vault[i].lv=5;p.vault[i].rank=4;p.active=[i]
- const g=new m.Game(p.up,()=>{},0,0,p);g.target=36;g.auto=true;g.god=true
+ const g=new m.Game(p.up,()=>{},0,0,p,true);g.target=36;g.auto=true;g.god=true
  const key=Object.keys(m.relics[i].equip)[0]
  assert(g.circuit.v[key]>0)
  for(let j=0;j<240;j++)g.tick(1/60,1,0)
@@ -115,7 +116,8 @@ console.log('relic combat and atomic merge pass')
 // Check rules against specific observable effects, in addition to the loadout smoke cases.
 function encounter(ids=[]){
  const g=new m.Game([0,0,0,0,0,0],()=>{})
- for(const id of ids)g.choose(12+id)
+ g.circuit.fieldTime=4000
+ for(const id of ids)g.choose(m.skillOffset+id)
  g.spawn(0);g.spawn(0)
  for(const x of g.enemies){x.x=50;x.y=0;x.hp=x.max=20000}
  return g
@@ -135,7 +137,8 @@ function encounter(ids=[]){
  assert(!g.circuit.allowed(6))
  const e=g.enemies[0];g.attack(.02,e)
  assert(!g.shots.length&&g.signature.casts[0].kind==='smash'&&e.hp<20000)
- g.choose(1);g.attack(.02,e);assert(g.shots.some(p=>p.splash&&p.damage>0))
+ g.choose(1);g.attack(.02,e);assert(!g.levels[1]&&!g.shots.length)
+ const tint=new m.Game([],()=>{},1);tint.enemies=[e];tint.attack(.02,e);assert(tint.shots.some(p=>p.splash&&p.damage>0))
  const hp=e.hp
  for(let i=0;i<20;i++)g.circuit.hit(e,50)
  assert(hp-e.hp>1000)
@@ -178,7 +181,7 @@ console.log('5-minute waves and 2-minute boss deadline and global XP pickup pass
  for(let i=0;i<7;i++)g.choose(0)
  assert.equal(g.levels[0],3)
  assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5])
- for(let i=0;i<7;i++)g.choose(12+16)
+ for(let i=0;i<7;i++)g.choose(m.skillOffset+16)
  assert.equal(g.circuit.rank[16],3)
  assert.deepEqual(g.upgradeRings.map(r=>r.rank),[3,5,3,5])
 }

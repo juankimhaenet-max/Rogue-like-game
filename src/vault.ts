@@ -30,13 +30,13 @@ export function vault(s:Profile,save:()=>void,exit:()=>void){
  const equipped=s.active.includes(id),goal=s.focusRelic===id
  const complete=group.every(a=>s.vault[a.id].lv),pair=group.filter(a=>s.active.includes(a.id)).length>=2
  panel.innerHTML=`<article>
- ${menuHeader('vault','유물','복원 '+s.vault.filter(x=>x.lv).length+' / '+relics.length,s)}
+ ${menuHeader('vault','유물','자동 전투 전용 · 복원 '+s.vault.filter(x=>x.lv).length+' / '+relics.length,s)}
  <div class="vault-tools"><b>장착 유물 ${s.active.length}/3</b><button data-do="exit">복귀 ×</button></div>
  <div class="equipped">${Array.from({length:3},(_,slot)=>{
   const i=s.active[slot]
   return i===undefined?'<div>＋ 빈칸</div>':'<button data-slot="'+i+'">'+glyph(i)+'<span>'+relics[i].name+'<br>Lv.'+s.vault[i].lv+'</span></button>'
  }).join('')}</div>
- <button class="track" data-do="focus">${glyph(s.focusRelic)}<span>목표 · ${relics[s.focusRelic].name}</span><small>2분 생존 +1 다이아 · 승리 +1 ›</small></button>
+ <button class="track" data-do="focus">${glyph(s.focusRelic)}<span>목표 · ${relics[s.focusRelic].name}</span><small>출격 보상으로 복원 ›</small></button>
   <div class="collection">${relics.map((item,i)=>{
  const r=s.vault[i]
  return `<button data-id="${i}" data-owned="${!!r.lv}" class="${i===id?'selected':''} tier${item.grade}" aria-pressed="${i===id}">

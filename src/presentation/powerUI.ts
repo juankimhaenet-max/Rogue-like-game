@@ -21,7 +21,10 @@ export function cutMission(g:Game){
   const text=g.powerTarget?'자동 보스 '+targetName(g.powerTarget)+' · 최대 HP −'+g.bestCuts*perCut+'%'+(g.previousCuts>=g.relayCount?' 유지':''):'파밍 보상 획득'
   return '<div class="grid-guide cut-success">'+stationArt(g.mission.chapter)+'<div><strong>전원 차단! '+g.relayCount+'/'+cutLimit+'</strong><b>회복 20% · +35 G</b><span>'+text+'</span></div></div>'
  }
- if(!r)return g.location+'<div>'+g.objective+'</div>'
+ if(!r){
+  const danger=g.boss?.guardian?.danger
+  return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+g.objective+'</div>'
+ }
  const preview=g.t<r.start
  // In the mirror puzzle only the cable identifies the real switch.
  const mirror=r.spec.kind==='mirror'
@@ -67,11 +70,11 @@ export function powerDetails(r:Run){
  const stage=sector(r)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
  return '<h2>출격 · 서버 전원 차단</h2>'+
-  '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석을 모아 성장하고 5분간 생존하세요.<br>30초부터 장비 획득 · 최종 보스전 최대 2분</p>'+objectiveCard(r)+
+  '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 2분 · 30초부터 장비</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
   '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
-  '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 자동 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
+  '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>전원 차단마다 다음 스킬 선택지 +1. 로비 자동 강화와 유물은 출격에 적용되지 않아요.<br>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 자동 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
   cards.filter((_,i)=>i!==stage.chapter).join('')+'</details>'
 }
 export function powerTag(r:Run){

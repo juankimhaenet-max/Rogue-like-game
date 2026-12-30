@@ -5,6 +5,8 @@ import {gearLibrary,skillLibrary,evolutionLibrary} from './presentation/library'
 import weapons from './data/weapons.json'
 import {openDetail} from './presentation/dock'
 import {autoEquip} from './domain/autoEquip'
+import {allCombos,fieldSkills} from './domain/arsenal'
+import {availableCount} from './domain/discovery'
 import {traitText} from './domain/traits'
 import {basePower,level,rules} from './domain/campaign'
 import {dropWait} from './application/expedition'
@@ -41,7 +43,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  panel.classList.add('rush-panel')
  panel.dataset.room=String(tab)
  const skillSection=[4,6,7].includes(tab)
- const caption=skillSection?['특성 투자 '+s.tree.reduce((a,n)=>a+n,0)+'회','발견 '+s.known.length+' / '+skills.length,'스킬 조합 '+combos.length+'종'][[4,6,7].indexOf(tab)]:
+ const caption=skillSection?['특성 투자 '+s.tree.reduce((a,n)=>a+n,0)+'회','출격 해금 '+availableCount(s)+' / '+fieldSkills.length,'스킬 조합 '+allCombos.length+'종'][[4,6,7].indexOf(tab)]:
   tab===2?'합류한 대원 '+s.characters.length+' / '+heroes.length:tab===5?'수집 '+s.seen.length+' / '+gear.length:'보유 장비 '+s.bag.length+'개'
  panel.innerHTML='<article>'+menuHeader(skillSection?'skills':'equipment',tabs[tab],caption,s)+'<nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div><div class="note" role="status"></div></article>'
  const el=(name:string)=>panel.querySelector<HTMLElement>(name)!
@@ -174,11 +176,11 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  btn(worn?'해제':'장착',()=>{s.load=after.load;g.fresh=false;sheet=false;return d.name+(worn?' 해제 완료':' 장착 완료')},row).className='primary'
  btn(g.lock?'잠금 해제':'잠금',()=>{g.lock=!g.lock},row)
  btn('분해',()=>{if(confirm('강화분을 반환하고 '+d.name+'을 분해할까요?')){M.consume(s,[g],-2);uid=s.bag[0]?.uid}},row,!M.spare(s,g))
- text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음'))
+ text('<b>능력치 변화</b>　'+(fmt(delta)||'변화 없음')+'<br>출격 추가 피해 +'+M.fieldPower(s)+'% → +'+M.fieldPower(after)+'%')
  let max=g.lv
  while(max<cap&&s.gold>=M.price(max+1).gold-M.price(g.lv).gold&&s.alloy>=M.price(max+1).alloy-M.price(g.lv).alloy)max++
  const info=(n:number)=>{let a=M.price(n),b=M.price(g.lv);return (a.gold-b.gold)+' G · 다이아 '+(a.alloy-b.alloy)}
- text('강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · 초월 시 충격파')
+ text('출격 피해 · 5강까지 단계당 +0.75% / 이후 +0.25%<br>강화 한도 +'+cap+' · +5 또는 희귀부터 '+fmt(d.extra)+'<br>전설 고유 효과 ×1.5 · 초월 시 충격파')
  for(const n of [...new Set([Math.min(cap,g.lv+1),Math.min(cap,g.lv+5),max])])if(n>g.lv)btn('+'+n+(n===max?' 최대':'')+'　'+info(n)+'<br>'+fmt(M.itemStats({...g,lv:n})),()=>M.upgrade(s,g,n),side,n>max)
  btn('초기화 · '+M.price(g.lv).gold+' G / 다이아 '+M.price(g.lv).alloy+' 반환',()=>M.upgrade(s,g,0),side,!g.lv)
  const mat=M.materials(s,g)
@@ -227,7 +229,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   const title='<div><b>'+d.branch+' · '+fmt({[d.stat]:d.value})+'</b><small>'+s.tree[i]+' / '+d.max+'</small></div>'
   btn(ability(art[i]+12)+title+'<strong>'+(capped?'완료':locked?'선행 필요':(s.tree[i]+1)*100+' G')+'</strong>',()=>M.talent(s,i),list,(!s.runs&&!s.best)||capped||locked)
  })
- text('<h3>특성 배분</h3>각 계열의 첫 항목을 한 번 이상 강화하면 다음 항목이 열립니다. 대기 화면의 영구 강화는 초기화 대상에서 제외됩니다.<br>투자액 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G')
+ text('<h3>출격 특성</h3>직접 출격에만 적용돼요. 각 계열의 첫 특성을 강화하면 다음 특성이 열립니다. 자동 전투 강화는 유지됩니다.<br>투자액 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G')
  btn('전체 반환 및 재배분',()=>{if(confirm('특성 투자 골드를 모두 반환할까요?'))M.talent(s,-1)})
  }
  if(tab===5)gearLibrary(s,list,side)

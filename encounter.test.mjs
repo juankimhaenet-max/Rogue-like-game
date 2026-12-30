@@ -7,7 +7,7 @@ const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
 for(let i=0;i<6;i++){
- const s=m.initial();s.run.weapon=i
+ const s=m.initial();s.run.pilot=i<3?i:0;s.run.weapon=i
  const f=m.encounter(s)
  for(let t=0;t<60*70&&!s.run.cleared;t++)m.advance(s,1/60)
  assert.equal(s.run.cleared,1)
@@ -31,7 +31,7 @@ assert.equal(p.run.cleared,4)
 assert(f.retry>0)
 assert.equal(f.g.enemies[0].hp,f.g.enemies[0].max)
 const g=m.initial()
-g.run.weapon=2;g.load[0]=m.give(g,56,4).uid
+g.run.pilot=2;g.run.weapon=2;g.load[0]=m.give(g,56,4).uid
 const gun=m.encounter(g).g
 assert(!gun.levels[0]&&gun.levels[2]===3&&gun.levels[5]&&gun.circuit.v.cold)
 assert.equal(new Set(m.names.flatMap((_,i)=>[m.sprite(i,false,'red'),m.sprite(i,true,'red')])).size,20)

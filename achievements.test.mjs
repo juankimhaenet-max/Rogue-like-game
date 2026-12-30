@@ -73,7 +73,7 @@ try{
  assert.deepEqual(first.goals.claimed,second.goals.claimed)
  assert.equal(first.bag.length,second.bag.length)
  await tap('장비');await tap('대원');await tap('조립');await tap('장비 도감');await tap('장비창')
- await tap('자동 전투 스킬');await tap('특성');await tap('스킬 도감');await tap('진화');await tap('편성')
+ await tap('자동 전투 스킬');await tap('출격 특성');await tap('스킬 도감');await tap('진화');await tap('편성')
  await page.locator('.sr-train').waitFor()
  assert.deepEqual(errors,[])
  console.log('Achievement and navigation tests passed',page.url())
