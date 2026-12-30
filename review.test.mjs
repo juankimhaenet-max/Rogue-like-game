@@ -300,7 +300,7 @@ for(let rank=0;rank<m.maxRank;rank++){
   s.bag=Array.from({length:packed?403:3},(_,i)=>({uid:i+1,id:i%3,rank:4,lv:[2,5,3][i]||0,lock:false,fresh:false}))
   s.next=s.bag.length+1;s.load[0]=1;s.presets=[[],[3],[]];s.gold=2;s.alloy=4
   const t=m.migrate(m.encode(s))
-  assert.deepEqual([t.version,t.gold,t.alloy,t.smith.levels[0]],[6,92,13,5])
+  assert.deepEqual([t.version,t.gold,t.alloy,t.smith.levels[0]],[7,92,13,5])
   assert(t.bag.every(x=>x.lv===5))
   assert(t.bag[2].lock&&!('presets' in t))
   assert.deepEqual(t.smith.credit,{gold:90,blue:9})

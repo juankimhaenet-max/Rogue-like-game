@@ -24,7 +24,9 @@ try{
  assert.match(await p.locator('.server-lock').innerText(),/영원 장비/)
  await tap('장비 보러 가기')
  await p.locator('.gear-hero').waitFor()
- await tap('전투 준비')
+ await tap('뒤로가기')
+ assert(await p.locator('.server-lock').isVisible())
+ await tap('로비')
  const veteran=({run:{cleared:299,best:1499,difficulty:4},bag:Array.from({length:8},(_,i)=>({uid:i+1,id:i*6+(i+1)%6,rank:8,lv:45,lock:false,fresh:false})),load:[1,2,3,4,5,6,7,8],weekly:{unlocked:true,access:2},seconds:3600,crew:Array.from({length:3},()=>({lv:20,star:4,awake:1})),characters:['키온','틴트','리프']})
  // An old save without weekly records is entitled to tier one only.
  delete veteran.weekly

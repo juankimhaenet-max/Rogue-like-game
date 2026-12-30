@@ -16,7 +16,7 @@ try{
  await p.goto(url)
  await tap('게스트로 시작');await main()
  if(url.startsWith('http')){
-  await p.waitForFunction(()=>['rush-banners','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
+  await p.waitForFunction(()=>['rush-banners','heritage'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
   assert.equal(await p.locator('.battle-strip .skill-mark').count(),6)
   assert(await p.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.includes('/talents')&&r.name.includes('.webp'))))
  }
@@ -35,14 +35,14 @@ try{
   vault:Array.from({length:30},()=>({lv:2,rank:0})),active:[1,8,16],
   run:{pilot:0,cleared:45,best:45,skills:[1,7,11],research:Array(40).fill(150)}
  })})
- await p.reload();await main()
+  await p.reload();await main()
  for(const [w,h,top=0,bottom=0] of [[320,568],[360,720],[390,844,47,34],[430,932],[1280,720]]){
   await p.setViewportSize({width:w,height:h})
   await p.evaluate(([t,b])=>{
    const s=document.querySelector('main').style
    s.setProperty('--top',t+'px');s.setProperty('--bottom',b+'px')
   },[top,bottom])
-  for(const [i,list] of [[0,'.goal-list'],[1,'.gear-screen .catalog'],[3,'.move-book'],[4,'.relic-list'],[5,'.stock']]){
+  for(const [i,list] of [[0,'.goal-list'],[1,'.gear-screen .catalog'],[3,'.move-book'],[4,'.showcase'],[5,'.stock']]){
    await dock(i)
    await p.locator(list).waitFor()
    const check=await p.evaluate(sel=>{
@@ -59,7 +59,7 @@ try{
      const r=button.getBoundingClientRect()
      if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==button)bad.push('dock covered')
     }
-    for(const el of document.querySelectorAll('article >nav button,.sr-line button,.goal-row button,.gear-bar button,.bag-tools button,.relic-cell,.move-cell,.relic-slot')){
+    for(const el of document.querySelectorAll('article >nav button,.sr-line button,.goal-row button,.gear-bar button,.bag-tools button,.display-piece,.move-cell')){
      if(el.scrollWidth>el.clientWidth+2)bad.push('label overflow '+el.innerText.slice(0,16))
     }
     return bad
@@ -70,10 +70,11 @@ try{
     await p.locator('.piece-close').tap()
    }
    if(i===4){
-    await p.locator('.relic-slot[data-relic="8"]').tap()
-    assert.equal(await p.locator('.relic-cell.current').getAttribute('data-relic'),'8')
-    await p.locator('.relic-cell[data-relic="0"]').tap()
-    assert.equal(await p.locator('.relic-cell.current').getAttribute('data-relic'),'0')
+    for(const [id,alias] of [[8,'네온온'],[0,'Windaw XP']]){
+     await p.locator('.display-piece[data-relic="'+id+'"]').tap()
+     assert.equal(await p.locator('.specimen>small').innerText(),alias)
+     await p.locator('.archive-head button').tap()
+    }
    }
   }
  }
@@ -96,7 +97,7 @@ try{
  await p.locator('.crew-room .catalog button').first().tap()
  await tap('키온 선택')
  assert.equal((await saved()).run.pilot,0)
- await tap('창 닫기');await tap('전투 준비');await tap('전투 도감');await tap('장비')
+ await tap('창 닫기');await tap('뒤로가기');await tap('전투 도감');await tap('장비')
  assert.equal(await p.locator('.library-row').count(),82)
  await p.getByLabel('도감 수집 상태').selectOption({label:'장착 중'})
  assert.equal(await p.locator('.library-row').count(),8)

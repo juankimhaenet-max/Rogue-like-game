@@ -112,7 +112,7 @@ try{
  await advance.tap()
  await advance.tap()
  await checkAward('auto-unlock',/복붙 연타/)
- await tap('전투 준비')
+ await tap('뒤로가기')
  await step(70)
  assert.equal(await award.count(),0)
  await tab(0)

@@ -33,7 +33,7 @@ function scoreRules(){
  <p>전원 1개당 ${total(points.relay)}점, 빠르게 끊으면 최대 ${points.quick}점 추가. 예측탄은 붉은 원 밖으로 피할 때마다 ${points.dodge}점이에요.</p>
  <p>완주하면 ${total(points.survival)}점에 남은 체력 비율로 최대 ${total(points.hp)}점을 더해요. 중도 포기는 기록하지 않아요.</p>
  <p>${objective}를 모두 달성하면 배지 획득! 다음 난이도는 모든 대원에게 열려요. 최고 배지와 열린 난이도는 유지돼요. 한 주에 세 대원 모두 배지를 따면 트리오 완성 횟수가 올라요.</p>
- <p>전투용 장비와 유물을 그대로 사용해요. 이번 도전에서는 전용 무기 Lv.3으로 싸우고 레벨업과 아이템 획득은 쉬어 가요. 로비 보스와 일반 전투 기록에는 영향을 주지 않아요.</p></details>`
+ <p>장비와 보유 유물 효과가 적용돼요. 이번 도전에서는 전용 무기 Lv.3으로 싸우고 레벨업과 아이템 획득은 쉬어 가요. 로비 보스와 일반 전투 기록에는 영향을 주지 않아요.</p></details>`
 }
 export function weeklyRoom(panel:HTMLElement,s:Profile,start:(hero:number,tier:number)=>void,equipment:()=>void,hero=s.run.pilot,tier=s.weekly.access){
  let week=weekOf()

@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip','domain/relics','domain/pilotGrowth','domain/progression','domain/serverTrace','domain/growthMilestones','presentation/relicText']
+const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip','domain/relics','domain/pilotGrowth','domain/progression','domain/serverTrace','domain/growthMilestones','application/relicDraw','application/betaShop']
 const code=await build({stdin:{contents:entries.map(p=>"export * from './src/"+p+"'").join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=42
@@ -90,8 +90,8 @@ for(let i=0;i<50;i++){
  assert.equal(p.run.outage,null)
  assert.equal(m.encounter(p).g.circuit.incoming,.85)
  assert.equal(run(p).entryShield,10)
- assert.equal(m.relicOpen(p,0),true)
- assert.equal(m.relicOpen(p,3),false)
+ assert.equal(m.eligible(p).length,12)
+ assert.equal(m.totalOwned(p),0)
 }
 for(const route of ['idle','manual']){
  for(const [i,gate] of m.gates.gear.entries()){
@@ -116,18 +116,12 @@ for(const route of ['idle','manual']){
   assert(seen.every(n=>n===80))
   assert.deepEqual(rare,seen)
  }
- for(const [i,gate] of m.gates.relics.entries()){
-  const s=initial(),id=i*3
-  s.alloy=10
-  if(route==='idle')s.run.best=gate-1
-  else s.seconds=m.gates.relicSeconds[i]-1
-  assert(!m.relic(s,id,'lv'))
-  assert.equal(s.alloy,10)
-  if(route==='idle')s.run.best++
-  else s.seconds++
-  assert(m.relic(s,id,'lv'))
-  assert.equal(reload(s).vault[id].lv,1)
- }
+ const ready=initial()
+ if(route==='idle')ready.run.best=300
+ else ready.seconds=3600
+ assert.equal(m.totalOwned(reload(ready)),0)
+ assert.equal(m.eligible(ready).length,12)
+ assert(!m.drawRelics(ready,1,()=>true))
 }
 {
  const s=initial();s.core=3;s.gold=999
@@ -142,47 +136,28 @@ for(const route of ['idle','manual']){
 }
 {
  const s=story(14);s.run.xp=1000
- const before=run(s).circuit.v
- s.gold=40000;s.alloy=4000;s.core=100;s.run.best=290
- for(let i=0;i<30;i++){
-  assert(m.relic(s,i,'lv'))
-  assert(!m.relic(s,i,'restoreEquip'))
-  assert(m.relic(s,i,'max'))
-  assert.equal(s.vault[i].lv,5)
-  assert(!m.relic(s,i,'max'))
-  assert(!/undefined|NaN/.test(m.relicText(i,4,1,5)))
- }
- assert.deepEqual(run(s).circuit.v,before,'passive collection leaked into the field')
- assert(m.setRelics(s,'auto',[0,1,2]))
- const baseline=structuredClone(m.calc(s,0))
- assert(m.calc(s,0).fire)
- assert(!run(s).circuit.v.fire)
- assert(m.setRelics(s,'sortie',[19,20,9]))
- assert.equal(run(s).circuit.v.hunter,14*1.4+10)
- assert.equal(run(s).circuit.v.boss,undefined)
- assert.deepEqual(m.calc(s,0),baseline)
- for(const invalid of [[1,1],[5,6,7,8],[49],[-1],[1.5]])assert(!m.setRelics(s,'sortie',invalid))
- assert.deepEqual(reload(s).fieldRelics,[19,20,9])
- assert.deepEqual(reload(s).active,[0,1,2])
- for(let i=0;i<3;i++)assert.equal(m.suggest(s,i).ids.length,3)
-}
-{
- const s=initial();s.seconds=60;s.alloy=3
- assert(m.relic(s,0,'restoreEquip','sortie'))
- assert.deepEqual(s.fieldRelics,[0])
- assert.deepEqual(s.active,[])
- s.gold=90;s.alloy=12
- assert.deepEqual(m.relicQuote(s,0,true),{target:3,gold:90,blue:12,can:true})
- assert(m.relic(s,0,'max'))
- assert.equal(s.vault[0].lv,3)
- assert.equal(s.alloy+s.gold,0)
- assert(!m.relic(s,0,'max'))
+ const field=run(s).circuit.v,auto=m.calc(s,0)
+ s.core=3
+ assert(m.redeem(s,'ticket-red-1'))
+ assert.equal(s.core,0)
+ assert.equal(s.relicTickets,1)
+ assert.deepEqual(run(s).circuit.v,field)
+ const [drop]=m.drawRelics(s,1,()=>true,()=>0)
+ assert.equal(drop.level,1)
+ assert.equal(run(s).circuit.v.hp,field.hp+m.relics[0].step)
+ assert.equal(m.calc(s,0).hp,auto.hp+m.relics[0].step)
+ const next=reload(s)
+ assert.deepEqual(next.vault,s.vault)
+ assert.deepEqual(next.relicLog,s.relicLog)
+ assert.equal(next.relicTickets,0)
+ assert(!m.drawRelics(next,1,()=>true))
+ assert.deepEqual(run(next).circuit.v,run(s).circuit.v)
 }
 {
  const s=initial(),g=run(s)
  g.t=125
  const gained=m.settleSortie(s,g).gains.systems
- assert.deepEqual(gained,['전투 특성','유물 불꽃 축제','장비 '+m.sets[1].name])
+ assert.deepEqual(gained,['전투 특성','장비 '+m.sets[1].name])
  const next=run(s)
  next.t=5
  assert.deepEqual(m.settleSortie(s,next).gains.systems,[])
@@ -197,20 +172,21 @@ for(const route of ['idle','manual']){
 }
 {
  const s=initial()
- s.run.best=300;s.alloy=3
- for(const id of [3,4,6])s.vault[id].lv=1
- s.active=[3,4,6]
- s.fieldRelics=[4]
- assert.equal(m.suggest(s,2).ids.length,3)
- assert.equal(m.suggest(s,2).filled,3)
- assert(!m.relic(s,10,'restoreEquip','auto',1))
+ s.run.best=300;s.alloy=3;s.core=2
+ assert(!m.redeem(s,'ticket-red-1'))
  assert.equal(s.alloy,3)
- assert(m.relic(s,10,'restoreEquip','auto',4))
- assert.deepEqual(s.active,[3,10,6])
- assert.deepEqual(s.fieldRelics,[4])
- assert.equal(s.alloy,0)
- assert(!m.relic(s,12,'restoreEquip','auto',3))
- assert.deepEqual(s.active,[3,10,6])
+ assert.equal(s.core,2)
+ assert(m.redeem(s,'ticket-cash-10'))
+ assert.equal(s.relicTickets,10)
+ assert.equal(s.core,2)
+ const before=m.encode(s)
+ assert(!m.drawRelics(s,10,()=>false))
+ assert.equal(m.encode(s),before)
+ const prizes=m.drawRelics(s,10,()=>true,()=>.999)
+ assert.equal(prizes.at(-1).level,4)
+ assert.equal(run(s).circuit.v.boss,m.statGain(11,4))
+ assert.equal(m.calc(s,0).boss,m.statGain(11,4))
+ assert.equal(reload(s).vault[11].copies,10)
 }
 // Prediction is fixed before impact. Escape stuns ordinary enemies only.
 for(let tier=0;tier<5;tier++){

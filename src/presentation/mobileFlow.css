@@ -8,11 +8,6 @@ body main .skill-room .move-book button.move-funds{
 }
 body main .skill-room .move-book .move-funds+.move-level{display:none}
 body main .skill-room .move-funds .pay-row{display:flex;gap:1cqw;font-size:3.15cqw;line-height:1;color:white}
-body main .vault.rush-panel[data-dock] .relic-heading button.relic-funds{
- width:auto;margin-left:auto;min-height:42px;flex:none;padding:1.2cqw 1.65cqw;font-size:max(11px,3.23cqw);
- background:#242050!important;color:#97f5ff!important
-}
-body main .vault.rush-panel .relic-heading .relic-funds+[data-bulk]{margin-left:0}
 
 /* Make small icon targets generous without increasing the HUD's footprint. */
 body main section.home[data-dock] .lobby-top b[role]:after{
@@ -28,11 +23,9 @@ body main>section.rush-panel[data-dock] article>nav>button,
 body main>section.rush-panel[data-dock] .to-gear,
 body main>section.gear-screen.rush-panel[data-dock] .gear-bar button,
 body main>section.gear-screen.rush-panel[data-dock] .bag-tools button,
-body main>section.rush-panel[data-dock] .bag-action,
-body main>section.rush-panel[data-dock] .relic-actions button{min-height:var(--touch)}
+body main>section.rush-panel[data-dock] .bag-action{min-height:var(--touch)}
 body main>section.rush-panel[data-dock] .gear-funds{color:#9bfff4!important;background:linear-gradient(#315783,#26366f)!important}
 body main>section.rush-panel[data-dock] .gear-bar button{margin:0}
-body main>section.rush-panel[data-dock] .relic-builds button{min-height:var(--touch)}
 body main>section.rush-panel[data-dock] .wallet-line:after{
  content:'';position:absolute;inset:0;height:max(44px,100%)
 }
@@ -80,9 +73,9 @@ body main>section:is(.skill-room,.base[data-room="4"]).rush-panel[data-dock] art
 body main .town-dock button:disabled{
  opacity:1;filter:none;color:#b8bbd8;cursor:default;scale:none
 }
-body main .town-dock button:disabled .draw-machine{
+body main .town-dock button .draw-machine{
  background:url('./draw-machine.svg') center/contain no-repeat;
- filter:saturate(.32) drop-shadow(0 2px #0d0b30);opacity:.86
+ filter:drop-shadow(0 2px #0d0b30)
 }
 body main>section.combat-book.rush-panel[data-dock] article>nav button{min-width:0}
 body main>section.combat-book.rush-panel[data-room="6"] .note{
@@ -93,9 +86,6 @@ body main>section.combat-book.rush-panel[data-room="6"] .note{
 body main section.rush-panel[data-dock] article>button.back-report{
  flex:none;margin:0;min-height:42px;width:100%;font-size:clamp(13px,3.65cqw,18px);
  color:#c5f9ff!important;background:linear-gradient(#363171,#272758)!important;text-align:center
-}
-body main .vault.rush-panel[data-dock] .relic-lock button[data-play]{
- width:auto;margin-left:auto;flex:none;padding:0 2.5cqw;min-height:42px;color:#9cfff7!important
 }
 body main .rush-panel .catalog button.short-talent strong{color:#9ff4ff!important;line-height:1.2}
 body main .rush-panel .catalog button.last-talent{outline:2px solid #ffe169;outline-offset:-2px}

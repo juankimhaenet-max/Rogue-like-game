@@ -68,7 +68,7 @@ try{
   await p.locator('.crew-room .catalog button').nth(id).tap()
   assert((await p.locator('.crew-voice').textContent()).includes(crew[id].persona))
   await tap(crew[id].name+' 선택')
-  await tap('창 닫기');await tap('전투 준비');await step(100)
+  await tap('창 닫기');await tap('뒤로가기');await step(100)
  }
  for(const [id,width,height] of [[0,320,568],[1,360,640],[2,390,844]]){
   const {name,facts,personal}=crew[id],trivia=new Set(Object.values(facts).flat())

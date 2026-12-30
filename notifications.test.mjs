@@ -20,7 +20,7 @@ try{
 
  const q=sel=>p.locator(sel)
  const hit=async sel=>{await q(sel).first().tap();await step(140)}
- const back=async()=>{await tap('전투 준비');await step(160)}
+ const back=async()=>{await tap('뒤로가기');await step(160)}
  const check=async expected=>{
   const showing=await q('.town-dock button[data-notice]').evaluateAll(list=>list.filter(b=>{
    const pseudo=getComputedStyle(b,'::after')

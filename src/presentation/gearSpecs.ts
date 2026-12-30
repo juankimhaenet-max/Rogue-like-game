@@ -1,3 +1,4 @@
+import {effectText,levelOf} from '../domain/relics'
 import {heroes,gear,sets,slots,colors,statNames,relics,pieceDamage,type Profile} from '../meta'
 import {gearSpecs} from '../domain/gearSpecs'
 import {routeSpecs} from '../domain/routeSpecs'
@@ -9,6 +10,7 @@ import {bossBonus} from '../domain/sortieBoss'
 import {gearRanks,setMark} from './gearMarks'
 import {gearArt} from '../gearArt'
 import {portrait} from '../render'
+import {wardrobe} from './wardrobe'
 import {lobbyIcon} from './lobbyArt'
 import {equipmentDialog} from './gearStudio'
 import {openDetail} from './dock'
@@ -32,6 +34,10 @@ const matrix=(rows:string[][],head=['능력치','로비','전투'])=>
 export function showGearSpecs(s:Profile,h:number,fromLobby=false){
  const {auto:a,field:f,current:c,boss,pieces,extra,power,speed,entryShield,level,rebirth}=gearSpecs(s,h)
  const hero=heroes[h],crew=s.crew[h],weapon=s.armory.levels[h]
+ const look=wardrobe(s,h)
+ const lowest=slots.filter((_,i)=>pieces[i]?.rank===look.rank)
+ const appearance=pair('대원 의상',look.code+' · '+look.name)+
+  '<p>'+(lowest.length?'착용한 장비 중 가장 낮은 등급에 맞춰져요. 빈 부위는 제외해요.<br>현재 기준 부위 · '+lowest.join(', '):'장비를 착용하면 최저 등급에 맞춰 의상이 바뀌어요.')+'</p>'
  const dialog=equipmentDialog('상세 스펙')
  dialog.classList.add('gear-specs')
  const summary=`<div class="spec-hero">
@@ -68,7 +74,7 @@ export function showGearSpecs(s:Profile,h:number,fromLobby=false){
   const unit=k==='pulseInterval'?'초':k==='overLimit'||name.endsWith('%')?'%':''
   return [extraLabels[k]||name.replace(/%$/,''),...([a,f].map(({v})=>v[k]?num(v[k])+unit:'—'))]
  })
- const effects=(ids:number[])=>ids.map(id=>relics[id].name+' Lv.'+s.vault[id].lv).join('<br>')||'미장착'
+ const effects=s.vault.map((v,id)=>v.copies?pair(relics[id].name+' · '+levelOf(v.copies)+'단계',effectText(id,levelOf(v.copies))):'').join('')
  const skills=autoKits[h].slice(0,unlockedCount(s,h)).map((move,i)=>pair(move.name,num(autoPeriod(s,h,i))+'초')).join('')
  const trainingRows=trainingOrder.map(i=>pair(training[i].name+' Lv.'+s.up[i],plus(bonus(i,s.up[i]),training[i].unit))).join('')
  const route=routeSpecs(s.run)
@@ -87,12 +93,12 @@ export function showGearSpecs(s:Profile,h:number,fromLobby=false){
    '<p>장비 추가 피해, 보스 특화 피해, 최종 보스 강화 보너스를 곱한 결과예요.</p>'+
    pair('입장 보호막',pct(entryShield))+pair('이동 속도',plus(speed))+pair('공격 범위',plus(Math.min(24,f.v.range||0)))+
    pair('수집 범위',plus(f.v.magnet||0))+pair('시작 재추첨',f.rolls+'회'),'shield'),
-  section('착용 장비 '+pieces.filter(Boolean).length+' / '+slots.length,equipped+active,'bag'),
+  section('착용 장비 '+pieces.filter(Boolean).length+' / '+slots.length,appearance+equipped+active,'bag'),
   fromLobby?'':targets,
   section('로비 · 전투력',pair('로비 전투력',num(power))+pair('플레이어 레벨','Lv.'+level)+pair('환생 '+s.run.cycles+'회','최종 피해 ×'+num(rebirth))+
    pair(items[hero.weapon].name+' +'+weapon,'무기 피해 '+plus(weaponDamage(weapon)))+pair('자동 스킬 대기시간 감소',pct(hasteBonus(weapon)))+skills,'bolt'),
   section('로비 강화',trainingRows,'gear'),
-  section('장착 유물',pair('로비',effects(s.active))+pair('전투',effects(s.fieldRelics)),'relic'),
+  section('유물 · 자동 적용',effects||'<p>유물 뽑기에서 획득한 효과가 로비와 전투에 적용됩니다.</p>','relic'),
   extraRows.length?section('추가 효과',matrix(extraRows,['효과','로비','전투']),'book'):''
  ]
  dialog.insertAdjacentHTML('beforeend',summary+'<div class="spec-scroll" role="region" aria-label="능력치 명세" tabindex="0">'+pages.join('')+'</div>')

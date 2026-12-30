@@ -1,5 +1,6 @@
 import catalog from '../data/betaShop.json'
 import {looks} from '../domain/identity'
+import {offers,ticketLimit,ticketOffer} from '../domain/relics'
 import {wornLevels} from '../domain/gearCatalog'
 import type {Profile} from '../meta'
 
@@ -34,14 +35,16 @@ type Bundle={gold:number,blue:number,red:number}
 export type BetaReward=Bundle&{id:string,name:string,daily:boolean}
 const steps=passSteps.flatMap((_,i)=>['track-'+i+'-free','track-'+i+'-plus'])
 const allowed=new Set([...steps,...all.filter(p=>!p.daily).map(p=>p.id)])
-const valid=new Set([...allowed,...all.map(item=>item.id)])
+const valid=new Set([...allowed,...all.map(item=>item.id),...offers.map(item=>item.id)])
 export function restoreBeta(raw?:Partial<Beta>|null):Beta{
  const claims=Array.isArray(raw?.claims)?[...new Set(raw.claims.filter(id=>allowed.has(id)))]:[]
- const history=Array.isArray(raw?.history)?raw.history.filter(r=>valid.has(r?.id)&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<8640000000000000&&(claims.includes(r.id)||r.id==='supplies')).slice(0,36).map(({id,at})=>({id,at})):[]
+ const history=Array.isArray(raw?.history)?raw.history.filter(r=>valid.has(r?.id)&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<8640000000000000&&(claims.includes(r.id)||r.id==='supplies'||ticketOffer(r.id))).slice(0,36).map(({id,at})=>({id,at})):[]
  return {pace:normalizePace(raw?.pace),claims,unlocked:claims.includes('pass'),daily:typeof raw?.daily==='string'?raw.daily:'',history}
 }
 export const progress=(s:Profile,stat:string)=>Math.floor(stat==='stage'?s.run.best:stat==='wins'?s.wins:stat==='seconds'?s.seconds:s.best)
 export function itemFor(id:string):BetaReward|undefined{
+ const ticket=ticketOffer(id)
+ if(ticket)return {id,name:ticket.name,daily:false,gold:0,blue:0,red:0}
  const product=all.find(p=>p.id===id)
  if(product)return product
  if(!allowed.has(id))return
@@ -54,6 +57,8 @@ export function rewardFor(s:Profile,id:string,now=new Date()){
  if(s.beta.claims.includes(id))return
  const reward=itemFor(id)
  if(!reward)return
+ const ticket=ticketOffer(id)
+ if(ticket&&(ticket.tickets>ticketLimit(s)||ticket.diamonds>s.core))return
  if(reward.daily&&Date.parse(s.beta.daily)>=Date.parse(now.toDateString()))return
  if(!id.startsWith('track-'))return reward
  const [,idx,track]=id.split('-')
@@ -83,10 +88,17 @@ export function redeem(s:Profile,id:string,now=new Date()):BetaReward|undefined{
  }
  const reward=rewardFor(s,id,now)
  if(!reward)return
- if(products.some(p=>p.id===id))markPace(s,'beforeTrial')
- s.gold+=reward.gold;s.alloy+=reward.blue;s.core+=reward.red
- if(reward.daily)s.beta.daily=now.toDateString()
- else s.beta.claims.push(id)
+ const ticket=ticketOffer(id)
+ if(ticket){
+  // Repeatable exchanges. Cash packs remain free beta trials with no payment integration.
+  s.core-=ticket.diamonds
+  s.relicTickets+=ticket.tickets
+ }else{
+  if(products.some(p=>p.id===id))markPace(s,'beforeTrial')
+  s.gold+=reward.gold;s.alloy+=reward.blue;s.core+=reward.red
+  if(reward.daily)s.beta.daily=now.toDateString()
+  else s.beta.claims.push(id)
+ }
  if(id==='pass')s.beta.unlocked=true
  if(id.startsWith('track-'))markPace(s,'firstPass')
  s.beta.history.unshift({id,at:now.getTime()})

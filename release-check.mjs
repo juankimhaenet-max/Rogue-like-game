@@ -21,7 +21,7 @@ const tests=`
  release-ui.test check3 ui3 touch3 power-ui.test
  boss-skills.test mode-balance.test discovery.test beta-ui.test power-route.test
  power-route-ui.test pilot-growth.test weekly.test return-ui.test wardrobe.test
- wear-art.test mobile-flow.test density.test dialogue.test polish.test
+ wear-art.test outfit-grade.test mobile-flow.test density.test dialogue.test polish.test
  practice.test experience-ui.test sortie-boss-ui.test smoke review.test
  tester-ui-lab tester-lab league-emulator.test ranking-emulator.test forge-ui.test
 `.trim().split(/\s+/)

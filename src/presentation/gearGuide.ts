@@ -18,6 +18,7 @@ export function gearRankPage(s:Profile){
     <th scope="row"><i>${gearRanks[i]}</i>${name}</th><td>+${balance.gearCaps[i]}</td>
     <td>${i?gearRanks[i-1]+' × '+rules.fusion[i-1]:'기본 장비'}</td></tr>`).join('')}</tbody>
   </table>
+  <p><b>대원 스타일</b> · 착용 중인 장비의 최저 등급에 따라 의상과 표정, 고유 무기의 모습이 함께 바뀌어요. 빈 부위는 제외하고, 모두 벗으면 C로 돌아가요. 전설 장비의 의상 표시는 LR이에요.</p>
   <p>같은 부위와 등급의 장비 2개를 합치면 기준 장비가 한 등급 올라요. 이름과 세트는 달라도 돼요. 초월부터는 합성으로만 얻을 수 있어요.</p>
   <div class="mythic-progress"><strong>신화 드롭 ${needed>0?'해금까지 '+needed.toLocaleString('ko-KR'):'해금 완료'}</strong>
    <progress max="${table.power}" value="${Math.min(s.run.peak,table.power)}" aria-label="신화 드롭 해금 진행도"></progress>

@@ -1,6 +1,5 @@
 import {crewGates} from '../domain/crewAccess'
-import {chapterTask,fieldShield,gates,itemPool,canInvest,relicOpen,routeHint,stageGoal} from '../domain/progression'
-import {families} from '../domain/relics'
+import {chapterTask,fieldShield,gates,itemPool,canInvest,routeHint,stageGoal} from '../domain/progression'
 import {upcoming} from '../domain/pilotGrowth'
 import {duration,progressToNext} from '../domain/discovery'
 import {difficulties,rules} from '../domain/campaign'
@@ -22,7 +21,7 @@ export function supportBrief(s:Profile){
 }
 
 export function journeyGuide(s:Profile){
- const next=upcoming(s),p=progressToNext(s),pool=itemPool(s),family=families.findIndex((_,i)=>!relicOpen(s,i*3))
+ const next=upcoming(s),p=progressToNext(s),pool=itemPool(s)
  const rows:string[]=[]
  const line=(name:string,hint:string)=>rows.push('<div class="journey-item"><b>'+name+'</b><small>'+hint+'</small></div>')
  for(const gate of crewGates){
@@ -33,9 +32,8 @@ export function journeyGuide(s:Profile){
  if(s.run.best<gates.forge)line('고유 무기 강화',stageGoal(gates.forge)+' · 여분 장비를 분해해 부품 획득')
  if(!canInvest(s))line('전투 특성','전투 1회 정산 + ('+routeHint(gates.talent,60)+')')
  if(pool<gates.gear.length)line('장비 · '+sets[pool].name,routeHint(gates.gear[pool],gates.gearSeconds[pool]))
- if(family>=0)line('유물 · '+families[family].name,routeHint(gates.relics[family],gates.relicSeconds[family]))
  return supportBrief(s)+
   '<p class="journey-hint">전투에서 쓰러져도 한 판 최고 차단 기록은 남아요. 챕터 지원은 같은 난이도와 같은 장에서 계속 적용돼요.</p>'+
   '<h3>다음 해금</h3>'+rows.join('')+(rows.length?'':'<p>기본 성장 기능을 모두 해금했어요!</p>')+
-  '<p class="journey-hint">장비와 복원한 유물은 함께 써요. 유물 장착은 모드마다 따로 저장돼요.<br>로비에서는 대원을 키우고, 전투에서는 생존 시간으로 스킬을 모으세요.</p>'
+  '<p class="journey-hint">유물 12종은 뽑기에서 모아요. 상점에서 전용 티켓을 구매하면 한 장에 한 번 뽑을 수 있어요.<br>다음 단계 숫자만큼 더 모으면 단계가 올라요. 6단계부터 빨간 별로 바뀌고 10단계(누적 55개)에서 완성돼요. 모든 효과는 로비와 전투에 자동 적용돼요.</p>'
 }

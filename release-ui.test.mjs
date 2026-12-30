@@ -39,7 +39,7 @@ try{
   for(const i of [6,0,1,3,4,2]){
    if(i===6)await p.locator('.field-guide').tap()
    else await navigate(p,i)
-   const bad=await p.locator('section article,.relic-list,.move-book,.entries,.catalog,.detail,.town-dock').evaluateAll(a=>a.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
+   const bad=await p.locator('section article,.showcase,.move-book,.entries,.catalog,.detail,.town-dock').evaluateAll(a=>a.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
    assert.deepEqual(bad,[],width+' tab '+i+' '+bad)
    if(i===6){
     assert.equal(await p.locator('.evolved-mark').count(),6)

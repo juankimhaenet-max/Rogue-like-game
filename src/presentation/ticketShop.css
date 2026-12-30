@@ -1,0 +1,59 @@
+.relic-ticket{display:block;flex:none;overflow:visible;filter:drop-shadow(0 2px 1px #02071875)}
+.crimson-gem{display:inline-block;flex:none;height:1.25em;width:1.25em;vertical-align:middle;line-height:0}
+.crimson-gem svg{width:100%;height:100%;filter:hue-rotate(141deg) saturate(1.5)}
+.ticket-shop{display:flex;min-height:100%;flex-direction:column;gap:1.75cqw;padding-bottom:2cqw}
+body main .ticket-shop p{margin:0;font-size:max(13px,3.35cqw);line-height:1.35;color:#c2d4f0;word-break:keep-all;text-align:center}
+body main .ticket-shop h3{display:flex;align-items:center;justify-content:space-between;margin:1.25cqw 0 0;font-size:max(15px,4cqw);color:#ffdf78}
+.ticket-shop h3 small{display:flex;align-items:center;font-size:max(13px,3.4cqw);gap:1cqw;color:#d0e7ff}
+.ticket-account,.ticket-account>div,.ticket-offer{display:flex;align-items:center;gap:2.5cqw}
+.ticket-account{
+ justify-content:space-between;padding:2cqw 2.5cqw;background:linear-gradient(112deg,#163966,#152849 65%,#27426b);
+ box-shadow:inset 0 1px #5d88b5,0 2px #060f24;border:1px solid #6db1c7;border-radius:3cqw
+}
+.ticket-account .relic-ticket{width:12.75cqw}
+.ticket-account span{color:#c6e7fe;font-size:max(14px,3.9cqw)}
+.ticket-account b{color:#ffdf79;font-size:1.25em}
+body main section.beta-store.rush-panel[data-dock] article .ticket-shop button{
+ position:relative;margin:0;width:30cqw;min-height:var(--touch);font-size:max(14px,3.75cqw);
+ padding:0 1cqw;text-align:center;line-height:1.2;color:#102c48;text-shadow:none;
+ background:linear-gradient(#acfff2,#50efd4 46%,#35d1c1 48%,#19b9ab);
+ border:1px solid #9af0f0;border-radius:2.5cqw;box-shadow:inset 0 -3px #0f686b88,0 2px #030f23
+}
+.ticket-offer{
+ padding:2cqw;flex:1;max-height:23cqw;border-radius:2.7cqw;background:linear-gradient(112deg,#243f64,#182740);border:1px solid #47658c;
+ box-shadow:inset 0 1px #365886,0 2px #060f1f
+}
+.ticket-offer[data-kind=cash]{background:linear-gradient(118deg,#393960,#222c4b);border-color:#686592}
+.ticket-offer>div:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:1.1cqw;line-height:1.21}
+.ticket-offer b{color:#fff2da;font-size:max(15px,4.14cqw)}
+.ticket-offer small{display:flex;align-items:center;gap:1cqw;font-size:max(13px,3.38cqw);color:#cee3ff}
+.pass-stack{position:relative;display:grid;place-items:center;width:15.8cqw;height:14cqw}
+.pass-stack svg{width:100%;grid-area:1/1}
+.pass-stack svg+svg{transform:rotate(10deg) translate(1cqw,1.2cqw)}
+body main section.beta-store.rush-panel[data-dock] article .ticket-shop [data-kind=cash] button{
+ border-color:#ffe89d;color:#301d38;background:linear-gradient(#fff287,#ffba30 51%,#ff9726);
+ box-shadow:inset 0 -3px #b3492990,0 2px #07101b
+}
+body main section.beta-store.rush-panel[data-dock] article .ticket-shop .ticket-offer button:disabled{
+ opacity:1;color:#bdd0e8;background:#1a2741;border:1px solid #536585;box-shadow:none;filter:none
+}
+body main .beta-store .checkout.ticket-order{background:radial-gradient(ellipse at top,#18466b,#102341 62%,#0b172a);border:1px solid #5486a5}
+.ticket-order .order-body{align-items:center;text-align:center}
+.ticket-order .ticket-award{width:min(36cqw,22dvh)}
+.ticket-order .order-body>b{color:#ffdb81;font-size:5cqw}
+.ticket-order .order-body small{color:#c2dbc9;line-height:1.5;font-size:max(13px,3.4cqw);word-break:keep-all}
+.ticket-delta{display:grid;gap:2.2cqw;width:94%;padding:3.4cqw;border-radius:2.5cqw;background:#060e26ac;font-size:max(14px,3.94cqw)}
+.ticket-delta>div{display:flex;align-items:center;justify-content:space-between}
+.ticket-delta strong{color:#8effdc}
+.ticket-slip>b{color:#ffd1a0}
+body main .beta-store:has(.ticket-shop) article .ticket-shop h3{color:#ffde7f!important}
+body main .beta-store .stock:has(.ticket-shop){padding-bottom:1.7cqw}
+body main .beta-store .ticket-order .order-body strong{color:#7efedf!important}
+@media(min-height:690px){
+ body main .beta-store .ticket-shop{gap:min(3cqw,1.4dvh)}
+ body main .beta-store .ticket-shop .ticket-offer{padding-inline:3cqw;border-radius:3cqw}
+ body main .beta-store .ticket-account{padding:3.4cqw}
+ .ticket-shop .pass-stack{width:19cqw;height:16cqw}
+ .ticket-shop .ticket-offer b{font-size:max(16px,4.6cqw)}
+ .ticket-shop .ticket-offer small,.ticket-shop h3 small{font-size:max(14px,3.65cqw)}
+}

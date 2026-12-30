@@ -8,7 +8,7 @@ export function enterWeekly(s:Profile,hero:number,tier:number,sound:(frequency:n
  const w=s.weekly
  if(!w.unlocked||!weeklyRules.tiers[tier]||tier>w.access||!heroes[hero]||!s.characters.includes(heroes[hero].name))return
  const course=new WeeklyCourse(weekOf(now),tier)
- // Only equipment, sortie relics and pilot stats cross over. Use a separate map and save clock.
+ // Only equipment, collected relics and pilot stats cross over. Use a separate map and save clock.
  const run={...s.run,pilot:hero,cleared:(course.map.chapter+1)*rules.length-1,difficulty:4,outage:null}
  return new Game([],sound,hero,0,{...s,run},false,course)
 }

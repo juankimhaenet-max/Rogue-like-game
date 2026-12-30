@@ -4,7 +4,7 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({entryPoints:['src/presentation/wardrobe.ts'],bundle:true,write:false,format:'iife',globalName:'closet'})
+const code=await build({entryPoints:['src/presentation/wearArt.ts'],bundle:true,write:false,format:'iife',globalName:'closet'})
 const gear=JSON.parse(fs.readFileSync('src/data/gear.json'))
 const slots=JSON.parse(fs.readFileSync('src/data/slots.json'))
 const destination=process.env.OUTFITS

@@ -269,3 +269,24 @@ export function drawWear(c:C,id:number,r:number,part:number){
  }
  ;[tool,coat,head,glove,necklace,watch,shoe,pack][item.slot]()
 }
+
+// Legacy per-slot art export utility. The active character rig uses complete costumes.
+export type WearImage={surface:HTMLCanvasElement,bounds:number[]}
+const cache=new Map<string,WearImage>()
+export function wearImage(id:number,rank:number,part:number){
+ const slot=gear[id].slot
+ const key=[id,rank,slot===0?part:0].join('/')
+ const existing=cache.get(key)
+ if(existing)return existing
+ const rect=bounds[slot]
+ const [x,y,w,h]=rect
+ const surface=document.createElement('canvas'),k=4
+ surface.width=w*k;surface.height=h*k
+ const c=surface.getContext('2d')!
+ c.scale(k,k);c.translate(-x,-y)
+ drawWear(c,id,rank,part)
+ const image={surface,bounds:rect}
+ if(cache.size>=72)cache.delete(cache.keys().next().value!)
+ cache.set(key,image)
+ return image
+}

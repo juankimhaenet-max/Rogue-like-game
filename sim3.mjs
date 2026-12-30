@@ -12,7 +12,7 @@ for(const max of [false,true])for(const h of process.argv[2]?[0,1,2,3,4,5,6,7]:[
  if(max){
  p.up.fill(5);p.tree=m.talents.map(x=>x.max)
  p.crew.forEach(c=>Object.assign(c,{lv:20,star:7,awake:2}))
- p.vault.forEach(v=>Object.assign(v,{lv:5,rank:4}));p.active=[0,1,2]
+ p.vault.forEach(v=>v.copies=55)
  for(let j=0;j<8;j++){let x=m.give(p,j*6+[2,1,4,0,1,2,5,4][h],6);x.lv=35;p.load[j]=x.uid}
  }
  const stage=Number(process.argv[3]||0)

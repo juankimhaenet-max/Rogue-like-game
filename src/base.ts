@@ -25,7 +25,8 @@ import {skillText} from './presentation/skillText'
 import {ability} from './ability'
 import {gearArt} from './gearArt'
 import * as M from './meta'
-import {dress,portrait} from './render'
+import {dress,gearPortrait} from './render'
+import {wardrobe} from './presentation/wardrobe'
 const {gear,grades,slots,sets,fmt,heroes,balance}=M
 
 export function describe(i:number,rank=0){
@@ -137,7 +138,10 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  work.setAttribute('aria-description','강화 · 합성 · 분해')
  const {gain,pieces:better}=recommendedGear(s,hero)
  {
- const avatar=btn('<div class="pilot-zone"><img alt="" src="'+portrait(hero)+'"></div><b>'+heroes[hero].name+'<i>'+heroes[hero].job+'</i><span aria-hidden="true">Lv.'+s.crew[hero].lv+' ›</span></b>',()=>{
+ const style=wardrobe(s,hero)
+ const avatar=btn(`<div class="pilot-zone" data-outfit="${style.rank}" style="--style-color:${M.colors[style.rank]}">
+  <div class="style-tag"><strong>${style.code}</strong>${style.name}</div>
+  <img alt="${heroes[hero].name} · ${style.name}" src="${gearPortrait(hero)}"></div><b>${heroes[hero].name}<i>${heroes[hero].job}</i><span aria-hidden="true">Lv.${s.crew[hero].lv} ›</span></b>`,()=>{
   updateDialog=crewDialog(s,hero,(i,msg)=>{
    if(i!==hero)select(i)
    hero=i;notice=msg;save();render()
@@ -146,7 +150,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  },outfit)
  avatar.className='gear-hero'
  avatar.setAttribute('aria-label','대원')
- avatar.setAttribute('aria-description',heroes[hero].name+' · '+heroes[hero].job+' Lv.'+s.crew[hero].lv+' · 선택과 성장')
+ avatar.setAttribute('aria-description',heroes[hero].name+' · '+heroes[hero].job+' Lv.'+s.crew[hero].lv+' · '+grades[style.rank]+' 의상 '+style.name+' · 선택과 성장')
  avatar.setAttribute('aria-haspopup','dialog')
  s.load.forEach((u,i)=>{
  const g=s.bag.find(x=>x.uid===u)

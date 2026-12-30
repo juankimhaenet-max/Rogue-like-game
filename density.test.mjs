@@ -28,7 +28,7 @@ try{
   },[t,b])
   await step(130)
  }
- const home=async()=>{await tap('전투 준비');await step(130)}
+ const home=async()=>{await tap('뒤로가기');await step(130)}
  const inRange=(n,a,z)=>assert(n>=a&&n<=z,n+' expected in ['+a+','+z+']')
  const pinned=async (q,expectScroll=false)=>{
   const v=await p.locator(q+' article').evaluate(el=>{

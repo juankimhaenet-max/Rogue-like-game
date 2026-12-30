@@ -28,7 +28,6 @@ export function gearFromRoll(s:Profile,roll:number){
  const ids=models[set][slot]
  return ids[Math.min(ids.length-1,Math.floor((pick-set)*ids.length))]
 }
-export const relicOpen=(s:Profile,id:number)=>s.vault[id]?.lv>0||reached(s,rules.relics[Math.floor(id/3)])||s.seconds>=rules.relicSeconds[Math.floor(id/3)]
 export const canInvest=(s:Profile)=>((reached(s,rules.talent)||s.seconds>=60)&&s.runs>0)||s.tree.some(Boolean)
 export const autoOpen=(s:Profile,h:number,i:number,lv:number)=>s.crew[h].lv>=lv&&reached(s,rules.auto[i])
 export function chapterIndex(s:Profile){

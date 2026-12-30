@@ -22,6 +22,13 @@ export function wornPieces(s:Pick<Profile,'bag'|'load'>){
  }
  return pieces
 }
+// Only equipped items count. A vacant slot has no grade. An empty loadout
+// shares the starting costume with C gear, including the same pose and scale.
+export function outfitRank(s:Pick<Profile,'bag'|'load'>){
+ let lowest=Infinity
+ for(const piece of wornPieces(s))if(piece)lowest=Math.min(lowest,piece.rank)
+ return lowest===Infinity?0:lowest
+}
 // Account-wide lobby damage for worn gear only. Front-load the first few
 // levels without multiplying the late-game ceiling by eight full pieces.
 export function temper(levels:number){

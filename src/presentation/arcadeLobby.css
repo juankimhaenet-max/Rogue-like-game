@@ -95,13 +95,11 @@ main section.home[data-dock] .lobby-top button.face{
  background:linear-gradient(135deg,#238bfc,#6df4ff);border:1.5px solid #27173c
 }
 .crew-frame:before{
- content:'';position:absolute;bottom:-48%;left:-25%;width:150%;height:150%;
- background:url('./crew-neon.webp') 0 0/300% 100% no-repeat
+ content:'';position:absolute;inset:0;transform:scaleX(-1);
+ background:url('./crew-expression.webp') var(--crew-column,0%) var(--crew-row,0%) / 900% 300% no-repeat
 }
-.crew-frame[data-pilot="1"]{background:linear-gradient(#ff8849,#ffe157)}
-.crew-frame[data-pilot="1"]:before{background-position:50% 0}
-.crew-frame[data-pilot="2"]{background:linear-gradient(#a04aff,#ff8fd0)}
-.crew-frame[data-pilot="2"]:before{background-position:100% 0}
+.crew-frame[data-pilot="1"]{--crew-row:50%;background:linear-gradient(#ff8849,#ffe157)}
+.crew-frame[data-pilot="2"]{--crew-row:100%;background:linear-gradient(#a04aff,#ff8fd0)}
 main section.home .face em{
  position:absolute;bottom:-1.8cqw;left:50%;min-width:83%;transform:translateX(-50%) skewX(-7deg);white-space:nowrap;
  font-size:clamp(10px,3cqw,15px);line-height:1.05;border:1.5px solid #110928;letter-spacing:-.02em;

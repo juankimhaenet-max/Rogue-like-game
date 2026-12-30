@@ -38,9 +38,11 @@ for(let i=0;i<m.heroes.length;i++){
  while(m.train(p,i,'lv')){}while(m.train(p,i,'star')){}
  assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
 }
-for(let i=0;i<30;i++){
- const p=m.initial();p.run.best=270;p.alloy=10;p.gold=50;p.core=1
- assert(m.relic(p,i,'lv'));const before=m.calc(p,0);assert(m.relic(p,i,'equip'));assert.notDeepEqual(m.calc(p,0),before);assert(m.relic(p,i,'rank'))
+for(const {id,stat,step} of m.relics){
+ const p=m.initial(),before=m.calc(p,0)[stat]??0
+ p.vault[id].copies=1
+ assert.equal(m.calc(p,0)[stat],before+step)
+ assert.equal(m.calc(p,0,'sortie')[stat],before+step)
 }
 for(const [i,c] of m.combos.entries()){
  const b=new m.Build(m.initial(),0)
@@ -93,9 +95,9 @@ for(const [i,c] of m.combos.entries()){
 }
 console.log('live loadouts pass')
 for(let i=0;i<m.relics.length;i++){
- const p=m.initial();p.vault[i].lv=5;p.vault[i].rank=4;p.active=[i]
+ const p=m.initial();p.vault[i].copies=55
  const g=new m.Game(p.up,()=>{},0,0,p,true);g.target=36;g.auto=true;g.god=true
- const key=Object.keys(m.relics[i].equip)[0]
+ const key=m.relics[i].stat
  assert(g.circuit.v[key]>0)
  for(let j=0;j<240;j++)g.tick(1/60,1,0)
  assert(g.kills>0&&Number.isFinite(g.max))
@@ -209,5 +211,5 @@ console.log('XP preserved when the drop list is full of chests')
  assert(run(120,false).includes('보너스 다이아 +1'))
  assert(run(310,true).includes('보너스 다이아 +2'))
  assert(p.alloy>=3)
- assert.equal(m.migrate('{}').focusRelic,0)
+ assert(!('focusRelic' in p));assert.equal(p.vault.length,12)
 }

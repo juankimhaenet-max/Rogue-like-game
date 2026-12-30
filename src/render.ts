@@ -1,5 +1,7 @@
 import {fieldMotion} from './presentation/fieldMotion'
-import {paintPilot,portraitPose,atlas} from './presentation/runner'
+import {paintPilot,portraitPose,pilotReady} from './presentation/runner'
+import {costumes} from './presentation/wardrobe'
+import {outfitRank} from './domain/gearCatalog'
 import {signaturePainter} from './presentation/signatureArt'
 import floorURL from './presentation/rush-floors.webp'
 import instrumentURL from './presentation/signature-icons.webp'
@@ -15,12 +17,8 @@ function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
  paint(a.getContext('2d')!);let t=Texture.from(a);t.source.scaleMode='linear';return t
 }
 import {bot,effects} from './art'
-await atlas.decode()
-const avatar=(id:number)=>texture(384,c=>{
- const w=atlas.naturalWidth/3
- c.imageSmoothingQuality='high'
- c.drawImage(atlas,id*w,0,w,atlas.naturalHeight,0,0,384,384)
-})
+await pilotReady
+const avatar=(id:number)=>texture(384,c=>portraitPose(c,id,costumes[id][0]))
 const icons=[...Array.from({length:11},(_,i)=>texture(160,c=>bot(c,i))),avatar(0),texture(32,c=>{c.translate(16,16);c.rotate(Math.PI/4);c.fillStyle='#fff';c.fillRect(-9,-9,18,18);c.fillStyle='#aaa';c.fillRect(0,0,9,9)}),texture(32,c=>{c.fillStyle='#ffb632';c.fillRect(1,5,30,23);c.fillStyle='#582947';c.fillRect(3,14,26,4);c.fillStyle='#fff';c.fillRect(13,13,6,8)})]
 icons.push(avatar(1),avatar(2))
 icons.push(texture(128,c=>{
@@ -84,6 +82,19 @@ function picture(id:number){
  return images.get(id)!
 }
 export const portrait=(id:number)=>picture(id?13+id:11)
+// Use the full vertical area of the equipment column. Only the transparent
+// sides of the square combat texture are removed, never the feet or hair.
+const fullBody=new Map<number,string>()
+export function gearPortrait(hero:number){
+ const cached=fullBody.get(hero)
+ if(cached)return cached
+ const canvas=document.createElement('canvas')
+ canvas.width=324;canvas.height=384
+ portraitPose(canvas.getContext('2d')!,hero,costumes[hero][current])
+ const url=canvas.toDataURL()
+ fullBody.set(hero,url)
+ return url
+}
 export const enemyPortrait=picture
 export const view={width:640,height:1100}
 export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view)
@@ -152,17 +163,18 @@ export function begin(x:number,y:number,stage=0){
 export function end(){for(let i=used;i<pool.length&&pool[i].visible;i++)pool[i].visible=false;app.render()}
 
 import type {Profile} from './meta'
-let current=''
+let current=0
 export function dress(s:Profile){
- const key=s.load.map(uid=>{const g=s.bag.find(a=>a.uid===uid);return g?g.id+'-'+g.rank:'x'}).join('/')
+ const key=outfitRank(s)
  if(key===current)return
  current=key
+ document.documentElement.style.setProperty('--crew-column',100*key/(costumes[0].length-1)+'%')
+ fullBody.clear()
  for(const [i,id] of [11,14,15].entries()){
   const texture=icons[id],canvas=texture.source.resource as HTMLCanvasElement
   const c=canvas.getContext('2d')!
   c.clearRect(0,0,384,384)
-  if(s.load.some(Boolean))portraitPose(c,i,s)
-  else c.drawImage(atlas,i*atlas.width/3,0,atlas.width/3,atlas.height,0,0,384,384)
+  portraitPose(c,i,costumes[i][key])
   texture.source.update();images.delete(id)
  }
 }

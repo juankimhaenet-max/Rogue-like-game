@@ -51,8 +51,8 @@ for(let hero=0;hero<3;hero++){
  assert.equal(cut.choices.length,3)
 }
 const baseline=m.initial(),lobby=m.initial()
-lobby.up.fill(30);lobby.vault.forEach(v=>v.lv=5)
-lobby.run.cycles=10;lobby.run.xp=90000;lobby.active=[0,21,27]
+lobby.up.fill(30)
+lobby.run.cycles=10;lobby.run.xp=90000
 lobby.armory.levels[0]=30;lobby.armory.parts=99
 const compare=s=>{
  const g=play(s),target=new m.Bot(9,0)
@@ -116,7 +116,7 @@ for(const previous of [[1,2,3,4,5,6],[50,99,500,3000,9998,9999]]){
  const balance=levels=>levels.reduce((sum,lv,i)=>sum+m.quote(0,lv,i).price,0)
  const legacy=[[25,20],[20,16],[45,23],[50,27],[60,30],[35,24]]
  const spent=previous.reduce((sum,lv,i)=>sum+lv*legacy[i][0]+lv*(lv-1)/2*legacy[i][1],0)
- assert.equal(migrated.version,6)
+ assert.equal(migrated.version,7)
  assert.equal(migrated.gold+balance(migrated.up),71+spent)
  assert(migrated.up.every((v,i)=>v<=3000&&v>=Math.min(3000,previous[i])))
  assert.deepEqual(m.migrate(m.encode(migrated)),migrated)

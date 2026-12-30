@@ -44,7 +44,7 @@ export function mountScenes(panel:HTMLElement){
   }
   if(current)play(current,[{filter:'brightness(1.38)'},{filter:'brightness(1)'}],260)
   // Only decorative art moves; targets remain fixed, including during rapid taps.
-  const icons=panel.querySelectorAll('.goal-picture,.gear-hero img,.move-cell i,.relic-deck .relic-icon,.pack-art,.pass-step:not(.closed) .pay-row,.library-row .ability,.entries>div>.ability,.sortie-banner .crew-frame')
+  const icons=panel.querySelectorAll('.goal-picture,.gear-hero img,.move-cell i,.pack-art,.pass-step:not(.closed) .pay-row,.library-row .ability,.entries>div>.ability,.sortie-banner .crew-frame')
   let i=0
   for(const icon of icons){
    play(icon,[{scale:'.86',opacity:.55},{scale:'1',opacity:1,offset:.59},{scale:'.987',offset:.78},{scale:'1'}],210,i*26)

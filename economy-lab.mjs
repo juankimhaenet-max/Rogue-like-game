@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 
 import {player} from './mixed-drafts.mjs'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/goals','domain/autoEquip','domain/progression','application/sortie','application/interrupted','infrastructure/profileCodec','domain/sortieBoss','domain/relics','application/betaShop','domain/weekly','domain/gearCatalog','domain/bossSkills','domain/pilotGrowth','application/claimGoals'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/goals','domain/autoEquip','domain/progression','application/sortie','application/interrupted','infrastructure/profileCodec','domain/sortieBoss','domain/relics','application/betaShop','application/relicDraw','domain/weekly','domain/gearCatalog','domain/bossSkills','domain/pilotGrowth','application/claimGoals'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=1
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
@@ -44,9 +44,8 @@ function invest(s,track){
   const q=m.quote(s.up[i],1,i)
   if(q.n&&m.pay(s,q.price))s.up[i]++
  }
- for(const [i,v] of s.vault.entries()){
-  if(!v.lv&&m.relicOpen(s,i)&&s.active.length<3)m.relic(s,i,'restoreEquip')
- }
+ // Keep the free progression simulation independent of paid beta packs.
+ if(s.relicTickets)m.drawRelics(s,1,()=>true)
  m.refreshEquipment(s)
 }
 function fight(s,i){

@@ -3,6 +3,7 @@ import {measure} from '../domain/autoEquip'
 import {gearTile,setMark,gearRanks} from './gearMarks'
 import {setCard} from './gearStudio'
 import {openDetail} from './dock'
+import {wardrobe} from './wardrobe'
 import './gearCompare.css'
 
 const number=(n:number)=>Number(n.toFixed(2)).toLocaleString('ko-KR')
@@ -86,6 +87,8 @@ export function inspectGear(s:Profile,hero:number,g:Gear,save:()=>boolean,change
  <div class="piece-actions"><button class="piece-expand" aria-expanded="false"></button><button class="piece-equip ${wear?'take-off':''}">${action}</button></div>`,true)
  const button=(cls:string)=>box.querySelector<HTMLButtonElement>('.piece-'+cls)!
  const state=box.querySelector<HTMLElement>('.piece-status')!
+ const before=wardrobe(s,hero),after=wardrobe({bag:s.bag,load},hero)
+ if(before.rank!==after.rank)state.textContent='의상 '+before.code+' → '+after.code+' · '+after.name
  const more=box.querySelector<HTMLElement>('.piece-more')!
  const area=box.querySelector<HTMLElement>('.piece-scroll')!
  const press=button('expand'),lock=button('lock')

@@ -73,6 +73,7 @@ export class Encounter{
   g.weaponScale=(1+weaponDamage(s.armory.levels[r.pilot])/100)*[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
   // Retain live cooldowns, buffs, shield, spent revives and enemy state.
   g.circuit.equipmentPower=temper(wornLevels(s))
+  g.circuit.outfitRank=build.outfitRank
   g.circuit.v=build.v
   g.circuit.rank=build.rank
   g.circuit.evo=build.evo

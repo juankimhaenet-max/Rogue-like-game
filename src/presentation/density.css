@@ -4,18 +4,13 @@ main{--ui-scale:.8}
 @container (max-width:359px){
  main>section,main>#hud,main>.town-dock{--ui-scale:.86}
 }
-/* One touch rectangle, shared by the launch key and the primary menus.
-   Insets are part of the rail. Neither the art nor the press effect extends out of it. */
+/* The launch icon stays inside the lobby rail. Menu actions share a separate return key. */
 body{--dock-size:clamp(53px,min(14.8vw,8.8dvh),68px)}
 body main:has(>section[data-dock]){
  --rail:var(--dock-size);--rail-edge:3px;--rail-head:1px;--rail-foot:3px;
+ --return-width:clamp(54px,15.6cqw,76px);--return-height:clamp(44px,10.5cqw,49px);
  --rail-center:calc((97cqw - 6 * .8cqw) * 1.6 / 7.6);
  --key-height:calc(var(--rail) - var(--rail-edge) - var(--rail-head) - var(--rail-foot))
-}
-@container(max-width:359px){
- main>button.lobby-back.prepare-key,main section.gear-screen .bag-tools{
-  --rail-center:calc((100cqw - 8px) * 1.4 / 7.4)
- }
 }
 body main>section.home[data-dock]{
  --hub-head:clamp(56px,min(17.8cqw,var(--usable)*.1),80px);
@@ -64,8 +59,7 @@ body main .town-dock button:not(.center-key){font-size:clamp(11px,2.96cqw,15px);
 body main .town-dock button:not(.center-key) :is(svg,img,.lobby-icon){
  width:clamp(25px,7.6cqw,37px);height:clamp(25px,7.6cqw,37px)
 }
-body main .town-dock button.center-key.launch,
-body main>section[data-dock][data-prepare]:not(.home):not([hidden])~button.lobby-back.prepare-key{
+body main .town-dock button.center-key.launch{
  box-sizing:border-box;display:grid;grid-template-rows:minmax(0,1fr) auto auto;
  place-items:center;align-self:start;gap:0;
  height:var(--key-height);min-height:0;min-width:0;max-height:none;
@@ -74,14 +68,12 @@ body main>section[data-dock][data-prepare]:not(.home):not([hidden])~button.lobby
  font-size:clamp(12px,calc(var(--rail)*.226),16px);line-height:1;letter-spacing:-.04em;
  white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
-body main .town-dock button.launch.center-key svg.keyboard-hit,
-body main button.lobby-back.prepare-key svg.battle-ready{
+body main .town-dock button.launch.center-key svg.keyboard-hit{
  display:block;position:relative;z-index:1;width:96%;height:100%;min-height:0;
  max-height:none;max-width:none;margin:0;overflow:visible;pointer-events:none;
  filter:drop-shadow(0 .9px 0 #240f4a77)
 }
-body main .town-dock button.launch.center-key>span,
-body main .lobby-back.prepare-key>span{
+body main .town-dock button.launch.center-key>span{
  display:block;position:relative;line-height:1;margin:0;width:auto;height:auto;
  padding:0;background:none;border:0;font:inherit;color:inherit;white-space:nowrap
 }
@@ -106,33 +98,35 @@ body main>section[data-dock]:not(.home):not([hidden])~button.lobby-back{
  font-size:max(10px,2.6cqw);border-radius:2.7cqw
 }
 body main button.lobby-back svg{height:max(19px,5.2cqw);width:max(19px,5.2cqw)}
-/* Primary menus have a single return button. Equipment already provides the side actions. */
-body main>section.rush-panel[data-dock][data-prepare]:not(.gear-screen){
+/* Only the six lobby destinations share the lower-right return key.
+   Their detail sheets leave it tappable, including below the phone's safe inset. */
+body main>section.rush-panel[data-dock][data-primary]:not(.gear-screen,.vault){
  padding-bottom:calc(var(--bottom) + var(--rail))
 }
-body main>section[data-dock][data-prepare]:not(.gear-screen):not([hidden]):before{
+body main>section[data-dock][data-primary]:not(.gear-screen,.vault):not([hidden]):before{
  content:"";position:absolute;inset:auto 0 0;height:calc(var(--bottom) + var(--rail));
- box-sizing:border-box;pointer-events:none;border-top:var(--rail-edge) solid #100e34;
- background:
-  linear-gradient(90deg,transparent 8%,#72ecff66 36%,transparent 36% 64%,#72ecff66 64%,transparent 92%) 50% calc(var(--rail)*.5) / 100% 1px no-repeat,
-  radial-gradient(ellipse 40% 120% at 50% 0%,#15587590,transparent),
-  linear-gradient(#1c3150,#0d1b30 85%);
- box-shadow:inset 0 1px #537eaa,inset 0 5px #243f60
+ box-sizing:border-box;pointer-events:none;border-top:1px solid #35536c;
+ background:linear-gradient(107deg,#08172a,#122641 78%,#193855);
+ box-shadow:0 -2px #06101e
 }
-body main>section[data-dock][data-prepare]:not(.home):not([hidden])~button.lobby-back.prepare-key{
- inset:auto 0 calc(var(--bottom) + var(--rail-foot));margin:0 auto;width:var(--rail-center);
- grid-template-rows:minmax(0,1fr) auto;gap:1px;padding:1px 0 5px;
- color:#081f43;text-shadow:0 1px #cbfffa;cursor:pointer;
- background:linear-gradient(#abffef,#50eed7 47%,#2dd5cf 49%,#17b4c7);
- box-shadow:inset 0 2px #edfff9,inset 0 -3px #0c739e,0 2px #070e25
+body main>section[data-dock][data-primary]:not(.home):not([hidden])~button.lobby-back.menu-return{
+ inset:auto 2.35cqw calc(var(--bottom) + (var(--rail) - var(--return-height)) / 2 + .25cqw) auto;
+ margin:0;padding:0;box-sizing:border-box;width:var(--return-width);min-height:44px;height:var(--return-height);
+ background:linear-gradient(160deg,#306797,#183757 65%);border:1px solid #62d5ef;
+ box-shadow:inset 0 2px #8eeaff4d,inset 0 -3px #0c203b,0 2px #041125;
+ border-radius:clamp(10px,2.8cqw,14px);cursor:pointer;-webkit-tap-highlight-color:transparent
 }
-body main button.lobby-back.prepare-key:active{scale:.95}
-body main button.lobby-back.prepare-key:focus-visible{outline:2px solid white;outline-offset:-3px}
-body main section.rush-panel[data-dock][data-prepare] .menu-art .wallet-line{
+body main button.lobby-back.menu-return svg.return-arrow{
+ width:72%;height:79%;margin:0;display:block;overflow:visible;pointer-events:none;filter:drop-shadow(0 1px 0 #081531)
+}
+/* Keep the hit area stationary while pressing the arrow, even during a resize. */
+html body main button.lobby-back.menu-return:active:not(:disabled){scale:none}
+html[data-rush-motion=full] body main button.lobby-back.menu-return:active svg.return-arrow{transform:translate(-1px,1px) scale(.93)}
+body main button.lobby-back.menu-return:focus-visible{outline:2px solid white;outline-offset:-3px}
+body main section.rush-panel[data-dock][data-primary] .menu-art .wallet-line{
  right:2.8cqw;width:60%
 }
-/* Dialogs are non-modal here. Leave the return slot reachable beneath nested sheets. */
-body main:has(>section[data-dock][data-prepare]:not([hidden]))~dialog.menu-detail[open]{
+body main:has(>section[data-dock][data-primary]:not([hidden]))~dialog.menu-detail[open]{
  --sheet-top:calc((env(safe-area-inset-top) + 6px) / var(--sheet-scale,1));
  --sheet-bottom:calc((var(--dock-size) + env(safe-area-inset-bottom) + 5px) / var(--sheet-scale,1));
  inset:var(--sheet-top) 0 var(--sheet-bottom);
@@ -145,8 +139,8 @@ body main .base.gear-screen.rush-panel[data-dock] .catalog .gear-grid{
 body main .base.gear-screen.bag-expanded.rush-panel[data-dock] .catalog .gear-grid{gap:.95cqw}
 body main>section.rush-panel[data-dock]:not(.home) article :is(
  .filters select,.order-actions button,.pass-batch button,.pass-step button,.pack button,
- .goal-overview button,.goal-row button,.goal-row .goal-go,.move-level,.relic-actions button,.gear-bar button,
- .relic-lock button,.relic-funds,.relic-builds button,.server-scroll button,.server-go
+ .goal-overview button,.goal-row button,.goal-row .goal-go,.move-level,.gear-bar button,
+ .server-scroll button,.server-go
 ),body main>section.preferences[data-dock] article button{
  min-height:max(calc(43px / var(--ui-scale)),11.6cqw);min-width:calc(41px / var(--ui-scale))
 }
@@ -158,7 +152,6 @@ body main .rush-panel[data-dock] .gear-bar span small,
 body main .rush-panel[data-dock] .gear-bar button,
 body main .rush-panel[data-dock] .goal-data,
 body main .rush-panel[data-dock] .goal-row small,
-body main .rush-panel[data-dock] .relic-cell small,
 body main .rush-panel[data-dock] .move-cell small,
 body main .rush-panel[data-dock] .move-level,
 body main .beta-store.rush-panel[data-dock] .order-actions p{font-size:max(12.6px,3.2cqw)}

@@ -70,7 +70,7 @@ export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
   const best=s.bag.reduce((rank,g)=>g.id===id?Math.max(rank,g.rank):rank,0)
   showGearFacts(s,id,best)
  }
- const progress=[['장비',s.seen.length,gear.length],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,relics.length],['전투 스킬',availableCount(s),skills.length]] as const
+ const progress=[['장비',s.seen.length,gear.length],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.copies).length,relics.length],['전투 스킬',availableCount(s),skills.length]] as const
  side.innerHTML='<div class="library-progress">'+progress.map(([label,n,total])=>'<label>'+label+' <b>'+n+'/'+total+'</b><progress value="'+n+'" max="'+total+'"></progress></label>').join('')+
   '</div><details class="library-builds"><summary>대원별 추천 조합</summary>'+heroes.map((h,i)=>'<div><b>'+h.name+'</b>　'+builds[i]+'</div>').join('')+'</details>'
 }

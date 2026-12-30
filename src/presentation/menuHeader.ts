@@ -11,7 +11,7 @@ export function warmMenuArt(){
  warmed=true
  for(const url of [
   new URL('./rush-banners.webp',import.meta.url),
-  new URL('./keepsakes.webp',import.meta.url)
+  new URL('./heritage.webp',import.meta.url)
  ]){
   const image=new Image()
   image.fetchPriority='low'

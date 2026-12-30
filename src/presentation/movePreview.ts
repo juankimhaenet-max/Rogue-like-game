@@ -2,7 +2,7 @@ import type {Profile} from '../meta'
 import {autoKits} from '../domain/pilotGrowth'
 import {autoHitInterval,autoWindup} from '../domain/autoSkills'
 import {encoreDelay,sprayStep} from '../domain/signature'
-import {atlas,paintBody} from './runner'
+import {pilotReady,paintBody} from './runner'
 import {wardrobe} from './wardrobe'
 import {sprite} from './monsters'
 import {blend,clamp,ease,ready,strokes} from './pose'
@@ -72,7 +72,7 @@ export function movePreview(host:HTMLElement,s:Profile,h:number,slot:number,run:
   b.save()
   b.translate(origin+step,foot)
   b.fillStyle='#09071e96';b.beginPath();b.ellipse(0,0,47,6,0,0,2*Math.PI);b.fill()
-  if(atlas.naturalWidth)paintBody(b,h,look,{part:h,pose,wind:age<0?wind:0,force,motion:age<0?'windup':'strike',age:age<0?Infinity:age,full,reverse:false,step:0,stride:0,run:0,kick:0,reduced:false},time,full&&force>.2,s.identity.effects[h])
+  paintBody(b,h,look,{part:h,pose,wind:age<0?wind:0,force,motion:age<0?'windup':'strike',age:age<0?Infinity:age,full,reverse:false,step:0,stride:0,run:0,kick:0,reduced:false},time,full&&force>.2,s.identity.effects[h])
   b.restore()
   b.drawImage(over,0,0,width,height)
   dummy.style.transform='translate('+(-50+kick*29)+'%,'+(-kick*13)+'%) rotate('+kick*19+'deg)'
@@ -96,9 +96,8 @@ export function movePreview(host:HTMLElement,s:Profile,h:number,slot:number,run:
  sync()
  button.addEventListener('rushmotionchange',()=>{
   sync()
-  if(atlas.naturalWidth)replay(false)
+  replay(false)
  })
  button.onclick=()=>replay(true)
- if(atlas.naturalWidth)replay(run)
- else atlas.addEventListener('load',()=>replay(run),{once:true})
+ void pilotReady.then(()=>replay(run))
 }

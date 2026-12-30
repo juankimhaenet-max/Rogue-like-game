@@ -10,7 +10,7 @@ let seed=42
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 const legacy=m.migrate(JSON.stringify({wild:17,alloy:3,core:11,crew:[{frag:2}],vault:[{frag:9}],up:[1,1]}))
 assert.equal(legacy.alloy,31)
-assert.equal(legacy.vault.length,30)
+assert.equal(legacy.vault.length,12)
 assert.deepEqual(m.migrate(m.encode(legacy)),legacy)
 for(const row of [{id:88,uid:1,rank:1,lv:0},{id:1,uid:1,rank:17,lv:0}]){
  assert.throws(()=>m.migrate(JSON.stringify({bag:[row]})))

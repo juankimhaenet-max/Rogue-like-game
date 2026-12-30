@@ -9,8 +9,8 @@ import {freshGoals,recordBattle} from './domain/goals'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
 import {restoreTraining} from './domain/training'
 import {canEquipSkill} from './domain/traits'
-import {relicStats,relicQuote,sockets,type RelicMode} from './domain/relics'
-import {newJourney,restoreJourney,gearFromRoll,canInvest,relicOpen} from './domain/progression'
+import {relicStats,emptyCollection,restoreCollection} from './domain/relics'
+import {newJourney,restoreJourney,gearFromRoll,canInvest} from './domain/progression'
 import {emptyArmory,restoreArmory,partsFor,crewPrice} from './domain/pilotGrowth'
 import {fieldSkills,skillFamily,skillOffset,allCombos,comboRank} from './domain/arsenal'
 export {fieldSkills,skillFamily,skillOffset,weaponIds} from './domain/arsenal'
@@ -18,7 +18,7 @@ import {unpack} from './infrastructure/profileCodec'
 import {normalizeOutage} from './domain/outage'
 import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
 import slots from './data/slots.json'
-import {setsOn,activeSet} from './domain/gearCatalog'
+import {setsOn,activeSet,outfitRank} from './domain/gearCatalog'
 import {validGoals,validTargetRanks} from './domain/targetFusion'
 import {emptySmith,restoreSmith,scrollYield,salvageGold} from './domain/slotUpgrades'
 export * from './domain/slotUpgrades'
@@ -42,14 +42,14 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),fieldRelics:[] as number[],armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:6,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
- crew:heroes.map(()=>({lv:1,star:1,awake:0})),focusRelic:0,vault:relics.map(()=>({lv:0,rank:0})),active:[] as number[],tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
+ crew:heroes.map(()=>({lv:1,star:1,awake:0})),tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
 export function migrate(raw:string|null){
  const old=JSON.parse(raw||'{}')
  if(!old||typeof old!=='object'||Array.isArray(old))throw Error('잘못된 저장 형식')
- if(old.version>6)throw Error('신규 버전 저장')
+ if(old.version>7)throw Error('신규 버전 저장')
  if(old.packed){old.bag=unpack(old.bag);delete old.packed}
  // Keep the alloy and core storage keys for existing local and cloud saves.
  const take=(record:Record<string,number>,key:string)=>{
@@ -64,14 +64,15 @@ export function migrate(raw:string|null){
  old.alloy=diamonds
  old.core=take(old,'core')
  const defaults=initial()
- const s:Profile={...defaults,...old,version:6}
+ const collection=restoreCollection(old)
+ delete old.active;delete old.fieldRelics;delete old.focusRelic
+ const s:Profile={...defaults,...old,...collection,version:7}
  if(!Number.isInteger(s.fusionSet)||!sets[s.fusionSet])s.fusionSet=-1
  if(!validGoals(s.fusionGoals))s.fusionGoals=[]
  if(!s.fusionGoals.length||!validTargetRanks(s.fusionRanks))s.fusionRanks=[]
  if(!Number.isInteger(s.fusionRank)||s.fusionRank<1||s.fusionRank>maxRank)s.fusionRank=maxRank
  // Retire the pickup-time flag. Set plans run only when the player confirms.
  delete (s as Profile&{autoFuse?:boolean}).autoFuse
- if(!Number.isInteger(s.focusRelic)||!relics[s.focusRelic])s.focusRelic=0
  // Builds before callsigns stored unlocks by display name. Crew and pilot IDs are stable.
  const former=[['라온','민수'],['세라','지우'],['노크','소미']]
  if(!Array.isArray(s.characters)||!Array.isArray(s.crew))throw Error('대원 데이터 손상')
@@ -79,10 +80,8 @@ export function migrate(raw:string|null){
  s.reserve=[...new Set([...s.reserve,...owned.filter(name=>!heroes.some(h=>h.name===name))])]
  s.characters=heroes.filter(h=>!h.id||owned.includes(h.name)).map(h=>h.name)
  defaults.crew.forEach((d,i)=>s.crew[i]={...d,...s.crew[i]})
- if(!Array.isArray(s.vault)||!Array.isArray(s.up)||!Array.isArray(s.active)||!Array.isArray(s.load))throw Error('보유 기록 손상')
- s.vault=defaults.vault.map((v,i)=>({...v,...s.vault[i]}))
+ if(!Array.isArray(s.vault)||!Array.isArray(s.up)||!Array.isArray(s.load))throw Error('보유 기록 손상')
  s.load=defaults.load.map((_,i)=>s.load[i]??0)
- s.active=[...new Set(s.active)].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
  if(!Number.isFinite(s.gold)||s.gold<0)throw Error('골드 기록 손상')
  s.goals={...freshGoals(),...old.goals}
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
@@ -93,7 +92,6 @@ export function migrate(raw:string|null){
  s.lesson=!raw?'new':old.lesson==='done'?'done':old.lesson==='new'?'new':'later'
  s.cutGuide=old.cutGuide===true
  s.journey=restoreJourney(old.journey)
- s.fieldRelics=[...new Set(s.fieldRelics??[])].filter(i=>Number.isInteger(i)&&s.vault[i]?.lv).slice(0,3)
  s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]))]:[]
  s.unseen=restoreUnseen(s)
  s.evolutionLog=restoreLog(s,old.evolutionLog)
@@ -154,7 +152,7 @@ export function itemStats(x:Gear){
  return v
 }
 export {setsOn}
-// Gear is shared. Each mode reads its own relic deck.
+// Both modes use all collected relics. Their effects are derived from copy counts.
 export const pieceDamage=(g:Gear)=>Math.min(5,g.lv)*.75+Math.max(0,g.lv-5)*.25+g.rank*1.5
 export function fieldPower(s:Profile){
  let value=0
@@ -173,7 +171,7 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
   const field=sets[set].field
   if(mode==='sortie'&&field)add(v,field)
  }
- add(v,relicStats(s,mode))
+ add(v,relicStats(s))
  if(mode==='sortie'){
   talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
   return v
@@ -224,28 +222,6 @@ export function train(s:Profile,i:number,action:string){
  if(action==='awake'&&owned&&c.awake<2&&c.lv>=10*(c.awake+1)&&c.star>=4+c.awake*3&&pay(s,250,20,3)){c.awake++;return true}
  if(action!=='star'||!owned||c.star>=7||!pay(s,0,c.star*3))return false
  c.star++
- return true
-}
-export function relic(s:Profile,i:number,action:string,mode:RelicMode='auto',replace?:number){
- const v=s.vault[i],active=sockets(s,mode)
- if(!v||!relicOpen(s,i))return false
- if(action==='equip'&&v.lv){
- if(active.includes(i))active.splice(active.indexOf(i),1)
- else if(active.length<3)active.push(i)
- else return false
- }else if(action==='lv'||action==='max'||action==='restoreEquip'){
- const swapping=replace!==undefined
- if(swapping&&(action!=='restoreEquip'||!active.includes(replace)))return false
- if(action==='restoreEquip'&&(v.lv||!swapping&&active.length>=3))return false
- const cost=relicQuote(s,i,action==='max')
- if(!cost.can||!pay(s,cost.gold,cost.blue))return false
- v.lv=cost.target
- if(action==='restoreEquip'){
-  if(swapping)active[active.indexOf(replace)]=i
-  else active.push(i)
- }
- }else if(action==='rank'&&v.lv&&v.rank<4&&pay(s,50,4,1)){v.rank++}
- else return false
  return true
 }
 export function talent(s:Profile,i:number){
@@ -328,12 +304,14 @@ export function skillGain(id:number,rank:number,cap=5){
  return skills[id].amount*(id===26?[1,0,0,0,1]:[1,.25,.25,.25,.5])[rank]
 }
 export class Build{
+ outfitRank:number
  fieldTime=0
  readonly presented=new Set<number>()
  debut=-1
  private previous:number[]=[]
  v:Stats;rank:number[];evo=new Set<number>();rolls=1
  constructor(public profile:Profile,public hero:number,readonly rankCap=5){
+ this.outfitRank=outfitRank(profile)
  this.rank=(rankCap===3?fieldSkills:skills).map(()=>0)
  this.v=calc(profile,hero,rankCap===3?'sortie':'auto')
  const growth=rankCap===3?0:level(profile.run)-1

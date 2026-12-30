@@ -40,7 +40,7 @@ try{
  await tap('자동 장착')
  assert.match((await motion())[0][1],/^전투력 \+/)
  assert.deepEqual((await saved()).load.slice(0,2),[2,3])
- await tap('전투 준비');await tab(0)
+ await tap('뒤로가기');await tab(0)
  assert.equal(await cues(),0)
  // Only a real gain may cause an award animation, including on rapid double taps.
  const before=await saved()
@@ -54,7 +54,7 @@ try{
  await step(1100)
  assert.equal(await cues(),0)
  assert.equal(await p.locator('[data-all]').isDisabled(),true)
- await tap('전투 준비');await tap('설정');await control.tap();await mode('quiet')
+ await tap('뒤로가기');await tap('설정');await control.tap();await mode('quiet')
  await p.reload();await p.locator('.launch').waitFor()
  await mode('quiet')
  await boost.tap()
@@ -62,7 +62,7 @@ try{
  assert.equal(await cues(),0)
  await tab(3)
  assert.ok(await room.isDisabled())
- await tap('전투 준비');await tap('설정');await control.tap()
+ await tap('뒤로가기');await tap('설정');await control.tap()
  await mode('full')
  await p.emulateMedia({reducedMotion:'reduce'})
  await mode('quiet')
@@ -105,7 +105,7 @@ try{
    await p.emulateMedia({reducedMotion:'no-preference'});await mode('full')
    assert.ok(await room.isEnabled())
   }
-  await tap('전투 준비');await step(130)
+  await tap('뒤로가기');await step(130)
   assert.equal(await room.count(),0)
  }
  assert.equal(names.size,18)

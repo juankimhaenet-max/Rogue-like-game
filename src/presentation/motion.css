@@ -210,7 +210,7 @@ body main .rush-panel[data-dock] article>nav>button:is(.selected,[aria-current=p
  content:"";z-index:-1;position:absolute;inset:2px 4px auto;height:42%;border-radius:2.25cqw 2.25cqw 1cqw 1cqw;
  background:linear-gradient(110deg,#ffffff6b,transparent 42% 62%,#fff7a5b8 63% 69%,transparent 70% 76%,#ffffff5d 77% 84%,transparent 85%)
 }
-body main .rush-panel[data-dock] article :is(.pack,.goal-row,.pass-step,.move-lead,.relic-info,.library-row,.forge-box){
+body main .rush-panel[data-dock] article :is(.pack,.goal-row,.pass-step,.move-lead,.library-row,.forge-box){
  background:
   linear-gradient(116deg,#ffffff06 16%,transparent 16.1% 85%,#ffffff04 85.1%),
   linear-gradient(112deg,color-mix(in srgb,var(--room) 9%,#383675),#262455);
@@ -311,11 +311,9 @@ body main #hud .opener .radio-copy b{font-size:max(12.5px,3.15cqw)}
 body main #hud .opener small{font-size:max(12px,3cqw);margin-top:.95cqw;letter-spacing:.01em}
 body main #hud .opener .radio-portrait{
  position:absolute;left:-1.2cqw;bottom:-.15cqw;width:20cqw;height:20.5cqw;
- background:url('./crew-neon.webp') var(--position,0) 0 / 300% auto no-repeat;
+ object-fit:contain;object-position:center bottom;image-rendering:auto;
  filter:drop-shadow(0 -1px #fff) drop-shadow(2px 0 #0d0a27)
 }
-main #hud[data-pilot='1'] .radio-portrait{--position:50%}
-main #hud[data-pilot='2'] .radio-portrait{--position:100%}
 main #hud h3.opener:after,main #hud h3.opener:before{
  content:"";position:absolute;height:1.25cqw;background:linear-gradient(100deg,transparent 9%,var(--aqua) 70%,white);transform:skew(-30deg);
  left:-6%;width:36%;top:-1.7cqw;z-index:-1

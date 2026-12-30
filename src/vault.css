@@ -1,88 +1,216 @@
-body main section.vault.rush-panel[data-dock]>article{font-size:clamp(11px,3.4cqw,17px);line-height:1.24;text-align:left}
-.vault .relic-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 .4cqw .8cqw}
-.vault .relic-deck,.vault .relic-info,.vault .relic-builds{flex:none}
-.vault .relic-deck{background:linear-gradient(130deg,#3d3681,#292458);padding:1.6cqw}
-.relic-slots,.relic-swap,.relic-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw}
-body main .vault.rush-panel[data-dock] :is(.relic-slot,.relic-cell,:where(.relic-info) button,:where(.relic-builds) button){
- width:100%;margin:0;line-height:1.2;letter-spacing:-.02em;font-size:inherit;border-radius:2.7cqw;
- min-height:var(--touch);padding:1cqw .2cqw;display:flex;gap:.65cqw;align-items:center;justify-content:center
+/* Isolate the exhibit typography and icons from the original combat HUD. */
+:where(.archive-room,.archive-dialog,.ticket-shop,.ticket-order) i{border:0;margin:0;background:none;width:auto}
+:where(.archive-room,.archive-dialog,.ticket-shop,.ticket-order) :is(em,b,strong,small,p,h3,h4){color:inherit;line-height:inherit;letter-spacing:inherit;font-family:inherit;font-size:inherit;text-shadow:none}
+.archive-dialog span{display:inline;background:none;border:0;text-align:inherit;width:auto;margin:0;line-height:inherit;color:inherit;font-size:inherit}
+.archive-dialog :is(.tier-head b,.tier-row b,.effect-row b,.tier-row span,.tier-row strong,.effect-row strong,.draw-record b){font:inherit;color:inherit}
+body dialog.archive-dialog.menu-detail[open] .archive-head button{width:42px;font:24px/1 Arial}
+body dialog.archive-dialog .archive-scroll p{line-height:1.5;letter-spacing:-.02em}
+.archive-dialog :is(.tier-data,.effect-row,.tier-head,.draw-record) strong{color:inherit}
+body main .archive-room.rush-panel[data-dock] button b{color:inherit;text-shadow:none}
+body main .archive-room.rush-panel[data-dock] button .relic-stars i{background:none;width:auto;border:none}
+body main .archive-room .archive-foot .vault-goto span{line-height:1.2}
+/* Three rows of four on squat displays, four rows of three on tall phones. */
+body main>section.archive-room.rush-panel[data-dock]{
+ --ink-light:#e4f5ff;--pad:2.8cqw;--gap:1.7cqw;
+ color:#f2fbff;background:#081323
 }
-body main section.vault.rush-panel[data-dock] .relic-slot{
- font-size:3.13cqw;background:#221d4d;border:1.5px solid #ab84ff;box-shadow:inset 0 3px #141037
+body main>section.archive-room.rush-panel[data-dock]:not(.home)>article{
+ zoom:1;--touch:42px;max-height:100%;height:100%;min-height:0;overflow:hidden;
+ background:radial-gradient(ellipse 105% 76% at 50% 0,#153457,transparent),#081323!important;
+ border:0;border-radius:0;gap:var(--gap)
 }
-body main section.vault.rush-panel[data-dock] .relic-slot.empty{border:1.5px dashed #958bdf;color:#9d96ee;font:700 5.2cqw/1 sans-serif}
-body main .vault.rush-panel .relic-slot svg{width:8.8cqw;height:8.8cqw}
-.relic-hint{font-size:3.04cqw;color:#94efff;text-align:center;margin:.95cqw 0 .25cqw}
-.relic-builds{display:grid;grid-template-columns:.82fr 1fr 1.12fr 1.12fr;align-items:center;gap:1.5cqw;text-align:center;color:#ffdf5e}
-.relic-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5cqw;margin:1.4cqw 0 2cqw}
-.relic-group>div,.relic-rec,.relic-heading,.relic-lock,.relic-preview{display:flex;align-items:center;gap:1.5cqw}
-.relic-group>div{grid-column:1/-1;justify-content:space-between;color:#edeaff;letter-spacing:-.03em}
-.relic-group>div small{color:#abaee8;font-size:3cqw}
-body main .vault.rush-panel[data-dock] .relic-cell{
- display:grid;position:relative;justify-content:stretch;grid-template-columns:10cqw minmax(0,1fr);
- background:linear-gradient(130deg,#514b9f,#2b285b)!important;border:1.5px solid #7468b6;border-left:1cqw solid var(--tone);
- gap:.8cqw 1cqw;min-height:15cqw;padding:.95cqw .2cqw 1.4cqw .85cqw;box-shadow:0 2px #0c0a2b,inset 0 -2px #231b55
+body main .archive-room.rush-panel[data-dock] .menu-art{
+ min-height:48px;height:clamp(50px,14.5cqw,72px);gap:.7cqw;filter:none;
+ background:linear-gradient(90deg,#122442 18%,#0a1836aa 60%,#152c4bd1),var(--menu-art) 100% 80%/200% 280%;
+ border-bottom:1px solid #437097
 }
-body main .vault.rush-panel[data-dock] .relic-cell.current{border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffa938;background:linear-gradient(135deg,#7854a2,#37326d)!important}
-body main .vault.rush-panel .relic-cell>.keepsake{grid-row:1/3;width:10cqw;height:10cqw}
-.relic-cell b,.relic-cell small{font-size:clamp(10px,3.01cqw,15px);line-height:1.02;letter-spacing:-.04em}
-.relic-cell small{align-self:start;color:#ffdc76;font-size:2.82cqw}
-.relic-cell b{align-self:end;word-break:keep-all}
-.relic-cell i{position:absolute;width:auto;height:auto;left:0;top:0;background:#181039ed;border-radius:32%;color:#84ffd4;font:900 3.95cqw/1.1 sans-serif}
-body main .vault.rush-panel .relic-cell i svg{display:block;width:4.5cqw;height:4.5cqw}
-body main .vault.rush-panel[data-dock] .relic-cell.sealed{background:#282553!important}
-.relic-cell.sealed>.keepsake{filter:grayscale(.9) brightness(.5)}
-.relic-cell.sealed :is(b,small){color:#b9bde3}
-.relic-cell.unknown>.keepsake{filter:saturate(.75) brightness(.85)}
-.vault .relic-info{padding:1.8cqw 2cqw 2cqw;background:linear-gradient(130deg,#363775,#232052);position:relative}
-.vault .relic-info em,.relic-rec b{color:#ffe575;font-style:normal}
-.relic-heading>div{display:grid;gap:.4cqw}
-.vault .relic-heading b{font-size:4.1cqw}
-.vault .relic-heading small,.relic-facts,.relic-preview,.relic-duo{font-size:clamp(10px,3.08cqw,16px);line-height:1.28}
-body main .vault.rush-panel .relic-heading>.keepsake{width:11cqw;height:11cqw}
-.relic-facts{margin:.9cqw 0;color:#c9d3ff}
-.relic-duo{margin:.95cqw 0 1.45cqw;padding:1.1cqw 1.8cqw;background:#211b4b;color:#f8dd8a;border-radius:1.7cqw}
-.relic-duo.active{color:#6ff4cd}
-.relic-lock,.relic-notice{justify-content:center;text-align:center;color:#ffeaaa;min-height:var(--touch);font-size:3.2cqw}
-body main .vault.rush-panel .relic-lock svg{width:5cqw;height:5cqw}
-.relic-notice:empty{display:none}
-.relic-notice{position:absolute;bottom:calc(100% + 1.5cqw);left:5%;width:90%;border-radius:2.7cqw;border:1px solid #79eaea;background:#141232f5;padding:2.2cqw;min-height:0;color:#80fceb;pointer-events:none;animation:relic-success 2.2s both}
-@keyframes relic-success{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
-.relic-actions{grid-template-columns:1fr 1.25fr .95fr}
-.relic-actions:has([data-do=restoreEquip]){grid-template-columns:1fr 1.45fr}
-body main .vault.rush-panel[data-dock] .relic-actions button{flex-direction:column;min-height:12cqw}
-.vault .relic-actions button:only-child{grid-column:1/-1;flex-direction:row!important;gap:3cqw!important}
-body main .vault.rush-panel .relic-actions .pay-row{font-size:3.01cqw;gap:.9cqw;display:flex;color:inherit}
-body main .vault.rush-panel .relic-actions .pay-row svg{width:3.8cqw;height:3.8cqw}
-body main .vault.rush-panel .relic-rec button{max-width:16cqw;margin-left:auto}
-.relic-preview,.relic-swap{margin:1.4cqw 0;justify-content:center}
-body main .vault.rush-panel :is(.relic-preview,.relic-swap) svg{width:8cqw;height:8cqw}
-body main .vault.rush-panel .relic-info .relic-goal{font-size:3cqw;color:#94efff;margin:0 0 1cqw}
-@media(max-aspect-ratio:1/2){body main .vault.rush-panel[data-dock] .relic-cell{min-height:17cqw}}
-@media(min-aspect-ratio:3/5){.vault .relic-deck{padding:1cqw}.vault .relic-info{max-height:39dvh;overflow-y:auto}}
+body main .archive-room.rush-panel[data-dock] .menu-art h2{font-size:clamp(17px,4.9cqw,25px);max-width:36%;line-height:1.24}
+body main .archive-room.rush-panel[data-dock] .menu-art .menu-caption{font-size:clamp(10.5px,2.95cqw,15px);color:#7ef8e5}
+body main .archive-room.rush-panel[data-dock] .menu-art .wallet-line>span{font-size:clamp(10.5px,2.95cqw,15px)}
+body main section.archive-room.rush-panel[data-dock] article button,
+body dialog.archive-dialog.menu-detail[open] button{
+ position:relative;margin:0;padding:0;width:auto;min-width:0;height:auto;min-height:42px;
+ border:1px solid #497b9c;background:linear-gradient(#244763,#162b48);border-radius:11px;
+ color:#e5f8ff;box-shadow:inset 0 1px #9edaff3d,inset 0 -2px #07142585,0 2px #030919;
+ text-shadow:none;line-height:1.22;letter-spacing:-.025em;--ui-weight:700;
+ font-size:clamp(12px,3.42cqw,18px);text-align:center
+}
+body main .archive-room.rush-panel[data-dock] article button.vault-goto,
+body dialog.archive-dialog.menu-detail[open] button[data-yes]{
+ background:linear-gradient(#fff399,#ffce46 49%,#ffb62a 51%,#ff9228);
+ border-color:#fff090;color:#382044;box-shadow:inset 0 -3px #ad4c29ad,0 2px #070d1b;
+ font-size:clamp(15px,4cqw,20px)
+}
+.archive-counter,.archive-foot{
+ display:flex;justify-content:space-between;align-items:center;gap:2cqw;flex:none
+}
+.archive-counter>span{font-size:clamp(11px,3.02cqw,15px);color:#b7d2ec}
+.archive-counter>span b{font-size:clamp(12px,3.55cqw,19px);margin-right:1cqw;color:#f0f7ff}
+body main .archive-room.rush-panel[data-dock] article .archive-counter button{
+ width:25cqw;border-color:#418d9d;color:#78ffe7;font-size:clamp(12px,3.22cqw,16px)
+}
+body main .archive-room .showcase{
+ min-height:0;flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-rows:repeat(4,minmax(94px,1fr));border-radius:3.6cqw;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:1.1cqw;
+ background:linear-gradient(120deg,#486080,#172f49 17%,#0e2036 77%,#405472);
+ border:1px solid #597da1;box-shadow:0 3px 0 #040b17,inset 0 1px #afccff55
+}
+body main .archive-room.rush-panel[data-dock] article .display-piece{
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:0;min-width:0;
+ overflow:hidden;background:linear-gradient(180deg,#040d1deb,#101d39 52%,#152b45);
+ border:none;border-radius:0;box-shadow:inset 0 3px 0 #0b172c,inset 1px 0 #31517a7a,inset -1px 0 #010818;
+ padding:1.3cqw 0 2.1cqw;touch-action:pan-y;isolation:isolate
+}
+body main .archive-room.rush-panel article .display-piece:before{
+ content:"";position:absolute;z-index:-1;inset:0;
+ background:linear-gradient(112deg,#27406959 0% 10%,transparent 10% 22%,#99eeff0a 22% 27%,transparent 27%),
+ radial-gradient(ellipse at 50% -15%,color-mix(in srgb,var(--tint) 30%,transparent),transparent 66%);
+ pointer-events:none
+}
+body main .archive-room.rush-panel article .display-piece:after{
+ content:"";position:absolute;left:0;bottom:0;width:100%;height:1.8cqw;z-index:2;
+ box-sizing:border-box;border-top:1px solid #91faff;border-bottom:1px solid #051222;
+ background:linear-gradient(#5576a3 48%,#1f4163 50%);box-shadow:0 -1px #0b192d,0 -2px 7px #44e6ff40
+}
+body main .archive-room .display-piece .glass-case{
+ position:relative;display:grid;place-items:center;min-height:0;flex:1;width:100%;isolation:isolate;container-type:size
+}
+.glass-case:before,.glass-case:after{content:"";position:absolute;pointer-events:none}
+.glass-case:before{
+ bottom:3%;width:69%;left:15.5%;height:20%;border-radius:50%;z-index:-1;
+ background:radial-gradient(ellipse,#a0f8ffbb 0%,#2787ab70 53%,#183754 58%,#62e6ff 65%,#0a1a35 71%);
+ box-shadow:0 3px 0 #060c1e,0 -3px 12px #14faff33
+}
+.glass-case:after{width:30%;height:2px;top:0;left:35%;background:#92ffff;box-shadow:0 2px 9px #45f7ff;border-radius:3px}
+.relic-art{
+ display:block;flex:none;aspect-ratio:1;background:url('./presentation/heritage.webp') no-repeat;
+ filter:drop-shadow(0 2px 1px #000a);pointer-events:none
+}
+.display-piece .glass-case .relic-art{width:min(73cqw,84cqh);position:relative;bottom:2%}
+.display-piece[data-state=missing] .relic-art{filter:saturate(.56) brightness(.62) drop-shadow(0 2px 2px #0008)}
+.display-piece[data-state=missing] .glass-case:before,.display-piece[data-state=missing] .glass-case:after{opacity:.4}
+.display-piece[data-state=max] .glass-case:before{filter:hue-rotate(210deg) saturate(1.4)}
+body main .archive-room .display-piece .nameplate{
+ display:grid;align-content:center;justify-items:center;gap:.4cqw;flex:none;
+ width:95%;height:clamp(41px,12.1cqw,61px);line-height:1.1;color:#ecf7ff;
+ border-radius:1.65cqw;letter-spacing:-.04em;background:linear-gradient(#091830c9,#08172eee)
+}
+.display-piece .nameplate b{white-space:nowrap;font-size:clamp(11.5px,3.23cqw,17px)}
+.display-piece .nameplate small{font-size:clamp(10px,2.75cqw,14px);color:#9fb8d5}
+.display-piece[data-state=max] .nameplate b{color:#ffdb73}
+.display-piece .plate-effect{
+ font-size:clamp(10px,2.85cqw,14px);line-height:1.18;letter-spacing:-.035em;
+ color:#83f6df;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+.display-piece[data-state=missing] .plate-effect{color:#a3bbd6}
+body .relic-stars{display:inline-flex;justify-content:center;align-items:center;line-height:1;letter-spacing:.04em;font:700 clamp(10px,2.94cqw,15px)/1 sans-serif}
+body .relic-stars span.gold-stars{color:#ffda53;text-shadow:0 1px 0 #b0580c}
+body .relic-stars span.red-stars{color:#ff4156;text-shadow:0 1px 0 #8e153b,0 0 5px #ff26476e;-webkit-text-stroke:.38px #ff9392}
+body .relic-stars i{color:#3e536d;font-style:normal}
+body main>section.vault.archive-room.rush-panel[data-dock][data-primary]:not(.home)>article{
+ padding-bottom:0!important
+}
+body main .vault.archive-room .archive-foot{
+ box-sizing:border-box;height:var(--rail);margin:0 calc(-1 * var(--pad));
+ box-shadow:inset 0 1px #35536c;background:linear-gradient(110deg,#08172a,#163254);
+ padding:0 calc(var(--return-width) + 4cqw) .5cqw 2.35cqw
+}
+body main .archive-room.rush-panel[data-dock] article .archive-foot button{
+ height:var(--return-height);display:flex;flex:1;align-items:center;justify-content:center;gap:4cqw
+}
+.archive-foot .vault-goto span{display:flex;align-items:center;justify-content:center;gap:.3em;background:#432a36;color:#fff8d0;padding:2px 8px;border-radius:8px}
+.archive-foot .vault-goto svg{width:1.65em}
+@media(max-height:640px),(min-aspect-ratio:3/4){
+ body main .archive-room .showcase{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(88px,1fr))}
+ .display-piece .nameplate b{font-size:clamp(10px,2.7cqw,15px);letter-spacing:-.07em}
+ body main .archive-room .display-piece .nameplate{height:clamp(38px,10.3cqw,51px);gap:.25cqw}
+ .display-piece .nameplate .plate-effect{font-size:clamp(9px,2.44cqw,13px);letter-spacing:-.055em}
+}
+body dialog.menu-detail.archive-dialog[open]{
+ container-type:inline-size;display:flex;flex-direction:column;position:fixed;
+ width:min(93vw,418px);max-width:93vw;min-height:0;margin:auto;box-sizing:border-box;
+ padding:0;gap:0;overflow:hidden;border:1px solid #5d87a5;border-radius:19px;
+ box-shadow:var(--nr-scrim,0 0 0 200vmax #030a1dcc);background:#0c1a32;color:#edf8ff;
+ font-size:14px;line-height:1.36;letter-spacing:-.025em
+}
+body dialog.archive-dialog .archive-head{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 5px 4cqw;flex:none;background:#162d47;border-bottom:1px solid #385582}
+body dialog.archive-dialog .archive-head h2{font-size:18px;margin:0;color:#f0f9ff}
+body dialog.archive-dialog .archive-head button{width:42px;font:24px/1 Arial}
+.archive-scroll{overflow:auto;min-height:0;scrollbar-width:thin;overscroll-behavior:contain;padding:0 4cqw 3cqw}
+.archive-scroll>p,.tier-data p,.archive-empty{color:#bdd2e5;margin:13px 0;font-size:clamp(12px,3.6cqw,15px);line-height:1.5;word-break:keep-all}
+.archive-empty{text-align:center;padding:13cqw 4cqw}
+.archive-dialog .specimen{
+ margin:0 -4cqw;text-align:center;padding:3.5cqw 5cqw;
+ background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--tint) 27%,#0e1d38) 0%,#0d1d35 77%);
+ border-bottom:1px solid #475b7a
+}
+.relic-podium{position:relative;isolation:isolate;width:100%;display:grid;place-items:center}
+.relic-podium:before{content:"";position:absolute;bottom:1%;width:51%;height:24%;z-index:-1;border-radius:50%;
+ background:radial-gradient(ellipse,transparent 40%,#57ffff6b 52%,#2467a5 54%,#45fff1 59%,#247fb9 61%,#132240 63%);box-shadow:0 5px #071024}
+.specimen .relic-art{width:min(30cqw,16dvh);margin:0 auto 3cqw}
+.specimen .relic-podium{margin-bottom:1.35cqw}
+.archive-dialog .specimen small{color:#9cfff2;font-size:13px}
+.archive-dialog .specimen h3{font-size:clamp(16px,5cqw,21px);line-height:1.25;margin:2px 0 5px;color:#ffe189}
+.archive-dialog .specimen .relic-stars{font-size:17px}
+.archive-dialog .specimen p{white-space:normal;margin:7px auto 0;max-width:26em;font-size:13px;color:#bcd1ed;word-break:keep-all}
+.tier-head,.tier-data h4,.tier-row,.effect-row,.draw-record>div{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+.tier-head{font-size:15px;margin:10px 0 6px;color:#72ffdc}
+.tier-caption,.tier-head small,.tier-data h4 span{font-size:12px;color:#d4dfed}
+.tier-data progress{display:block;position:static;width:100%;height:7px;margin:0;appearance:none;border:0;border-radius:8px;overflow:hidden;background:#2c4260}
+.tier-data progress::-webkit-progress-bar{background:#2c4260}
+.tier-data progress::-webkit-progress-value{background:#38e5ce}
+.tier-caption{text-align:right;margin-top:4px}
+.tier-data h4{margin:7px 0 6px;font-size:14px}
+.tier-row{padding:6px 9px;border-radius:6px;font-size:13px;color:#bbcee6;margin:2px 0;background:#192d47}
+.tier-row b,.tier-row strong{min-width:3.4em}
+.archive-dialog .tier-row{display:grid;grid-template-columns:3.35em auto 1fr 3.3em;gap:1.5cqw;padding:6px 2cqw;font-size:clamp(11px,3.53cqw,14px)}
+.archive-dialog .tier-row>span:not(.relic-stars){text-align:center;white-space:nowrap}
+.archive-dialog .tier-row .relic-stars{font-size:clamp(10px,3.16cqw,13px)}
+.archive-dialog .specimen-bonus{margin-top:5px;color:#79ffe0;font-size:15px}
+.tier-row strong{text-align:right}
+.tier-row[data-state=here]{background:#124646;color:#7affe8;box-shadow:inset 0 0 0 1px #45daba}
+.tier-row[data-state=next]{color:#ffdb81}
+.effect-row{padding:7px 0;min-height:39px;line-height:1.3;font-size:clamp(11.5px,3.64cqw,14px);border-top:1px solid #334761}
+.effect-row .relic-art{width:11cqw}
+.effect-row strong{color:#75fcdc;text-align:right}
+.effect-row>*:nth-child(2){flex:1}
+.effect-row small{display:block;color:#ffda75;font-size:12px}
 
-.relic-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw;margin-bottom:1cqw}
-body main .vault.rush-panel .relic-info [data-bulk]{max-width:19cqw;margin-left:auto;color:#ffdf74;flex-shrink:0}
-.relic-none{display:grid;place-items:center;gap:2cqw;height:100%;align-content:center;text-align:center;color:#d6deff;line-height:1.5}
-body main .vault.rush-panel .relic-none button{min-height:var(--touch);width:40%;font-size:3.6cqw;margin:0}
-body main .vault.rush-panel[data-dock] .relic-actions button{min-height:max(46px,12.5cqw)}
-body main .vault.rush-panel[data-dock] .relic-cell{min-height:max(53px,15.7cqw)}
-body main .vault.rush-panel[data-dock] .relic-cell b{font-size:clamp(10px,3.29cqw,17px)}
-body main .vault.rush-panel[data-dock] .relic-cell small{font-size:clamp(10px,2.94cqw,15px)}
-body main .vault.rush-panel[data-dock] .relic-cell.current{outline:2px solid #ffda51;outline-offset:-2px}
-body main .vault.rush-panel[data-dock] .relic-cell.unknown small{color:#90f9ee!important}
-body main .vault.rush-panel[data-dock] .relic-hint{font-size:clamp(10px,3.09cqw,16px)}
-body main .vault.rush-panel .relic-slot b{font-size:clamp(10px,3.1cqw,16px)}
-body main .vault.rush-panel[data-dock] .relic-swap button{flex-direction:column;padding:1.5cqw .3cqw}
-
-body main section.vault.rush-panel .first-relic{display:grid;align-content:safe center;overflow:auto;padding:2cqw;min-height:0}
-.relic-invitation{display:grid;gap:1.5cqw;text-align:center;justify-items:center;padding:4cqw 2cqw;border-radius:4cqw;border:1.5px solid #8471de;background:radial-gradient(ellipse at 50% 12%,#6135a9,#24205b 68%)}
-.relic-invitation :is(h3,p){margin:0}
-.relic-invitation h3{font-size:6cqw;color:#fff5b3}
-.relic-invitation>small{font-size:max(13px,3.55cqw);color:#8dfaff}
-.relic-invitation .keepsake{width:clamp(45px,18cqw,87px);height:clamp(45px,18cqw,87px);filter:drop-shadow(0 0 2cqw #63dafe96)}
-.relic-invitation .first-routes{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;width:100%;margin:1.8cqw auto}
-body main .vault[data-dock] .first-relic button{width:100%;margin:0;min-height:43px;font-size:max(13px,3.55cqw);padding:1.8cqw}
-body main .vault[data-dock] .first-relic .first-routes button{display:grid;gap:1.4cqw;justify-items:center;background:#171442;box-shadow:inset 0 0 0 1px #554e9b;min-width:0}
-.first-routes progress{width:90%;height:8px}
-body main .vault[data-dock] .first-routes span{font:inherit;color:#b2faff}
+/* Twelve fixed rows use the available safe height, including on short phones. */
+body dialog.archive-dialog.collection-status[open]{
+ width:min(95vw,452px);max-width:95vw;
+ height:min(698px,calc(100dvh - var(--dock-size) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 38px))
+}
+body dialog.collection-status .archive-head{padding-block:2px}
+body dialog.collection-status .archive-scroll{
+ padding:0 3cqw 1.5cqw;flex:1;display:grid;grid-template-rows:clamp(21px,3.2dvh,27px) repeat(12,minmax(25px,1fr));
+ font-size:min(clamp(11px,3.35cqw,14.5px),max(10.5px,2.22dvh));line-height:1.14;font-variant-numeric:tabular-nums
+}
+.collection-labels,.collection-line{
+ display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.46fr) minmax(0,1.1fr);
+ column-gap:1.8cqw;align-items:center;min-width:0;white-space:nowrap
+}
+.collection-labels{font-size:.92em;text-align:center;color:#a2bbd8}
+.collection-labels>span:first-child{padding-left:1cqw;text-align:left}
+.collection-line{border-top:1px solid #253e59}
+.collection-line .collection-item{display:flex;align-items:center;gap:2cqw}
+.collection-line .collection-item>div{display:grid;justify-items:start;gap:min(.65cqw,.28dvh)}
+.collection-line .collection-item .relic-art{width:min(9.5cqw,5dvh);max-height:100%}
+.collection-line .collection-item .relic-stars{font-size:min(3cqw,1.85dvh)}
+body .collection-line .collection-item b,body .collection-line b.owned-copies{font:inherit;letter-spacing:-.05em;color:#e6f4ff}
+body .collection-line b.owned-copies{text-align:center;color:#ffdf81}
+body .collection-line[data-state=missing] :is(b.owned-copies,.collection-item b,.collection-item small){font-size:inherit;color:#97b1cc}
+.collection-line[data-state=missing] .collection-item small{line-height:1}
+.collection-line[data-state=missing] .relic-art{filter:grayscale(.65) brightness(.65)}
+.collection-line .copy-gauge{display:grid;gap:.9cqw;--fill:#44efd1}
+.collection-line .copy-gauge>div{display:flex;align-items:center;justify-content:space-between;color:#b7d3ed}
+.collection-line .copy-gauge strong{font:inherit;color:var(--fill)}
+.collection-line[data-state=max] .copy-gauge{--fill:#ffce54}
+.collection-line progress{
+ display:block;position:static;width:100%;min-width:0;height:clamp(5px,.94dvh,8px);margin:0;border:0;
+ appearance:none;overflow:hidden;background:#28435f;border-radius:10px;color:var(--fill)
+}
+.collection-line progress::-webkit-progress-bar{background:#28435f}
+.collection-line progress::-webkit-progress-value{background:var(--fill);border-radius:10px}
+.collection-line progress::-moz-progress-bar{background:var(--fill);border-radius:10px}

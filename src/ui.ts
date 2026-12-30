@@ -51,7 +51,8 @@ export {Game}
 export {app} from './render'
 import './style.css'
 import './arcade.css'
-import {vault,readyRelic} from './vault'
+import {vault,drawRoom} from './vault'
+import {drawRelics} from './application/relicDraw'
 import {icon} from './lobby'
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
@@ -371,7 +372,7 @@ function idle(dt:number,now:number){
   else {syncPage?.(tasks);syncWallet(panel,save)}
   if(lobby)syncDots?.(tasks.some(t=>t.ready))
   dock.querySelector('[data-menu="4"]')?.classList.toggle('claim',canForge(save)||canLevel(save))
-  dock.querySelector('[data-menu="5"]')?.classList.toggle('claim',readyRelic(save)>=0)
+  dock.querySelector('[data-menu="7"]')?.classList.toggle('claim',save.relicTickets>0)
  }
  autosave+=delta
  if(save.next>nextItem||(message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
@@ -379,25 +380,27 @@ function idle(dt:number,now:number){
 import {menuHeader,syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
 import {lobbyReturn} from './presentation/rushGlyphs'
-import {battleReady} from './presentation/keyboardHit'
+import {menuTrail,returnArrow} from './presentation/menuReturn'
 let syncDots:ReturnType<typeof lobbyDots>|undefined
 const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
-const toLobby=button('',()=>{
+const trail=menuTrail(panel,home)
+const returnKey=button('',()=>{
+ if(returnKey.classList.contains('menu-return'))return trail.previous()
  document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
  panel.inert=false
  home()
 },'lobby-back')
-toLobby.title='자동전투 로비로 돌아가기'
-function syncReturn(prepare:boolean){
- if(toLobby.classList.contains('prepare-key')===prepare&&toLobby.firstChild)return
- toLobby.classList.toggle('prepare-key',prepare)
- toLobby.innerHTML=prepare?battleReady+'<span>전투 준비</span>':lobbyReturn
- toLobby.setAttribute('aria-label',prepare?'전투 준비':'로비')
- toLobby.setAttribute('aria-description',toLobby.title)
+function syncReturn(primary:boolean){
+ if(returnKey.classList.contains('menu-return')===primary&&returnKey.firstChild)return
+ returnKey.classList.toggle('menu-return',primary)
+ returnKey.innerHTML=primary?returnArrow:lobbyReturn
+ returnKey.title=primary?'이전 화면으로 돌아가기':'자동전투 로비로 돌아가기'
+ returnKey.setAttribute('aria-label',primary?'뒤로가기':'로비')
+ returnKey.setAttribute('aria-description',returnKey.title)
 }
-panel.parentElement!.append(dock,toLobby)
+panel.parentElement!.append(dock,returnKey)
 mountScenes(panel)
 panel.addEventListener('click',e=>{
  if((e.target as Element).closest('.wallet-line'))openWallet()
@@ -431,9 +434,9 @@ function openWallet(g?:Goal){
  })
 }
 function returnToGoal(g:Goal){
+ trail.clear()
  if(g.screen==='skills')return openSkills()
  if(g.screen==='talents')return openBase(4,g.row)
- if(g.screen==='vault')return openVault()
  if(g.screen==='gear')return openBase(0,g.item,undefined,true)
  home()
  const list=panel.querySelector<HTMLElement>('.training')!
@@ -447,6 +450,7 @@ function returnToGoal(g:Goal){
  target?.focus({preventScroll:true})
 }
 function openGoals(g?:Goal,report?:()=>void){
+ trail.enter('goals',()=>openGoals(g,report),report??(g?()=>returnToGoal(g):undefined))
  syncPage=achievements(panel,save,ids=>{
   if(blocked||accountBusy||account?.conflict)return '저장 상태를 먼저 확인하세요.'
   const before=structuredClone(save)
@@ -460,7 +464,8 @@ function openGoals(g?:Goal,report?:()=>void){
  },way=>way==='home'?home():start(),g,returnToGoal,report)
  menu(1)
 }
-function openBase(tab:number,item?:number,report?:()=>void,showTuning=false){
+function openBase(tab:number,item?:number,report?:()=>void,showTuning=false,origin?:()=>void){
+ trail.enter(tab===4?'talents':'gear',()=>openBase(tab,item,report,showTuning),report??origin)
  dress(save)
  syncPage=base(save,hero,i=>{
   save.run.pilot=hero=i
@@ -483,17 +488,21 @@ function openWeekly(pilot=save.run.pilot,tier=save.weekly.access){
  syncPage=weeklyRoom(panel,save,(h,t)=>{
   const run=enterWeekly(save,h,t,sound)
   if(run)start(false,run)
- },()=>openBase(0),pilot,tier)
+ },()=>openBase(0,undefined,undefined,false,()=>openWeekly(pilot,tier)),pilot,tier)
  menu(-1)
 }
 function openShop(visit:Visit={}){
+ let resume=visit
+ const editor=()=>{home();panel.querySelector<HTMLButtonElement>('.face')!.click()}
+ const origin=visit.report??(visit.goal?()=>returnToGoal(visit.goal!):visit.frame?editor:undefined)
+ trail.enter('store',()=>openShop(resume),origin)
  syncPage=betaStore(panel,save,id=>{
   if(blocked||accountBusy||account?.conflict)return
-  const {gold,alloy,core}=save,previous=structuredClone(save.beta)
+  const {gold,alloy,core,relicTickets}=save,previous=structuredClone(save.beta)
   const reward=redeem(save,id)
   if(!reward)return
   if(!persist()){
-   Object.assign(save,{gold,alloy,core,beta:previous})
+   Object.assign(save,{gold,alloy,core,relicTickets,beta:previous})
    return
   }
   return reward
@@ -505,12 +514,11 @@ function openShop(visit:Visit={}){
   if(persist())return true
   save.identity=before
   return false
- },{...visit,back:returnToGoal,editor:()=>{
-  home();panel.querySelector<HTMLButtonElement>('.face')!.click()
- }})
+ },{...visit,draw:()=>{resume={...visit,tab:'tickets'};openDraw()},back:returnToGoal,editor})
  menu(6)
 }
-function openSkills(){
+function openSkills(origin?:()=>void){
+ trail.enter('skills',()=>openSkills(),origin)
  dress(save)
  syncPage=skillRoom(panel,save,saveBuild,openBase,()=>{
   crewDialog(save,hero,i=>{
@@ -520,37 +528,47 @@ function openSkills(){
  },openWallet)
  menu(4)
 }
-function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},openWallet,start,home);menu(5)}
+function openVault(){
+ trail.enter('vault',openVault)
+ syncPage=undefined
+ vault(panel,save,()=>openDraw())
+ menu(5)
+}
+function openDraw(origin?:()=>void){
+ trail.enter('draw',()=>openDraw(),origin)
+ syncPage=undefined
+ drawRoom(panel,save,openVault,()=>openShop({tab:'tickets'}),n=>{
+  if(blocked||accountBusy||account?.conflict)return
+  return drawRelics(save,n,saveBuild)
+ })
+ menu(7)
+}
 function menu(active:number){
  const lobby=active===3
  if(!lobby)updateDialogue=undefined
  // IDs also drive reward dots and screen state. Keep them independent of position.
  const entries=[
-  [1,'업적',openGoals],[2,'장비',()=>openBase(0)],[5,'유물',openVault],
+  [1,'업적',openGoals],[2,'장비',()=>openBase(0)],[4,'스킬',openSkills],
   [3,'전투',start],
-  [4,'스킬',openSkills],[7,'뽑기',null],[6,'상점',openShop]
+  [5,'유물',openVault],[7,'뽑기',openDraw],[6,'상점',openShop]
  ] as const
  panel.dataset.dock=String(active)
- // Only primary dock destinations use the shared bottom slot. Auxiliary pages keep their corner control.
- const prepare=!lobby&&entries.some(([id])=>id===active)
- panel.toggleAttribute('data-prepare',prepare)
- if(!lobby)syncReturn(prepare)
+ const primary=!lobby&&entries.some(([id])=>id===active)
+ panel.toggleAttribute('data-primary',primary)
+ if(!primary)trail.clear()
+ if(!lobby)syncReturn(primary)
  dock.replaceChildren(...entries.map(([i,name,action])=>{
   const icon=i===6?storefront:railIcon(i,lobby)
-  const b=button(icon+'<span>'+name+'</span>',action?()=>{
+  const b=button(icon+'<span>'+name+'</span>',()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
    action()
-  }:null,i===3?'center-key'+(lobby?' launch':''):'')
+  },i===3?'center-key'+(lobby?' launch':''):'')
   b.dataset.menu=String(i)
   b.setAttribute('aria-label',name)
-  if(!action){
-   b.title='뽑기 준비 중'
-   b.setAttribute('aria-description','준비 중')
-  }
   if(i===3&&lobby)b.insertAdjacentHTML('beforeend','<small class="power-key"></small>')
   if(i===active)b.setAttribute('aria-current','page')
-  if((i===4&&(canForge(save)||canLevel(save)))||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
+  if((i===4&&(canForge(save)||canLevel(save)))||(i===7&&save.relicTickets>0))b.classList.add('claim')
   return b
  }))
  syncDots=lobby?lobbyDots(dock,save):undefined
@@ -673,6 +691,11 @@ function openGuide(){
  const arrival=arrivals.get(save)
  const pilot=arrival&&arrival.until>performance.now()?arrival.pilot:undefined
  const step=nextStep(save,encounter(save),pilot)
+ const guide=()=>{
+  home()
+  panel.querySelector<HTMLButtonElement>('.lobby-top [aria-label="설정"]')!.click()
+  openGuide()
+ }
  const next=button('',()=>{
   next.closest('dialog')?.close()
   const {action}=step
@@ -683,9 +706,9 @@ function openGuide(){
    crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
   }
   else if(action==='train')returnToGoal(trainingGoal(save,step.row??0,1))
-  else if(action==='gear')openBase(0)
-  else if(action==='vault')openVault()
-  else if(action==='skills')openSkills()
+  else if(action==='gear')openBase(0,undefined,undefined,false,guide)
+  else if(action==='draw')openDraw(guide)
+  else if(action==='skills')openSkills(guide)
   else details(action,save,persist,home,start,()=>book(3),beginPractice)
  },'next-step')
  showStep(next,step)
@@ -792,6 +815,7 @@ function practiceComplete(g:Practice){
  if(gained>=0)rewardMoment({area:'results',key:'practice',title:'훈련 완료!',detail:gained?'+'+gained+' G':'4단계 성공',size:2})
 }
 function start(guided=false,scenario?:Game){
+ trail.clear()
  if(!testing&&autosave>0){persist();autosave=0}
  acc=0;prev=0
  updateDialogue=undefined

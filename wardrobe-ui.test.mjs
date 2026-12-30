@@ -103,7 +103,7 @@ try{
   const after=await saved()
   for(const key of ['bag','load','weekly','next'])assert.deepEqual(after[key],state[key])
  }
- await tap('전투 준비');await tap('전투 도감');await tap('장비')
+ await tap('뒤로가기');await tap('전투 도감');await tap('장비')
  assert.equal(await loc('.library-row').count(),82)
  assert.equal(await p.getByLabel('도감 수집 상태').locator('option').count(),4)
  await p.getByLabel('도감 장비 세트').selectOption({index:1})

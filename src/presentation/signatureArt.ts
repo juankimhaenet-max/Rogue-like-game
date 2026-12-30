@@ -1,3 +1,4 @@
+import {instrument} from './costumeArt'
 import type {Game} from '../game'
 import type {Cast} from '../domain/signature'
 
@@ -17,33 +18,6 @@ const rounded=(c:C,x:number,y:number,w:number,h:number,r:number,color:string,out
  c.beginPath();c.roundRect(x,y,w,h,r)
  if(outline){c.lineWidth=outline;c.strokeStyle=ink;c.stroke()}
  c.fillStyle=color;c.fill()
-}
-// Local coordinates put the grip on the left edge. The runner and the overhead view share the same props.
-export function instrument(c:C,hero:number,charged=false){
- c.lineCap=c.lineJoin='round'
- if(hero===0){
-  rounded(c,-5,-10,56,21,3,charged?'#ffb21b':'#163477',4)
-  rounded(c,-4,-10,54,18,2,charged?'#fff09b':'#66ceff')
-  rounded(c,-3,-9,52,17,2,'#141842')
-  for(let y=0;y<3;y++)for(let x=0;x<9;x++){
-   if(y===2&&x>1&&x<7)continue
-   rounded(c,-2+x*5.6,-8+y*5.15,4.7,4.3,.9,!y&&!x?'#ffb216':x===8||y===2?'#7e94d7':'#fffef2')
-  }
-  rounded(c,9,2,27,4.5,.9,charged?'#ffbd1a':'#18ffff')
- }else if(hero===1){
-  rounded(c,-7,-2.4,40,5,2,'#dd7530',3)
-  rounded(c,24,-5,10,10,1.2,charged?'#ffdf48':'#b6caff',2.5)
-  path(c,'M34 -5Q44 -14 54 3Q48 1 44 5Q39 9 34 5Z','#fff1d1',3)
-  path(c,'M40 -8Q48 -9 54 3Q50 1 46 4Q43 7 41 5L44 0Q41 2 37 -1Z','#13deff')
-  path(c,'M44 -7Q52 -8 54 3L49 -1L48 3Z','#ff3981')
- }else{
-  path(c,'M-11 -17L5 -9L15 -12L12 0L17 13L2 9L-13 17L-6 0Z',charged?'#9e56ff':'#fa304f',3)
-  path(c,'M-4 -8L9 -4L9 5L-4 8L1 0Z','#fff4dc',1)
-  rounded(c,5,-3,34,6,1.5,'#371b53',2)
-  for(const y of [-1.5,0,1.5])rounded(c,4,y,36,.65,.3,'#fff9d1')
-  path(c,'M37 -4L49 -5L48 1L38 4Z','#fa3453',3)
-  for(let i=0;i<3;i++)rounded(c,39+i*4,-7,2,3,.6,'#ffcc57')
- }
 }
 function swoosh(c:C,brush:boolean){
  const core=brush?'#ff3f95':'#147bff'
@@ -76,7 +50,16 @@ const note='M-35 29V-70L74 -90L74 38Q68 73 34 71Q-13 67 8 31Q19 16 50 17V-43L-12
 export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:Game)=>void){
  const sprite=(paint:Stamp)=>bake(c=>{c.translate(128,128);c.lineCap=c.lineJoin='round';paint(c)})
  const swing=[false,true].map(brush=>sprite(c=>swoosh(c,brush)))
- const props=[0,1].map(i=>sprite(c=>{c.scale(4,4);c.translate(-23,0);instrument(c,i)}))
+ const props=new Map<number,number>()
+ function prop(hero:number,rank:number){
+  const key=rank*2+hero
+  let id=props.get(key)
+  if(id===undefined){
+   id=sprite(c=>{c.scale(3.9,3.9);c.translate(-24,0);instrument(c,hero,rank)})
+   props.set(key,id)
+  }
+  return id
+ }
  const keys=[0,1].map(i=>sprite(c=>{
   rounded(c,-94,-84,188,179,30,'#187aff',23);rounded(c,-86,-79,172,133,22,i?'#ffe275':'#a6fbff')
   path(c,'M40 -55V-7H-13V-32L-59 1L-13 34V11H58V-55Z',ink)
@@ -107,7 +90,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
   path(c,'M-110 5H-18V-19L39 16L-18 59V36H-110Z','#64fff9',10)
  })
  const shadow=sprite(c=>{c.fillStyle='#110c37b0';c.beginPath();c.arc(0,0,120,0,tau);c.fill()})
- function effect(e:Cast,t:number,opacity:number){
+ function effect(e:Cast,t:number,opacity:number,outfit:number){
   const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches
   const fade=opacity*Math.min(1,(1-u)*2)*(reducedMotion?.58:1)
   const {angle:a,x,y,rank,full}=e
@@ -118,7 +101,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
    draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
    if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
    const theta=a+(progress-.54)*2
-   if(!actor||full)draw(props[i],x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
+   if(!actor||full)draw(prop(i,outfit),x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
    if(!reducedMotion)for(let j=0;j<(full?7:rank>=3?5:3);j++){
     const theta=a+(j*.69-1),d=r*(.63+.45*u),s=(i?26:20)*(1-u*.6)
     draw(i?droplets[j%3]:keys[j%2],x+Math.cos(theta)*d,y+Math.sin(theta)*d,s,s,0xffffff,theta+u*2,fade)
@@ -146,7 +129,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
  }
  return {
   paint(g:Game,opacity=1){
-   for(const e of g.signature.casts)effect(e,g.t,opacity)
+   for(const e of g.signature.casts)effect(e,g.t,opacity,g.circuit.outfitRank)
    for(const e of g.field.letters)draw(letter,e.x,e.y,55,55,e.evolved?0xffdf53:0xffffff,e.a+g.t*8)
    for(const p of g.shots)draw(droplets[p.ink??2],p.x,p.y,50,50,0xffffff,p.a)
   },

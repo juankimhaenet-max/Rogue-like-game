@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 const b=await chromium.launch({channel:'chrome'})
@@ -15,7 +16,9 @@ for(const hero of ['키온','틴트','리프']){
  await p.getByRole('button',{name:'대원',exact:true}).tap()
  await p.locator('.crew-room .catalog button').filter({hasText:hero}).tap()
  if(await p.locator('.crew-select').isEnabled())await p.locator('.crew-select').tap()
- await p.locator('.lobby-back').tap()
+ await p.locator('.menu-return').tap()
+ assert(await p.locator('.gear-hero').isVisible())
+ await p.locator('.menu-return').tap()
  await p.locator('.launch').tap()
  await p.locator('.hud-zone').waitFor()
  if(await p.locator('.hud-zone').getAttribute('data-hero')!==String(['키온','틴트','리프'].indexOf(hero)))throw Error('wrong pilot')

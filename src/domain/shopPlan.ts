@@ -3,7 +3,7 @@ import {affordableLevel,quote,training,trainingMax} from './training'
 import {crewPrice} from './pilotGrowth'
 
 export type Funds={gold:number,blue:number,red:number}
-export type Goal={title:string,cost:Funds,screen:'home'|'skills'|'vault'|'gear'|'talents',row?:number,count?:number,item?:number}
+export type Goal={title:string,cost:Funds,screen:'home'|'skills'|'gear'|'talents',row?:number,count?:number,item?:number}
 export const purse=(s:Profile):Funds=>({gold:s.gold,blue:s.alloy,red:s.core})
 export function need(g:Goal,wallet:Funds):Funds{
  return {gold:Math.max(0,g.cost.gold-wallet.gold),blue:Math.max(0,g.cost.blue-wallet.blue),red:Math.max(0,g.cost.red-wallet.red)}
@@ -29,7 +29,7 @@ export function affordable(s:Profile,i:number,gold:number){
 export const fundsText=(r:Funds)=>[
  r.gold&&r.gold.toLocaleString('ko-KR')+' G',r.blue&&'다이아 '+r.blue.toLocaleString('ko-KR'),r.red&&'레드다이아 '+r.red.toLocaleString('ko-KR')
 ].filter(Boolean).join(' · ')
-export const destination=(g:Goal)=>({home:'로비 강화',skills:'대원 성장',vault:'유물',gear:'장비',talents:'전투 특성'})[g.screen]
+export const destination=(g:Goal)=>({home:'로비 강화',skills:'대원 성장',gear:'장비',talents:'전투 특성'})[g.screen]
 export function upgradeExample(s:Profile,reward:Funds){
  const i=training.findIndex((_,idx)=>s.up[idx]<trainingMax)
  if(i<0)return

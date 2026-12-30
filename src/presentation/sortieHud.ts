@@ -1,4 +1,5 @@
 import {fieldHighlights} from './highlights'
+import {portrait} from '../render'
 import {guardian} from './guardians'
 import {play,pop} from './motion'
 import {celebrate,aqua} from './feedback'
@@ -210,7 +211,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   if(!line.classList.contains('opener')){
    const h=heroes[g.hero]
    line.classList.add('opener')
-   line.innerHTML='<div class="radio-portrait" aria-hidden="true"></div><div class="radio-copy"><b>'+h.job+' '+h.name+'</b>'+h.line+'</div><small></small>'
+   line.innerHTML='<img class="radio-portrait" alt="" src="'+portrait(g.hero)+'"><div class="radio-copy"><b>'+h.job+' '+h.name+'</b>'+h.line+'</div><small></small>'
    line.querySelector('small')!.textContent=notice
   }
  }else{

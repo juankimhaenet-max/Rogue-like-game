@@ -1,0 +1,90 @@
+body main .archive-room.draw-room.rush-panel[data-dock] article{background:#070e29!important}
+.draw-room .summon{display:flex;flex-direction:column;flex:1;min-height:0;gap:1cqw;overflow-y:auto;scrollbar-width:none}
+.draw-tools,.draw-actions,.prize-actions{display:flex;justify-content:space-between;align-items:stretch;gap:2cqw;flex:none}
+body main .archive-room.rush-panel[data-dock] article .draw-tools button{
+ flex:1;min-width:0;color:#c9edff;border-color:#344f78;background:linear-gradient(#233969,#152244)
+}
+.draw-room .vault-poster{
+ flex:1 1 auto;min-height:144px;margin:0;position:relative;isolation:isolate;border-radius:3cqw;max-height:100cqw;box-shadow:0 0 0 1px #2a527a,0 5px 24px #0005;
+ background:linear-gradient(180deg,#070e2991 0%,transparent 16%,transparent 86%,#070e298d 100%),
+ url('./relic-vault.webp') no-repeat center / 100% auto;
+ background-color:#070e29
+}
+.draw-bottom{display:flex;flex:none;flex-direction:column;gap:2.2cqw}
+.draw-bottom [role=status]{line-height:1.25;color:#bcd8ee;font-size:clamp(11px,3.25cqw,17px);text-align:center}
+.ticket-balance{display:flex;align-items:center;padding:1cqw 1cqw 1cqw 3cqw;justify-content:space-between;border:1px solid #475886;background:linear-gradient(105deg,#1f2b4b,#101c38);border-radius:13px}
+.ticket-balance>span{display:flex;gap:1.65cqw;align-items:center;color:#daedff;font-size:clamp(12px,3.65cqw,19px)}
+.ticket-balance>span b{color:#ffdd78;font-size:1.2em}
+.ticket-balance .relic-ticket{width:10.5cqw}
+body main .archive-room.rush-panel[data-dock] article .ticket-balance button{
+ background:linear-gradient(#95ffe4,#3ce7d3 53%,#14cbbf);color:#06293e;border-color:#a3fff1;
+ width:32cqw;font-size:clamp(12px,3.6cqw,18px)
+}
+body main .archive-room.rush-panel[data-dock] article .draw-actions button,
+body main .archive-room.rush-panel[data-dock] article .prize-actions button{flex:1;min-height:clamp(46px,14.5cqw,73px)}
+body main .archive-room.rush-panel[data-dock] article .draw-actions button.roll-button{
+ display:flex;align-items:center;justify-content:center;gap:1.8cqw;
+ background:linear-gradient(175deg,#86eeff,#51bfff 50%,#2799f2 51%,#1873d5);
+ border-color:#95f4ff;color:#071739;box-shadow:inset 0 -3px #0029807a,0 2px #020717;
+ font-size:clamp(14px,4.16cqw,22px);padding:0 0 .75cqw
+}
+body main .archive-room.rush-panel[data-dock] article .draw-actions button.roll-button:last-child{
+ border-color:#ffea8c;background:linear-gradient(175deg,#fff196,#ffc64f 50%,#ffa924 51%,#f67b24);color:#321538;
+ box-shadow:inset 0 -3px #bc462e8a,0 2px #020717
+}
+body main .archive-room.rush-panel[data-dock] article .draw-actions button.roll-button:disabled{
+ opacity:1;background:linear-gradient(#263956,#172540);border-color:#3e5879;color:#91a8c7;filter:none;box-shadow:inset 0 -3px #040d21
+}
+body main .roll-button span{font-size:.85em;display:flex;align-items:center;gap:.35em;padding:.27em .5em;min-height:0;border-radius:8px;background:#121d39;color:#fbf3d3}
+.roll-button .relic-ticket{width:1.7em}
+.draw-question{text-align:center;padding:16px 0 4px}
+.draw-question svg{width:77px;margin-inline:auto}
+body dialog.archive-dialog .draw-question h3{margin:7px auto;font-size:18px;color:#fff3c9}
+.draw-question p{margin:6px auto 16px;color:#a5f9ee}
+.draw-question>div{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.draw-record{padding:2.3cqw 0;border-top:1px solid #455976}
+.draw-record>div{margin-bottom:4px;color:#ffdf88}
+.draw-record>span{display:inline-flex;align-items:center;gap:1.2cqw;font-size:clamp(11px,3.35cqw,14px);width:50%;margin:3px 0;vertical-align:middle}
+.draw-record i{width:8.2cqw}
+.prize-report{display:flex;min-height:0;flex:1;flex-direction:column;gap:2cqw}
+.prize-title{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:1.6cqw .5cqw}
+.prize-title b{font-size:clamp(17px,5cqw,24px);color:#ffdc76}
+.prize-title small,.prize-report p{font-size:clamp(12px,3.45cqw,18px);color:#b6d1ea}
+body main .prize-report p{margin:0;text-align:center;line-height:1.36}
+.one-prize,.prize-grid{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.one-prize{
+ display:flex;align-items:center;flex-direction:column;gap:2cqw;padding:4cqw 0;
+ border-radius:3cqw;text-align:center;border:1px solid #395d84;
+ background:radial-gradient(ellipse 70% 60% at 50% 37%,color-mix(in srgb,var(--tint) 29%,#071b34),#0a1931)
+}
+.one-prize .relic-podium{margin-top:auto}
+.one-prize .relic-art{width:min(46cqw,26dvh);margin:1cqw auto 4cqw}
+.one-prize small{font-size:clamp(12px,3.66cqw,18px);color:#ffdc82}
+body main .one-prize h3{font-size:clamp(17px,5.37cqw,28px);margin:0;color:#fff4d8;word-break:keep-all}
+.one-prize b{font-size:clamp(15px,4.4cqw,21px);color:#72ffdc}
+body main .one-prize .relic-stars{font-size:clamp(17px,5.65cqw,26px)}
+body main .one-prize p{margin-bottom:auto}
+.prize-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.35cqw;padding:0 1px 3px;grid-auto-rows:minmax(79px,1fr)}
+body main .archive-room.rush-panel[data-dock] article .prize-grid button{
+ display:flex;align-items:center;justify-content:center;gap:1.6cqw;min-height:0;
+ background:radial-gradient(ellipse at 5% 20%,color-mix(in srgb,var(--tint) 21%,#152338),#11223b 75%);
+ border-color:#365272;touch-action:pan-y
+}
+body main .archive-room.rush-panel[data-dock] article .prize-grid button[data-grade=up]{border-color:#d5a651}
+.prize-grid .relic-art{width:12.2cqw}
+.prize-grid button>div{display:flex;flex-direction:column;align-items:start;gap:.7cqw}
+.prize-grid b{font-size:clamp(11px,3.25cqw,17px)}
+.prize-grid small,.prize-grid em{font-size:clamp(9.8px,2.9cqw,14.5px);font-style:normal;letter-spacing:-.04em}
+.prize-grid small{color:#ffe193}
+.prize-grid em{color:#a0ffea}
+@media(max-height:680px){
+ .draw-room .vault-poster{background-size:100% 100%,min(94%,53dvh) auto}
+ .draw-bottom{gap:1.75cqw}
+}
+
+.draw-room .summon{justify-content:space-between;background:radial-gradient(ellipse at 50% 50%,#144384,transparent 68%)}
+.draw-room .vault-poster:after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid #8bedff22;border-radius:inherit}
+.prize-title b,.one-prize>b,.prize-grid em{font-family:inherit;letter-spacing:inherit}
+body main .archive-room .prize-grid button em{line-height:1.24;color:#92ebdd}
+body main .archive-room .prize-grid button small{color:#ffdb7b}
+.archive-dialog .effect-row strong{color:#7ceada}

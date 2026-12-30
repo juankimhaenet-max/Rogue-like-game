@@ -27,17 +27,12 @@ function sample(m,d,c,part,i,gear,hero,enhancement){
  s.seconds=d?4000:(c+1)*400
  s.crew[hero]={lv:pilotLevel,star:d?4:1,awake:d?1:0}
  if(support!=='none'){
-  // Three attainable Lv.5 relics (unpromoted) and the complete field tree.
+  // Three five-star relics by stat focus and the complete field tree.
   s.runs=3
   s.tree=m.talents.map(t=>t.max)
-  const family={hunt:6,guard:5,flame:0}[support]
-  assert(Number.isInteger(family),'Unknown SUPPORT')
-  const ids=[0,1,2].map(n=>family*3+n)
-  for(const id of ids){
-   assert(m.relicOpen(s,id),'Locked relic')
-   s.vault[id].lv=5
-  }
-  assert(m.setRelics(s,'sortie',ids))
+  const ids={hunt:[1,5,11],guard:[0,2,10],flame:[4,8,9]}[support]
+  assert(ids,'Unknown SUPPORT')
+  for(const id of ids)s.vault[id].copies=15
  }
  const sets=Math.min(6,c+1+(d?5:1))
  for(let k=0;k<8;k++){

@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip','domain/relics','domain/pilotGrowth','domain/progression','presentation/relicText']
+const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip','domain/relics','domain/pilotGrowth','domain/progression']
 const code=await build({stdin:{contents:entries.map(p=>"export * from './src/"+p+"'").join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=42
@@ -13,12 +13,13 @@ const {Game,Bot,initial}=m,dt=1/60
 const reload=s=>m.migrate(m.encode(s))
 const play=s=>new Game(s.up,()=>{},s.run.pilot,0,s)
 const legacy=initial()
-delete legacy.armory;delete legacy.journey;delete legacy.fieldRelics
+delete legacy.armory;delete legacy.journey;legacy.version=6
 Object.assign(legacy.run,{primary:[1,3,4],weapon:3,skills:[1,2,3],trainingTarget:9,research:[10,20,201]})
-legacy.vault[0].lv=1;legacy.active=[0]
+legacy.vault=[{lv:1,rank:0}];legacy.active=[0]
 const updated=reload(legacy)
-assert.deepEqual(updated.active,[0])
-assert.deepEqual(updated.fieldRelics,[])
+assert.deepEqual(updated.legacyVault.active,[0])
+assert.deepEqual(updated.legacyVault.fieldRelics,[])
+assert(updated.vault.every(v=>v.copies===0))
 assert.equal(updated.armory.parts,24)
 for(const k of ['primary','skills','weapon','trainingTarget','research'])assert(!(k in updated.run))
 assert.deepEqual(reload(updated).armory,updated.armory)

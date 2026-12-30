@@ -1,4 +1,4 @@
-// Shared keycaps keep the ready and launch illustrations recognizable at 40px.
+// Bold outlines keep the keys on the lobby launch icon readable at phone sizes.
 const keys=(y:number,inks:string[])=>inks.map((ink,i)=>
  `<rect x="${6+i*11}" y="${y}" width="8.5" height="6.8" rx="1.6" fill="${ink}"/>`
 ).join('')
@@ -21,28 +21,6 @@ const keyboardBody=(id:string)=>`
    <rect x="19" y="25" width="39" height="6.5" rx="1.5" fill="#fff"/>
    <rect x="60" y="25" width="11" height="6.5" rx="1.5" fill="#ffbc32"/>
    <path d="M5 4H31" fill="none" stroke="#c9ffff" stroke-width="2"/>`
-
-// Raised keyboard and a shield identify the non-combat return action.
-export const battleReady=`<svg class="battle-ready" viewBox="0 0 144 86" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
- <defs>
-  <linearGradient id="nrReadyRim" x2=".24" y2="1">
-   <stop stop-color="#fff9a6"/><stop offset=".45" stop-color="#ffda3b"/><stop offset="1" stop-color="#ff7b17"/>
-  </linearGradient>
- </defs>
- <g transform="translate(11 30) rotate(-15) scale(1.2)">
-  ${keyboardBody('nrReadyKey')}
- </g>
- <g stroke="#130d30" stroke-width="5">
-  <path fill="url(#nrReadyRim)" d="M107 18q13 9 30 10l-1 19q-2 21-29 33Q80 69 78 47l-1-19q16-1 30-10Z"/>
-  <path fill="#2256b3" stroke-width="3" d="M107 28q10 6 21 7l-1 12q-2 14-20 24Q89 61 87 47l-1-12q11-1 21-7Z"/>
-  <path fill="#341e77" stroke="none" d="M107 30v39q16-10 18-22l1-11q-9-1-19-6Z"/>
-  <path d="m94 48 9 9 17-19" fill="none" stroke-width="12"/>
-  <path d="m94 48 9 9 17-19" fill="none" stroke="#7cffcd" stroke-width="7"/>
-  <path d="M96 48l6 6m5-5 10-11" stroke="#f4ffea" fill="none" stroke-width="2.6"/>
-  <path fill="#fff996" stroke-width="2.7" d="m19 2 4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/>
-  <path fill="#fffacf" stroke-width="2" d="m125 4 2 6 7 3-7 2-2 7-3-7-6-2 6-3Z"/>
- </g>
-</svg>`
 
 export const keyboardHit=`<svg class="rush-go keyboard-hit" viewBox="0 0 158 74" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
  <defs>
