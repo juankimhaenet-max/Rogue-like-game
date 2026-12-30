@@ -208,7 +208,11 @@ export class Game{
  this.choices=[];this.sound(650)
  }
  upgradeEffect(name:string,rank:number,color:number){
- if(rank<2)return
+ if(rank<2){
+  // Never replace an active warning or a first discovery with a pickup.
+  if(this.until<=this.t&&(!this.highlight||this.highlight.until<=this.t))this.msg(name+' · 새로 획득')
+  return
+ }
  this.ring(this,this.powerRank(rank),color,.8)
  this.msg(name+' · Lv.'+rank+(rank===3?' 최대 강화':' 강화'))
  }

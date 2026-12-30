@@ -1,3 +1,5 @@
+import {celebrate,aqua,amber,pink} from './presentation/feedback'
+import {pop} from './presentation/motion'
 import {attachReport,menuHeader,amount} from './presentation/menuHeader'
 import {canInvest,routeHint,gates} from './domain/progression'
 import {decision} from './presentation/decision'
@@ -43,6 +45,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   return '로비 '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+' 후 · 전투 30초 생존'
  }
  let state=''
+ let outfitView:{load:number[],power:number}|undefined
  function render(keep=true,refresh=false){
  onTab(tab)
  const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
@@ -59,10 +62,15 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  const list=el('.catalog'),side=el('.detail')
  const confirmBuild=(title:string,message:string,action:string,run:()=>string|false)=>{
   decision(tab===4?'bolt':'bag',title,message,action,()=>{
-   const result=run()
+   const before=s.next,result=run()
    notice=result||'보유 재화와 장비를 다시 확인하세요.'
    if(result)save()
    render(true,true)
+   if(result&&s.next>before){
+    const piece=sheet?s.bag.find(x=>x.uid===uid):undefined
+    const target=panel.querySelector(piece?'.gear-summary .gear-art':'.gear-bar b')
+    celebrate(target,piece?grades[piece.rank]+' 합성':(s.next-before)+'회 합성',piece?M.colors[piece.rank]:amber)
+   }
   })
   return 'exit'
  }
@@ -77,7 +85,15 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  b.onclick=()=>{notice='';const a=fn();if(a==='exit')return
  if(typeof a==='string')notice=a
  if(a===false)notice='재료 또는 해금 조건을 확인하세요.'
- save();render(where!==el('nav')&&!where.matches('.gear-bar,.outfit'))}
+ save();render(where!==el('nav')&&!where.matches('.gear-bar,.outfit'))
+ if(typeof a!=='string')return
+ if(b.classList.contains('gear-improve')){
+  const target=panel.querySelector('.gear-summary .gear-art')
+  const bounds=side.getBoundingClientRect(),top=target?.getBoundingClientRect().top??-1
+  celebrate(top>=bounds.top?target:panel.querySelector('.studio-top'),'강화 성공',amber)
+ }
+ if(b.dataset.talent)celebrate(panel.querySelector('[data-talent="'+b.dataset.talent+'"] .ability'),s.tree[Number(b.dataset.talent)]+'단계',aqua)
+ }
  where.append(b);return b}
  function dropdown(names:string[],value:number,change:(i:number)=>void,where:HTMLElement){
  const e=document.createElement('select');names.forEach(n=>e.add(new Option(n)));e.selectedIndex=value;e.onchange=()=>{change(e.selectedIndex);render(false)};where.append(e)
@@ -134,12 +150,23 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
  if(g){uid=u;g.fresh=false;sheet=true}
  else{sheet=false;view.slot=i;view.rank=view.set=-1;uid=undefined}
  },outfit,false,!!u&&uid===u)
+ b.dataset.wear=String(i)
  if(better[i])dot(b,'자동 장착 추천 부위')
  if(!g)b.className='empty'
  else b.setAttribute('aria-label',gear[g.id].name+' '+grades[g.rank]+' +'+g.lv+' '+sets[gear[g.id].set].name+' 착용 중')
  })
  }
  {
+ const last=outfitView
+ outfitView={load:s.load.slice(),power:power(v)}
+ if(last&&!sheet){
+  let count=0
+  s.load.forEach((id,i)=>{
+   if(id!==last.load[i])pop(panel.querySelector('[data-wear="'+i+'"]'),1.12,40*count++)
+  })
+  const diff=outfitView.power-last.power
+  if(count)celebrate(bar.querySelector('b'),diff?'전투력 '+(diff>0?'+':'')+diff.toLocaleString('ko-KR'):'교체 완료',diff<0?pink:aqua)
+ }
  const controls=document.createElement('div');controls.className='filters';list.before(controls)
  dropdown(['전체 부위',...slots],view.slot+1,i=>{view.slot=i-1;uid=undefined},controls).setAttribute('aria-label','가방 부위')
  dropdown(['전체 등급',...grades],view.rank+1,i=>{view.rank=i-1;uid=undefined},controls).setAttribute('aria-label','가방 등급')
@@ -216,6 +243,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
     uid=piece.uid;view.slot=view.rank=view.set=-1;view.hideWorn=false;sheet=true
    }
    save();render()
+   if(piece)celebrate(panel.querySelector('.gear-summary .gear-art'),grades[piece.rank]+' 조립',M.colors[piece.rank])
   })
   return 'exit'
  },tools)
@@ -351,6 +379,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   }
   return M.talent(s,i)?d.branch+' 특성 '+s.tree[i]+'단계 달성':false
  },list,!canInvest(s)||capped||locked)
+ talent.dataset.talent=String(i)
  if(need)talent.classList.add('short-talent')
  if(i===resume)talent.classList.add('last-talent')
  })

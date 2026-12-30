@@ -73,14 +73,43 @@ body main>section.welcome .welcome-actions button.entry-back{
  width:54%;height:44px;background:#232046!important;color:#f6f5ff!important;border:2px solid #938bca!important;
  box-shadow:0 3px 0 #070724!important;font-size:clamp(14px,3.7cqw,20px)
 }
-@media(prefers-reduced-motion:no-preference){
- .entry-dots i{animation:entry-pop 1s infinite ease-in-out}
- .rush-mark{animation:rush-arrival .48s cubic-bezier(.22,.85,.39,1.2)}
- .entry-google,.entry-guest{animation:entry-in .25s ease-out}
+/* The lettering and sky animate independently of the login targets. */
+.mark-gloss{opacity:0}
+html[data-rush-motion=full] .entry-dots i{animation:entry-pop 1s infinite ease-in-out}
+html[data-rush-motion=full] .rush-mark{animation:rush-arrival .48s cubic-bezier(.22,.85,.39,1.2)}
+html[data-rush-motion=full] .mark-gloss{animation:mark-sweep 5.5s .44s ease-in-out infinite}
+html[data-rush-motion=full] .mark-star{
+ transform-box:fill-box;transform-origin:center;animation:mark-spark 3.65s .7s ease-out infinite
+}
+html[data-rush-motion=full] .mark-star:last-child{animation-delay:1.75s}
+html[data-rush-motion=full] .entry-google,html[data-rush-motion=full] .entry-guest{animation:entry-in .22s ease-out}
+html[data-rush-motion=full] .sky-trails:before,html[data-rush-motion=full] .sky-trails:after{
+ content:"";position:absolute;left:-13%;top:14%;width:33%;height:2.4cqw;
+ background:linear-gradient(90deg,transparent,#61dfff 72%,white);
+ clip-path:polygon(0 46%,94% 29%,96% 0,97% 32%,100% 50%,97% 68%,96% 100%,94% 73%,0 54%);
+ rotate:25deg;opacity:0;animation:high-trail 4.6s 1.4s ease-in infinite
+}
+html[data-rush-motion=full] .sky-trails:after{
+ left:auto;right:-13%;top:17%;rotate:155deg;width:40%;animation-delay:3.15s;
+ background:linear-gradient(90deg,transparent,#ff74db 72%,white)
+}
+@keyframes mark-sweep{
+ 0%{opacity:0;transform:translateX(0)}
+ 3%,10%{opacity:.75}
+ 14%,100%{opacity:0;transform:translateX(520px)}
+}
+@keyframes mark-spark{
+ 0%,26%,100%{transform:scale(.86) rotate(0);opacity:.78}
+ 11%{transform:scale(1.46) rotate(19deg);opacity:1}
+}
+@keyframes high-trail{
+ 0%{transform:translateX(-70%) scaleX(.6);opacity:0}
+ 7%{opacity:.85}
+ 15%,100%{transform:translateX(82%) scaleX(1.14);opacity:0}
 }
 @keyframes entry-pop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
 @keyframes rush-arrival{from{opacity:0;transform:translateY(-12px) scale(.82)}to{opacity:1;transform:none}}
-@keyframes entry-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes entry-in{from{opacity:.55}to{opacity:1}}
 @container (max-aspect-ratio:1/2){
  main>section.welcome .rush-sky{height:177.78cqw}
 }

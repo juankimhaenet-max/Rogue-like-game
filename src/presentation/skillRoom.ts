@@ -1,3 +1,5 @@
+import {celebrate,amber} from './feedback'
+import {movePreview} from './movePreview'
 import {salvage} from './salvage'
 import {amount,menuHeader,payout} from './menuHeader'
 import {lockIcon,moveArt,partIcon} from './autoArt'
@@ -40,7 +42,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
  function state(){
   return [crew.lv,arm.levels[h],arm.parts,arm.converted,canLevel(s,h),canForge(s,h),unlockedCount(s,h),...gates.auto.map(n=>reached(s,n)),reached(s,gates.forge)].join('/')
  }
- function draw(){
+ function draw(preview=false){
   const y=root.scrollTop,n=arm.levels[h],max=n===weaponRules.cap,price=weaponPrice(n)
   const next=upcoming(s,h),count=unlockedCount(s,h),fee=crewPrice(crew.lv),v=kit[selected]
   const ready=autoOpen(s,h,selected,milestones[selected]),forge=reached(s,gates.forge)
@@ -75,8 +77,9 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
    toast.textContent=notice;feedback.replaceChildren(toast)
    notice=''
   }
+  movePreview(root,s,h,selected,preview)
   root.scrollTop=y
-  root.querySelectorAll<HTMLButtonElement>('.move-cell').forEach((b,i)=>b.onclick=()=>{selected=i;feedback.replaceChildren();draw()})
+  root.querySelectorAll<HTMLButtonElement>('.move-cell').forEach((b,i)=>b.onclick=()=>{selected=i;feedback.replaceChildren();draw(true)})
   const click=(c:string,fn:()=>void)=>root.querySelector(c)?.addEventListener('click',fn)
   click('.move-profile',crewPopup)
   click('.move-funds',()=>ask(pilotGoal(s,hero.name)))
@@ -87,16 +90,18 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>void,open:(tab:nu
    const newly=count<unlockedCount(s,h)
    if(newly)selected=count
    notice=newly?kit[count].name+' 해금! 지금부터 자동으로 사용해요.':hero.name+' Lv.'+crew.lv+' 달성'
-   save();draw()
+   save();draw(newly)
+   celebrate(newly?root.querySelector('.move-cell[aria-pressed=true] i'):root.querySelector('.move-profile img'),newly?'스킬 해금':'Lv.'+crew.lv,amber)
   })
   click('.move-forge',()=>{
    if(!forgeWeapon(s,h))return
    notice=weapons[hero.weapon].name+' +'+arm.levels[h]+' 강화 성공 · 로비에서 바로 적용'
    save();draw()
+   celebrate(root.querySelector('.forge-head .ability'),'+'+arm.levels[h],amber)
   })
   key=state()
   timers()
  }
- draw()
+ draw(true)
  return ()=>{if(key!==state())draw();else timers()}
 }

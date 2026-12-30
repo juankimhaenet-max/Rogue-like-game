@@ -1,3 +1,4 @@
+import {celebrate,amber} from './presentation/feedback'
 import {menuHeader,payout} from './presentation/menuHeader'
 import {badge} from './ability'
 import {relics,grades,statNames,relic,colors,type Profile} from './meta'
@@ -147,6 +148,9 @@ export function vault(s:Profile,save:()=>void,ask:(g:Goal)=>void,play:()=>void){
    }else return
    s.focusRelic=id
    save();draw(false)
+   const slot=panel.querySelector('.relic-slot[data-relic="'+id+'"]')
+   const label=data.do==='rank'?'★ '+val.rank:data.do==='lv'||data.do==='max'?'Lv.'+val.lv:''
+   celebrate(slot||panel.querySelector('.relic-info .relic-heading'),label,amber)
   })
   key=state()
  }

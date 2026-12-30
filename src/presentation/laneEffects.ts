@@ -69,7 +69,7 @@ export function street(canvas:HTMLCanvasElement,pilot:HTMLElement){
 }
 
 // Short, heavy arcs end at the target. The back stroke travels in the opposite direction.
-function sweep(b:C,c:C,e:Cast,age:number,d:number,reverse:boolean,scale:number,reduced:boolean){
+export function sweep(b:C,c:C,e:Cast,age:number,d:number,reverse:boolean,scale:number,reduced:boolean){
  const brush=e.kind==='stroke',u=clamp(age/e.life),sign=reverse?-1:1
  const full=e.full,power=full?1.22:e.rank>=3?1.1:1
  const fade=clamp((1-u)*2.1)
@@ -128,7 +128,7 @@ function sweep(b:C,c:C,e:Cast,age:number,d:number,reverse:boolean,scale:number,r
  c.restore();b.restore()
 }
 
-function paintHit(b:C,c:C,e:Cast,age:number,stretch:number,reduced:boolean){
+export function paintHit(b:C,c:C,e:Cast,age:number,stretch:number,reduced:boolean){
  const u=clamp(age/e.life),color=ink[e.rank]
  const y=e.y*stretch
  b.save();c.save()
@@ -147,7 +147,7 @@ function paintHit(b:C,c:C,e:Cast,age:number,stretch:number,reduced:boolean){
  star(c,e.x-5,y-6,15*(1-u),color)
  c.restore();b.restore()
 }
-function paintShot(c:C,x:number,y:number,a:number,n:number,reduced:boolean){
+export function paintShot(c:C,x:number,y:number,a:number,n:number,reduced:boolean){
  c.save();c.translate(x,y);c.rotate(a)
  if(!reduced){
   line(c,-50,0,-3,0,ink[n]+'77',7)
@@ -159,7 +159,7 @@ function paintShot(c:C,x:number,y:number,a:number,n:number,reduced:boolean){
  c.restore()
 }
 
-function chord(b:C,c:C,e:Cast,age:number,full:boolean,down:number,scale:number,reduced:boolean,gap:number){
+export function chord(b:C,c:C,e:Cast,age:number,full:boolean,down:number,scale:number,reduced:boolean,gap:number){
  const u=clamp(age/e.life),echo=e.kind==='echo',fade=clamp((1-u)*2.4)
  const expand=reduced?1:1-(1-u)**4
  const r=Math.min(e.r,147)*(.66+.34*expand)
@@ -240,7 +240,8 @@ const heartMark=new Path2D('M0 15Q-25 -1 -13 -11Q-5 -17 0 -8Q5 -17 13 -11Q25 -1 
 const backMark=new Path2D('M-28 0L-12 -18V-8H23V8H-12V18Z')
 // Impact timing comes from the fight. Paint and chords travel during the windup,
 // while a missed target never produces a second hit from a visual animation.
-function paintMoves(b:C,c:C,f:Encounter,down:number,scale:number,gap:number,reduced:boolean){
+type MoveView={g:Pick<Encounter['g'],'t'|'x'|'hero'>,auto:Pick<Encounter['auto'],'kit'|'recent'>}
+export function paintMoves(b:C,c:C,f:MoveView,down:number,scale:number,gap:number,reduced:boolean){
  const {g,auto}=f,unit=Math.min(1.22,scale)
  for(const e of auto.recent){
   const move=auto.kit[e.slot],color=move.color,start=e.origin-gap+36*unit

@@ -1,3 +1,6 @@
+import {guardian} from './guardians'
+import {play,pop} from './motion'
+import {celebrate,aqua} from './feedback'
 import {fusionArt} from './evolution'
 import {ability,kitIcon} from '../ability'
 import {items,type Game} from '../game'
@@ -36,26 +39,30 @@ function slots(g:Game,start:number){
   const evolved=g.evolutions.has(i)
   const name=evolved?recipeFor(i)!.name:items[i].name
   const tint=start?'#5ce2ef':colors[weapon(i).rarity]
-  return '<span style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
+  return '<span data-item="'+i+'" style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
  }).filter(Boolean)
  if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>'
  return row.join('')+'<span aria-hidden="true"></span>'.repeat(6-row.length)
 }
 
+const lifeBar=(label:string,cls='')=>'<div class="life-track"><div class="damage-trail" aria-hidden="true"></div>'+
+ '<progress class="'+cls+'" aria-label="'+label+'"></progress></div>'
+
 // Keep the artwork, status bars and inventory mounted while the simulation is running.
 function mount(hud:HTMLElement,g:Game){
  const pilot=heroes[g.hero]
  hud.dataset.pilot=String(g.hero)
+ hud.dataset.cuts=String(g.relayCount)
  hud.classList.toggle('weekly-hud',!!g.weekly)
  hud.innerHTML=`<div class="hud-status">
    <div class="hud-face">${face(g.hero)}<b></b></div>
-   <div class="hud-bars"><label><b></b><progress class="health" aria-label="체력"></progress></label>
+   <div class="hud-bars"><label><b></b>${lifeBar('체력','health')}</label>
     <label><b></b><progress aria-label="${g.weekly?'회피 횟수':'경험치'}"></progress></label></div>
    <div class="hud-supply"></div><em hidden></em>
   </div>
   <div class="hud-clock"><small></small><b></b></div>
   <div class="hud-score"><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
-  <div class="hud-boss" hidden><strong></strong><progress aria-label="보스 체력"></progress></div>
+  <div class="hud-boss" hidden><div class="hud-guardian">${guardian(g.mission.chapter,'body')}</div><strong></strong>${lifeBar('보스 체력')}</div>
   <b class="trace-debuff" hidden></b><div class="hud-warning"></div>
   <div class="hud-coach" hidden></div>
   <div class="hud-zone" data-hero="${g.hero}" data-chapter="${g.mission.chapter}"></div>
@@ -74,8 +81,15 @@ function fragment(el:HTMLElement,html:string){
  fragments.set(el,html)
 }
 function meter(el:HTMLProgressElement,value:number,max:number){
- if(el.max!==max)el.max=max
  const next=Math.max(0,Math.min(value,max))
+ const trail=el.previousElementSibling
+ if(el.max!==max)el.max=max
+ // Only a loss starts the afterimage. A heal every HUD tick must never
+ // postpone the animation's end or create an extra layout transition.
+ else if(next<el.value&&max>0&&trail?.classList.contains('damage-trail')){
+  const from=el.value/max+' 1'
+  play(trail,[{scale:from},{scale:from,offset:.23},{scale:next/max+' 1'}],420,0,'ease-in-out')
+ }
  if(el.value!==next)el.value=next
 }
 function starterTip(el:HTMLElement,g:Game){
@@ -105,7 +119,14 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬 +1':'스킬'
  write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
  starterTip(el('.hud-coach'),g)
- meter(bar('.health'),g.hp,g.max)
+ const health=bar('.health')
+ const status=el('.hud-status')
+ if(g.hp<health.value)play(el('.hud-face'),[
+  {translate:'-2px 0',filter:'brightness(1.45)'},
+  {translate:'2px 0',offset:.32},{translate:'0 0',filter:'none'}
+ ],225)
+ status.classList.toggle('critical',g.hp/g.max<=.25)
+ meter(health,g.hp,g.max)
  meter(bar('.hud-bars label:last-child progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
  const shield=el('.hud-status em')
  shield.hidden=!g.circuit.shield
@@ -114,12 +135,21 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  jam.hidden=seconds<=0
  if(!jam.hidden)write('.trace-debuff','회복 −'+traceRules.reduction+'% · '+seconds+'초')
  fragment(el('.hud-supply'),cutMeter(g))
+ if(hud.dataset.cuts!==String(g.relayCount)){
+  if(g.relayCount>Number(hud.dataset.cuts))celebrate(el('.hud-power'),'',aqua)
+  hud.dataset.cuts=String(g.relayCount)
+ }
  const final=g.t>=30*WAVE_SECONDS,boss=g.boss
  write('.hud-clock small',g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
  write('.hud-clock b',clock(Math.max(0,Math.ceil((g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS)-g.t))))
  write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
- el('.hud-boss').hidden=!boss
+ const bossBar=el('.hud-boss')
+ if(boss&&bossBar.hidden){
+  play(bossBar,[{opacity:.25,translate:'12px 0'},{opacity:1,translate:'0 0'}],230)
+  pop(bossBar.querySelector('.hud-guardian'),1.19,95)
+ }
+ bossBar.hidden=!boss
  if(boss){
   write('.hud-boss strong',g.foeName(boss.id))
   meter(bar('.hud-boss progress'),boss.hp,boss.max)
@@ -137,6 +167,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const wait=g.signature.remaining(g)
  const active=g.t-g.signature.burstAt<.65,ready=!wait
  const special=el('.hud-special')
+ if(active&&!special.classList.contains('active'))pop(special.querySelector('.ability'),1.2)
  special.classList.toggle('active',active)
  special.classList.toggle('ready',ready)
  special.style.setProperty('--charge',String(ready||active?1:Math.max(0,1-wait/g.circuit.pulseInterval)))
@@ -165,7 +196,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   if(!line.classList.contains('opener')){
    const h=heroes[g.hero]
    line.classList.add('opener')
-   line.innerHTML='<div><b>'+h.job+' '+h.name+'</b>'+h.line+'</div><small></small>'
+   line.innerHTML='<div class="radio-portrait" aria-hidden="true"></div><div class="radio-copy"><b>'+h.job+' '+h.name+'</b>'+h.line+'</div><small></small>'
    line.querySelector('small')!.textContent=notice
   }
  }else{

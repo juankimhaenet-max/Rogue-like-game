@@ -1,3 +1,4 @@
+import {play,pop} from './motion'
 import {calc,fmt,heroes,type Profile,balance,train} from '../meta'
 import {basePower} from '../domain/campaign'
 import {traitText} from '../domain/traits'
@@ -99,6 +100,13 @@ export function crewDialog(s:Profile,hero:number,change:(index:number,msg:string
   if(story)side.querySelector<HTMLDetailsElement>('.crew-growth')!.open=true
   side.scrollTop=top
   sheet.querySelector('.crew-hint')!.textContent=msg||(hero===who?'대원을 바꿔도 장비와 유물은 유지돼요.':heroes[hero].name+' 대비 변화 · 장비와 유물 유지')
+  if(reset||msg){
+   play(list.children[who].querySelector('img'),[
+    {scale:'.86',rotate:'-7deg'},{scale:'1',rotate:'3deg',offset:.6},{scale:'1',rotate:'0deg'}
+   ],225)
+   play(side.querySelector('.crew-focus'),[{opacity:.4,translate:'-5px 0'},{opacity:1,translate:'0 0'}],190)
+   if(msg)pop(side.querySelector('.bio-title b'),1.04)
+  }
   stamp=key()
  }
  draw();openDetail(sheet)

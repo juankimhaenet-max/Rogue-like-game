@@ -9,12 +9,16 @@ import {sprite} from './monsters'
 import weapons from '../data/weapons.json'
 import {grades,heroes,dropTable,type Profile} from '../meta'
 
-import {endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
+import {bossInterval,endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
 import {status} from '../application/expedition'
 import {portrait} from '../render'
 import {powerDetails,powerTag} from './powerUI'
 import {perCut} from '../domain/outage'
 import {lobbyIcon} from './lobbyArt'
+import {play,pop} from './motion'
+
+const crown='<svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 7 11 12 18 2 25 12 34 7 30 25 25 30H11L6 25Z" stroke="#110c32" stroke-width="3" stroke-linejoin="round" fill="currentColor"/><path d="M8 16H28L26 25H10Z" fill="#221438"/><path fill="#fff" d="m10 18 6 1v3l-5-1zm16 0-1 3-5 1v-3z"/></svg>'
+const gateTrack='<div class="gate-track" aria-hidden="true">'+Array.from({length:bossInterval},(_,i)=>'<div>'+(i===bossInterval-1?crown:'')+'</div>').join('')+'</div>'
 
 
 
@@ -22,7 +26,7 @@ export function city(){
  return `<div class="operation"><div class="identity"><b></b><div class="combat-power">${lobbyIcon('cross')}<strong></strong></div><small></small></div><div class="meter"><div></div></div></div>
  <div class="city-run">
  <div class="horizon"></div><div class="trackway"></div>
- <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}</button><p></p></header>
+ <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}${gateTrack}</button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="nameplate"></div><div class="pilot-life"><div class="life-fill"></div></div></div>
  <canvas width="1280" height="640" class="lane-trails" aria-hidden="true"></canvas>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
@@ -62,6 +66,21 @@ export function update(root:HTMLElement,s:Profile,message:string){
  setText(find('.city-run header small'),t.difficulty.name+(done?' 완료':' '+(t.chapter+1)+'-'+t.part))
  setText(find('.city-run h2'),done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0])
  setText(find('.city-run header p'),done?'AI의 지배가 끝났다. 이제 우리가 결정한다.':t.n===1?'AI가 세상을 지배한다고? 내가 막을게!':t.story[2])
+ const track=find('.gate-track'),index=(t.n-1)%bossInterval
+ const active=done?bossInterval:index
+ if(track.dataset.progress!==String(active)){
+  const advance=track.dataset.progress!==undefined
+  track.dataset.progress=String(active)
+  Array.from(track.children).forEach((step,i)=>{
+   step.classList.toggle('passed',i<active)
+   step.classList.toggle('here',i===active)
+  })
+  track.parentElement!.setAttribute('aria-description',done?'모든 구역 완료':t.boss?'보스전 진행 중':'보스까지 '+(bossInterval-1-index)+'구역')
+  if(advance){
+   pop(track.children[Math.min(active,bossInterval-1)],1.45)
+   play(find('.city-run h2'),[{opacity:.45,translate:'-5px 0'},{opacity:1,translate:'0 0'}],235)
+  }
+ }
  const cuts=fight?.cuts||0
  const left=Math.max(0,(1-r.progress)*(100-cuts*perCut))
  const counter=fight?(t.boss?'보스 '+Math.ceil(fight.timeLimit-r.attempt)+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
@@ -72,7 +91,13 @@ export function update(root:HTMLElement,s:Profile,message:string){
  route.classList.toggle('weakened',!!cuts)
  route.style.setProperty('--missing',cuts*perCut+'%')
  find('.route .meter div').style.width=(done?100:t.boss?left:r.progress*100)+'%'
- setText(find('.city-notice'),message)
+ const notice=find('.city-notice')
+ if(notice.textContent!==message){
+  notice.textContent=message
+  if(message)play(notice,[
+   {opacity:.35,scale:'.86'},{opacity:1,scale:'1.02',offset:.65},{scale:'1'}
+  ],245)
+ }
  for(const [key,n] of [['blue',s.alloy],['red',s.core]] as const){
   const el=find('.wallet-'+key),amount=short(n)
   setText(el.querySelector('span')!,amount)

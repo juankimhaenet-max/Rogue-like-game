@@ -60,7 +60,7 @@ export function portraitPose(c:CanvasRenderingContext2D,h:number,s:Profile,look=
  c.restore()
 }
 
-function paintBody(c:CanvasRenderingContext2D,h:number,look:Costume,m:LaneMotion,time:number,glow:boolean,fx:boolean,preview=false){
+export function paintBody(c:CanvasRenderingContext2D,h:number,look:Costume,m:LaneMotion,time:number,glow:boolean,fx:boolean,preview=false){
  const {layers}=look
  c.lineCap=c.lineJoin='round'
  const {part,step,run,force,kick,wind,full}=m

@@ -1,3 +1,4 @@
+import {rewardFrom} from './feedback'
 import {dot} from './actionDots'
 import {looks} from '../domain/identity'
 import {displayLook,startPreview} from './fitting'
@@ -88,7 +89,7 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
   const done=extra>=0?'<button class="primary" data-apply-now>연출과 칭호 바로 적용</button>':
    pass&&!g?'':g||lobbyGoal()?'<button class="primary" data-use>'+(g?destination(g):'로비 강화')+' 가기 ›</button>':''
   const close=pass?'패스 보상 보기':extra>=0?'나중에 적용':'확인'
-  return `<div class="checkout" role="region" aria-label="베타 결제">
+  return `<div class="checkout" data-state="${confirm?'review':'earned'}" role="region" aria-label="베타 결제">
    <div class="order-body">
     <div class="order-head">${art}<div><h3>${confirm?'베타 결제 확인':'체험 완료'}</h3><b>${order.name}</b></div></div>
     ${items}
@@ -154,12 +155,15 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
    }
    if(claimBeta||b.hasAttribute('data-confirm')){
     b.disabled=true
+    const showGain=rewardFrom(b,s)
     receipt=purse(s)
     const paid=buy(claimBeta||review)
     review=''
     if(!paid){render('보상 상태와 저장 공간을 확인해 주세요.');return}
-    if(claimBeta){render(paid.name+' · '+fundsText(paid)+' 수령');return}
-    completed=paid
+    if(claimBeta)render(paid.name+' · '+fundsText(paid)+' 수령')
+    else{completed=paid;render()}
+    showGain()
+    return
    }
    render()
   })

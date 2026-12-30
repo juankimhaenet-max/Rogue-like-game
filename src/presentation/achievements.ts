@@ -1,14 +1,29 @@
+import {rewardFrom} from './feedback'
 import {dot} from './actionDots'
 import {goals,groups} from '../domain/goals'
 import type {Profile} from '../meta'
+import {guardian} from './guardians'
+import {sprite} from './monsters'
 import {lobbyIcon} from './lobbyArt'
 import {attachReport,menuHeader,payout} from './menuHeader'
 
 import {destination,enough,need,purse,type Goal} from '../domain/shopPlan'
 type Task=ReturnType<typeof goals>[number]
+const medals=['#77e6ff','#52ffb3','#b493ff','#ffd752','#ff8da7','#ee9aff']
 function taskArt(t:Task){
- const kind=t.group===0?(['cross','clock','bolt','cup'] as const)[t.id-10]:t.group===1?'clock':t.group===2?'map':t.group===3?'cross':'bag'
- return lobbyIcon(t.paid?'cup':kind)
+ if(!t.group)return lobbyIcon((['cross','clock','bolt','cup'] as const)[t.id-10])
+ if(t.group===1){
+  if(t.id===2)return lobbyIcon('heart')
+  if(t.id===3)return guardian(9,'body')
+  return medal(lobbyIcon('clock'),t.id-20)
+ }
+ if(t.group===2)return t.target%30?lobbyIcon('map'):guardian(t.target/30-1,'body')
+ if(t.group===3)return t.id<2?lobbyIcon(t.id?'bolt':'cross'):sprite(t.id-50,false,medals[t.id-50])
+ return medal(lobbyIcon('bag'),t.id-60)
+}
+function medal(icon:string,i:number){
+ const tint=medals[Math.min(medals.length-1,i)]
+ return '<div class="goal-emblem" style="--award:'+tint+'">'+icon+'<small>'+(i+1)+'</small></div>'
 }
 const shortcut=(t:Task)=>t.id===10||t.group===2?'로비로':t.id===13?'진행 중':'전투 시작'
 export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'all')=>string,go:(way:'home'|'battle')=>void,g:Goal|undefined,back:(goal:Goal)=>void,report?:()=>void){
@@ -32,7 +47,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
    <button class="primary" data-all ${available.length?'':'disabled'}>모두 받기 · ${available.length}</button></div>
    ${g?'<button class="fund-back" data-go-back>'+g.title+' · '+(enough(need(g,purse(s)))?'준비 완료':destination(g))+' 돌아가기 ›</button>':''}
    <div class="goal-list">${rows.map(t=>`<div class="goal-row ${t.ready?'available':t.paid?'collected':''}">
-   <div class="goal-picture">${taskArt(t)}</div><div class="goal-work"><b>${t.name}</b>
+   <div class="goal-picture" aria-hidden="true">${taskArt(t)}</div><div class="goal-work"><b>${t.name}</b>
    <div class="goal-data"><progress aria-label="${t.name}" max="${t.target}" value="${t.value}"></progress> ${t.value.toLocaleString('ko-KR')} / ${t.target.toLocaleString('ko-KR')}</div>
    <div class="pay-row">${payout(t.gold,t.blue,t.red,t.boxes)}</div></div><button data-claim="${t.id}" ${t.ready?'class="primary"':t.paid||t.id===13?'disabled':'class="goal-go"'}>${t.paid?'수령 완료':t.ready?'받기':shortcut(t)}</button></div>`).join('')}</div>
    <div role="status"></div></article>`
@@ -54,7 +69,9 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
      return
     }
    }
+   const showGain=rewardFrom(b,s)
    render(claim(ids),scroll)
+   showGain()
   })
  }
  render()

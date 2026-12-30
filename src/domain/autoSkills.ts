@@ -6,6 +6,7 @@ import {bonus} from './training'
 
 export type AutoCast={slot:number,at:number,x:number,origin:number,impact:number,power:number,hits:number}
 export const autoHitInterval=.145
+export const autoWindup=(hero:number)=>hero===1?.22:.14
 
 // A fight owns its timers and projectiles. Swapping equipment can change later casts
 // but never resets a cooldown or makes a projectile in flight fire a second time.
@@ -25,7 +26,7 @@ export class AutoSkills{
   const g=this.g,v=g.circuit,spec=this.kit[i],h=g.hero
   const attack=weaponPower(h,g.levels[h],g.weaponScale,v.v.pierce||0)*
    (v.attack/100+(h===0?1.1:1)+bonus(0,g.upgrades[0]||0)/100)
-  const cast={slot:i,origin:g.x,x:target.x,at:g.t,impact:g.t+(h===1?.22:.14),hits:0,power:attack*spec.power/100}
+  const cast={slot:i,origin:g.x,x:target.x,at:g.t,impact:g.t+autoWindup(h),hits:0,power:attack*spec.power/100}
   this.recent.push(cast)
   this.last[i]=g.t
   this.next=g.t+.86

@@ -48,6 +48,9 @@ import {vault,readyRelic} from './vault'
 import {icon} from './lobby'
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
+import {celebrate,chosenCard,spot} from './presentation/feedback'
+import {mountScenes} from './presentation/sceneMotion'
+import {motionControl} from './presentation/motion'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio('/theme.wav');music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
@@ -305,6 +308,7 @@ const toLobby=button(homeIcon+'로비',()=>{
  home()
 },'lobby-back')
 panel.parentElement!.append(dock,toLobby)
+mountScenes(panel)
 panel.addEventListener('click',e=>{
  if((e.target as Element).closest('.wallet-line'))openWallet()
 })
@@ -452,7 +456,7 @@ function home(){
   const mode=testing?'테스트 모드 · 본 진행도와 별도 저장':account?'Google 계정으로 플레이 중':'게스트 · 이 기기에만 저장'
   const hint=testing?'일반 모드에서 기존 기록을 이어갈 수 있어요.':'테스트 모드의 성장과 보상은 따로 저장돼요.'
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
-   ...(testing?[]:[top]),soundPanel(),debugMode,button('돌아가기',home))
+   ...(testing?[]:[top]),soundPanel(),motionControl(),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
   panel.className='options preferences';menu(-1)
  })
@@ -594,9 +598,7 @@ function mountTraining(){
    refreshEquipment(save)
    update(panel,save,performance.now()<until?banner:'')
    syncTraining()
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    row.querySelector('.lobby-icon')!.animate([{transform:'scale(1)'},{transform:'translateY(-4px) scale(1.18) rotate(-9deg)'},{transform:'none'}],{duration:310})
-   }
+   celebrate(row.querySelector('.lobby-icon'),'Lv.'+save.up[i])
   })
   const info=row.querySelector<HTMLElement>('.train-info')!
   info.onclick=()=>{
@@ -779,7 +781,15 @@ function choice(g:Game){
  const pick=()=>{
   if(panel.hidden||game!==g||!g.choices.includes(x))return
   const before=g.circuit.evo.size
+  const source=panel.querySelectorAll<HTMLButtonElement>('.pick')[j]
+  const from=spot(source?.querySelector('.pick-art')??null)
+  const badge=source?.querySelector('.pick-art>:first-child')?.outerHTML
   g.choose(x);panel.hidden=true
+  if(from&&badge&&x>=0){
+   // The new weapon slot must exist before measuring the landing point.
+   if(x<skillOffset)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
+   chosenCard(from,badge,x<skillOffset?x:null,source.style.getPropertyValue('--tint'))
+  }
   if(g.circuit.evo.size>before&&checkpoint(save,g))persist()
  }
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
@@ -984,3 +994,4 @@ import './presentation/rushSortie.css'
 import './presentation/skillRoom.css'
 import './presentation/progression.css'
 import './presentation/density.css'
+import './presentation/motion.css'

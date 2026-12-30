@@ -1,4 +1,5 @@
 import artwork from './welcome.webp'
+import './motion'
 import './welcome.css'
 
 // Vector lettering keeps the title sharp even before the Korean game font loads.
@@ -15,6 +16,7 @@ const mark=`<svg class="rush-mark" viewBox="0 0 452 163" aria-hidden="true">
    M103 53H137V43H157V53H191V68H103ZM113 73H133V84H183V99H113Z"/>
   <path id="type-b" d="M206 10H258V54H225V68H258V85H206V38H239V27H206ZM263 37H274V4H294V99H274V55H263Z
    M328 8H347L350 34 371 73 354 83 338 51 321 87 303 77 324 36ZM376 4H396V99H376Z"/>
+  <clipPath id="mark-ink"><use href="#type-a"/><use href="#type-b"/></clipPath>
  </defs>
  <g transform="translate(36 17) skewX(-10) rotate(-3 200 70)" stroke-linejoin="round">
   <g fill="#11143a" stroke="#11143a" stroke-width="17">
@@ -27,6 +29,7 @@ const mark=`<svg class="rush-mark" viewBox="0 0 452 163" aria-hidden="true">
   <g stroke="#121337" stroke-width="6" paint-order="stroke fill">
    <use href="#type-a" fill="url(#ice-type)"/><use href="#type-b" fill="url(#sun-type)"/>
   </g>
+  <g clip-path="url(#mark-ink)"><path class="mark-gloss" fill="#fff" d="M-44 0H-6L-28 104H-66ZM-88 0H-66L-88 104H-110Z"/></g>
   <path fill="none" stroke="white" stroke-width="3" opacity=".92" d="M7 40V15H20M77 32V8H88M209 21V13H255M278 30V8H291M380 30V8H393"/>
   <path fill="#11143a" d="M62 104H346L316 139H88Z"/>
   <path fill="#76eaff" d="M34 113H95L100 119H50ZM74 123H104L109 129H87Z"/>
@@ -36,7 +39,7 @@ const mark=`<svg class="rush-mark" viewBox="0 0 452 163" aria-hidden="true">
   </g>
   <path fill="#ffdb38" stroke="#11143a" stroke-width="3" stroke-linejoin="miter" d="M204 105H222L210 118H220L191 143 199 125H188Z"/>
  </g>
- <path fill="white" d="M427 4 430 15 442 18 430 21 427 33 424 21 412 18 424 15ZM17 89 20 98 30 101 20 104 17 115 14 104 4 101 14 98Z"/>
+ <path class="mark-star" fill="white" d="M427 4 430 15 442 18 430 21 427 33 424 21 412 18 424 15Z"/><path class="mark-star" fill="white" d="M17 89 20 98 30 101 20 104 17 115 14 104 4 101 14 98Z"/>
 </svg>`
 const google=`<svg viewBox="0 0 18 18" aria-hidden="true">
  <path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.875 2.683-6.614Z"/>
@@ -54,7 +57,7 @@ function stage(panel:HTMLElement){
  if(!panel.classList.contains('welcome')){
   delete panel.dataset.dock
   panel.hidden=false;panel.className='welcome'
-  panel.innerHTML='<div class="rush-sky" aria-hidden="true"><img alt="" fetchpriority="high"></div>'+
+  panel.innerHTML='<div class="rush-sky" aria-hidden="true"><img alt="" fetchpriority="high"><div class="sky-trails"></div></div>'+
    '<h1 aria-label="네온러시">'+mark+'</h1><div class="welcome-actions"></div>'
   panel.querySelector('img')!.src=artwork
  }

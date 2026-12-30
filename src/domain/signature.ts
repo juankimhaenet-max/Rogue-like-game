@@ -10,6 +10,8 @@ import {attackInterval} from './weaponStats'
 type Point={x:number,y:number}
 export type Shot=Point&{a:number,life:number,left:number,hits:Set<Bot>,damage?:number,splash?:number,ink?:number,volley?:Set<Bot>}
 export type Cast=Point&{kind:'smash'|'stroke'|'paint'|'chord'|'echo',angle:number,r:number,born:number,life:number,rank:number,full:boolean,origin?:Point}
+export const encoreDelay=.28
+export const sprayStep=.235
 type Echo=Point&{r:number,at:number,damage:number,rank:number}
 const dist2=(a:Point,b:Point)=>(a.x-b.x)**2+(a.y-b.y)**2
 const aim=(a:Point,b:Point)=>Math.atan2(b.y-a.y,b.x-a.x)
@@ -90,7 +92,7 @@ export class Signature{
    }
    for(let j=0;j<n;j++){
     const side=j-Math.floor(n/2)
-    g.shots.push({x:g.x,y:g.y,a:angle+.235*side,life:reach(1,rank,scale)/720,left:1+Math.min(4,Math.floor(g.circuit.v.pierce||0)),hits:new Set(),
+    g.shots.push({x:g.x,y:g.y,a:angle+sprayStep*side,life:reach(1,rank,scale)/720,left:1+Math.min(4,Math.floor(g.circuit.v.pierce||0)),hits:new Set(),
      ink:(j+1)%3,damage:damage*(side?.45:1),splash,volley})
    }
   }else{
@@ -107,7 +109,7 @@ export class Signature{
     }
    }
    this.chord(g,at,radius,damage,rank,false)
-   if(full)this.echoes.push({x:at.x,y:at.y,at:g.t+.28,r:radius,damage:damage*.7,rank})
+   if(full)this.echoes.push({x:at.x,y:at.y,at:g.t+encoreDelay,r:radius,damage:damage*.7,rank})
   }
  }
  update(g:Game,dt:number,first:Bot,fire:boolean,cool:number,damage:(i:number)=>number){
