@@ -101,7 +101,7 @@ function starterTip(el:HTMLElement,g:Game){
  }
  if(g.moving||g.x||g.y)el.dataset.moved='1'
  const stage=g.lv===2?'sweep':el.dataset.moved?'gem':'drag'
- el.hidden=stage==='sweep'&&g.nextLevelAt-g.t<6
+ el.hidden=false
  if(el.dataset.kind===stage)return
  el.dataset.kind=stage
  const pointer=matchMedia('(pointer:coarse)').matches?'드래그로 이동':'드래그 또는 방향키'
@@ -117,9 +117,16 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const bar=(s:string)=>hud.querySelector<HTMLProgressElement>(s)!
  write('.hud-face b',g.weekly?heroes[g.hero].name:'Lv.'+g.lv)
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
- const waiting=g.xp>=g.need?Math.ceil(g.nextLevelAt-g.t):0
- const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬 +1':'스킬'
- write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':waiting>0?upcoming+' '+waiting+'초':'다음 '+upcoming)
+ const upcoming=g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬+1':'스킬'
+ const progress=Math.min(100,Math.floor(g.xp*100/g.need))
+ write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':'XP '+progress+'%')
+ if(!g.weekly){
+  const kind=el('.hud-bars label:last-child b'),short=upcoming==='스킬+1'?'스킬+':upcoming
+  if(kind.dataset.next!==short)kind.dataset.next=short
+  const xp=bar('.hud-bars label:last-child progress')
+  const text='경험치 '+g.xp+' / '+g.need+' · 다음 '+upcoming
+  if(xp.title!==text){xp.title=text;xp.setAttribute('aria-valuetext',text)}
+ }
  starterTip(el('.hud-coach'),g)
  const health=bar('.health')
  const status=el('.hud-status')

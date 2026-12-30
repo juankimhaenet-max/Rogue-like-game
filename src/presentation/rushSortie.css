@@ -24,6 +24,13 @@ main #hud .hud-status{
 main #hud .hud-status label{filter:none;display:block;line-height:1;text-align:left;white-space:nowrap;font-size:clamp(10px,2.82cqw,16px)}
 main #hud .hud-status label:first-child b{color:#fff}
 main #hud .hud-status label+label b{color:#91eaff}
+main #hud .hud-status label+label b[data-next]{
+ display:flex;align-items:center;justify-content:space-between;letter-spacing:-.03em;font-variant-numeric:tabular-nums
+}
+main #hud .hud-status label+label b[data-next]::after{
+ content:attr(data-next);font-size:.86em;letter-spacing:-.04em;color:#96ffe8
+}
+main #hud .hud-status label+label b[data-next="무기"]::after{color:#ffda7a}
 main #hud .hud-status label+label{margin-top:1.1cqw;color:#9beaff}
 main #hud progress{width:100%;height:1.85cqw;margin:.45cqw 0 0;box-shadow:0 0 0 1.15px #090827}
 main #hud .hud-clock{
@@ -189,6 +196,16 @@ body main section.rewards:is(.loot,.skillpick) .pick-title{
  position:relative;margin:-3cqw -3cqw 3cqw;padding:4cqw 3.2cqw;min-height:18.7cqw;
  background:linear-gradient(90deg,#110e3a99,#16124155 68%,#16124100),var(--menu-art) 100% 0/200% 200%;
  box-shadow:0 1px #09072d;border-bottom:2px solid color-mix(in srgb,var(--accent) 60%,transparent)
+}
+body main section.rewards .pick-title .draft-heading{min-width:0}
+body main section.rewards .pick-title .draft-progress{
+ margin-top:.8cqw;font-size:max(12px,3.4cqw);line-height:1.2;color:#fff1bb;text-shadow:0 2px #100d2e
+}
+body main section.rewards .pick-title .pick-level:has(.draft-queue){
+ text-align:center;border-radius:2.6cqw;padding:1.2cqw 1.9cqw
+}
+body main section.rewards .pick-title .draft-queue{
+ color:#acffd0;line-height:1.25;font-size:max(12px,3.3cqw);margin-top:.6cqw
 }
 body main section.rewards.skillpick .pick-title{background-position:0 100%}
 body main section.rewards .pick-title h2{

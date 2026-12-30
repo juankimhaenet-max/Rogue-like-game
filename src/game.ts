@@ -13,7 +13,7 @@ import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {weaponKinds} from './domain/traits'
 import {weaponPower,attackInterval} from './domain/weaponStats'
-import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
+import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP,levelCost} from './run'
 import {Circuit} from './combat'
 import {initial,heroes,balance,Profile,colors,gear,mythicGear,rating} from './meta'
 import {nextDiscovery} from './domain/discovery'
@@ -74,7 +74,7 @@ export class Game{
   this.pickups.push(drop)
   this.bursts.push({...drop})
  }
- nextPassive=balance.sortie.firstPassive;nextLevelAt=0
+ nextPassive=balance.sortie.firstPassive
  private discovery:ReturnType<typeof nextDiscovery>
  powerRank(n:number){return this.campaignMode?n:[0,1,3,5][n]??5}
  weaponScale=1
@@ -133,14 +133,23 @@ export class Game{
  this.stage=Number(!!stage||m.chapter===3)
  this.trace=new ServerTrace(campaignMode?0:profile.run.difficulty,weekly?weeklyRules.traces:undefined)
  this.threat=weekly?.config.threat??sortiePressure(m)
- if(!campaignMode&&!weekly)this.nextLevelAt=balance.sortie.firstLevel
  this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
  this.levels[heroes[hero].weapon]=weekly?3:1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp
  if(this.entryShield)this.circuit.protect(this.max*this.entryShield/100)
  }
  get timeLimit(){return this.weekly?weeklyRules.seconds:RUN_LIMIT_SECONDS}
  get timedOut(){return this.t>=this.timeLimit}
- get need(){return Math.ceil(12+this.lv*6+1.3*this.lv**2+1.05*Math.max(0,this.lv-9)**3)}
+ get need(){return levelCost(this.lv)}
+ get maxedWeapons(){
+  return [this.hero,...this.activeSkills].filter(id=>this.levels[id]===items[id].max).length
+ }
+ private levelUp(){
+  if(this.weekly||this.campaignMode||this.xp<this.need)return
+  this.xp-=this.need
+  this.lv++
+  if(this.lv%5===0)this.collectGems()
+  this.reward()
+ }
  get range(){return 1+(this.campaignMode?0:tuning.reach[this.levels[10]])+Math.min(.24,(this.circuit.v.range||0)/100)}
  get boss(){return this.enemies.find(e=>e.id>=9)}
  inSight(e:Point){
@@ -169,7 +178,7 @@ export class Game{
   this.power.route=undefined;this.power.finish=undefined;this.power.noticeUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
-  this.pickups=[];this.bursts=[];this.nextLevelAt=0;this.nextGem=0;this.zones=[];this.hostile=[];this.budget=20
+  this.pickups=[];this.bursts=[];this.nextGem=0;this.zones=[];this.hostile=[];this.budget=20
   this.formation=-1;this.signature=new Signature();this.field=new FieldWeapons();this.droneShot=this.t+3
  }
  wave(){
@@ -380,6 +389,11 @@ export class Game{
  }
  tick(dt:number,dx:number,dy:number){
  if(this.hp<=0||this.won||this.timedOut||this.choices.length)return
+ // Resolve overflow before enemies can hit the player between two choices.
+ if(this.xp>=this.need){
+  this.levelUp()
+  if(this.choices.length)return
+ }
  this.t=Math.min(this.timeLimit,this.t+dt);if(this.weekly&&this.timeLimit-this.t<1e-7)this.t=this.timeLimit;if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+tuning.speed[l[8]]+(this.hero===1?.08:0))*dt/(Math.hypot(dx,dy)||1)
  this.moving=!!(dx||dy)
@@ -477,7 +491,7 @@ export class Game{
  if(d<24**2){this.drops.splice(i,1);if(g.chest>=0){this.reward(g.chest);break}this.xp+=g.value}
  else if(d<(100*(1+(this.circuit.v.magnet||0)/100+tuning.magnet[l[9]]))**2){let a=angle(g,this);g.x+=Math.cos(a)*440*dt;g.y+=Math.sin(a)*440*dt}
  }
- if(!this.choices.length&&this.xp>=this.need&&this.t>=this.nextLevelAt){this.nextLevelAt=this.t+balance.sortie.levelInterval;this.xp-=this.need;this.lv++;if(this.lv%5===0)this.collectGems();this.reward()}
+ if(this.hp>0&&!this.won&&!this.choices.length&&this.xp>=this.need)this.levelUp()
  for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
  }
  attack(dt:number,first:Bot,fire=true){

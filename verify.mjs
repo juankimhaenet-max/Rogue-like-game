@@ -15,12 +15,12 @@ try{
  g.seek(30);g.hp=1;for(let i=0;i<60*180&&g.hp>0;i++){g.tick(1/60,0,0);if(g.choices.length)g.choose(g.choices[0])}
  const t=new Game([0,0],()=>{})
  // The first level must offer the signature upgrade and two active skills.
- t.xp=t.need
- // XP is retained while the player gets their bearings. Never open the
- // first picker sooner than five seconds, even with a full XP bar.
- for(let i=0;i<299;i++)t.tick(1/60,0,0)
- if(t.lv!==1||t.choices.length||t.xp<t.need)throw Error('First draft interrupted movement')
- for(let i=0;i<3&&!t.choices.length;i++)t.tick(1/60,0,0)
+ t.xp=t.need-5;t.wave=()=>{}
+ for(let i=0;i<60*15;i++)t.tick(1/60,0,0)
+ if(t.lv!==1||t.choices.length||t.xp!==t.need-5)throw Error('Timer triggered a draft')
+ t.drops.push({x:t.x,y:t.y,chest:-1,value:5})
+ t.tick(1/60,0,0)
+ if(t.xp!==0)throw Error('The last gem must pay for the level immediately')
  const count=t.choices.length
  if(t.lv!==2||t.choices[0]!==0||t.choices.some(id=>id===1||id===2))throw Error('Invalid first weapon choice')
  const prev=t.t;t.tick(1/60,1,0)

@@ -10,6 +10,7 @@ new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
 const option=(key,def)=>process.env[key]?.split(',').map(Number)??def
 const samples=Number(process.env.SAMPLES||3)
+const oneMoreSkill=process.argv.includes('--extra-skill')
 const heroes=option('HEROES',[0,1,2]),tiers=option('GEAR',[-1,0,5])
 const stage=Number(process.env.STAGE||1),orbit=Number(process.env.ORBIT||.6)
 const round=n=>Math.round(n*10)/10
@@ -33,7 +34,7 @@ function play(hero,upgrade,n,build=profile){
  seed=n+42
  const s=build(hero,upgrade)
  const g=new m.Game(s.up,()=>{},hero,0,s)
- let firstOffer=0,lastChoice=0,longestGap=0
+ let firstOffer=0,lastChoice=0,longestGap=0,fullAt=null
  let minHealth=1
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
  for(let frame=1;frame<=420*60+1&&g.hp>0&&!g.won&&!g.timedOut;frame++){
@@ -61,7 +62,9 @@ function play(hero,upgrade,n,build=profile){
   if(g.choices.length){
    firstOffer||=g.t;lastChoice=g.t
    for(const id of g.choices)if(id>=m.skillOffset)skills.add(id)
-   g.choose(g.choices[0])
+   const alternative=oneMoreSkill&&g.lv===16?g.choices.find(i=>i>=m.skillOffset):undefined
+   g.choose(alternative??g.choices[0])
+   if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
   }
   if(frame===1800)kills30=g.kills
   if(frame===7200)kills120=g.kills
@@ -77,7 +80,7 @@ function play(hero,upgrade,n,build=profile){
   if(frame===18000)cleared=1
  }
  assert(Number.isFinite(g.hp))
- return {hero,upgrade,first:round(firstOffer),hp:round(100*Math.max(0,g.hp/g.max)),trace:g.trace.fired,dodged:g.trace.avoided,stunned:g.trace.stunned,contacts:g.circuit.contacts,covered:round(g.circuit.absorbed),taken:round(g.circuit.lost),minHealth:round(100*minHealth),longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
+ return {hero,upgrade,fullAt,first:round(firstOffer),hp:round(100*Math.max(0,g.hp/g.max)),trace:g.trace.fired,dodged:g.trace.avoided,stunned:g.trace.stunned,contacts:g.circuit.contacts,covered:round(g.circuit.absorbed),taken:round(g.circuit.lost),minHealth:round(100*minHealth),longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
 }
 // Compare the last boss with the next chapter and a new recruit.
 // Use SAMPLES=12 for a wider sweep. The normal lab above still accepts any pilot.
@@ -116,8 +119,8 @@ if(process.argv.includes('--recruits')){
    for(let i=0;i<16*45&&s.run.cleared===pos&&!s.run.stuck;i++)m.advance(s,1/16)
    if(s.run.cleared>pos){seconds.push(f.g.t);wins++}
   }
-  const metrics=['t','hp','minHealth','first','kills','lv','cuts','routes','ttk'].map(k=>[k,avg(runs.map(r=>r[k]).filter(x=>x!==null))])
-  console.log(JSON.stringify({name,pilot:m.heroes[id].name,level:build().crew[id].lv,rank:process.env.GEARLESS||!tier?null:2*tier-reduction,samples,wins:runs.filter(r=>r.won).length,...Object.fromEntries(metrics),lobby:boss?{wins,seconds:avg(seconds)}:undefined}))
+  const metrics=['fullAt','t','hp','minHealth','first','kills','lv','cuts','routes','ttk'].map(k=>[k,avg(runs.map(r=>r[k]).filter(x=>x!==null))])
+  console.log(JSON.stringify({name,pilot:m.heroes[id].name,level:build().crew[id].lv,rank:process.env.GEARLESS||!tier?null:2*tier-reduction,samples,wins:runs.filter(r=>r.won).length,full:runs.filter(r=>r.fullAt!==null&&r.fullAt<=300).length,...Object.fromEntries(metrics),lobby:boss?{wins,seconds:avg(seconds)}:undefined}))
  }
 }else standardLab()
 

@@ -2,21 +2,95 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game';export * from './src/domain/encounter'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game';export * from './src/domain/encounter';export * from './src/run'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=0
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
+// Time alone cannot open a picker. One merged drop may pay for multiple
+// levels, but it must present a separate choice for every paid level.
+{
+ const g=new m.Game([],()=>{})
+ g.wave=()=>{};g.idle=true
+ for(let n=0;n<60*70;n++)g.tick(1/60,0,0)
+ assert.equal(g.lv,1)
+ assert.equal(g.choices.length,0)
+ g.xp=g.need-m.GEM_XP
+ g.tick(1/60,0,0)
+ assert.equal(g.choices.length,0)
+ const extra=m.levelCost(2)+m.levelCost(3)+2
+ g.drops.push({x:g.x,y:g.y,value:m.GEM_XP+extra,chest:-1})
+ g.tick(1/60,0,0)
+ const at=g.t
+ assert.equal(g.lv,2);assert.equal(g.xp,extra);assert.equal(m.pendingLevels(g.lv,g.xp),2)
+ for(let level=2;level<=4;level++){
+  assert.equal(g.lv,level)
+  assert.equal(g.t,at)
+  assert(g.choices.length)
+  const before=g.xp,options=g.choices.slice()
+  g.tick(1/60,1,0)
+  assert.deepEqual(g.choices,options);assert.equal(g.xp,before)
+  g.choose(g.choices[0])
+  if(level<4)g.tick(1/60,1,0)
+ }
+ assert.equal(g.xp,2)
+ assert.equal(g.choices.length,0)
+ g.xp=g.need
+ const remote=m.levelCost(5)+17
+ g.drops.push({x:2000,y:-2200,value:remote,chest:-1},{x:2000,y:2300,value:0,chest:10})
+ g.tick(1/60,0,0)
+ assert.equal(g.lv,5);assert.equal(g.xp,remote)
+ assert.equal(g.drops.length,1);assert.equal(g.drops[0].chest,10)
+ g.choose(g.choices[0]);g.tick(1/60,1,0)
+ assert.equal(g.lv,6);assert.equal(g.xp,17);assert.equal(g.t,at)
+}
+// Two upgrades for the signature and three for each of two active slots.
+// All eight weapon turns remain available for every pilot.
+for(let h=0;h<3;h++){
+ const g=new m.Game([],()=>{},h)
+ for(let lv=2;lv<=16;lv++){
+  g.xp=g.need
+  g.tick(1/60,0,0)
+  assert.equal(g.lv,lv)
+  const first=g.choices[0]
+  assert.equal(first<m.skillOffset,lv%2===0)
+  g.choose(first)
+ }
+ assert.deepEqual(g.activeSkills.map(i=>g.levels[i]),[3,3])
+ assert.equal(g.levels[h],3);assert.equal(g.maxedWeapons,3);assert(!g.canTrain)
+ for(const lv of [17,18]){
+  g.xp=g.need;g.tick(1/60,0,0)
+  assert.equal(g.lv,lv);assert(g.choices.every(i=>i>=m.skillOffset))
+  g.choose(g.choices[0])
+ }
+}
+// Choosing a skill at the last upgrade keeps the weapon available at Lv.18.
+for(let hero=0;hero<3;hero++){
+ const g=new m.Game([],()=>{},hero)
+ for(let lv=2;lv<=18;lv++){
+  g.xp=g.need
+  g.tick(1/60,0,0)
+  const pick=lv===16?g.choices.find(id=>id>=m.skillOffset):g.choices[0]
+  assert.notEqual(pick,undefined)
+  if(lv===18)assert(pick<m.skillOffset)
+  g.choose(pick)
+  if(lv===16||lv===17)assert.equal(g.maxedWeapons,2)
+ }
+ assert.equal(g.maxedWeapons,3)
+}
 for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
  seed=42+run
  const g=new m.Game([0,0,0,0,0,0],()=>{},hero)
- let last=-10,count=0,singles=0,passives=0
+ let spent=0,count=0,singles=0,passives=0
  for(let i=0;i<60*420&&g.hp>0&&!g.won;i++){
   g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
   if(g.choices.length){
-   assert(g.t-last>=9.99)
-   last=g.t;count++
+   spent+=m.levelCost(g.lv-1)
+   count++
+   assert.equal(g.lv,count+1)
+   const banked=g.drops.reduce((sum,d)=>sum+(d.chest<0?d.value:0),0)
+   assert.equal(spent+g.xp+banked,(g.kills-g.elite-g.bossKills-Number(g.won))*m.GEM_XP)
    const options=g.choices
    assert(options.every(id=>id>=m.skillOffset?g.circuit.allowed(id-m.skillOffset):g.lv%2===0&&m.weaponIds(hero).includes(id)&&g.levels[id]<3))
    assert(g.activeSkills.length<=2)

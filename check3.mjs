@@ -164,7 +164,7 @@ console.log('trigger checks pass')
 }
 console.log('kill proc limits pass')
 {
- const g=new m.Game([0,0,0],()=>{});g.god=true;g.idle=true;g.lv=4;g.t=35;g.xp=g.need
+ const g=new m.Game([0,0,0],()=>{});g.god=true;g.idle=true;g.lv=4;g.xp=g.need
  g.drops=[{x:9999,y:9999,value:123,chest:-1},{x:-9999,y:0,value:77,chest:-1},{x:9999,y:0,value:0,chest:10}]
  g.tick(1/60,0,0)
  assert.equal(g.lv,5);assert.equal(g.xp,200);assert.equal(g.drops.length,1);assert.equal(g.drops[0].chest,10)

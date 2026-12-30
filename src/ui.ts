@@ -32,7 +32,7 @@ import {readLocal,commitLocal} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
 import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
-import {WAVE_SECONDS} from './run'
+import {WAVE_SECONDS,pendingLevels} from './run'
 import {base,describe} from './base'
 import {crewDialog} from './presentation/crewSheet'
 import {rating,initial,migrate,heroes,colors,grades,gear,Profile} from './meta'
@@ -871,7 +871,7 @@ function summary(g:Game){
  const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipeFor(i)!.name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
  const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
- return goalStrip(g)+nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>전용 무기 1개 · 액티브 2개 · 전투 최대 Lv.3</small>'
+ return goalStrip(g)+nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>경험치 '+g.xp+' / '+g.need+' · 무기 최대 강화 '+g.maxedWeapons+' / 3</small>'
 }
 function choice(g:Game){
  pauseButton.hidden=true
@@ -889,6 +889,9 @@ function choice(g:Game){
    // The new weapon slot must exist before measuring the landing point.
    if(x<skillOffset)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
    chosenCard(from,badge,x<skillOffset?x:null,source.style.getPropertyValue('--tint'))
+   if(x<skillOffset&&g.maxedWeapons===3){
+    rewardMoment({area:'fight',key:'arsenal',size:2,title:'무기 3종 최대 강화!',detail:'전용 무기와 액티브 2개 모두 Lv.3',art:kitIcon(x)})
+   }
   }
   if(!(g instanceof Practice)&&g.circuit.evo.size>before&&checkpoint(save,g))persist()
  }
@@ -896,6 +899,9 @@ function choice(g:Game){
  const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
  const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=grades[rarity]
  const link=draftRecipe(g,x)
+ const completesSet=!skill&&next===3&&g.maxedWeapons===2
+ const starter=x===g.hero&&g.lv<=6&&c.profile.best<30*WAVE_SECONDS
+ const hint=completesSet?'3종 완성':starter?'초반 추천':link?.badge||(next===3?'최대 강화':'')
  const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+g.activeSkills.length+'/2'
  const debut=skill&&c.debut===i&&!level
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
@@ -904,7 +910,7 @@ function choice(g:Game){
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+(link?.html||'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
- '<small>'+role+'</small>'+(link?.badge?'<small>'+link.badge+'</small>':next===3?'<small>최대 강화</small>':'')+'</div></div>'
+ '<small>'+role+'</small>'+(hint?'<small>'+hint+'</small>':'')+'</div></div>'
  const card=button(html,pick,'pick')
  const exclusive=skill?d.owner===g.hero:x===g.hero
  if(exclusive){
@@ -938,7 +944,11 @@ function choice(g:Game){
  const mark=draft
   ? '<path d="M14 1Q15 12 26 14Q15 16 14 27Q12 16 2 14Q12 12 14 1M24 1l1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>'
   : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
- show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><h2>'+(draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브')+'</h2><div class="pick-level">Lv. '+g.lv+'</div></div>'+(draft?goalStrip(g,true):''),...cards)
+ const title=draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브'
+ const ready=pendingLevels(g.lv,g.xp)
+ const progress=draft?'':'<div class="draft-progress">무기 최대 강화 '+g.maxedWeapons+' / 3</div>'
+ const extra=ready?'<div class="draft-queue">선택 '+ready+'회 더</div>':''
+ show('<div class="pick-title"><svg viewBox="0 0 30 30" aria-hidden="true">'+mark+'</svg><div class="draft-heading"><h2>'+title+'</h2>'+progress+'</div><div class="pick-level">Lv. '+g.lv+extra+'</div></div>'+(draft?goalStrip(g,true):''),...cards)
  panel.className=draft?'skillpick rewards':'loot rewards'
  if(g instanceof Practice){practiceChoice(panel,g,resultAction('연습 나가기',()=>leavePractice(g),'lesson-exit'));return}
  if(draft&&c.rolls>0)panel.firstElementChild!.append(button('↻ 새로고침　'+c.rolls,()=>{c.rolls--;g.choices=c.offers(g.bonusChoice);choice(g)}))
@@ -956,7 +966,7 @@ function tools(){
  })
  debug.append(document.createElement('br'))
  add('무적 '+(g.god?'ON':'OFF'),()=>g!.god=!g!.god);add('자동 선택 '+(g.auto?'ON':'OFF'),()=>g!.auto=!g!.auto)
- add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.nextLevelAt=0;g!.xp=g!.need});add('무기 MAX',()=>{for(const i of [g!.hero,...g!.activeSkills,...[3,12].filter(x=>!g!.levels[x])].slice(0,3))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
+ add('자동 이동 '+(g.drive?'ON':'OFF'),()=>g!.drive=!g!.drive);add('레벨업',()=>{g!.xp=Math.max(g!.need,g!.xp)});add('무기 MAX',()=>{for(const i of [g!.hero,...g!.activeSkills,...[3,12].filter(x=>!g!.levels[x])].slice(0,3))g!.levels[i]=3});add(items[6].name,()=>g!.levels[6]=Math.max(1,g!.levels[6]))
  add('패시브 MAX',()=>g!.levels.fill(3,6,12));add('진화 상자',()=>g!.reward(10));add('보스',()=>g!.spawn(9));add('적 500',()=>{g!.enemies=[];g!.target=500})
  add('테스트 초기화',()=>{if(blocked||localStorage.getItem('agTest')!==loadedSave)return;localStorage.removeItem('agTest');loadedSave=null;save=initial();hero=0;home()})
 }

@@ -22,7 +22,7 @@ export class Practice extends Game{
   player.known=fieldSkills.map(d=>d.id)
   super(player.up,sound,0,0,player)
   this.god=true
-  this.lv=2;this.nextLevelAt=0
+  this.lv=2
   this.circuit.rolls=0
   this.circuit.take(combo.a,true)
   this.circuit.take(combo.a,true)
