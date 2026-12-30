@@ -1,6 +1,8 @@
 import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
+import {weaponDamage} from './pilotGrowth'
 import {canEquipWeapon} from './traits'
+import {bossPaintBonus} from '../data/fieldBalance.json'
 import kits from '../data/signatures.json'
 import enemies from '../data/enemies.json'
 import {attackInterval} from './weaponStats'
@@ -78,7 +80,8 @@ export class Signature{
    const r=(g.campaignMode?kits[1].laneSweep!:kits[1].sweep!)*Math.min(1.45,scale),n=full?5:rank>=3?3:1
    this.effect(g,'stroke',g,angle,r,rank,full)
    if(g.hero!==2)this.sweep(g,angle,r,1.21,damage*.5,true)
-   const volley=g.campaignMode?undefined:new Set<Bot>()
+   // A large boss can catch every side of the fan. Dampen repeat hits only within this volley.
+   const volley=g.campaignMode&&first.id<9?undefined:new Set<Bot>()
    const splash=(kits[1].splash!+rank*3)*Math.min(1.18,scale)
    if(!special&&v.twin&&this.beats%2===0)for(const side of evo.has(form.prism)?[-.42,0,.42]:[0]){
     g.shots.push({x:g.x,y:g.y,a:angle+side,life:.48,left:2,hits:new Set(),ink:0,damage:damage*v.twin/100,splash:splash*.57})
@@ -120,7 +123,7 @@ export class Signature{
    this.armed=false
    this.burstAt=g.t
    const c=g.circuit.c
-   const power=(1+.12*(c.star-1)+c.awake*.25)*(1+bonus*.025)
+   const power=(1+.12*(c.star-1)+c.awake*.25)*(1+bonus*.025)*(g.campaignMode?1+weaponDamage(g.circuit.profile.armory.levels[g.hero])/100:1)
    this.cast(g,g.hero,first,3,[17,14,18][g.hero]*power,true)
   }
  }
@@ -141,7 +144,9 @@ export class Signature{
     if(e.hp<=0||p.hits.has(e)||!g.canHit(e)||dist2(e,p)>(enemies[e.id].size+(p.splash?13:8))**2)continue
     const coated=p.ink!==undefined&&g.circuit.v.coat&&e.paintUntil>g.t
     const repeated=p.volley?.has(e)
-    g.circuit.hit(e,(p.damage??16)*(coated?1+g.circuit.v.coat/100:1)*(repeated?.28:1),'ranged')
+    const repeatPower=g.campaignMode?.79:.28
+    const bossScale=p.ink!==undefined&&e.id>=9&&!g.campaignMode?1+bossPaintBonus[g.circuit.profile.run.difficulty]/100:1
+    g.circuit.hit(e,(p.damage??16)*bossScale*(coated?1+g.circuit.v.coat/100:1)*(repeated?repeatPower:1),'ranged')
     p.volley?.add(e)
     if(coated&&g.circuit.evo.has(form.hotInk))g.circuit.blast(e,68,21,0xff7244,1)
     if(p.ink!==undefined)e.paintUntil=g.t+2

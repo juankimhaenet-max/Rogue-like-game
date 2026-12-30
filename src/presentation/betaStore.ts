@@ -1,7 +1,7 @@
 import type {Profile} from '../meta'
 import {products,progress,passSteps,readyPass,rewardFor} from '../application/betaShop'
 import {menuHeader,payout} from './menuHeader'
-import {glyph} from '../vault'
+import {packArt} from './storeArt'
 import {lobbyIcon} from './lobbyArt'
 import './betaStore.css'
 
@@ -15,7 +15,6 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>Reward|un
  const state=()=>[s.best,s.wins,s.run.best,s.seconds,s.beta.claims.length].join('/')
  const prizes=(a:number[])=>'<div class="pay-row prizes">'+payout(a[0],a[1],a[2])+'</div>'
  const value=(item:Reward)=>prizes([item.gold,item.blue,item.red])
- const packArt=(i:number)=>'<div class="pack-art">'+glyph([0,22,18][i])+'</div>'
  const pack=(i:number)=>{
   const item=products[i],available=!!rewardFor(s,item.id)
   return '<div class="pack tier-'+i+'">'+packArt(i)+'<div><small>'+(item.daily?'하루 1회 · 자정 초기화':'계정당 1회')+'</small><b>'+item.name+'</b><div>'+item.description+'</div>'+value(item)+'</div>'+
@@ -51,7 +50,7 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>Reward|un
      products.map((_,i)=>pack(i)).join('')+
      '<div class="beta-notice">모든 상품은 무료 테스트용입니다.<br>실제 결제나 구독이 없으며 구매 기록은 베타용으로만 저장됩니다.</div>')+'</div>'
   }
-  panel.innerHTML='<article>'+menuHeader('vault','베타 상점','베타 무료 · 실결제 0원',s)+content+'</article>'
+  panel.innerHTML='<article>'+menuHeader('shop','베타 상점','베타 무료 · 실결제 0원',s)+content+'</article>'
   const stock=panel.querySelector<HTMLElement>('.stock')
   if(stock)stock.scrollTop=position
   panel.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.onclick=()=>{

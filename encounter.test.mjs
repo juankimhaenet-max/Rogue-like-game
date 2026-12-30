@@ -6,19 +6,20 @@ const code=await build({stdin:{contents:"export * from './src/game';export * fro
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
-for(let i=0;i<6;i++){
- const s=m.initial();s.run.pilot=i<3?i:0;s.run.weapon=i
+for(let i=0;i<3;i++){
+ const s=m.initial();s.run.pilot=i
  const f=m.encounter(s)
  for(let t=0;t<60*70&&!s.run.cleared;t++)m.advance(s,1/60)
  assert.equal(s.run.cleared,1)
  console.log(i,s.run.cleared,f.g.kills,f.g.t.toFixed(1),f.g.hp)
 }
-for(let i=0;i<40;i++){
- const s=m.initial()
- s.run.skills=[i];s.run.research[i]=250;s.run.cleared=4
+for(let h=0;h<3;h++)for(const lv of [1,3,6,10,15,20]){
+ const s=m.initial();s.run.pilot=h;s.crew[h].lv=lv;s.run.best=180;s.run.cleared=4
  const f=m.encounter(s)
- assert.equal(f.g.circuit.rank[i],5)
- for(let j=0;j<180;j++)m.advance(s,1/60)
+ assert(f.g.circuit.rank.every(n=>!n))
+ f.g.enemies[0].hp=f.g.enemies[0].max=1e9;f.g.god=true
+ for(let j=0;j<810;j++)f.tick(1/60)
+ for(let i=1;i<6;i++)assert.equal(Number.isFinite(f.auto.last[i]),lv>=[1,3,6,10,15,20][i])
  assert(Number.isFinite(f.g.hp)&&f.g.enemies.every(e=>Number.isFinite(e.hp)))
 }
 const p=m.initial()
@@ -33,7 +34,7 @@ assert.equal(f.g.enemies[0].hp,f.g.enemies[0].max)
 const g=m.initial()
 g.run.pilot=2;g.run.weapon=2;g.load[0]=m.give(g,56,4).uid
 const gun=m.encounter(g).g
-assert(!gun.levels[0]&&gun.levels[2]===3&&gun.levels[5]&&gun.circuit.v.cold)
+assert(!gun.levels[0]&&gun.levels[2]===3&&!gun.levels[5]&&gun.circuit.v.cold)
 assert.equal(new Set(m.names.flatMap((_,i)=>[m.sprite(i,false,'red'),m.sprite(i,true,'red')])).size,20)
 console.log('Skills, no damage timeout, equipped gear and 20 sprites OK')
 for(const [hero,expected] of [[0,[130,100,100,100]],[1,[100,130,100,100]],[2,[0,100,130,130]]]){
@@ -74,16 +75,11 @@ for(let pilot=0;pilot<3;pilot++){
 
 {
  const s=m.initial()
- s.run.trainingTarget=1
- m.accrue(s,300)
- assert.deepEqual(s.run.skills,[1])
- assert.equal(m.encounter(s).g.circuit.rank[1],1)
- const manual=new m.Game(s.up,()=>{},0,0,s)
- assert.equal(manual.circuit.rank[1],0)
- manual.circuit.take(0)
- assert.equal(s.run.research[0],0)
- assert.equal(new m.Game(s.up,()=>{},0,0,s).circuit.rank[0],0)
  m.accrue(s,3000)
- assert.equal(s.run.research[1],250)
- assert.equal(m.migrate(JSON.stringify(s)).run.trainingTarget,1)
+ assert(!('skills' in s.run||'trainingTarget' in s.run))
+ assert(m.encounter(s).g.circuit.rank.every(n=>!n))
+ const manual=new m.Game(s.up,()=>{},0,0,s)
+ manual.circuit.take(0)
+ assert.equal(new m.Game(s.up,()=>{},0,0,s).circuit.rank[0],0)
+ assert.deepEqual(m.migrate(JSON.stringify(s)).armory,s.armory)
 }

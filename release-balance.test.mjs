@@ -31,7 +31,7 @@ for(let tier=0;tier<3;tier++)for(let pilot=0;pilot<3;pilot++){
   }
   s.up.fill(8*tier)
   s.crew[pilot].lv=tier*8
-  s.run.skills=[0,16,18];s.run.research.fill(tier===1?100:250)
+  s.armory.levels[pilot]=tier*6
  }
  for(let t=0;t<18000&&s.run.cleared<300;t++){
   m.advance(s,.25)

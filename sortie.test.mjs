@@ -61,7 +61,7 @@ try{
  await p.screenshot({path:'reports/sortie-boss.png'})
  await p.locator('.pauseBtn').tap()
  await tap('정산 후 종료')
- await tap('다시 출격')
+ await tap('다시 전투')
  await p.locator('.hud-zone[data-chapter="9"]').waitFor()
  assert.deepEqual(errors,[])
  console.log('1500 route mappings, relay, 10 direct launches, final boss, retry passed',p.url())

@@ -14,13 +14,13 @@ type Receipt=NonNullable<ReturnType<typeof settleSortie>>
 function nextGoal(g:Game,opened:string[]){
  if(opened.length)return opened.join(' · ')+' 합류! 장비 → 대원에서 선택하세요.'
  if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
- if(g.timedOut)return '보스전 제한은 2분이에요. 장비와 출격 특성을 강화하세요.'
+ if(g.timedOut)return '보스전 제한은 2분이에요. 장비와 전투 특성을 강화하세요.'
  if(g.hp<=0)return g.t<30?'초록 보석을 모으고 30초를 버티면 장비를 얻어요.':'위험 표시를 피하고 전원을 차단해 체력을 회복하세요.'
  const s=g.circuit.profile
  if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'
  if(s.best<50)return '다음 목표 · 한 판에 50초 생존하면 틴트 합류'
  if(!s.wins)return '다음 목표 · 최종 보스를 처치하면 리프 합류'
- return '계정 성장과 장비는 유지돼요. 출격 스킬은 매 판 새로 골라요.'
+ return '계정 성장과 장비는 유지돼요. 전투 스킬은 매 판 새로 골라요.'
 }
 
 export function settlement(g:Game,result:Receipt,opened:string[],available:number){
@@ -28,10 +28,13 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
  const next=nextDiscovery(g.circuit.profile)
  const discoveries=a.unlocked.map(i=>fieldSkills[i].name)
  const learned=Array.from(g.circuit.evo,i=>allCombos[i].name)
- const progress=(discoveries.length?'<b>스킬 해금 · '+discoveries.join(' / ')+'</b>':'')+
+ const progress=(a.systems.length?'<b class="result-unlock">새로 열림 · '+a.systems.join(' / ')+'</b>':'')+
+  (discoveries.length?'<b>스킬 해금 · '+discoveries.join(' / ')+'</b>':'')+
   (learned.length?'<div>이번 판 진화 · '+learned.join(' / ')+'</div>':'')+
   (next?'<small>다음 스킬 · '+fieldSkills[next.id].name+'까지 '+duration(unlockTime(g.circuit.profile,next.id))+'</small>':'')
- const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'출격 정산'
+ const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'전투 정산'
+ const defense=g.circuit.contacts?'<small class="defense-tally">피격 '+g.circuit.contacts+'회 · 보호막 흡수 '+Math.round(g.circuit.absorbed)+' · 체력 피해 '+Math.round(g.circuit.lost)+'</small>':''
+ const trace=g.trace.fired?'<small class="defense-tally">예측탄 회피 '+g.trace.avoided+'/'+g.trace.fired+' · 적 '+g.trace.stunned+'마리 기절</small>':''
  const level=a.before===a.after?'Lv.'+a.after:'Lv.'+a.before+' → '+a.after
  const pieces=a.gear.map(v=>'<i style="--tint:'+colors[v.rank]+'" title="'+grades[v.rank]+' '+gear[v.id].name+'">'+gearArt(v.id)+'</i>').join('')
  const equipment=a.items?'<button data-result="equipment"><div class="earned-items">'+pieces+'</div><div>장비 '+a.items+'개 획득<small>'+(a.fused?'자동 합성 '+a.fused+'회 · ':'')+'가방 열기 ›</small></div></button>':''
@@ -41,6 +44,6 @@ export function settlement(g:Game,result:Receipt,opened:string[],available:numbe
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
   cutSummary(g)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
-  '<div class="result-goal">'+nextGoal(g,opened)+'</div>'+
+  '<div class="result-goal">'+nextGoal(g,opened)+defense+trace+'</div>'+
   (equipment||awards?'<div class="result-links">'+equipment+awards+'</div>':'')
 }

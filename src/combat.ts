@@ -1,6 +1,7 @@
 import {evolution as form} from './domain/arsenal'
 import {effect,squadCount,volleyPower} from './domain/skillEffects'
 import {bonus} from './domain/training'
+import {autoPeriod} from './domain/pilotGrowth'
 import {damageFactor,canUse,type AttackKind} from './domain/traits'
 import {multiplier} from './domain/campaign'
 import type {Game,Bot} from './game'
@@ -11,6 +12,10 @@ const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r
 export class Circuit extends Build{
  cooldownReady=0;recoveryReady=0;propagation=4;skillGlowAt=0;attackGlow=0;shield=0;spent=0;pulse=0;timer=0;shots=0;fast=0;combo=0;quota=0;regen=0;guard=0
  fog:(P&{end:number})[]=[]
+ incoming=1
+ absorbed=0
+ lost=0
+ contacts=0
  readonly equipmentPower:number
  backupReady=0;probeReady=0;iceReady=0;ghostReady=0
  constructor(p:Profile,h:number,public g:Game){
@@ -23,35 +28,42 @@ export class Circuit extends Build{
   const factor=this.g.campaignMode?
    multiplier(this.profile.run)*(boss?1+(bonus(4,this.g.upgrades[4]||0)+(this.v.boss||0))/100:1):
    (1+this.equipmentPower/100)*(boss?1+(this.v.hunter||0)/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
-  e.hp-=n*factor
+  e.hp-=n*factor*(this.g.campaignMode&&e.pigmentUntil>this.g.t?1.12:1)
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }
  get c(){return this.profile.crew[this.hero]}
- get pulseInterval(){return 6-this.c.star*.28}
+ get pulseInterval(){return this.g.campaignMode?autoPeriod(this.profile,this.hero,0):6-this.c.star*.28}
  get count(){return squadCount(this.v)}
  get hp(){return Math.min(cap.maxHP,Math.round(this.v.hp))+bonus(1,this.g.upgrades[1]||0)}
  get fury(){return this.v.fury&&this.g.hp<this.g.max*.35?1:0}
  get surge(){return this.v.surge&&this.g.t%12<3?1:0}
  get attack(){return Math.min(cap.attack,(this.v.attack||0)+this.fury*15*(this.v.fury||0)+this.surge*14*(this.v.surge||0)+(this.shield&&this.hero===6?10:0))}
  get haste(){return Math.min(cap.haste,(this.v.haste||0)+this.fury*12+(this.fast>this.g.t?12:0))}
- protect(n:number){this.shield=Math.min(this.g.max*.45,this.shield+n)}
+ protect(n:number,periodic=false){
+  // A small automatic refill cannot reduce an existing mission shield.
+  if(periodic)n*=this.g.trace.recovery(this.g.t)
+  const limit=this.g.max*(periodic&&!this.g.campaignMode?cap.sortie.pulseShield/100:.45)
+  this.shield=Math.max(this.shield,Math.min(limit,this.shield+n))
+ }
  heal(n:number){
- const g=this.g;n*=1+(this.v.heal||0)/100
- if(this.v.overflow&&g.hp+n>g.max)this.protect((g.hp+n-g.max)*.55)
+ const g=this.g;n*=(1+(this.v.heal||0)/100)*g.trace.recovery(g.t)
+ if(this.v.overflow&&g.hp+n>g.max)this.protect((g.hp+n-g.max)*Math.min(.9,.55*this.v.overflow))
  g.hp=Math.min(g.max,g.hp+n)
  }
  hurt(n:number){
  const g=this.g,v=this.v
  if(g.god||g.inv>0||Math.random()*100<Math.min(cap.evade,v.evade||0))return
- const dmg=Math.max(1,n-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
- const absorb=Math.min(this.shield,dmg);this.shield-=absorb;g.hp-=dmg-absorb
+ const dmg=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
+ const absorb=Math.min(this.shield,dmg)
+ this.contacts++;this.absorbed+=absorb;this.lost+=Math.min(g.hp,dmg-absorb)
+ this.shield-=absorb;g.hp-=dmg-absorb
  if(v.reserve&&g.hp>0&&g.hp<=.30*g.max&&g.t>=this.backupReady){this.protect(v.reserve);this.backupReady=g.t+24;g.ring(g,5,0x70ebff)
   if(this.evo.has(form.backup)){g.hostile=g.hostile.filter(p=>!near(g,p,185));this.heal(g.max*.12);g.ring(g,6,0x69ffcf,.6)}
  }
  g.inv=.5+effect.phase(v.phase||0);g.sound(95)
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
- if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12)}
+ if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12*v.barrier)}
  if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('오뚝이 · 다시 일어났어요')}
  return true
  }
@@ -82,7 +94,7 @@ export class Circuit extends Build{
  if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
- if(e.cold>t&&v.shatter)d*=1.18
+ if(e.cold>t&&v.shatter)d*=1+.18*v.shatter
  if(e.curse>t)d*=1+effect.curse(v.curse||1)
  if(kind==='melee'&&v.push&&e.id<8&&t>=e.pushReady){
   const len=Math.hypot(e.x-g.x,e.y-g.y)||1
@@ -111,7 +123,7 @@ export class Circuit extends Build{
  if(++this.shots%5===0&&v.burst){this.deal(e,factor*d*effect.burst(v.burst));this.flash(g,e,0xffcc74)}
  if(v.extra&&this.shots%4===0){this.deal(e,factor*d*effect.extra(v.extra));this.flash(g,e,0x88ffaa)}
  if(crit){
- if(v.critBolt)this.blast(e,120,20*element,0x66baff)
+ if(v.critBolt)this.blast(e,120,20*v.critBolt*element,0x66baff)
  if(v.assassin&&++this.combo%2===0)this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb)
  if(z.has(3))this.blast(e,180,d*.3,0xff2244)
  if(z.has(9)&&e.cut>t)this.blast(e,105,42,0xb83866)
@@ -128,7 +140,7 @@ export class Circuit extends Build{
  if(e.erased&&z.has(form.shred)){this.blast(e,84,16,0x62ff8d,2);g.ring(e,3,0x6df466)}
  if(e.direct&&this.propagation>=1){
  if(e.burn>g.t||e.venom>g.t||e.curse>g.t)this.propagation--
- if(e.burn>g.t&&(v.spread||z.has(0)))this.blast(e,z.has(0)?165:95,24,0xff6745,z.has(0)?1:0)
+ if(e.burn>g.t&&(v.spread||z.has(0)))this.blast(e,z.has(0)?165:95,24*(v.spread||1),0xff6745,z.has(0)?1:0)
  if(e.venom>g.t&&z.has(2)&&this.fog.length<6)this.fog.push({x:e.x,y:e.y,end:g.t+3})
  if(e.curse>g.t&&z.has(10))this.blast(e,120,16,0x73ee79,2)
  }
@@ -137,7 +149,7 @@ export class Circuit extends Build{
   if(z.has(form.sprint)&&g.t>=this.ghostReady){this.ghostReady=g.t+6;g.inv=Math.max(g.inv,.68);g.ring(g,3,0x86b8ff)}
  }
  if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-effect.reset(v.reset))}
- if(v.harvest&&g.kills%20===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.ring(g,3,0x55ff89)}}
+ if(v.harvest&&g.kills%(g.campaignMode?5:20)===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.ring(g,3,0x55ff89)}}
  if(v.barrier&&Math.random()<.015)this.protect(1)
  }
  status(e:Bot,dt:number){
@@ -150,7 +162,7 @@ export class Circuit extends Build{
  if(dot)this.deal(e,dot*dt*(1+Math.min(1,(v.element||0)/100)))
  if(e.id>=8)return 1
  if(e.stop>t)return 0
- const speed=e.cold>t?(v.slow?.5:.7):v.slow?.93:1
+ const speed=e.cold>t?Math.max(.35,.7-.2*(v.slow||0)):Math.max(.8,1-.07*(v.slow||0))
  return e.bass>t?Math.min(speed,1-(v.bass||0)/100):speed
  }
  point(i:number){const a=this.g.t*2+i*6.28/Math.max(1,this.count);return {x:this.g.x+65*Math.cos(a),y:this.g.y+65*Math.sin(a)}}
@@ -169,7 +181,7 @@ export class Circuit extends Build{
  const e=other&&g.canHit(other)?other:first
  this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
- if(v.petBolt||z.has(5))this.blast(e,140,21,0x42ceff)
+ if(v.petBolt||z.has(5))this.blast(e,140,21*(v.petBolt||1),0x42ceff)
  }
  if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)),v.chain?'magic':'ranged');if(z.has(13)||v.chain)this.blast(first,z.has(13)?235:110,18,0xdab6ff)}
  if(v.orbit)this.blast(g,94,22*v.orbit,0x6dffe3,0,'melee')
@@ -180,7 +192,7 @@ export class Circuit extends Build{
  if(g.t<this.pulse)return
  this.pulse=g.t+this.pulseInterval
  g.signature.armed=true
- if(v.shield)this.protect(effect.shield(v.shield))
+ if(v.shield)this.protect(effect.shield(v.shield),true)
  const pulseRank=g.powerRank(Math.max(...this.rank.slice(23,40)));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
  if(v.ascend)this.blast(g,245,38+5*v.ascend,0xafffff)
  if(z.has(12)){this.heal(4);this.protect(5);this.blast(g,150,10,0x7fffd0)}

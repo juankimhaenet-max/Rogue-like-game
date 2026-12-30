@@ -9,8 +9,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(({cleared,size})=>{
- const research=Array(40).fill(0);research[24]=50
- localStorage.ag1=JSON.stringify({run:{cleared,best:cleared,research,skills:[24]}})
+ localStorage.ag1=JSON.stringify({run:{cleared,best:cleared},vault:Array.from({length:18},(_,i)=>({lv:Number(i===17),rank:0})),active:[17]})
  window.seen=new Set()
  const watch=()=>{
   document.querySelectorAll('.foe[data-size='+size+']').forEach(u=>{

@@ -19,7 +19,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
    ${menuHeader('goals','업적','영구 업적 '+all.filter(t=>t.group&&t.paid).length+' / '+all.filter(t=>t.group).length,s)}
    <nav>${groups.map((name,i)=>'<button aria-pressed="'+(i===group)+'">'+name+(available.some(t=>t.group===i)?'<i></i>':'')+'</button>').join('')}</nav>
    <div class="goal-overview"><div><b>${group?groups[group]+' 업적':'오늘의 임무'} <span>${rows.filter(t=>t.paid||t.ready).length} / ${rows.length}</span></b>
-   <small>${['매일 자정에 초기화','출격 시간과 보스 처치','환생해도 최고 기록 유지','출격 기록은 정산 후 반영','합성해도 발견 기록 유지'][group]}</small></div>
+   <small>${['매일 자정에 초기화','전투 시간과 보스 처치','환생해도 최고 기록 유지','전투 기록은 정산 후 반영','합성해도 발견 기록 유지'][group]}</small></div>
    <button class="primary" data-all ${available.length?'':'disabled'}>모두 받기 · ${available.length}</button></div>
    <div class="goal-list">${rows.map(t=>`<div class="goal-row ${t.ready?'available':t.paid?'collected':''}">
    <div class="goal-picture">${taskArt(t)}</div><div class="goal-work"><b>${t.name}</b>

@@ -38,8 +38,9 @@ manual.choose(0);manual.reward(10)
 assert(manual.evolved)
 manual.choose(0);assert.equal(manual.levels[0],3)
 const s=m.initial()
-s.run.skills=[0];s.run.research[0]=250
-assert.equal(m.encounter(s).g.circuit.rank[0],5)
+s.crew[0].lv=20;s.armory.levels[0]=30
+assert.equal(m.encounter(s).g.circuit.rank[0],0)
+assert.equal(m.encounter(s).auto.kit.length,6)
 assert.equal(manual.circuit.rankCap,3)
 for(const c of m.combos){
  const b=new m.Game(s.up,()=>{}).circuit

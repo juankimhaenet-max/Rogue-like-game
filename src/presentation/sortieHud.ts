@@ -6,17 +6,19 @@ import {attackInterval,weaponPower} from '../domain/weaponStats'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
 import {weapon,recipeFor,fieldSkills} from '../domain/arsenal'
 import tuning from '../data/fieldBalance.json'
-import {castLabel} from './bossUI'
+import {traceRules} from '../domain/serverTrace'
+import {castLabel,traceLabel} from './bossUI'
 import {cutMeter,cutMission,launchMessage} from './powerUI'
 
 export const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
 export function weaponChange(g:Game,id:number){
  const rank=g.levels[id]
+ const paint=id===1?tuning.bossPaintBonus[g.circuit.profile.run.difficulty]:0
  const spec=tuning.placement[id-3]
  const power=(n:number)=>Math.round(weaponPower(id,g.powerRank(n))*(spec?.power??1))
  const interval=(n:number)=>(attackInterval(id,g.powerRank(n))*(spec?.interval??(id===2?.9:1))).toFixed(2)
  if(!rank)return '<div class="weapon-change new-ability"><div>기본 위력 <b>'+power(1)+'</b></div><div>간격 <b>'+interval(1)+'초</b></div></div>'
- return '<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+interval(rank)+' → <b>'+interval(rank+1)+'초</b></div></div>'
+ return (paint?'<div class="brush-bonus">보스 물감 직격 피해 +'+paint+'%</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+interval(rank)+' → <b>'+interval(rank+1)+'초</b></div></div>'
 }
 export const face=(id:number)=>'<div class="crew-frame" data-pilot="'+id+'" aria-hidden="true"></div>'
 export function sortieHeader(g:Game,title:string,subtitle:string){
@@ -52,7 +54,7 @@ function mount(hud:HTMLElement,g:Game){
   <div class="hud-clock"><small></small><b></b></div>
   <div class="hud-score"><b>${icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><strong></strong><progress aria-label="보스 체력"></progress></div>
-  <div class="hud-warning"></div>
+  <b class="trace-debuff" hidden></b><div class="hud-warning"></div>
   <div class="hud-coach" hidden></div>
   <div class="hud-zone" data-hero="${g.hero}" data-chapter="${g.mission.chapter}"></div>
   <div class="hud-items">
@@ -105,7 +107,10 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  meter(bar('.hud-bars label:last-child progress'),g.xp,g.need)
  const shield=el('.hud-status em')
  shield.hidden=!g.circuit.shield
- if(!shield.hidden)write('.hud-status em','방어 '+Math.ceil(g.circuit.shield))
+ if(!shield.hidden)write('.hud-status em','보호막 '+Math.ceil(g.circuit.shield))
+ const jam=el('.trace-debuff'),seconds=Math.ceil(g.trace.disruptedUntil-g.t)
+ jam.hidden=seconds<=0
+ if(!jam.hidden)write('.trace-debuff','회복 −'+traceRules.reduction+'% · '+seconds+'초')
  fragment(el('.hud-supply'),cutMeter(g))
  const final=g.t>=30*WAVE_SECONDS,boss=g.boss
  write('.hud-clock small',final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
@@ -117,7 +122,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   write('.hud-boss strong',g.foeName(boss.id))
   meter(bar('.hud-boss progress'),boss.hp,boss.max)
  }
- fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t))
+ fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t)||traceLabel(g.trace.mark,g.t))
  const zone=el('.hud-zone')
  zone.classList.toggle('boss-hint',!!boss&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
  fragment(zone,cutMission(g))

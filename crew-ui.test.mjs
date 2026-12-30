@@ -1,3 +1,4 @@
+import {navigate} from './test-nav.mjs'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
@@ -9,7 +10,7 @@ try{
  p.setDefaultTimeout(6500)
  const url=process.env.URL||pathToFileURL('Afterglow.html').href
  const tap=name=>p.getByRole('button',{name,exact:true}).tap()
- const dock=i=>p.locator('.town-dock button').nth(i).tap()
+ const dock=i=>navigate(p,i)
  const main=async()=>{await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready)}
  const saved=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
  await p.goto(url)
@@ -18,7 +19,7 @@ try{
   await p.waitForFunction(()=>['rush-banners','talents','keepsakes'].every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/'+n)&&r.name.includes('.webp'))))
  }
  await dock(1);await tap('대원')
- assert(await p.getByRole('button',{name:'현재 출격 대원'}).isDisabled())
+ assert(await p.getByRole('button',{name:'현재 전투 대원'}).isDisabled())
  for(const [id,gate] of [[1,'50초 생존 시 합류'],[2,'최종 보스 처치 시 합류']]){
   await p.locator('.crew-room .catalog button').nth(id).tap()
   const button=p.getByRole('button',{name:gate})
@@ -39,7 +40,7 @@ try{
    const s=document.querySelector('main').style
    s.setProperty('--top',t+'px');s.setProperty('--bottom',b+'px')
   },[top,bottom])
-  for(const [i,list] of [[0,'.goal-list'],[1,'.gear-screen .catalog'],[3,'.skill-list'],[4,'.collection']]){
+  for(const [i,list] of [[0,'.goal-list'],[1,'.gear-screen .catalog'],[3,'.move-book'],[4,'.relic-list'],[5,'.stock']]){
    await dock(i)
    await p.locator(list).waitFor()
    const check=await p.evaluate(sel=>{
@@ -51,12 +52,12 @@ try{
     if(node('article').scrollWidth>node('article').clientWidth+1)bad.push('horizontal scroll')
     if(l.height<44)bad.push('small list '+l.height)
     if(node('.wallet-line')&&node('.wallet-line').children.length!==3)bad.push('wallet')
-    if(node('.town-dock').children.length!==5)bad.push('dock lost')
-    for(const button of document.querySelectorAll('.town-dock button')){
+    if(node('.town-dock').children.length!==6||box('.town-dock').height!==0)bad.push('dock lost')
+    for(const button of document.querySelectorAll('.lobby-back')){
      const r=button.getBoundingClientRect()
      if(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')!==button)bad.push('dock covered')
     }
-    for(const el of document.querySelectorAll('article >nav button,.sr-line button,.goal-row button,.gear-bar button,.bag-tools button,.record button,.skill-list button,.equipped button')){
+    for(const el of document.querySelectorAll('article >nav button,.sr-line button,.goal-row button,.gear-bar button,.bag-tools button,.relic-cell,.move-cell,.relic-slot')){
      if(el.scrollWidth>el.clientWidth+2)bad.push('label overflow '+el.innerText.slice(0,16))
     }
     return bad
@@ -67,10 +68,10 @@ try{
     await p.locator('.close-gear').tap()
    }
    if(i===4){
-    await p.locator('[data-slot="8"]').tap()
-    assert.equal(await p.locator('.collection .selected').getAttribute('data-id'),'8')
-    await p.locator('.track').tap()
-    assert.equal(await p.locator('.collection .selected').getAttribute('data-id'),'0')
+    await p.locator('.relic-slot[data-relic="8"]').tap()
+    assert.equal(await p.locator('.relic-cell.current').getAttribute('data-relic'),'8')
+    await p.locator('.relic-cell[data-relic="0"]').tap()
+    assert.equal(await p.locator('.relic-cell.current').getAttribute('data-relic'),'0')
    }
   }
  }
@@ -103,22 +104,20 @@ try{
  await dock(3)
  await tap('스킬 도감')
  assert.equal(await p.locator('.library-row').count(),49)
- await p.getByLabel('스킬 발견 상태').selectOption({label:'자동 편성 중'})
- assert.equal(await p.locator('.library-row').count(),3)
+ await p.getByLabel('스킬 발견 상태').selectOption({label:'사용 가능'})
+ assert.equal(await p.locator('.library-row').count(),12)
  await tap('진화')
  assert.equal(await p.locator('.recipe-row').count(),35)
  assert.match(await p.locator('.detail').textContent(),/1분 40초/)
- await tap('편성')
- await p.locator('.sr-arms button').nth(4).tap()
- assert.equal((await saved()).run.weapon,4)
- for(const i of [1,2,0]){
+ await tap('자동 스킬')
+ assert.equal(await p.locator('.move-cell').count(),6)
+  for(const i of [1,2,0]){
   await pick(i)
   await p.reload();await main()
   await dock(3)
-  assert.equal(await p.locator('.sr-arms [aria-pressed=true]').getAttribute('aria-label'),i?weapons[i]:'뽁뽁지뢰')
-  assert.equal(await p.locator('.sr-arms button').first().isDisabled(),i!==0)
-  await p.locator('article details summary').tap()
-  assert.match(await p.locator('article details').innerText(),new RegExp(casts[i]))
+  assert.match(await p.locator('.forge-head').innerText(),new RegExp(weapons[i]))
+  assert.match(await p.locator('.move-facts').innerText(),new RegExp(casts[i]))
+  assert.equal((await saved()).run.weapon,undefined)
   await dock(2);await main()
   await p.locator('.launch').tap()
   await p.locator('.hud-zone[data-hero="'+i+'"]').waitFor()
@@ -139,7 +138,7 @@ try{
   }
   await p.locator('.pauseBtn').tap()
   assert.match(await p.locator('.sortie-numbers').textContent(),new RegExp(names[i]))
-  await tap('정산 후 종료');await tap('메인 화면');await main()
+  await tap('정산 후 종료');await tap('로비');await main()
  }
  assert.deepEqual(errors,[])
  console.log('Four mobile menus at 5 sizes, inventory and relic touches, immediate pilot save, per-pilot weapon memory and 3 sortie HUDs passed')

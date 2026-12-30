@@ -1,3 +1,4 @@
+import {autoHitInterval} from '../domain/autoSkills'
 import type {Encounter} from '../domain/encounter'
 import type {Cast} from '../domain/signature'
 import {clamp,type LaneMotion} from './laneMotion'
@@ -233,6 +234,103 @@ function chord(b:C,c:C,e:Cast,age:number,full:boolean,down:number,scale:number,r
  b.restore();c.restore()
 }
 
+
+const shieldMark=new Path2D('M0 -21L18 -13V-2Q18 13 0 22Q-18 13-18-2V-13Z')
+const heartMark=new Path2D('M0 15Q-25 -1 -13 -11Q-5 -17 0 -8Q5 -17 13 -11Q25 -1 0 15Z')
+const backMark=new Path2D('M-28 0L-12 -18V-8H23V8H-12V18Z')
+// Impact timing comes from the fight. Paint and chords travel during the windup,
+// while a missed target never produces a second hit from a visual animation.
+function paintMoves(b:C,c:C,f:Encounter,down:number,scale:number,gap:number,reduced:boolean){
+ const {g,auto}=f,unit=Math.min(1.22,scale)
+ for(const e of auto.recent){
+  const move=auto.kit[e.slot],color=move.color,start=e.origin-gap+36*unit
+  const since=g.t-e.at,hit=g.t-e.impact
+  if(reduced){
+   if(hit>=0&&hit<.23)star(c,e.x,0,19*unit,color)
+   continue
+  }
+  const slot=e.slot,first=clamp(since/(e.impact-e.at)),life=clamp(hit/.55)
+  const x=e.x
+  if(slot===3&&g.hero!==1&&since<.72){
+   const p=since/.72,u=g.x-gap
+   b.save();b.globalAlpha=1-p*p
+   ellipse(b,u,down-3,50*unit,13*unit,color,4)
+   const sign=g.hero?heartMark:shieldMark
+   glyph(b,sign,u+33*unit,-12-45*p,unit*(1+p*.35),color,0,4)
+   star(b,u+25*unit,-16-45*p,6,color)
+   b.restore()
+  }
+  if(hit>=0&&life<1&&(move.area||slot===5)){
+   b.save();b.globalAlpha=.76*(1-life)
+   const r=Math.min(128,move.area*.57+28)*Math.sqrt(life)
+   ellipse(b,x,down-5,r,r*.26,color,6*(1-life)+1)
+   if(slot===5||g.hero===2)ellipse(b,x,down-5,r*.78,r*.2,white,2)
+   b.restore()
+  }
+  if(g.hero===1&&slot===5&&since<.44){
+   b.save();b.globalAlpha=.8*(1-clamp((since-.28)/.16))
+   const reach=start+(x-start)*first+clamp(hit/.2)*78
+   for(let i=0;i<7;i++){
+    const y=(i-3)*6
+    b.beginPath();b.moveTo(start,y*.2);b.quadraticCurveTo((start+reach)/2,-68+y,reach,y)
+    b.lineWidth=7;b.strokeStyle=['#ff4c89','#ffa22e','#fff762','#82ee83','#33edff','#7678fd','#e68cfb'][i];b.stroke()
+   }
+   b.restore()
+  }
+  for(let j=0;j<move.hits;j++){
+   const t=hit-j*autoHitInterval,u=clamp(1+t/(e.impact-e.at)),p=clamp(t/.39)
+   if(u===0||p>=1)continue
+   const delta=(j-(move.hits-1)/2)*14*unit,at=x+delta
+   const angle=(j%2?1:-1)*.25
+   const from=start+(at-start)*u,arc=Math.sin(u*Math.PI)
+   c.save();c.globalAlpha=1-p*p
+   if(g.hero===0){
+    if(slot===2)glyph(c,backMark,from+26*(1-u),-8,unit*1.16,color,Math.PI,4)
+    else if(slot!==3){
+     const size=slot===5?1.82:slot===4?.86:1.06
+     key(c,at+38*(1-u)*angle,-110*(1-u)-Math.sin(p*Math.PI)*34,size*unit,angle*(1-u+p*3),slot>=4)
+    }
+    if(t>=0&&t<.27){
+     glyph(c,flash,at,2,(slot===5?1.35:.8)*unit*(1-p),color,angle,2)
+     star(c,at,0,26*(1-p),color)
+    }
+   }else if(g.hero===1){
+    const tone=slot===2||slot===4?color:ink[j%3]
+    if(t<0&&slot!==5){
+     const rain=slot===3
+     glyph(c,drop,rain?at+25*(1-u):from,rain?-122*(1-u):-arc*(slot===4?92:48),unit*(slot===4?1.86:.94),tone,rain?1.9:(u-.5)*1.8,2.5)
+    }else if(t>=0){
+     glyph(c,splat,at,0,unit*(slot===4?1:.58)*(.68+p),tone,angle+p*.3,2)
+     star(c,at,0,22*(1-p),tone)
+     if(slot===2)ellipse(c,at,0,(12+p*23)*unit,(12+p*23)*unit,white,3)
+    }
+   }else{
+    if(slot===5){
+     const mx=at+71*(1-u),my=-118*(1-u)
+     line(c,mx,my,mx+25,my-46,notes[j%3],6*(1-p))
+     star(c,mx,my,21*(1-p),notes[j%3])
+    }else if(slot===2){
+     ellipse(c,from,0,14+14*p,19+25*p,color,6*(1-p))
+     ellipse(c,from-16,0,10+9*p,12+17*p,white,3*(1-p))
+    }else{
+     const phase=(p+u)*tau+j
+     const dx=slot===4?Math.cos(phase)*30:0
+     glyph(c,note,from+dx,slot===4?Math.sin(phase)*21:-arc*55-p*32,unit*1.4,slot===3?color:notes[j%3],angle+p*.45,2.4)
+    }
+    if(t>=0)ellipse(c,at,0,12+42*p,12+42*p,color,4*(1-p))
+   }
+   if(t>0){
+    for(let k=0;k<4;k++){
+     const a=k*tau/4+.7+j
+     const r=(18+43*p)*unit
+     star(c,at+r*Math.cos(a),r*Math.sin(a)-p*14,8*(1-p),color)
+    }
+   }
+   c.restore()
+  }
+ }
+}
+
 export function paintAttacks(b:C,c:C,view:Street,f:Encounter,m:LaneMotion,x:number,gap:number){
  if(f.retry)return
  const {g,strike}=f,{casts,burstAt}=g.signature
@@ -244,6 +342,7 @@ export function paintAttacks(b:C,c:C,view:Street,f:Encounter,m:LaneMotion,x:numb
   ctx.translate(x,floor-down);ctx.lineJoin=ctx.lineCap='round'
  }
  fieldTools(b,c,f,down,Math.min(1.22,scale),gap,m.reduced)
+ paintMoves(b,c,f,down,scale,gap,m.reduced)
  for(let j=0;j<casts.length;j++){
   const e=casts[j],age=g.t-e.born
   // Only the strongest of simultaneous same-tool strokes needs an outline.

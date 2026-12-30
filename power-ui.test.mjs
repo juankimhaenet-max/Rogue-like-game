@@ -70,7 +70,8 @@ try{
  await quit()
  assert.match(await p.locator('.cut-card').innerText(),/803 → 658.*18%/)
  assert.equal((await stored()).runs,1)
- await snap('result');await tap('메인 화면');await step(120)
+ assert.match(await p.locator('.debrief article>button.primary').innerText(),/로비로.*1-5 보스 HP −18%/)
+ await snap('result');await tap('로비');await step(120)
  const checkBoss=async()=>{
   assert.match(await p.locator('.power-key').innerText(),/1-5.*18%/)
   assert.match(await p.locator('.route').innerText(),/HP 82%/)
@@ -87,7 +88,7 @@ try{
  await snap('instructions');await tap('닫기')
  await launch();await quit()
  assert.equal((await stored()).run.outage.count,3)
- await tap('메인 화면')
+ await tap('로비')
  for(let i=0;i<30&&(await stored()).run.cleared===4;i++)await step(1000)
  assert.equal((await stored()).run.cleared,5)
  assert.equal((await stored()).run.outage,null)
@@ -105,7 +106,7 @@ try{
   assert(box.x>=0&&box.x+box.width<=width&&box.y+box.height<items.y)
   assert(await strip.locator('span').evaluate(s=>s.clientWidth>=s.scrollWidth-1))
   await snap('chapter-'+(i+1))
-  await quit();await tap('메인 화면');await step(220)
+  await quit();await tap('로비');await step(220)
   const tag=await p.locator('.power-key').boundingBox()
   assert(tag.x+tag.width<=width)
  }

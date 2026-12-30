@@ -1,16 +1,18 @@
+import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
 import {laneReach} from './signature'
-import {canEquipWeapon} from './traits'
+import {weaponDamage} from './pilotGrowth'
+import {AutoSkills} from './autoSkills'
 import {Bot,Game,gridKey} from '../game'
-import {Build,heroes,type Profile,awardMythic,mythicRoll,rating} from '../meta'
+import {Build,heroes,type Profile,awardMythic,mythicGear,rating} from '../meta'
 import {level,sector,endStage,position,climbed} from './campaign'
 import {activeCuts,reducedHp} from './outage'
 import {LaneSkill} from './bossSkills'
 
-export const weaponOf=(s:Profile)=>s.run.weapon>=0&&s.run.weapon<6&&canEquipWeapon(s.run.pilot,s.run.weapon)?s.run.weapon:heroes[s.run.pilot].weapon
-export const bossMaxHp=({part,hpScale}:ReturnType<typeof sector>)=>Math.round(hpScale*(part===30?1640:610+part*33))
+export const weaponOf=(s:Profile)=>heroes[s.run.pilot].weapon
+export const bossMaxHp=({part,hpScale,bossScale}:ReturnType<typeof sector>)=>Math.round(hpScale*bossScale*(part===30?1640:610+part*33))
 // Only a different battlefield, pilot or fighting style needs a fresh encounter.
-export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),s.run.pilot,weaponOf(s)].join('/')
+export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),Number(chapterTask(s).ready),s.run.pilot].join('/')
 type DamageText={x:number,value:number,life:number,ongoing?:boolean}
 export const windupTime=.14
 export class Encounter{
@@ -18,6 +20,8 @@ export class Encounter{
  readonly stage:ReturnType<typeof sector>
  readonly key:string
  readonly goal:number
+ readonly timeLimit:number
+ readonly auto:AutoSkills
  gun=-1
  readonly cuts:number
  readonly technique?:LaneSkill
@@ -43,9 +47,11 @@ export class Encounter{
   if(this.stage.boss)this.technique=new LaneSkill(this.stage.chapter)
   this.goal=this.stage.boss?1:6+this.stage.chapter
   const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
-  const primary=weaponOf(s)
-  // A ranged override must still bring the keyboard specialist within striking distance.
-  this.reach=r.pilot===0?Math.min(laneReach(primary),laneReach(0)):laneReach(primary)
+  const assisted=chapterTask(s).ready
+  this.timeLimit=30+(assisted?gates.extraTime:0)
+  if(assisted)g.circuit.incoming=1-gates.weaken/100
+  this.auto=new AutoSkills(g)
+  this.reach=laneReach(weaponOf(s))
   this.equip(s,g.circuit)
   g.hp=g.max=g.circuit.hp
   r.attempt=r.progress=0;r.stuck=false
@@ -59,11 +65,8 @@ export class Encounter{
   g.levels[primary]=1
   if(weapon){
    g.levels[primary]=Math.min(5,1+Math.floor(weapon.rank/2)+Math.floor(weapon.lv/15))
-   if(weapon.id===48&&!g.levels[3])g.levels[3]=1
-   if(weapon.id===56&&!g.levels[5])g.levels[5]=1
   }
-  for(const i of r.skills)for(let j=0;j<Math.min(5,Math.floor(r.research[i]/50));j++)build.take(i,true)
-  g.weaponScale=[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
+  g.weaponScale=(1+weaponDamage(s.armory.levels[r.pilot])/100)*[1,.83,1.14][r.pilot]*(1+.04*(level(r)-1))*(1+(weapon?.rank||0)*.16+(weapon?.lv||0)*.022)
   // Retain live cooldowns, buffs, shield, spent revives and enemy state.
   g.circuit.v=build.v
   g.circuit.rank=build.rank
@@ -149,6 +152,7 @@ export class Encounter{
      reverse:!special&&this.strike?.weapon===weapon&&!this.strike.reverse}
    }
   }
+  this.auto.update(ready?first:undefined)
   g.signature.advance(g,dt)
   g.fx=g.fx.filter(f=>(f.life-=dt)>0)
   g.upgradeRings=g.upgradeRings.filter(f=>f.until>g.t)
@@ -158,14 +162,14 @@ export class Encounter{
    if(loss>=1)this.motion.get(e)!.hit=g.t
    if(loss>=1)this.numbers.push({x:e.x,value:Math.round(loss),life:.52})
    if(e.hp<=0){
-    const profile=g.circuit.profile,id=mythicRoll(profile.run.peak,e.id)
+    const profile=g.circuit.profile,id=mythicGear(profile,e.id)
     if(id!==undefined)awardMythic(profile,id)
     g.kills++;recordBattle(profile,1);g.circuit.death(e);g.enemies.splice(i,1)
    }
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
   if(g.hp>0&&g.kills===this.goal)return true
-  if(g.hp<=0||this.stage.boss&&g.t>=30){this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'}
+  if(g.hp<=0||this.stage.boss&&g.t>=this.timeLimit){this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'}
   return false
  }
 }

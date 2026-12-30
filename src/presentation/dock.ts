@@ -12,7 +12,7 @@ export function dockIcon(i:number,play:boolean){
  const shape=i===3&&play?'<path fill="#fff9da" d="M13 8Q13 4 18 7L42 22Q45 24 42 27L18 42Q13 45 13 40Z"/>':art[i]
  return '<svg viewBox="0 0 48 48" aria-hidden="true" stroke="#3c2229" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">'+shape+'</svg>'
 }
-// Keep the navigation available while blocking the content behind a detail view.
+// Keep the lobby return control available while a detail blocks its parent page.
 export function openDetail(dialog:HTMLDialogElement){
  const panel=document.querySelector('section')!
  panel.inert=true

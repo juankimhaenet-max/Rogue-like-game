@@ -20,7 +20,7 @@ try{
  const step=ms=>p.clock.runFor(Math.round(ms))
  const snap=(name,node=p)=>node.screenshot({path:out+name+'.png'})
  const toggle=()=>p.keyboard.press('F2')
- const quit=async()=>{await p.locator('.pauseBtn').tap();await tap('정산 후 종료');await tap('메인 화면');await toggle()}
+ const quit=async()=>{await p.locator('.pauseBtn').tap();await tap('정산 후 종료');await tap('로비');await toggle()}
  await p.locator('.launch').waitFor()
  await p.locator('.field-guide').tap();await tap('적과 보스')
  assert.equal(await p.locator('.guardian-note').count(),10)

@@ -1,7 +1,9 @@
 import type {Game} from '../game'
 import {sector,endStage,difficulties,type Run} from '../domain/campaign'
+import {traceRules} from '../domain/serverTrace'
 import {targetFor,targetName,storedCuts,reducedHp,perCut,cutLimit} from '../domain/outage'
 import {bossMaxHp} from '../domain/encounter'
+import {supportBrief} from './journey'
 import {grid} from '../domain/powerGrid'
 import {routing} from '../domain/powerRoute'
 import {stationArt} from './gridArt'
@@ -40,7 +42,7 @@ function routeMission(g:Game){
 export function cutMission(g:Game){
  const r=g.relay
  if(!r&&g.t<g.cutUntil){
-  const text=g.powerTarget?'자동 보스 '+targetName(g.powerTarget)+' · 최대 HP −'+g.bestCuts*perCut+'%'+(g.previousCuts>=g.relayCount?' 유지':''):'파밍 보상 획득'
+  const text=g.powerTarget?'로비 보스 '+targetName(g.powerTarget)+' · 최대 HP −'+g.bestCuts*perCut+'%'+(g.previousCuts>=g.relayCount?' 유지':''):'파밍 보상 획득'
   return '<div class="grid-guide cut-success">'+stationArt(g.mission.chapter)+'<div><strong>전원 차단! '+g.relayCount+'/'+cutLimit+'</strong><b>회복 20% · +35 G</b><span>'+text+'</span></div></div>'
  }
  if(!r){
@@ -69,28 +71,29 @@ export function cutMission(g:Game){
   '<i style="width:'+Math.min(100,progress*100)+'%"></i></div>'
 }
 export function launchMessage(g:Game){
- return g.powerTarget?'전원 차단 목표 · 자동 보스 '+targetName(g.powerTarget)+' '+g.mission.story[1]:g.mission.story[0]+' · 파밍 출격'
+ return g.powerTarget?'전원 차단 목표 · 로비 보스 '+targetName(g.powerTarget)+' '+g.mission.story[1]:g.mission.story[0]+' · 파밍 전투'
 }
 function objectiveCard(r:Run,attempt?:number){
  const aim=targetFor(r)
- if(!aim)return '<div class="cut-card replay"><div><strong>파밍 출격'+(attempt===undefined?'':' · 전원 '+attempt+'/3')+'</strong><span>'+
-  (r.cleared===endStage?(difficulties[r.difficulty+1]?'지도에서 다음 난이도로 이동하세요.':'모든 난이도를 돌파했습니다.'):'최고 진도에서 출격하면 자동 보스를 약화할 수 있어요.')+
+ if(!aim)return '<div class="cut-card replay"><div><strong>파밍 전투'+(attempt===undefined?'':' · 전원 '+attempt+'/3')+'</strong><span>'+
+  (r.cleared===endStage?(difficulties[r.difficulty+1]?'지도에서 다음 난이도로 이동하세요.':'모든 난이도를 돌파했습니다.'):'최고 구역에서 전투하면 로비 보스를 약화할 수 있어요.')+
   (r.outage?' '+difficulties[r.outage.difficulty].name+' '+targetName(r.outage)+' 약화 보관 중':'')+'</span></div></div>'
  const stage=sector({...r,cleared:aim.boss-1})
  const count=storedCuts(r,aim),base=bossMaxHp(stage)
  const hp=count?'최대 HP '+format(base)+' → '+format(reducedHp(base,count))+'  (−'+count*perCut+'%)':'1개당 HP −'+perCut+'% · 최대 −'+perCut*cutLimit+'%'
  return '<div class="cut-card" data-cuts="'+count+'">'+guardian(stage.chapter)+'<div>'+
-  '<strong>자동 보스 '+targetName(aim)+' · '+stage.story[1]+'</strong><span>'+hp+'</span>'+
+  '<strong>로비 보스 '+targetName(aim)+' · '+stage.story[1]+'</strong><span>'+hp+'</span>'+
   '<small>'+ticks(count)+(attempt===undefined?'':('이번 판 '+attempt+' · '))+'최고 '+count+'/3  ·  돌파까지 유지</small></div></div>'
 }
 export function cutSummary(g:Game,paused=false){
- const card=objectiveCard(g.circuit.profile.run,g.relayCount)
+ const card=objectiveCard(g.circuit.profile.run,g.relayCount)+supportBrief(g.circuit.profile)
  const power=g.power
  const route=power.route
  const status=power.fired?'서버 셧다운 성공':power.armed&&paused?'셧다운 준비 · 최종 보스 HP '+routing.finish+'% 이하':'전력 회로 '+power.count+'/3'
- const extra=power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
+ const disrupted=paused&&g.trace.disruptedUntil>g.t?'<div class="trace-help">회복 교란 '+Math.ceil(g.trace.disruptedUntil-g.t)+'초 · 회복량과 주기적 보호막 −'+traceRules.reduction+'%<br>전원을 차단하면 즉시 해제돼요.</div>':''
+ const extra=disrupted+(power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
   (power.count?'<span>'+power.label+'</span>':'')+
-  (paused&&route?'<span>'+route.hint+'</span>':'')+'</div></div>':''
+  (paused&&route?'<span>'+route.hint+'</span>':'')+'</div></div>':'')
  const r=g.relay
  const next=r?(g.t<r.start?'시작까지 '+Math.ceil(r.start-g.t)+'초':Math.ceil(r.until-g.t)+'초 남음'):Number.isFinite(g.nextRelay)?'다음 전원 '+Math.ceil(g.nextRelay-g.t)+'초 후':''
  if(!paused||!next||route)return card+extra
@@ -99,16 +102,17 @@ export function cutSummary(g:Game,paused=false){
 export function powerDetails(r:Run){
  const stage=sector(r)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
- return '<h2>출격 · 서버 전원 차단</h2>'+
+ return '<h2>전투 · 서버 전원 차단</h2>'+
   '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 2분 · 30초부터 장비</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
+  (traceRules.interval[r.difficulty]?'<p>AI 예측탄 · 이동 경로에 붉은 원이 표시돼요.<br>'+traceRules.wind+'초 안에 피하면 원 안의 일반 적이 '+traceRules.stun+'초 동안 기절해요.<br>체력 피해를 받으면 '+traceRules.disrupt[r.difficulty]+'초간 회복과 주기적 보호막 −'+traceRules.reduction+'%. 전원을 차단하면 해제돼요.</p>':'')+
   '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
   '<div class="route-summary">'+routeIcon+'<div><b>보너스 · 전력 회로</b><span>차단 후 '+routing.seconds+'초 안에 한쪽을 밟으세요.</span></div></div>'+
-  '<p>칼날은 중간·최종 보스 피해 +'+routing.attack+'%, 방패는 즉시 그리고 보스가 등장할 때마다 최대 체력의 '+routing.shield+'% 보호막을 줘요. 이번 출격에서만 누적돼요.</p>'+
+  '<p>칼날은 중간·최종 보스 피해 +'+routing.attack+'%, 방패는 즉시 그리고 보스가 등장할 때마다 최대 체력의 '+routing.shield+'% 보호막을 줘요. 이번 전투에서만 누적돼요.</p>'+
   '<p>첫 회로는 고정, 두 번째는 이동, 마지막은 회전해요. 붉은 벽에 닿으면 중앙으로 돌아와 다시 도전하세요. 놓쳐도 차단은 유지돼요.</p>'+
   '<p>세 번 모두 회로를 얻으면 최종 보스 체력 '+routing.finish+'% 이하에서 금색 스위치가 열려요. 밟으면 즉시 승리!</p>'+
-  '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>전원 차단마다 다음 스킬 선택지 +1. 로비 자동 강화와 유물은 출격에 적용되지 않아요.<br>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 자동 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
+  '<details><summary>약화 유지 조건과 다른 챕터 보기</summary><p>전원 차단마다 다음 스킬 선택지 +1. 전투에 장착한 유물과 특성이 적용돼요. 로비 전용 강화와 자동 스킬은 로비에서만 발동해요.<br>쓰러져도 한 판 최고 기록이 남아요. 여러 판의 기록은 합산하지 않아요. 차단 기록을 갱신하면 해당 로비 보스전이 약해진 상태로 다시 시작돼요. 보스를 쓰러뜨리거나 환생하면 약화가 사라져요.</p>'+
   cards.filter((_,i)=>i!==stage.chapter).join('')+'</details>'
 }
 export function powerTag(r:Run){

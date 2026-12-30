@@ -1,40 +1,83 @@
-.auto-count{display:grid;place-items:center;color:#623827;font-size:3cqw}
-main>section.skill-room[data-dock] article{
- display:flex;flex-direction:column;gap:1.4cqw;box-sizing:border-box;width:100cqw!important;height:100%;max-height:100%;padding:3cqw!important;
- background:#fff4d9;color:#462738;text-align:left;font-size:3.4cqw;line-height:1.3;overflow:auto
+body main .rush-panel .move-book,.relic-book{
+ flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:0 .5cqw 3cqw;display:flex;flex-direction:column;gap:1.9cqw;text-align:left;
+ font-size:clamp(12px,3.56cqw,19px);line-height:1.32
 }
-.skill-room article>div:not(.skill-list),.skill-room details{flex:none}
-.skill-room .sr-head,.skill-room .sr-line{display:flex;align-items:center;justify-content:space-between}
-.skill-room .sr-head{font-size:5cqw;background:#533142;color:white;padding:2.5cqw;border-radius:3cqw}
-.skill-room .sr-head small{font-size:2.8cqw;color:#ffdf88}
-.skill-room .sr-line{font-size:4cqw}
-main section.skill-room[data-dock] article button{
- display:flex;align-items:center;justify-content:center;gap:1cqw;margin:0;padding:1cqw;width:auto;height:auto;min-height:0;min-width:0;
-
- font-size:3cqw;line-height:1.25;text-shadow:none;opacity:1;white-space:normal
+.move-book>*,.relic-book>*{flex:none;min-width:0}
+body main .skill-room .move-book button{
+ padding:0 1.5cqw;width:auto;margin:0;font-size:inherit;min-width:0;min-height:10.5cqw;
+ border-radius:3cqw;line-height:1.22;letter-spacing:-.035em
 }
-
-.skill-room button:disabled svg{filter:grayscale(.75)}
-.sr-arms,.sr-set,.sr-filter{display:grid;grid-template-columns:repeat(6,1fr);gap:1cqw}
-.sr-set{grid-template-columns:repeat(3,1fr)}
-.sr-filter{grid-template-columns:1fr 1fr}
-.skill-room article button svg{width:11cqw!important;height:11cqw!important;flex:none}
-.skill-room .sr-set button{min-height:14cqw!important}
-.sr-info,.sr-tip{text-align:center;padding:1cqw;color:#643b34}
-.sr-tip{background:#cbf3df;border-radius:2cqw}
-.skill-room details{padding:1.6cqw;background:#ffe2a2;border-radius:2cqw;font-size:3.1cqw}
-.skill-room summary{cursor:pointer}
-.skill-list{flex:1;min-height:24cqw;overflow:auto;touch-action:pan-y;padding:1cqw 0}
-main section.skill-room[data-dock] .skill-list button{width:100%;margin-bottom:1.5cqw;gap:2cqw;text-align:left;padding:1.4cqw}
-.skill-list button>div{flex:1}
-.skill-list strong{font-size:3.6cqw}
-.skill-list progress{width:22cqw;height:3cqw;accent-color:#219c77}
-.skill-list b{background:#633948;color:white;padding:1.5cqw;border-radius:2cqw}
-.skill-list :disabled b{background:#886f66}
-@media(max-height:670px){main>section.skill-room[data-dock] article{gap:.8cqw;padding:1.5cqw!important}.skill-room .sr-head{padding:1cqw}}
-main section.skill-room[data-dock] .sr-head small{color:#ffe597!important}
-main section.skill-room[data-dock] .skill-list button b{color:#fff!important}
-
-
-.sr-train{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
-.sr-train select{flex:1;min-width:0;background:#fffdf4;border:2px solid #633948;border-radius:2cqw;font:inherit;color:#492638;padding:1cqw}
+.move-lead,.move-facts,.forge-box,.relic-deck,.relic-picks,.relic-info{
+ background:var(--card);border:1.5px solid #7774d6;box-shadow:inset 0 -3px #2b205c,0 2px var(--edge);
+ border-radius:3.5cqw;padding:2.2cqw 2.5cqw 2.55cqw
+}
+.move-lead,.forge-head,.forge-bottom,.move-title,.move-title>b,.move-forge span,.forge-head span,.move-cell i,.move-facts em{
+ display:flex;align-items:center;gap:1.5cqw
+}
+.move-title,.forge-bottom{justify-content:space-between}
+.move-lead{gap:2.2cqw;background:radial-gradient(circle at top left,#27679c,transparent 55%),var(--card)}
+body main .skill-room .move-book .move-profile{
+ position:relative;width:17cqw;height:18.5cqw;background:linear-gradient(#1c185b,#4653ae);
+ border:1.5px solid #87ecff;overflow:hidden;padding:0
+}
+.move-profile img{height:100%;width:100%;object-fit:contain}
+.move-profile span{position:absolute;bottom:0;left:0;right:0;background:#181139dd;font-size:3cqw;color:#95f9ff}
+.move-lead>div,.forge-bottom>div{flex:1;min-width:0}
+.move-book b,.move-book strong,.relic-book b{font-weight:400}
+.move-lead b,.move-title b,.forge-head b,.move-facts b{font-size:4.15cqw}
+.move-lead b span,.move-book em,.relic-book em{color:var(--gold);font-style:normal}
+.move-lead small,.forge-bottom small,.move-tip,.move-title>span{display:block;font-size:clamp(10px,3.03cqw,16px);color:#c8ccff}
+.move-lead small:first-of-type{color:#7bf0ff;margin:.4cqw 0}
+body main .skill-room .move-book :is(.move-level,.move-forge){width:26cqw;min-height:13.4cqw;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.55cqw}
+body main .skill-room .move-level .pay-row{display:flex;gap:1cqw;font-size:3.1cqw;line-height:1;color:inherit}
+.move-title{margin:.6cqw .6cqw -.5cqw}
+.move-title b:before{content:"";width:1.1cqw;border-radius:1cqw;height:3.75cqw;background:linear-gradient(#fff479,#ff912c);transform:skewX(-10deg)}
+.move-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.8cqw}
+body main .skill-room[data-dock] .move-book button.move-cell{
+ display:grid;grid-template-rows:12.4cqw auto auto;gap:.4cqw;align-items:center;position:relative;
+ padding:1.15cqw .3cqw 1.45cqw;background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--tone) 38%,#282659),#2a2757 76%)!important;
+ color:white;border:1.6px solid #7376bb;box-shadow:inset 0 -3px #1c1743,0 2px #0b0b23;text-shadow:0 1px 1px #0f0c36
+}
+body main .skill-room[data-dock] .move-book button.sealed{background:#201f4a!important;border-color:#484980;color:#c2c5eb}
+body main .skill-room[data-dock] .move-book button.next{border-color:#afa8fc}
+body main .skill-room[data-dock] .move-book button.move-cell[aria-pressed=true]{
+ border-color:#ffda45;box-shadow:inset 0 0 0 1.2px #ffb328,inset 0 -4px #261957,0 2px #0a092a
+}
+.move-cell i{height:100%;width:100%;justify-content:center;background:none}
+body main .skill-room .move-cell i svg{width:12cqw;height:12cqw;filter:drop-shadow(0 2px 1px #10112488)}
+.move-cell.sealed i{opacity:.43;filter:grayscale(.85)}
+.move-cell u{width:5cqw;height:5cqw;position:absolute;right:2cqw;top:2cqw}
+body main .skill-room .move-cell u svg{width:100%;height:100%}
+.move-cell b{font-size:3.43cqw;white-space:nowrap}
+.move-cell small{font-size:3cqw;color:#c5caff}
+body main section.skill-room .move-cell.next small{color:var(--gold)!important}
+body main section.skill-room .move-cell.ready small{color:#6ff9c9!important}
+.move-cell.firing i svg{animation:cast-blip .48s ease-out}
+@keyframes cast-blip{0%{transform:scale(1.22);filter:brightness(2.3)}}
+.move-facts{display:grid;grid-template-columns:auto 1fr;gap:.9cqw 1cqw;align-items:center;background:linear-gradient(100deg,#302661,#222151)}
+.move-facts b{color:var(--tone)}
+.move-facts>small{font-size:3.1cqw;text-align:right;color:#d7d7ff}
+.move-facts>div,.move-facts em{grid-column:1/-1;font-size:3.32cqw}
+.move-facts em{color:#ffe98d}
+.move-facts em svg{width:3.7cqw;height:3.7cqw}
+body main .skill-room .move-book .to-gear{min-height:var(--touch);padding:0 2.3cqw;color:#94f5ff;font-size:3.3cqw}
+.forge-head{padding-bottom:1.4cqw;border-bottom:1px solid #7675b4}
+.forge-head>svg{width:9cqw;height:9cqw}
+.forge-head span{margin-left:auto;color:#ffda69;font-size:3.4cqw}
+body main .skill-room :is(.forge-head span,.move-forge span) svg{width:5cqw;height:5cqw}
+.forge-bottom{margin-top:1.75cqw}
+.forge-bottom strong{color:#7af6df;display:block;margin-bottom:.7cqw;font-size:3.72cqw}
+.move-tip{text-align:center}
+.move-feedback{
+ position:absolute;inset:auto 5cqw calc(var(--bottom) + 19cqw);display:flex;justify-content:center;
+ z-index:4;pointer-events:none
+}
+.move-feedback span{
+ display:block;max-width:100%;word-break:keep-all;padding:2.4cqw 3cqw;color:#aeffdf;background:#131338f7;
+ border:1px solid #72ebff;border-radius:3cqw;box-shadow:0 3px #09072988;text-align:center;
+ line-height:1.4;font-size:clamp(11px,3.28cqw,18px);animation:move-result 2.2s both
+}
+@keyframes move-result{0%,80%{opacity:1}100%{opacity:0}}
+body main .skill-room .move-book .move-converted{font-size:3.1cqw}
+@media(prefers-reduced-motion:reduce){.move-cell.firing i svg{animation:none}}

@@ -15,7 +15,7 @@ for(let hero=0;hero<3;hero++){
  s.run.primary=[1,2,0]
  assert.equal(m.weaponOf(s),hero,'cross-character signature')
  const restored=m.migrate(JSON.stringify(s))
- assert.deepEqual(restored.run.primary,[-1,-1,-1])
+ assert(!('primary' in restored.run||'weapon' in restored.run))
  const g=play(s)
  for(let id=0;id<3;id++)if(id!==hero){
   g.choose(id);g.spawnKit(id,g);g.pickupKits(.02)
@@ -53,7 +53,7 @@ for(let hero=0;hero<3;hero++){
 const baseline=m.initial(),lobby=m.initial()
 lobby.up.fill(30);lobby.vault.forEach(v=>v.lv=5)
 lobby.run.cycles=10;lobby.run.xp=90000;lobby.active=[0,21,27]
-lobby.run.research[0]=250;lobby.run.skills=[0]
+lobby.armory.levels[0]=30;lobby.armory.parts=99
 const compare=s=>{
  const g=play(s),target=new m.Bot(9,0)
  target.hp=1e5;target.x=80;g.enemies.push(target)

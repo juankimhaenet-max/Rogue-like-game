@@ -41,13 +41,13 @@ for(const [hero,weapon] of [[0,3],[1,4],[2,3],[2,5]]){
  for(let i=0;i<130&&!f.strike;i++)f.tick(dt)
  assert.equal(f.strike?.weapon,hero,'a signature should take precedence over a simultaneous equipped weapon')
  for(let i=0;i<320&&f.strike.special;i++)f.tick(dt)
- assert.equal(f.strike.weapon,weapon,'the following attack must use the equipped weapon')
+ assert.equal(f.strike.weapon,hero,'subsequent attacks keep using the signature weapon')
 }
 for(const weapon of [3,4,5]){
  const f=fight(1,weapon)
- for(let i=0;i<180&&!f.g.fx.some(effect=>effect.blast);i++)f.tick(dt)
- assert.equal(f.g.fx.filter(effect=>effect.blast).length,1,'one readable lane impact per area weapon')
- assert.equal(f.g.fx.find(effect=>effect.blast).tool,weapon,'even a mine consumed on placement must leave a weapon-specific impact')
+ for(let i=0;i<180;i++)f.tick(dt)
+ assert(f.g.levels.slice(3,6).every(n=>!n))
+ assert(!f.g.fx.some(e=>e.tool===weapon),'legacy placement attack leaked into the lobby')
  assert(f.g.enemies[0].hp<f.g.enemies[0].max)
 }
 // Fire and venom tick every simulation frame. They must not obscure the simultaneous

@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip']
+const entries=['game','meta','domain/powerGrid','domain/powerRoute','domain/campaign','domain/outage','domain/progression','domain/encounter','application/expedition','application/sortie','infrastructure/profileCodec','domain/autoEquip']
 const code=await build({stdin:{contents:entries.map(p=>"export * from './src/"+p+"'").join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 let seed=42
@@ -143,8 +143,8 @@ console.log('All grade costs, caps, locked items, batch exclusions, old +35 and 
 // A legitimate endgame loadout, without god mode, debug stats or max-level training.
 function grown(h,rank,level){
  const s=initial()
- Object.assign(s.run,{pilot:h,difficulty:4,cleared:299,best:1499,xp:(level-1)**2*100,cycles:2,skills:[0,1,2]})
- for(const id of s.run.skills)s.run.research[id]=250
+ Object.assign(s.run,{pilot:h,difficulty:4,cleared:299,best:1499,xp:(level-1)**2*100,cycles:2})
+ s.armory.levels[h]=15
  s.up.fill(40);s.crew[h]={lv:15,star:3,awake:0};s.characters=m.heroes.map(x=>x.name)
  for(let i=0;i<s.load.length;i++){
   const g=give(s,i*6,rank)
@@ -154,24 +154,27 @@ function grown(h,rank,level){
 }
 function tryBoss(s){
  const f=new m.Encounter(s)
- for(let i=0;i<=30*60&&!f.retry;i++)if(f.tick(dt))return true
+ for(let i=0;i<=f.timeLimit*60&&!f.retry;i++)if(f.tick(dt))return true
  return false
 }
 const results=[]
 for(const pilot of [0,1,2]){
- const test=(rank,cuts,level=45)=>{
+ const test=(rank,cuts,level=45,assisted=false)=>{
   let wins=0
   for(let run=0;run<60;run++){
    seed=6501+run
    const a=grown(pilot,rank,level)
    if(cuts)assert(m.recordOutage(a.run,m.targetFor(a.run),cuts,'test'))
+   if(assisted)assert(m.recordChapter(a,m.chapterIndex(a),cuts,true))
    if(tryBoss(a))wins++
   }
   return wins
  }
- const transcend=test(6,0),eternal=test(8,0),cut=test(8,3)
+ const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,45,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
+ assert(transcend<immortal&&immortal<eternal,'higher fusion tiers should still matter')
+ assert(transcend<outage&&outage<assisted,'each support layer should matter')
  assert(eternal>=transcend);assert(cut>=eternal)
  assert.equal(test(8,0,60),60)
- results.push({pilot,transcend,eternal,cut})
+ results.push({pilot,transcend,outage,assisted,immortal,eternal,cut})
 }
 console.log('AGI 10-30, 60 matched seeds per hero at account level 45',results)

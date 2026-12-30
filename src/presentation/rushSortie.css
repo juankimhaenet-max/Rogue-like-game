@@ -6,6 +6,8 @@ main #hud{
  --hud-font:'Black Han Sans','Malgun Gothic',system-ui,sans-serif;
  color:#fff;font-family:var(--hud-font);font-size:3cqw;line-height:1.1;text-shadow:0 1px #0e0933
 }
+main:has(>section:not([hidden])) #hud .hud-warning,
+main:has(>section.intermission:not([hidden])) #hud{visibility:hidden}
 main #hud[data-pilot="1"]{--aqua:#ffde64}
 main #hud[data-pilot="2"]{--aqua:#fe99e1}
 main #hud :is(.hud-status,.hud-clock,.hud-score,.hud-items,.hud-zone:not(:has(.grid-guide))){
@@ -43,12 +45,21 @@ main button.pauseBtn{
 }
 main #hud .hud-power{top:calc(100% + 1.5cqw);left:0;background:#201a52ed;border:1px solid #8687d5;padding:.7cqw 2cqw .7cqw 1.2cqw;font-size:3.05cqw}
 main #hud .hud-status em:not([hidden]){position:absolute;top:calc(100% + 9.3cqw);left:0;font:inherit;padding:1cqw 2cqw;background:#0f2548df;border-radius:3cqw;color:#90ffff}
+body main section.intermission .trace-help{margin:1cqw 0;border:1px solid #fa83ab;background:#571843;border-radius:2cqw;color:#ffebf1;text-align:center;font-size:clamp(11px,3.2cqw,17px);line-height:1.38;padding:1.3cqw}
+main #hud .trace-debuff:not([hidden]){
+ position:absolute;right:1.6cqw;top:calc(var(--roof) + 15.5cqw);font-size:clamp(10px,2.8cqw,16px);
+ white-space:nowrap;color:#ffdde3;background:#55174bf5;border:1px solid #fb7297;
+ border-radius:2.6cqw;padding:1.1cqw 1.8cqw;line-height:1.2
+}
+main #hud .hud-boss:not([hidden])~.trace-debuff:not([hidden]){right:auto;left:1.6cqw;top:calc(var(--roof) + 30.2cqw)}
+main #hud:has(.hud-boss:not([hidden])):has(.trace-debuff:not([hidden])) h3:not(:empty){top:calc(var(--roof) + 37.8cqw)!important}
 main #hud .hud-boss:not([hidden]){
  position:absolute;top:calc(var(--roof) + 15.4cqw);left:36.5%;width:49cqw;margin:0;display:flex;align-items:center;gap:1.4cqw;
  background:#241331ec;border:1px solid #ff7882;box-shadow:0 2px #160823;border-radius:3cqw;padding:1.2cqw 2cqw;font-size:3cqw;color:#fff5ea
 }
 main #hud .hud-boss strong{font:normal max(10.5px,3cqw)/1.1 var(--hud-font);color:#fff5ea;white-space:nowrap}
 main #hud .hud-boss progress{min-width:4cqw;flex:1;height:2.25cqw;margin:0}
+body main .brush-bonus{color:#96f9df;font-size:clamp(10px,3.12cqw,16px)}
 main #hud .cast-label{top:calc(var(--roof) + 23.3cqw)}
 main #hud:has(.hud-power) h3:not(:empty){top:calc(var(--roof) + 25cqw);left:50%;transform:translateX(-50%);max-width:92%;width:max-content;min-width:0;word-break:keep-all;line-height:1.35;padding:1.45cqw 3cqw;border-radius:4cqw;border:1px solid #8c92d9;background:#13103ae6;color:#fff4a8;font-size:3.25cqw}
 main #hud:has(.cast-label) h3:not(:empty){top:calc(var(--roof) + 33.5cqw)}
@@ -140,6 +151,7 @@ main .debrief .receipt .pay-row{justify-content:space-between;margin-top:1.8cqw;
 main .debrief .pay-row>span{width:auto;font:inherit;background:none;padding:0;border:0;color:inherit}
 main .debrief .pay-row>span svg{width:6.5cqw;height:6.5cqw}
 main .debrief .pay-row .pay-red svg{filter:hue-rotate(141deg) saturate(1.4)}
+body main .debrief .defense-tally{display:block;margin-top:.7cqw;color:#96dcff!important;font-size:clamp(11px,3.16cqw,16px);line-height:1.28}
 .debrief .result-goal,.debrief .rare-find{text-align:center;font-size:clamp(11px,3.45cqw,17px);line-height:1.45;color:#ffed93;margin:2.3cqw auto}
 .debrief .rare-find{color:#94ffed}
 .debrief .result-links{display:flex;gap:1.6cqw;margin-bottom:1.3cqw}

@@ -1,4 +1,4 @@
-/* Shared icon sheet and the persistent five-tab rail. */
+/* Shared icon sheet and the lobby rail. */
 .lobby-icon{
  display:block;flex:none;width:9cqw;aspect-ratio:1;border:0;background:url('./neon-icons.webp') no-repeat;
  background-size:400% 400%;filter:drop-shadow(0 .5cqw .15cqw #0805249c);pointer-events:none
@@ -206,6 +206,7 @@ main .home .city-run .route button.power-key{
 }
 main .home .city-run .route .power-key:before{display:none}
 main .home .city-run .route .power-key:after{inset:-7px 0}
+main .home .city-run .route .power-key.assisted .lobby-icon{filter:drop-shadow(0 0 3px #26ffa9)}
 main .home .city-run .route .power-key.stored{background:#174554;border-color:#30e8cc;color:#9bffde}
 main .home .city-run .route .power-key .lobby-icon{width:min(6.7cqw,3.7dvh)}
 main .home .city-run .route .power-key span{color:inherit;padding:0;text-align:center;letter-spacing:-.035em}

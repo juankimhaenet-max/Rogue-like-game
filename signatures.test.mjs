@@ -20,8 +20,8 @@ for(const names of [['라온','세라','노크'],['민수','지우','소미'],cr
  assert.deepEqual(save.characters,crew)
  assert.equal(save.crew[2].star,4)
  assert.equal(save.run.pilot,1)
- assert.deepEqual(save.run.primary,[-1,4,-1])
- assert.equal(weaponOf(save),4)
+ assert(!('primary' in save.run||'weapon' in save.run))
+ assert.equal(weaponOf(save),1)
  assert.deepEqual(migrate(encode(save)).characters,crew)
 }
 assert.deepEqual(migrate('{"characters":["민수","지우"]}').characters,crew.slice(0,2))
@@ -29,9 +29,9 @@ assert.equal(migrate('{"characters":["민수"],"run":{"pilot":2}}').run.pilot,0)
 const dt=1/60
 function sortie(h){
  const s=initial()
- s.run.pilot=h;s.run.weapon=4;s.run.skills=[8];s.run.research[8]=250
+ s.run.pilot=h;s.armory.levels[h]=30;s.crew[h].lv=20
  const g=new Game(s.up,()=>{},h,0,s)
- assert.equal(g.circuit.rank[8],0,'field research leaked into sortie')
+ assert.equal(g.circuit.rank[8],0,'automatic skills leaked into sortie')
  assert.equal(g.levels[h],1,'each sortie starts on the signature weapon')
  assert.equal(g.levels[4],0)
  g.circuit.v.crit=0
@@ -122,11 +122,11 @@ for(let id=0;id<3;id++){
   const p=initial()
   p.run.pilot=id;p.run.weapon=weapon
   const f=new Encounter(p)
-  const expected=weapon<3?id:weapon
+  const expected=id
   assert.equal(f.g.levels[expected],1)
   assert.equal(f.g.levels.reduce((a,n)=>a+n,0),1)
   for(let i=0;i<180&&f.g.signature.burstAt<0;i++)f.tick(dt)
   assert(f.g.signature.burstAt>0,'signature unavailable for pilot '+id+' weapon '+weapon)
  }
 }
-console.log('Callsign migration, profile isolation, keyboard arcs, paint travel/splash/piercing, echo timing, melee prohibition and 21 lane loadouts passed')
+console.log('Callsign migration, profile isolation, keyboard arcs, paint travel/splash/piercing, echo timing, melee prohibition and 21 legacy lane loadouts passed')

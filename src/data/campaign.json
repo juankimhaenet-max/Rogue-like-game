@@ -1,10 +1,10 @@
 {
  "difficulties":[
-  {"name":"이지","hp":[1,1],"damage":1},
-  {"name":"노말","hp":[18,76],"damage":1.25},
-  {"name":"하드","hp":[38,114],"damage":1.55},
-  {"name":"헬","hp":[64,171],"damage":1.95},
-  {"name":"AGI","hp":[110,256],"damage":2.45}
+  {"name":"이지","hp":[1,1],"boss":[1,1],"damage":1},
+  {"name":"노말","hp":[18,76],"boss":[1,1.12],"damage":1.25},
+  {"name":"하드","hp":[38,114],"boss":[1.12,1.28],"damage":1.55},
+  {"name":"헬","hp":[64,171],"boss":[1.28,1.5],"damage":1.95},
+  {"name":"AGI","hp":[110,256],"boss":[1.5,1.74],"damage":2.45}
  ],
  "lateGrowth":{"after":150,"extra":2.5},"length":30,"rebirthAt":240,"bonus":0.1,"offlineHours":12,"offlineRate":0.7,
  "thresholds":[0,1050,2100,3800,6200],

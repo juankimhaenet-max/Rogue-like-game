@@ -14,14 +14,14 @@ for(const hero of ['키온','틴트','리프']){
  await p.getByRole('button',{name:'장비',exact:true}).tap()
  await p.locator('.gear-hero').tap()
  await p.locator('.swap-hero button').filter({hasText:hero}).tap()
- await p.locator('.gear-screen nav button:last-child').tap()
+ await p.locator('.lobby-back').tap()
  await p.locator('.launch').tap()
  await p.locator('.hud-zone').waitFor()
  if(await p.locator('.hud-zone').getAttribute('data-hero')!==String(['키온','틴트','리프'].indexOf(hero)))throw Error('wrong pilot')
  await p.locator('.pauseBtn').tap()
  await p.getByText('정산 후 종료').tap()
- await p.getByText('메인 화면').tap()
- await p.locator('.nameplate').getByText(hero).or(p.getByText(hero,{exact:true})).first().waitFor()
+ await p.getByRole('button',{name:'로비',exact:true}).tap()
+ await p.getByText('로비 · '+hero,{exact:true}).waitFor()
 }
 console.log('3 heroes passed')
 }finally{await b.close()}

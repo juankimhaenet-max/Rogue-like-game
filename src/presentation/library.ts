@@ -1,6 +1,7 @@
 import {ability,kitIcon} from '../ability'
 import {WAVE_SECONDS} from '../run'
 import {gearArt} from '../gearArt'
+import {gates,itemPool,routeHint,canCraft} from '../domain/progression'
 import {heroes,colors,grades,slots,sets,relics,fmt,gear,type Profile} from '../meta'
 import {canEquipSkill,canEquipWeapon} from '../domain/traits'
 import recipes from '../data/evolutions.json'
@@ -13,7 +14,7 @@ export function nextSkill(s:Profile,time=0){
  if(!next)return ''
  const d=skills[next.id],owner=d.owner>=0?' · '+heroes[d.owner].name+' 전용':''
  return '<div class="next-skill">'+ability(next.id+12)+'<div><b>다음 해금 · '+d.name+owner+'</b>'+
-  '<small>출격 누적 생존 '+duration(next.remaining)+' 남음</small>'+
+  '<small>전투 누적 생존 '+duration(next.remaining)+' 남음</small>'+
   '<progress aria-label="다음 스킬 해금" max="100" value="'+next.percent+'"></progress></div></div>'
 }
 
@@ -47,12 +48,13 @@ export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
  const equipped=new Set(s.bag.filter(x=>s.load.includes(x.uid)).map(x=>x.id))
  library(list,{label:'도감 장비 부위',options:['전체 부위',...slots]},{label:'도감 수집 상태',options:['전체 장비','수집 완료','미수집','장착 중','특수 제작']},(a,b)=>
   gear.filter(d=>(!a||a-1===d.slot)&&[true,s.seen.includes(d.id),!s.seen.includes(d.id),equipped.has(d.id),d.id>=48][b]).map(d=>{
-   const status=equipped.has(d.id)?'장착 중':s.seen.includes(d.id)?'수집 완료':'미수집'
+   const locked=d.id>=48?!canCraft(s):d.set>=itemPool(s)
+   const status=equipped.has(d.id)?'장착 중':s.seen.includes(d.id)?'수집 완료':locked?'잠김':'미수집'
    const hue=equipped.has(d.id)?'#ffdf54':s.seen.includes(d.id)?'#81ffce':'#c1c6ff'
-   return entry(gearArt(d.id),d.name,status,slots[d.slot]+' · '+sets[d.set].name+' · '+(d.id>=48?'특수 제작':'전투 획득'),
+   return entry(gearArt(d.id),d.name,status,slots[d.slot]+' · '+sets[d.set].name+' · '+(d.id>=48?(locked?routeHint(gates.craft,120):'특수 제작'):locked?routeHint(gates.gear[d.set],gates.gearSeconds[d.set]):'로비 · 전투 획득'),
     fmt(d.base)+' · '+fmt(d.pass)+' · 희귀 '+fmt(d.extra),hue)
   }))
- const progress=[['장비',s.seen.length,gear.length],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,relics.length],['출격 스킬',availableCount(s),skills.length]] as const
+ const progress=[['장비',s.seen.length,gear.length],['대원',s.characters.length,heroes.length],['유물',s.vault.filter(r=>r.lv).length,relics.length],['전투 스킬',availableCount(s),skills.length]] as const
  side.innerHTML='<div class="library-progress">'+progress.map(([label,n,total])=>'<label>'+label+' <b>'+n+'/'+total+'</b><progress value="'+n+'" max="'+total+'"></progress></label>').join('')+
   '</div><details class="library-builds"><summary>대원별 추천 조합</summary>'+heroes.map((h,i)=>'<div><b>'+h.name+'</b>　'+builds[i]+'</div>').join('')+'</details>'
 }
@@ -61,21 +63,20 @@ function pilotSkill(s:Profile,d:typeof skills[number]){
 }
 export function skillNote(s:Profile){
  const pilot=heroes[s.run.pilot].name,total=skills.filter(d=>pilotSkill(s,d)).length
- return pilot+' 사용 가능 '+total+'종 · '+(progressToNext(s)?'출격 생존 시간으로 추가 해금':'모든 스킬 해금 완료')
+ return pilot+' 사용 가능 '+total+'종 · '+(progressToNext(s)?'전투 생존 시간으로 추가 해금':'모든 스킬 해금 완료')
 }
 export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string){
  side.hidden=true
- library(list,{label:'스킬 희귀도',options:['전체 등급',...grades.slice(0,5)]},{label:'스킬 발견 상태',options:['전체 스킬','출격 해금','해금 예정','자동 편성 중','사용 가능']},(a,b)=>
+ library(list,{label:'스킬 희귀도',options:['전체 등급',...grades.slice(0,5)]},{label:'스킬 발견 상태',options:['전체 스킬','전투 해금','해금 예정','사용 가능']},(a,b)=>
   skills.filter(d=>{
    const unlocked=discovered(s,d.id)
-   return (!a||d.rarity===a-1)&&[true,unlocked,!unlocked,s.run.skills.includes(d.id),
+   return (!a||d.rarity===a-1)&&[true,unlocked,!unlocked,
     pilotSkill(s,d)][b]
   }).sort((x,y)=>unlockTime(s,x.id)-unlockTime(s,y.id)).map(d=>{
-   const i=d.id,learned=discovered(s,i),lv=Math.min(d.max,Math.floor((s.run.research[i]||0)/50))
+   const i=d.id,learned=discovered(s,i)
    const hint=d.owner>=0?heroes[d.owner].name+' 전용':!canEquipSkill(s.run.pilot,i)?'리프 근접 불가':d.requires>=0?'선행 · '+skills[d.requires].name:d.exclude>=0?'동시 선택 불가 · '+skills[d.exclude].name:''
-   const mode=i>=40?'출격 전용':'자동 훈련 '+lv+'/'+d.max
-   const state=!learned?'출격 '+duration(unlockTime(s,i))+' 더 플레이':s.unseen.includes(i)?'출격 첫 등장 예정':'출격 Lv.3까지'
-   return entry(ability(i+12),d.name,learned?grades[d.rarity]:'잠김',describe(i),state+' · '+mode+(hint?' · '+hint:''),colors[d.rarity])
+   const state=!learned?'전투 '+duration(unlockTime(s,i))+' 더 플레이':s.unseen.includes(i)?'전투 첫 등장 예정':'전투 Lv.3까지'
+   return entry(ability(i+12),d.name,learned?grades[d.rarity]:'잠김',describe(i),state+(hint?' · '+hint:''),colors[d.rarity])
   }),nextSkill(s))
 }
 export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
@@ -87,11 +88,11 @@ export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
  side.innerHTML='<h3>무기 진화</h3><p>무기 Lv.3과 짝 패시브를 모으세요. '+Math.floor(start/60)+'분 '+start%60+'초부터 등장하는 보스의 상자에서 진화해요.</p>'+
   recipes.map(d=>row(kitIcon(d.weapon)+kitIcon(d.passive+6)+kitIcon(d.weapon,true),d.name,
    weapon(d.weapon).name+' + '+passives[d.passive].name,d.desc,d.weapon>=12||canEquipWeapon(s.run.pilot,d.weapon))).join('')+
-  '<h3>스킬 진화 · '+allCombos.length+'종</h3><p>표시된 레벨까지 키우고 짝 스킬을 한 번 배우면 출격 중 바로 진화해요. 자동 전투 조합은 첫 스킬 Lv.5가 필요해요.</p>'+
+  '<h3>스킬 진화 · '+allCombos.length+'종</h3><p>표시된 레벨까지 키우고 짝 스킬을 한 번 배우면 전투 중 바로 진화해요. 진화한 스킬은 이번 전투에서만 유지돼요.</p>'+
   allCombos.map((c,i)=>{
    const owner=skills[c.a].owner
    const ready=discovered(s,c.a)&&discovered(s,c.b)
-   const tag=owner>=0?heroes[owner].name+' 전용 · ':comboRank(i)===2?'출격 전용 · ':''
+   const tag=owner>=0?heroes[owner].name+' 전용 · ':comboRank(i)===2?'전투 전용 · ':''
    return row(ability(c.a+12)+ability(c.b+12),c.name,skills[c.a].name+' Lv.'+comboRank(i)+' + '+skills[c.b].name,
     tag+(ready?'':'미해금 · ')+c.effect,(owner<0||owner===s.run.pilot)&&canEquipSkill(s.run.pilot,c.a)&&canEquipSkill(s.run.pilot,c.b))
   }).join('')

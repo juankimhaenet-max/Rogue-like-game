@@ -1,5 +1,5 @@
 import {effect,volleyPower} from '../domain/skillEffects'
-import {skillGain} from '../meta'
+import {skillGain,balance} from '../meta'
 import {fieldSkills as skills} from '../domain/arsenal'
 
 // Describe the total at the selected skill level, before gear and other buffs.
@@ -34,7 +34,7 @@ export function skillText(id:number,level:number,cap=3){
   case 'curse':return '3초간 적이 받는 피해 +'+percent(effect.curse(n))
   case 'leech':return '적중 시 피해의 '+percent(effect.leech(n))+' 흡수'
   case 'regen':return '초당 체력 '+format(effect.regen(n))+' 회복'
-  case 'shield':return '전용기 충전 시 보호막 +'+effect.shield(n)
+  case 'shield':return '전용기 충전 시 보호막 +'+effect.shield(n)+(cap===3?' · 자동 충전 한도 '+balance.sortie.pulseShield+'%':'')
   case 'phase':return '피격 직후 무적 +'+format(effect.phase(n))+'초'
   case 'revive':return '체력 '+(41+4*(cap===3?2*level-1:level))+'%로 부활 · '+n+'회'
   case 'harvest':return '20마리 처치마다 체력 '+format(n)+' 회복'

@@ -16,7 +16,7 @@ try{
  const tap=q=>p.locator(q).tap()
  const stored=()=>p.evaluate(()=>JSON.parse(localStorage.ag1))
  const wallet=async()=>{const s=await stored();return [s.gold,s.alloy,s.core]}
- const open=async()=>{await p.locator('.open-shop').waitFor();await step(100);await tap('.open-shop')}
+ const open=async()=>{await p.locator('.town-dock button:last-child').waitFor();await step(100);await tap('.town-dock button:last-child')}
  const offer=id=>'[data-offer="'+id+'"]'
  const get=async id=>{
   await tap(offer(id))
@@ -32,7 +32,7 @@ try{
  await tap('[data-cancel]')
  assert.deepEqual(await wallet(),[0,0,0])
  await tap(offer('pass'))
- await p.locator('.town-dock button').nth(2).tap()
+ await p.locator('.lobby-back').tap()
  assert.equal((await stored()).beta.unlocked,false)
  await open()
  await get('starter')

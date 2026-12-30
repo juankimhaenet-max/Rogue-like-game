@@ -16,7 +16,7 @@ s.gold=s.alloy=1000
 const g=m.give(s,0);m.give(s,0);m.give(s,0)
 assert(m.upgrade(s,g,5));g.lock=true;assert.equal(m.bulk(s),0);g.lock=false;s.load[0]=g.uid;assert.equal(m.bulk(s),0);s.load[0]=0
 assert(!m.consume(s,[g,g,g]));assert(m.consume(s,m.materials(s,g)));assert.equal(s.gold,1000);assert.equal(s.alloy,1000);assert.equal(s.bag.length,1)
-for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
+for(const [i,c] of m.craft.entries()){const a=m.initial();a.core=2;a.run.best=10;c.input.forEach(id=>m.give(a,id));assert(m.consume(a,m.parts(a,i),i));assert.equal(a.bag[0].id,c.out)}
 for(let i=0;i<6;i++){const a=m.initial();for(let j=0;j<6;j++)a.load[j]=m.give(a,i+j*6).uid;assert.equal(m.setsOn(a)[i],6)}
 console.log('3-1..3 pass')
 assert.deepEqual(m.heroes.map(h=>h.name),['키온','틴트','리프'])
@@ -37,7 +37,7 @@ for(let i=0;i<m.heroes.length;i++){
  assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
 }
 for(let i=0;i<30;i++){
- const p=m.initial();p.alloy=10;p.gold=50;p.core=1
+ const p=m.initial();p.run.best=270;p.alloy=10;p.gold=50;p.core=1
  assert(m.relic(p,i,'lv'));const before=m.calc(p,0);assert(m.relic(p,i,'equip'));assert.notDeepEqual(m.calc(p,0),before);assert(m.relic(p,i,'rank'))
 }
 for(const [i,c] of m.combos.entries()){
@@ -45,7 +45,7 @@ for(const [i,c] of m.combos.entries()){
  for(const k of [c.a,c.b])if(m.skills[k].requires>=0)b.take(m.skills[k].requires)
  for(let rank=0;rank<5;rank++)b.take(c.a);b.take(c.b);assert(b.evo.has(i),c.name)
 }
-const p=m.initial();m.loot(p,3);p.gold=10000
+const p=m.initial();m.loot(p,3);p.gold=10000;p.runs=1;p.seconds=120
 m.talents.forEach((_,i)=>assert(m.talent(p,i)));m.talent(p,-1);assert.equal(p.gold,10000)
 assert.deepEqual(m.migrate(JSON.stringify(p)),p)
 console.log('3-4..10 model pass')

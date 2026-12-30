@@ -1,0 +1,30 @@
+{
+ "levels":[1,3,6,10,15,20],
+ "weapon":{"cap":30,"damage":1.5,"speedStep":5,"cooldown":2,"salvage":[1,2,4,7,12,24,42,68,100]},
+ "pilots":[
+  [
+   {"name":"강제 종료","art":"enter","text":"키보드를 크게 한 바퀴 휘둘러요.","color":"#ffbd4b","delay":0,"cool":0,"hits":1,"power":0,"area":0},
+   {"name":"더블 탭","art":"twin","text":"가장 가까운 적을 두 번 연속 내려쳐요.","color":"#53f6d9","delay":1.35,"cool":4.1,"hits":2,"power":95,"area":0},
+   {"name":"백스페이스","art":"back","text":"앞줄을 한꺼번에 밀어쳐요. 보스 피해가 50% 늘어요.","color":"#64caff","delay":2.55,"cool":5.9,"hits":1,"power":185,"area":106,"boss":50},
+   {"name":"안전 모드","art":"guard","text":"전기 장벽으로 적을 치고 최대 체력의 7%를 보호막으로 얻어요.","color":"#73ff95","delay":3.65,"cool":8.6,"hits":1,"power":135,"area":118,"guard":7},
+   {"name":"키보드 난타","art":"keys","text":"키캡을 네 번 꽂아 넣어요. 처치하면 다음 적을 노려요.","color":"#ff8b55","delay":4.9,"cool":6.9,"hits":4,"power":90,"area":0},
+   {"name":"시스템 다운","art":"crash","text":"초대형 엔터 키로 적진을 찍어요. 보스 피해가 60% 늘어요.","color":"#ffe365","delay":6,"cool":10.8,"hits":1,"power":450,"area":180,"boss":60}
+  ],
+  [
+   {"name":"페인트 샤워","art":"brush","text":"붓을 휘둘러 부채꼴로 물감을 뿌려요.","color":"#ff9e42","delay":0,"cool":0,"hits":1,"power":0,"area":0},
+   {"name":"세 방울","art":"drops","text":"빠르게 물감 세 방울을 쏴요.","color":"#5ddfff","delay":1.35,"cool":4.4,"hits":3,"power":62,"area":0},
+   {"name":"형광 밑칠","art":"mark","text":"물감을 묻혀 3초간 모든 공격으로 주는 피해를 12% 높여요.","color":"#c1ff64","delay":2.45,"cool":6.5,"hits":1,"power":125,"area":92,"mark":3},
+   {"name":"물감 소나기","art":"rain","text":"앞줄에 물감 비를 세 번 퍼부어요.","color":"#97aaff","delay":3.65,"cool":7.8,"hits":3,"power":80,"area":112},
+   {"name":"보색 폭발","art":"bomb","text":"큰 물감 폭탄을 터뜨려요. 밑칠한 적에게 60% 더 강해요.","color":"#ff74b4","delay":4.45,"cool":6.5,"hits":1,"power":225,"area":130,"paint":60},
+   {"name":"무지개 롤러","art":"prism","text":"일곱 빛깔의 물결이 앞뒤 적을 모두 휩쓸어요.","color":"#ffe566","delay":5.85,"cool":10.8,"hits":3,"power":135,"area":310}
+  ],
+  [
+   {"name":"별빛 앙코르","art":"star","text":"적을 중심으로 별빛 마법진이 두 번 울려요.","color":"#ff8ffc","delay":0,"cool":0,"hits":2,"power":0,"area":0},
+   {"name":"고음 연주","art":"notes","text":"두 음표가 적을 추적해 주위까지 울려요.","color":"#7deaff","delay":1.25,"cool":4.4,"hits":2,"power":88,"area":70},
+   {"name":"베이스 드롭","art":"bass","text":"묵직한 저음으로 주변을 두드려요. 보스에게 40% 더 강해요.","color":"#b78aff","delay":2.55,"cool":5.8,"hits":1,"power":185,"area":142,"boss":40},
+   {"name":"치유의 화음","art":"heart","text":"공명파로 적을 치고 최대 체력의 6%를 회복해요.","color":"#63ffc5","delay":3.8,"cool":9,"hits":1,"power":130,"area":108,"heal":6},
+   {"name":"무한 루프","art":"loop","text":"세 번 반복하는 음파로 적진을 흔들어요.","color":"#ff94b9","delay":4.8,"cool":7,"hits":3,"power":118,"area":125},
+   {"name":"유성 피날레","art":"meteor","text":"별똥별 네 개가 떨어져 넓은 범위를 폭격해요.","color":"#ffda60","delay":6.15,"cool":10.7,"hits":4,"power":134,"area":185}
+  ]
+ ]
+}

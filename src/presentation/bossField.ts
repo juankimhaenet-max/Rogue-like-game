@@ -1,3 +1,4 @@
+import {traceRules,type TraceMark} from '../domain/serverTrace'
 import {bounded,progress,rayAngle,tip,waveRadius,warningAge,type Cast,type Position,type Strike} from '../domain/bossSkills'
 import {palette,skillIcon} from './skillArt'
 import {stamp} from './arena'
@@ -297,5 +298,32 @@ export function bossPainter(add:Add,draw:Draw){
   fill(pin,48,0xffffff,1,icon(chapter))
   fill(delta(pin,a,37),21,white,1,arrow(),a)
  }
- return {ground,actor,front,indicator}
+ function trace(a:TraceMark,t:number){
+  const r=traceRules.radius
+  if(!a.resolved){
+   const u=bounded((t-a.born)/traceRules.wind)
+   field(a,r,0,pi,0,0xe31d55,.16+.17*u,0xffb9be)
+   fill(a,2.048*r,caution,.92,mask(.944,pi))
+   fill(a,2.048*r*(1-u),0xfff4c5,.84,mask(.946,pi))
+   for(let i=0;i<4;i++){
+    const angle=pi/2*i
+    const p=delta(a,angle,r+12)
+    draw(-1,p.x,p.y,42,12,ink,angle,.86)
+    draw(-1,p.x,p.y,37,6,0xff5267,angle)
+   }
+   fill(a,62,ink,1,mask(0,pi))
+   fill(a,59,caution,1,mask(.89,pi))
+   draw(-1,a.x,a.y-6,8,21,white)
+   draw(-1,a.x,a.y+12,8,7,white)
+   return
+  }
+  const u=bounded((t-a.impact)/.38),tone=a.dodged?0x4cffe2:0xff5257
+  fill(a,2.048*r,tone,.44*(1-u),mask(0,pi))
+  fill(a,2.048*r*(.9+.3*u),tone,1-u,mask(.92,pi))
+  if(!reduced.matches){
+   beam(a,-pi/2,860,(1-u)*42,tone,white,1-u)
+   spark(a,r,u,tone)
+  }
+ }
+ return {ground,actor,front,indicator,trace}
 }

@@ -34,12 +34,13 @@ function play(hero,upgrade,n){
  const s=profile(hero,upgrade)
  const g=new m.Game(s.up,()=>{},hero,0,s)
  let lastChoice=0,longestGap=0
+ let minHealth=1
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
  for(let frame=1;frame<=420*60+1&&g.hp>0&&!g.won&&!g.timedOut;frame++){
   let x=Math.cos(orbit*g.t),y=Math.sin(orbit*g.t)
   const r=g.relay
   if(process.env.HOLD){x=y=0}
-  else if(r&&g.t>=r.start-1){
+  else if(!process.env.SKIP_POWER&&r&&g.t>=r.start-1){
    x=r.escape?200:r.x-g.x;y=r.escape?0:r.y-g.y
    if(x*x+y*y<144)x=y=0
   }else if(process.env.ROUTE){
@@ -49,9 +50,13 @@ function play(hero,upgrade,n){
     route.returning?route.center:choice==='A'?route.attack:choice==='S'?route.shield:null))
    if(node){x=node.x-g.x;y=node.y-g.y}
   }
+  if(process.env.DODGE_TRACE&&g.trace.mark&&!g.trace.mark.resolved&&g.t-g.trace.mark.born>.4){
+   const a=g.trace.mark
+   if(Math.hypot(g.x-a.x,g.y-a.y)<168){x=g.x-a.x;y=g.y-a.y}
+  }
   g.tick(1/60,x,y)
   if(g.hp<hp-.01)hits++
-  hp=g.hp
+  hp=g.hp;minHealth=Math.min(minHealth,Math.max(0,g.hp/g.max))
   if(g.t<=300)longestGap=Math.max(longestGap,g.t-lastChoice)
   if(g.choices.length){
    lastChoice=g.t
@@ -72,12 +77,12 @@ function play(hero,upgrade,n){
   if(frame===18000)cleared=1
  }
  assert(Number.isFinite(g.hp))
- return {hero,upgrade,longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
+ return {hero,upgrade,trace:g.trace.fired,dodged:g.trace.avoided,stunned:g.trace.stunned,contacts:g.circuit.contacts,covered:round(g.circuit.absorbed),taken:round(g.circuit.lost),minHealth:round(100*minHealth),longestGap:round(longestGap),seed:42+n,t:round(g.t),won:g.won,cleared,hits,lv:g.lv,kills:g.kills,kills30,kills120,close,maxWave,cuts:g.relayCount,routes:g.power.count,finish:Number(g.power.fired),casts,ttk:g.won?round(g.t-at):null,skills:skills.size}
 }
 if(!process.env.IDLE_ONLY)for(const upgrade of tiers)for(const hero of heroes){
  const runs=Array.from({length:samples},(_,n)=>play(hero,upgrade,n))
  if(process.env.RAW)for(const row of runs)console.log(JSON.stringify(row))
- else console.log(JSON.stringify({hero,upgrade,samples,wins:runs.filter(r=>r.won).length,boss:runs.filter(r=>r.cleared).length,finishes:runs.filter(r=>r.finish).length,...Object.fromEntries(['t','lv','kills','kills30','kills120','maxWave','hits','close','cuts','routes','casts','ttk','skills','longestGap'].map(k=>[k,avg(runs.map(r=>r[k]).filter(n=>n!=null))]))}))
+ else console.log(JSON.stringify({hero,upgrade,samples,wins:runs.filter(r=>r.won).length,boss:runs.filter(r=>r.cleared).length,finishes:runs.filter(r=>r.finish).length,...Object.fromEntries(['t','lv','kills','kills30','kills120','trace','dodged','stunned','contacts','covered','taken','minHealth','maxWave','hits','close','cuts','routes','casts','ttk','skills','longestGap'].map(k=>[k,avg(runs.map(r=>r[k]).filter(n=>n!=null))]))}))
 }
 for(const hero of heroes){
  seed=42

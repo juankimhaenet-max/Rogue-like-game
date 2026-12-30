@@ -34,7 +34,7 @@ try{
  await step(180);await shot('beta-pause')
  await tap('정산 후 종료');await step(150);await shot('beta-collect')
  assert.deepEqual((await read()).unseen,[12])
- await tap('메인 화면')
+ await tap('로비')
  await p.reload()
  await p.locator('.launch').waitFor();await step(100)
  await tab(3);await tap('스킬 도감');await step(120)
@@ -44,7 +44,7 @@ try{
  assert.match(await p.locator('.library-row').filter({hasText:'팝콘탄'}).innerText(),/첫 등장 예정/)
  await filter.selectOption({label:'해금 예정'})
  assert.equal(await p.locator('.library-row').count(),34)
- await tap('복귀 ×')
+ await tap('로비')
  await p.locator('.launch').tap()
 
  const c=await p.context().newCDPSession(p)

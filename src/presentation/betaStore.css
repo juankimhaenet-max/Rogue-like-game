@@ -1,6 +1,3 @@
-main .home[data-dock] .city-run .history-key.open-shop{right:auto;left:max(14.6cqw,50px);color:#ffe253}
-main .home[data-dock] .open-shop svg{width:clamp(30px,9.8cqw,49px);height:auto;filter:drop-shadow(0 2px #130932)}
-main .home .open-shop.available:after{content:'';position:absolute;top:0;right:.65cqw;width:2.5cqw;aspect-ratio:1;background:#ff3056;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1a143d}
 main .beta-store article>nav{display:grid;grid-template-columns:1fr 1fr;gap:1.5cqw}
 main .beta-store .stock{overflow:auto;flex:1;min-height:0;scrollbar-width:none;padding:1cqw 0 4cqw}
 main .beta-store .pack,main .beta-store .pass-step,main .beta-store .checkout{
@@ -11,8 +8,9 @@ main .beta-store .pack{display:grid;grid-template-columns:17.5cqw 1fr 18cqw;alig
 main .beta-store .pack.tier-1{background:linear-gradient(110deg,#075690,#26316b)}
 main .beta-store .pack.tier-2{background:linear-gradient(120deg,#923781,#412570);border-color:#e696f4}
 main .beta-store .pack-art{display:grid;place-items:center;border:2px solid #100729;border-radius:4cqw;aspect-ratio:1;background:radial-gradient(#fff6b3,#ed9c36);box-shadow:inset 0 1cqw #fff4a5,inset 0 -1cqw #db6426;transform:rotate(-5deg)}
-main .beta-store .tier-1 .pack-art{filter:hue-rotate(151deg)}
-main .beta-store .pack-art .keepsake{width:90%;aspect-ratio:1;height:auto;display:block;filter:drop-shadow(0 .6cqw #27133a99)}
+main .beta-store .pack-art.box-1{background:radial-gradient(#5efcff,#2687fb);box-shadow:inset 0 1cqw #a2fffc,inset 0 -1cqw #4137b7;transform:rotate(4deg)}
+main .beta-store .pack-art.box-2{background:radial-gradient(#ffb8f9,#ca52f4);box-shadow:inset 0 1cqw #ffbff1,inset 0 -1cqw #6e338e}
+main .beta-store .pack-art svg{width:96%;aspect-ratio:1;height:auto;display:block;filter:drop-shadow(0 .6cqw #27133a99)}
 main .beta-store .pack>div:nth-child(2){font-size:clamp(10.5px,3cqw,16px);color:#dadeff}
 main .beta-store .pack b{display:block;font-size:clamp(14px,4.45cqw,21px);margin:.7cqw 0;color:white;line-height:1.15}
 main .beta-store .pack small,main .beta-store .pass-step small{color:#ffe464;font-size:3.1cqw}

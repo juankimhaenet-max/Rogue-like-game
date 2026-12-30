@@ -148,7 +148,6 @@ export function animatePilot(root:HTMLElement,f:Encounter,m:LaneMotion){
   path('M0 -16H5L1 -11H4L-2 -5V-10H-4Z','#ff398f',0)
  }
  stamp(4,4,-14,14)
- if(s.run.weapon>=3)stamp(0,-14,0,20)
  c.restore()
  function prop(){
   c.save();c.translate(gx,gy);c.rotate(angle)

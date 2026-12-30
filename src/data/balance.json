@@ -6,7 +6,7 @@
   "attack": 90,
   "pet": 5,
   "maxHP": 290,
-  "sortie": {"cap":3,"levelInterval":10,"passiveInterval":26,"firstPassive":9,"magnetDelay":4},
+  "sortie": {"pulseShield":15,"cap":3,"levelInterval":10,"passiveInterval":26,"firstPassive":9,"magnetDelay":4},
   "gearCaps": [
     5,
     10,

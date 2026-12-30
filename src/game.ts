@@ -1,7 +1,9 @@
+import {ServerTrace} from './domain/serverTrace'
 import {Signature,type Shot} from './domain/signature'
 import {sector} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
+import {chapterIndex,fieldShield} from './domain/progression'
 import {RunPower,routeColors,routing} from './domain/powerRoute'
 import {GuardianBrain,dodgeHint} from './domain/bossSkills'
 import arenas from './data/arenas.json'
@@ -10,7 +12,7 @@ import {weaponKinds} from './domain/traits'
 import {weaponPower,attackInterval} from './domain/weaponStats'
 import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP} from './run'
 import {Circuit} from './combat'
-import {initial,heroes,balance,Profile,colors,gear,mythicRoll,rating} from './meta'
+import {initial,heroes,balance,Profile,colors,gear,mythicGear,rating} from './meta'
 import {nextDiscovery} from './domain/discovery'
 import {items,weaponIds,weapon as tool,isWeapon,skillOffset,fieldSkills,allCombos} from './domain/arsenal'
 import {FieldWeapons} from './domain/fieldWeapons'
@@ -33,7 +35,7 @@ const pick=<T>(a:T[])=>a[Math.floor(rand()*a.length)]
 export class Bot{
  guardian?:GuardianBrain
  erased=false;readyAt=0;pushReady=0;bass=0;paintUntil=0
- direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
+ pigmentUntil=0;direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
  x=0;y=0;hp=0;max=0;hit=0;dash=0;dir=0;flash=0
  constructor(public id:number,public minute:number){}
 }
@@ -78,6 +80,8 @@ export class Game{
  cutUntil=0
  relayCount=0
  readonly mythicDrops:{id:number,uid?:number}[]=[]
+ readonly journeyIndex:number
+ readonly entryShield:number
  readonly powerTarget:ReturnType<typeof targetFor>
  readonly previousCuts:number
  readonly sortieId:string
@@ -90,6 +94,7 @@ export class Game{
  readonly mission:ReturnType<typeof sector>
  readonly arena:typeof arenas[number]
  readonly threat:number
+ readonly trace:ServerTrace
  readonly rewardBonus:number
  get location(){const m=this.mission;return m.difficulty.name+' '+(m.chapter+1)+'-'+m.part+' · '+m.story[0]}
  foeName(id:number){return id===10?this.mission.story[1]:id===9?'정예 '+this.mission.story[1]:E[id].name}
@@ -108,6 +113,8 @@ export class Game{
  rating(profile,hero)
  this.discovery=nextDiscovery(profile)
  this.mission=sector(profile.run)
+ this.journeyIndex=chapterIndex(profile)
+ this.entryShield=campaignMode?0:fieldShield(profile)
  this.powerTarget=campaignMode?null:targetFor(profile.run)
  this.previousCuts=storedCuts(profile.run,this.powerTarget)
  this.sortieIndex=profile.runs+1
@@ -115,9 +122,12 @@ export class Game{
  const m=this.mission
  this.arena=arenas[m.chapter]
  this.stage=Number(!!stage||m.chapter===3)
+ this.trace=new ServerTrace(campaignMode?0:profile.run.difficulty)
  this.threat=(1+profile.run.difficulty*.36)*(1+(m.n-1)*.0034)
  this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
- this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp}
+ this.levels[heroes[hero].weapon]=1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp
+ if(this.entryShield)this.circuit.protect(this.max*this.entryShield/100)
+ }
  get timedOut(){return this.t>=RUN_LIMIT_SECONDS}
  get need(){return Math.ceil(12+this.lv*6+1.3*this.lv**2+1.05*Math.max(0,this.lv-9)**3)}
  get range(){return 1+(this.campaignMode?0:tuning.reach[this.levels[10]])+Math.min(.24,(this.circuit.v.range||0)/100)}
@@ -144,6 +154,7 @@ export class Game{
   this.highlight=undefined
   this.discovery=nextDiscovery(this.circuit.profile,m*WAVE_SECONDS)
   this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
+  this.trace.reset(this.t)
   this.power.route=undefined;this.power.finish=undefined;this.power.noticeUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
   this.event=events.filter(e=>e.minute<m).length;this.target=0;this.enemies=[];this.shots=[];this.drops=[]
@@ -328,6 +339,7 @@ export class Game{
   this.cutSlots|=1<<r.slot
   this.relayCount++;this.gold+=35
   this.power.open(r.slot,this,this.t,r.flip)
+  this.trace.disruptedUntil=0
   this.circuit.heal(this.max*.2)
   const color=parseInt(r.spec.color.slice(1),16)
   this.discharge={x:r.x,y:r.y,born:this.t,color}
@@ -357,6 +369,7 @@ export class Game{
  this.updateRelay(dt)
  this.wave()
  const leader=this.boss
+ if(this.trace.interval&&dt>0)this.trace.update(this,dx*s/dt,dy*s/dt,!!leader||!!this.relay||!!this.power.route||this.t<Math.max(this.cutUntil,this.power.noticeUntil))
  if(this.stage&&this.t>=this.droneShot&&this.t>=45&&!leader){
  const source=this.enemies.find(e=>(e.id===1||e.id===8)&&this.inSight(e))
  if(source){
@@ -409,7 +422,7 @@ export class Game{
  for(let i=this.enemies.length-1;i>=0;i--){
  let e=this.enemies[i];if(e.hp>0)continue
  if(!this.target&&!this.campaignMode){
-  const id=mythicRoll(this.circuit.profile.run.peak,e.id)
+  const id=mythicGear(this.circuit.profile,e.id)
   if(id!==undefined){
    this.mythicDrops.push({id})
    this.ring(e,6,0xff7379,.9);this.sound(1070)
@@ -546,6 +559,7 @@ export class Game{
  if(this.discharge)powerField.flash(this.discharge,this.t)
  if(this.power.route||this.power.finish)powerField.route(this.power,this,this.t)
  // Keep lethal warnings and bosses readable even when all skills overlap.
+ if(this.trace.mark)bossField.trace(this.trace.mark,this.t)
  if(cast)bossField.ground(cast,this.t)
  for(const e of this.enemies)if(e.id>=8&&e!==leader)this.paintEnemy(e)
  if(leader)this.paintEnemy(leader)

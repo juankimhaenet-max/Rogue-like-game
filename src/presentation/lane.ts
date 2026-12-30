@@ -2,7 +2,7 @@ import {laneMotion} from './laneMotion'
 import {paintAttacks,paintDamage,street} from './laneEffects'
 import {animatePilot} from './runner'
 import {encounter,type Encounter} from '../domain/encounter'
-import {heroes,type Profile} from '../meta'
+import type {Profile} from '../meta'
 import {paintEnemies} from './enemyMotion'
 import {laneSkill} from './laneSkill'
 import './lane.css'
@@ -34,11 +34,12 @@ export function paintLane(panel:HTMLElement,s:Profile){
  trails.setTransform(1,0,0,1,0,0)
  trails.clearRect(0,0,trails.canvas.width,trails.canvas.height)
  const burst=panel.querySelector<HTMLElement>('.pilot-skill')!
- const active=!!(f&&!f.retry&&f.g.t-f.g.signature.burstAt<.86)
+ const cast=f?.auto.latest,slot=cast&&f&&cast.at>f.g.signature.burstAt?cast.slot:0
+ const active=!!(f&&!f.retry&&f.g.t-(slot&&cast?cast.at:f.g.signature.burstAt)<.78)
  if(burst.hidden===active)burst.hidden=!active
- if(active&&burst.dataset.hero!==String(s.run.pilot)){
-  burst.dataset.hero=String(s.run.pilot)
-  burst.textContent=heroes[s.run.pilot].skill
+ if(active&&f){
+  const name=f.auto.kit[slot].name
+  if(burst.textContent!==name){burst.dataset.hero=String(f.g.hero);burst.textContent=name;burst.style.setProperty('--fx',f.auto.kit[slot].color)}
  }
  const badge=panel.querySelector<HTMLElement>('.lane-skill')!,skill=f?.technique
  const visible=!!(skill&&f&&f.g.enemies.length&&!f.retry&&f.g.t<=skill.ends)

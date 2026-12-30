@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['game','meta','application/expedition','application/sortie','domain/encounter','domain/outage','presentation/skillText'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['game','meta','application/expedition','application/sortie','domain/encounter','domain/pilotGrowth','domain/outage','presentation/skillText'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
@@ -45,26 +45,26 @@ for(const cleared of [0,4]){
  const hp=g.hp
  m.refreshEquipment(s)
  assert.equal(g.hp,hp)
- s.run.trainingTarget=1
- s.run.research[1]=49
- m.accrue(s,6)
- assert.deepEqual(s.run.skills,[1])
- compareBuild()
- m.accrue(s,300)
- assert.equal(g.circuit.rank[1],2)
+ s.gold=1000;s.alloy=100;s.armory.parts=10
+ const damage=g.weaponScale
+ assert.equal(m.forgeWeapon(s),cleared>=3)
+ m.refreshEquipment(s);compareBuild()
+ assert.equal(g.weaponScale>damage,cleared>=3)
+ for(let i=0;i<2;i++)assert(m.train(s,0,'lv'))
+ m.refreshEquipment(s);compareBuild()
+ m.accrue(s,306)
+ assert.equal(g.circuit.rank[1],0)
  compareBuild()
  const manual=new m.Game(s.up,()=>{},0,0,s)
  assert.equal(manual.circuit.rank[1],0)
- s.run.skills=[]
- m.refreshEquipment(s)
- compareBuild()
+ assert(!('trainingTarget' in s.run))
  g.hp=0;f.retry=2
  s.up[1]++
  m.refreshEquipment(s)
  assert.equal(g.hp,0)
  assert.equal(f.retry,2)
 }
-console.log('PASS · upgrades, equipment, research and retries keep the live encounter intact')
+console.log('PASS · upgrades, equipment, forging and retries keep the live encounter intact')
 
 for(const autoFuse of [false,true]){
  const s=m.initial()

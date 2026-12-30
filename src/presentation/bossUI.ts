@@ -1,9 +1,20 @@
+import {type TraceMark,traceRules} from '../domain/serverTrace'
 import {bossSkills,bounded,type Cast} from '../domain/bossSkills'
 import {rules} from '../domain/campaign'
 import {grid} from '../domain/powerGrid'
 import {guardian} from './guardians'
 import {skillIcon} from './skillArt'
 import './boss.css'
+
+export function traceLabel(a:TraceMark|undefined,t:number){
+ if(!a)return ''
+ const left=Math.max(0,Math.ceil((a.impact-t)*10)/10)
+ const tint=a.dodged?'#43ffee':'#ff4964'
+ const title=a.resolved?(a.dodged?'회피!'+(a.stunned?' · 적 '+a.stunned+'마리 기절':''):'AI 예측탄 발동'):'AI 예측탄 · 붉은 원 밖으로!'
+ return '<div class="cast-label trace-label" style="--tint:'+tint+';--light:#fff5b7">'+
+  '<svg viewBox="0 0 32 32" fill="none" stroke="'+tint+'" stroke-width="3"><circle cx="16" cy="16" r="11"/><path d="M16 0v10m0 12v10M0 16h10m12 0h10"/></svg>'+
+  title+(left?'<small>'+left.toFixed(1)+'초</small><i style="width:'+Math.round(100*(1-left/traceRules.wind))+'%"></i>':'')+'</div>'
+}
 
 export function castLabel(c:Cast|undefined,t:number){
  if(!c)return ''

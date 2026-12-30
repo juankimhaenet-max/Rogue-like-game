@@ -31,7 +31,7 @@ try{
  const start=Date.now()
  await page.getByText('서버 방어망 파괴 성공').waitFor({timeout:140000})
  console.log('30x seconds',(Date.now()-start)/1000)
- await click('메인 화면');await click('공격력')
+ await click('로비');await click('공격력')
  await page.reload();await click('설정');await click('테스트 모드')
  
  await page.getByRole("button",{name:/공격력.*Lv.1/}).waitFor()

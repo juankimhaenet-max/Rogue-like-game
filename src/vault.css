@@ -1,25 +1,76 @@
-.home .lobby-nav{grid-template-columns:repeat(4,1fr);gap:1.2cqw;padding-inline:2cqw}
-.home .lobby-nav button{font-size:max(11px,3.1cqw);position:relative;white-space:nowrap}
-.home .lobby-nav .available:after{content:'!';position:absolute;right:3px;top:-5px;background:#ee415b;border:2px solid #102448;border-radius:50%;width:18px;height:18px}
-.vault article{font-size:max(12px,3.3cqw);line-height:1.45;padding:2.6cqw}
-.vault-title,.record-title,.track{display:flex;align-items:center;gap:2cqw}
-.vault-title button,.record-title button{width:auto;margin:0 0 0 auto;font-size:inherit}
-.vault-title h2{margin:0}
-.track{background:#1f426f;color:white;padding:1cqw 2cqw;border-radius:12px;margin:2cqw 0 1cqw}
-.track small{color:#c5f5ff}
-.vault svg{width:10cqw;display:block;filter:drop-shadow(0 2px #101d3a33)}
-.collection{display:grid;grid-template-columns:repeat(5,1fr);gap:1.2cqw;max-height:clamp(140px,32dvh,340px);overflow:auto;padding:1.5cqw 0;scrollbar-width:thin}
-.collection button{padding:1cqw 0;margin:0;font-size:max(10px,2.85cqw);letter-spacing:-.06em;border-color:var(--tier,#617998);background:linear-gradient(white,#dfedff);box-shadow:0 2px var(--tier,#617998)}
-.collection button.selected{background:#cdff88;border-color:#16284a;box-shadow:inset 0 0 0 2px white,0 2px #16284a}
-.collection svg{margin:auto;width:11cqw}
-.collection small{display:block;font-size:max(10px,2.6cqw);letter-spacing:-.07em}
-.tier1{--tier:#357ac7}.tier2{--tier:#8951d3}.tier3{--tier:#de8520}.tier4{--tier:#e04764}
-.record{padding:2cqw;background:white;border-radius:12px;margin-top:1cqw}
-.record-title{margin-bottom:1cqw}
-.record-title svg{width:13cqw}
-.group{background:#e3f1ff;padding:1cqw;border-radius:7px;margin-block:1cqw}
-.funds{color:#315075}
-.actions{display:grid;grid-template-columns:2fr 1fr;gap:2cqw}
-.vault .actions button{font-size:max(12px,3.3cqw)}
-.record [role=status]{margin-top:6px;color:#244d8e}
-@media(max-height:700px){.collection{max-height:27dvh}}
+body main section.vault.rush-panel[data-dock]>article{font-size:clamp(11px,3.4cqw,17px);line-height:1.24;text-align:left}
+.vault .relic-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 .4cqw .8cqw}
+.vault .relic-deck,.vault .relic-info,.vault .relic-builds{flex:none}
+.vault .relic-deck{background:linear-gradient(130deg,#3d3681,#292458);padding:1.6cqw}
+.relic-slots,.relic-swap,.relic-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw}
+body main .vault.rush-panel[data-dock] :is(.relic-slot,.relic-cell,:where(.relic-info) button,:where(.relic-builds) button){
+ width:100%;margin:0;line-height:1.2;letter-spacing:-.02em;font-size:inherit;border-radius:2.7cqw;
+ min-height:var(--touch);padding:1cqw .2cqw;display:flex;gap:.65cqw;align-items:center;justify-content:center
+}
+body main section.vault.rush-panel[data-dock] .relic-slot{
+ font-size:3.13cqw;background:#221d4d;border:1.5px solid #ab84ff;box-shadow:inset 0 3px #141037
+}
+body main section.vault.rush-panel[data-dock] .relic-slot.empty{border:1.5px dashed #958bdf;color:#9d96ee;font:700 5.2cqw/1 sans-serif}
+body main .vault.rush-panel .relic-slot svg{width:8.8cqw;height:8.8cqw}
+.relic-hint{font-size:3.04cqw;color:#94efff;text-align:center;margin:.95cqw 0 .25cqw}
+.relic-builds{display:grid;grid-template-columns:.82fr 1fr 1.12fr 1.12fr;align-items:center;gap:1.5cqw;text-align:center;color:#ffdf5e}
+.relic-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5cqw;margin:1.4cqw 0 2cqw}
+.relic-group>div,.relic-rec,.relic-heading,.relic-lock,.relic-preview{display:flex;align-items:center;gap:1.5cqw}
+.relic-group>div{grid-column:1/-1;justify-content:space-between;color:#edeaff;letter-spacing:-.03em}
+.relic-group>div small{color:#abaee8;font-size:3cqw}
+body main .vault.rush-panel[data-dock] .relic-cell{
+ display:grid;position:relative;justify-content:stretch;grid-template-columns:10cqw minmax(0,1fr);
+ background:linear-gradient(130deg,#514b9f,#2b285b)!important;border:1.5px solid #7468b6;border-left:1cqw solid var(--tone);
+ gap:.8cqw 1cqw;min-height:15cqw;padding:.95cqw .2cqw 1.4cqw .85cqw;box-shadow:0 2px #0c0a2b,inset 0 -2px #231b55
+}
+body main .vault.rush-panel[data-dock] .relic-cell.current{border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffa938;background:linear-gradient(135deg,#7854a2,#37326d)!important}
+body main .vault.rush-panel .relic-cell>.keepsake{grid-row:1/3;width:10cqw;height:10cqw}
+.relic-cell b,.relic-cell small{font-size:clamp(10px,3.01cqw,15px);line-height:1.02;letter-spacing:-.04em}
+.relic-cell small{align-self:start;color:#ffdc76;font-size:2.82cqw}
+.relic-cell b{align-self:end;word-break:keep-all}
+.relic-cell i{position:absolute;width:auto;height:auto;left:0;top:0;background:#181039ed;border-radius:32%;color:#84ffd4;font:900 3.95cqw/1.1 sans-serif}
+body main .vault.rush-panel .relic-cell i svg{display:block;width:4.5cqw;height:4.5cqw}
+body main .vault.rush-panel[data-dock] .relic-cell.sealed{background:#282553!important}
+.relic-cell.sealed>.keepsake{filter:grayscale(.9) brightness(.5)}
+.relic-cell.sealed :is(b,small){color:#b9bde3}
+.relic-cell.unknown>.keepsake{filter:saturate(.75) brightness(.85)}
+.vault .relic-info{padding:1.8cqw 2cqw 2cqw;background:linear-gradient(130deg,#363775,#232052);position:relative}
+.vault .relic-info em,.relic-rec b{color:#ffe575;font-style:normal}
+.relic-heading>div{display:grid;gap:.4cqw}
+.vault .relic-heading b{font-size:4.1cqw}
+.vault .relic-heading small,.relic-facts,.relic-preview,.relic-duo{font-size:clamp(10px,3.08cqw,16px);line-height:1.28}
+body main .vault.rush-panel .relic-heading>.keepsake{width:11cqw;height:11cqw}
+.relic-facts{margin:.9cqw 0;color:#c9d3ff}
+.relic-duo{margin:.95cqw 0 1.45cqw;padding:1.1cqw 1.8cqw;background:#211b4b;color:#f8dd8a;border-radius:1.7cqw}
+.relic-duo.active{color:#6ff4cd}
+.relic-lock,.relic-notice{justify-content:center;text-align:center;color:#ffeaaa;min-height:var(--touch);font-size:3.2cqw}
+body main .vault.rush-panel .relic-lock svg{width:5cqw;height:5cqw}
+.relic-notice:empty{display:none}
+.relic-notice{position:absolute;bottom:calc(100% + 1.5cqw);left:5%;width:90%;border-radius:2.7cqw;border:1px solid #79eaea;background:#141232f5;padding:2.2cqw;min-height:0;color:#80fceb;pointer-events:none;animation:relic-success 2.2s both}
+@keyframes relic-success{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}
+.relic-actions{grid-template-columns:1fr 1.25fr .95fr}
+.relic-actions:has([data-do=restoreEquip]){grid-template-columns:1fr 1.45fr}
+body main .vault.rush-panel[data-dock] .relic-actions button{flex-direction:column;min-height:12cqw}
+.vault .relic-actions button:only-child{grid-column:1/-1;flex-direction:row!important;gap:3cqw!important}
+body main .vault.rush-panel .relic-actions .pay-row{font-size:3.01cqw;gap:.9cqw;display:flex;color:inherit}
+body main .vault.rush-panel .relic-actions .pay-row svg{width:3.8cqw;height:3.8cqw}
+body main .vault.rush-panel .relic-rec button{max-width:16cqw;margin-left:auto}
+.relic-preview,.relic-swap{margin:1.4cqw 0;justify-content:center}
+body main .vault.rush-panel :is(.relic-preview,.relic-swap) svg{width:8cqw;height:8cqw}
+body main .vault.rush-panel .relic-info .relic-goal{font-size:3cqw;color:#94efff;margin:0 0 1cqw}
+@media(max-aspect-ratio:1/2){body main .vault.rush-panel[data-dock] .relic-cell{min-height:17cqw}}
+@media(min-aspect-ratio:3/5){.vault .relic-deck{padding:1cqw}.vault .relic-info{max-height:39dvh;overflow-y:auto}}
+
+.relic-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw;margin-bottom:1cqw}
+body main .vault.rush-panel .relic-info [data-bulk]{max-width:19cqw;margin-left:auto;color:#ffdf74;flex-shrink:0}
+.relic-none{display:grid;place-items:center;gap:2cqw;height:100%;align-content:center;text-align:center;color:#d6deff;line-height:1.5}
+body main .vault.rush-panel .relic-none button{min-height:var(--touch);width:40%;font-size:3.6cqw;margin:0}
+body main .vault.rush-panel[data-dock] .relic-actions button{min-height:max(46px,12.5cqw)}
+body main .vault.rush-panel[data-dock] .relic-cell{min-height:max(53px,15.7cqw)}
+body main .vault.rush-panel[data-dock] .relic-cell b{font-size:clamp(10px,3.29cqw,17px)}
+body main .vault.rush-panel[data-dock] .relic-cell small{font-size:clamp(10px,2.94cqw,15px)}
+body main .vault.rush-panel[data-dock] .relic-cell.current{outline:2px solid #ffda51;outline-offset:-2px}
+body main .vault.rush-panel[data-dock] .relic-cell.unknown small{color:#90f9ee!important}
+body main .vault.rush-panel[data-dock] .relic-hint{font-size:clamp(10px,3.09cqw,16px)}
+body main .vault.rush-panel .relic-slot b{font-size:clamp(10px,3.1cqw,16px)}
+body main .vault.rush-panel[data-dock] .relic-swap button{flex-direction:column;padding:1.5cqw .3cqw}

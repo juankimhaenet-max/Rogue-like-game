@@ -2,13 +2,16 @@ import {nextSkill} from './presentation/library'
 import {betaStore,storefront} from './presentation/betaStore'
 import {redeem,readyPass} from './application/betaShop'
 import {sector} from './domain/campaign'
-import {bonus,nextTraining,quote,slotted,trainingMax,training} from './domain/training'
+import {bonus,quote,trainingMax,training} from './domain/training'
 import {paintLane} from './presentation/lane'
-import {encounter,refreshEquipment,weaponOf} from './domain/encounter'
+import {canForge,canLevel,unlockedCount} from './domain/pilotGrowth'
+import {homeIcon,moveArt,lockIcon} from './presentation/autoArt'
+import {encounter,refreshEquipment} from './domain/encounter'
 import {nextStep,showStep} from './presentation/nextStep'
 import {encode} from './infrastructure/profileCodec'
 import {city,details,update} from './presentation/story'
 import {clock,updateHud,sortieHeader,weaponChange} from './presentation/sortieHud'
+import {targetName,perCut} from './domain/outage'
 import {launchMessage,cutSummary} from './presentation/powerUI'
 import {settlement} from './presentation/settlement'
 import {guardianBook} from './presentation/bossUI'
@@ -166,7 +169,7 @@ function accountMenu(message=''){
  localStorage.removeItem('neonrush:resume')
  if(loadedSave)home();else entry()
  })))
- show('<small>NEON RUSH</small><h2>계정과 진행도</h2><p></p>',...actions,button('메인 화면',home))
+ show('<small>NEON RUSH</small><h2>계정과 진행도</h2><p></p>',...actions,button('로비',home))
  if(!current.conflict)menu(-1)
  const status=panel.querySelector('p')!
  status.textContent=message||(current.user.email??'Google 계정')+' · '+(current.conflict?'저장 충돌 · 동기화 확인을 선택하세요.':current.waiting||current.pending?'이 기기에 저장됨 · 동기화 대기':'클라우드 연결됨')
@@ -268,11 +271,12 @@ function idle(dt:number,now:number){
  if(lobby)paintLane(panel,save)
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
-  if(lobby){if(message)panel.querySelector('.open-shop')?.classList.toggle('available',readyPass(save));update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()}
+  if(lobby){update(panel,save,now<until?banner:'');syncStrip(tasks);syncTraining()}
   else {syncPage?.(tasks);syncWallet(panel,save)}
   dock.firstElementChild?.classList.toggle('claim',tasks.some(t=>t.ready))
-  dock.children[3]?.classList.toggle('claim',nextTraining(save.run)>=0)
-  dock.lastElementChild?.classList.toggle('claim',readyRelic(save)>=0)
+  dock.children[3]?.classList.toggle('claim',canForge(save)||canLevel(save))
+  dock.children[4]?.classList.toggle('claim',readyRelic(save)>=0)
+  dock.children[5]?.classList.toggle('claim',readyPass(save))
  }
  autosave+=delta
  if(save.next>nextItem||(message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
@@ -282,7 +286,20 @@ import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
 const dock=document.createElement('nav')
 dock.className='town-dock'
 dock.setAttribute('aria-label','게임 메뉴')
-panel.parentElement!.append(dock)
+const toLobby=button(homeIcon+'로비',()=>{
+ document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
+ panel.inert=false
+ home()
+},'lobby-back')
+panel.parentElement!.append(dock,toLobby)
+panel.addEventListener('click',e=>{
+ if((e.target as Element).closest('.wallet-line'))details('wallet',save,persist,home)
+})
+panel.addEventListener('keydown',e=>{
+ if((e.key===' '||e.key==='Enter')&&(e.target as Element).matches('.wallet-line')){
+  e.preventDefault();details('wallet',save,persist,home)
+ }
+})
 import {goals} from './domain/goals'
 import {claimGoals} from './application/claimGoals'
 import {achievements} from './presentation/achievements'
@@ -306,11 +323,8 @@ function openGoals(){
 function openBase(tab:number){
  dress(save)
  syncPage=base(save,hero,i=>{
-  const r=save.run
-  r.primary[r.pilot]=r.weapon
-  r.pilot=hero=i
-  r.weapon=r.primary[i]??-1
- },saveBuild,home,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
+  save.run.pilot=hero=i
+ },saveBuild,start,tab,t=>menu([4,6,7].includes(t)?4:2),openSkills)
 }
 function openShop(){
  syncPage=betaStore(panel,save,id=>{
@@ -324,25 +338,25 @@ function openShop(){
   }
   return reward
  })
- menu(-1)
+ menu(6)
 }
 function openSkills(){syncPage=skillRoom(panel,save,saveBuild,openBase);menu(4)}
-function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)},home);menu(5)}
+function openVault(){syncPage=vault(save,()=>{saveBuild();menu(5)});menu(5)}
 function menu(active:number){
  const lobby=active===3
- const actions=[openGoals,()=>openBase(0),lobby?start:home,openSkills,openVault]
- const names=['업적','장비',lobby?'시작':'전투','스킬','유물']
+ const actions=[openGoals,()=>openBase(0),start,openSkills,openVault,openShop]
+ const names=['업적','장비','전투','스킬','유물','상점']
  panel.dataset.dock=String(active)
  dock.replaceChildren(...names.map((name,index)=>{
   const i=index+1
-  const b=button(railIcon(i,lobby)+'<span>'+name+'</span>',()=>{
+  const b=button((i===6?storefront:railIcon(i,lobby))+'<span>'+name+'</span>',()=>{
    document.querySelectorAll<HTMLDialogElement>('.menu-detail[open]').forEach(d=>d.close())
    panel.inert=false
    actions[index]()
   },i===3?'center-key'+(lobby?' launch':''):'')
-  b.setAttribute('aria-label',['업적','장비',lobby?'시작 · 현재 구역 출격':'전투 대기화면','자동 전투 스킬','유물'][index])
+  b.setAttribute('aria-label',name)
   if(i===active)b.setAttribute('aria-current','page')
-  if((i===1&&goals(save).some(t=>t.ready))||(i===4&&nextTraining(save.run)>=0)||(i===5&&readyRelic(save)>=0))b.classList.add('claim')
+  if((i===1&&goals(save).some(t=>t.ready))||(i===4&&(canForge(save)||canLevel(save)))||(i===5&&readyRelic(save)>=0)||(i===6&&readyPass(save)))b.classList.add('claim')
   return b
  }))
 }
@@ -382,12 +396,11 @@ function home(){
  update(panel,save,performance.now()<until?banner:'')
  const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
- const shop=button(storefront+'상점',openShop,'history-key open-shop')
- shop.setAttribute('aria-label','베타 상점')
- shop.classList.toggle('available',readyPass(save))
- panel.querySelector('.city-run')!.append(guide,shop)
+ const growth=button(lobbyIcon('bolt')+'성장',()=>details('growth',save,persist,home,start),'history-key growth-key')
+ growth.setAttribute('aria-label','성장 안내')
+ panel.querySelector('.city-run')!.append(guide,growth)
  const strip=button('',openSkills,'battle-strip')
- strip.setAttribute('aria-label','자동 전투 편성 열기')
+ strip.setAttribute('aria-label','로비 자동 스킬 보기')
  const next=button('',()=>{
   const action=next.dataset.step
   if(action==='goals')openGoals()
@@ -405,7 +418,7 @@ function home(){
 function toggleTest(){if(!blocked&&autosave>=1)persist();hero=0;testing=!testing;save=read(saveKey());home()}
 function book(page:number){
  const rows=page===0?recipes.map(r=>['<span style="background:'+colors[weapon(r.weapon).rarity]+';color:#15162c!important;text-shadow:none;padding:1px 4px;border-radius:4px">'+grades[weapon(r.weapon).rarity]+'</span> '+items[r.weapon].name,items[r.weapon].desc,items[6+r.passive].name+' → '+r.name,r.desc]):page===1?items.slice(6,12).map(p=>[p.name,p.desc,'최대 Lv.'+p.max,recipes.find(r=>items[6+r.passive]===p)?.name+' 진화 조건']):enemies.slice(0,9).map((e,i)=>[e.name,'HP '+e.hp+'　속도 '+e.speed,['근접 추격','해구에서 부채꼴 사격','근접 절단','중장갑 전위','직선 돌진','접촉 자폭','곡선 추적','후반 포위','엘리트 · 일반 상자'][i],''])
- show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터가 떨어뜨린 패시브 · 최대 Lv.3':'출격 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':kitIcon(page===0?recipes[i].weapon:i+6))+(page===0?kitIcon(recipes[i].weapon,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
+ show('<small>동네 전투 수첩　·　 '+(page===0?'무기 Lv.3과 짝 패시브로 진화하세요.<br>1분 40초부터 등장하는 보스의 상자에서 진화해요.':page===1?'몬스터가 떨어뜨린 패시브 · 최대 Lv.3':'전투 보스는 두 기술을 번갈아 써요.<br>체력이 절반 이하가 되면 폭주해요.')+'</small><h2>전투 도감</h2><nav></nav><div class="entries">'+(page===2?guardianBook(sector(save.run).chapter):'')+rows.map((r,i)=>'<div>'+(page===2?'<img src="'+enemyPortrait(i)+'" alt="">':kitIcon(page===0?recipes[i].weapon:i+6))+(page===0?kitIcon(recipes[i].weapon,true).replace('ability kit-art','evolved-mark kit-art'):'')+'<b>'+r[0]+'</b><br>'+r[1]+'<br><strong>'+r[2]+'</strong><br>'+r[3]+'</div>').join('')+'</div>',button('돌아가기',home))
  panel.className='guide';menu(6)
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
   b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot)
@@ -416,14 +429,14 @@ function syncStrip(tasks=goals(save)){
  const strip=panel.querySelector<HTMLElement>('.battle-strip')
  if(!strip)return
  showStep(panel.querySelector<HTMLButtonElement>('.next-step')!,nextStep(save,tasks,encounter(save)))
- const r=save.run,ids=slotted(r)
- const key=[weaponOf(save),...ids.map(i=>i+'-'+Math.floor(r.research[i]/50))].join('/')
- if(strip.dataset.key===key)return
- strip.dataset.key=key
- strip.innerHTML='<span><b><u></u>자동 전투</b><strong>편성 ›</strong></span><i>'+ability(weaponOf(save))+'</i>'+Array.from({length:3},(_,k)=>{
-  const i=ids[k]
-  return i==null?'<i>＋</i>':'<i>'+ability(i+12)+'<em>'+Math.floor(r.research[i]/50)+'</em></i>'
- }).join('')
+ const h=save.run.pilot,n=unlockedCount(save),lv=save.crew[h].lv,key=[h,n,lv].join('/')
+ if(strip.dataset.key!==key){
+  strip.dataset.key=key
+  strip.innerHTML='<span><b><u></u>대원</b><strong>Lv.'+lv+' ›</strong></span>'+Array.from({length:6},(_,i)=>
+   '<i class="'+(i<n?'':'sealed')+'">'+moveArt(h,i)+(i<n?'':'<u>'+lockIcon+'</u>')+'</i>').join('')
+ }
+ const a=encounter(save)?.auto
+ if(a)strip.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('firing',i<n&&a.g.t-(i?a.last[i]:a.g.signature.burstAt)<.55))
 }
 
 function scrollCue(list:HTMLElement){
@@ -433,12 +446,12 @@ const trainingBounds=new ResizeObserver(items=>items.forEach(item=>scrollCue(ite
 function mountTraining(){
  const list=document.createElement('div')
  list.className='training'
- list.setAttribute('aria-label','자동 전투 강화')
+ list.setAttribute('aria-label','로비 강화')
  list.setAttribute('role','group')
  list.dataset.count='1'
  const modes=document.createElement('div')
  modes.className='training-modes'
- modes.innerHTML='자동 전투 강화<i class="scroll-cue" aria-hidden="true"></i>'
+ modes.innerHTML='로비 강화<i class="scroll-cue" aria-hidden="true"></i>'
  for(const n of [1,10,100]){
   const mode=button('×'+n,()=>{list.dataset.count=String(n);syncTraining()})
   modes.append(mode)
@@ -521,8 +534,19 @@ function finish(g:Game){
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  persist()
  game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
+ const target=g.powerTarget
+ const boost=target&&g.relayCount>g.previousCuts?targetName(target)+' 보스 HP −'+g.relayCount*perCut+'%':''
+ const retry=button('다시 전투',start,boost?'':'primary')
+ const back=button(boost?'로비로 · '+boost:'로비',()=>{
+  if(boost)announce(boost+' 적용 · 보스 격파까지 유지')
+  home()
+ },boost?'primary':'')
+ if(boost){
+  back.setAttribute('aria-label','로비')
+  back.setAttribute('aria-description',boost+' 적용')
+ }
  show(settlement(g,result,opened,goals(save).filter(t=>t.ready).length),
-  button('다시 출격',start,'primary'),button('메인 화면',home))
+  ...(boost?[back,retry]:[retry,back]))
  panel.className='debrief'
  const gear=panel.querySelector<HTMLButtonElement>('[data-result=equipment]')
  const awards=panel.querySelector<HTMLButtonElement>('[data-result=goals]')
@@ -539,7 +563,7 @@ function summary(g:Game){
  const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipeFor(i)!.name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
  const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
- return nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>전용 무기 1개 · 액티브 2개 · 출격 최대 Lv.3</small>'
+ return nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>전용 무기 1개 · 액티브 2개 · 전투 최대 Lv.3</small>'
 }
 function choice(g:Game){
  pauseButton.hidden=true
@@ -728,7 +752,6 @@ import './presentation/dock.css'
 import './presentation/finish.css'
 
 import {skillRoom} from './presentation/skillRoom'
-import './presentation/skillRoom.css'
 
 import './presentation/arcadeLobby.css'
 
@@ -737,3 +760,5 @@ import './presentation/arcadeScreens.css'
 import './presentation/stageMap.css'
 import './presentation/rushMenus.css'
 import './presentation/rushSortie.css'
+import './presentation/skillRoom.css'
+import './presentation/progression.css'
