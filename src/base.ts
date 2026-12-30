@@ -1,7 +1,7 @@
 import {menuHeader,amount} from './presentation/menuHeader'
 import {lobbyIcon} from './presentation/lobbyArt'
 import signatures from './data/signatures.json'
-import {gearLibrary,skillLibrary,evolutionLibrary} from './presentation/library'
+import {gearLibrary,skillLibrary,skillNote,evolutionLibrary} from './presentation/library'
 import weapons from './data/weapons.json'
 import {openDetail} from './presentation/dock'
 import {autoEquip} from './domain/autoEquip'
@@ -64,7 +64,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>vo
   btn(i===0?'장비창':tabs[i],()=>{tab=i;sheet=false;return ''},el('nav'),false,i===tab)
  }
  btn('복귀 ×',()=>{exit();return 'exit'},el('nav'))
- el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.','✓는 출격에서 발견한 스킬입니다.','무기 진화는 출격에서만 가능해요.'][tab])
+ el('.note').textContent=notice||(['','장착·잠금·프리셋 장비는 재료로 사용되지 않습니다.','대원 변경 후에도 장비는 유지됩니다.','',s.runs||s.best?'같은 계열의 앞 특성을 먼저 강화하세요.':'첫 작전을 정산하면 특성에 투자할 수 있습니다.','획득한 장비는 합성 후에도 기록됩니다.',tab===6?skillNote(s):'','무기 진화는 출격에서만 가능해요.'][tab])
  const counts=M.setsOn(s)
  const gearName=(g:M.Gear)=>tone(g.rank,gear[g.id].name)+'　'+grades[g.rank]+' +'+g.lv
  const spareBySlot=new Map<number,number>()

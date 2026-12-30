@@ -47,6 +47,7 @@ main #hud .hud-boss:not([hidden]){
  position:absolute;top:calc(var(--roof) + 15.4cqw);left:36.5%;width:49cqw;margin:0;display:flex;align-items:center;gap:1.4cqw;
  background:#241331ec;border:1px solid #ff7882;box-shadow:0 2px #160823;border-radius:3cqw;padding:1.2cqw 2cqw;font-size:3cqw;color:#fff5ea
 }
+main #hud .hud-boss strong{font:normal max(10.5px,3cqw)/1.1 var(--hud-font);color:#fff5ea;white-space:nowrap}
 main #hud .hud-boss progress{min-width:4cqw;flex:1;height:2.25cqw;margin:0}
 main #hud .cast-label{top:calc(var(--roof) + 23.3cqw)}
 main #hud:has(.hud-power) h3:not(:empty){top:calc(var(--roof) + 25cqw);left:50%;transform:translateX(-50%);max-width:92%;width:max-content;min-width:0;word-break:keep-all;line-height:1.35;padding:1.45cqw 3cqw;border-radius:4cqw;border:1px solid #8c92d9;background:#13103ae6;color:#fff4a8;font-size:3.25cqw}
@@ -225,7 +226,10 @@ main #hud .opener small{display:block;font-size:3.02cqw;color:#ffe276;margin-top
 }
 
 main #hud .hud-items [data-label="무기"]{grid-template-columns:11.9cqw 1fr 12cqw 1fr 1fr 1.4fr}
-main #hud .hud-items [data-label] i{color:#88efff;font-style:normal;font-size:3.05cqw;text-align:center;line-height:1.15}
+main #hud .hud-items [data-label] i{
+ display:block;width:100%;height:auto;margin:0;background:none;color:#88efff;text-align:center;
+ font:normal max(10px,3.05cqw)/1.15 var(--hud-font);white-space:nowrap
+}
 main #hud .hud-items [data-label] i:last-child{color:#ffe36c}
 main .rewards .vector-kit{filter:drop-shadow(0 2px #11092b)}
 body main section.rewards:is(.loot,.skillpick) .pick-title h2{font-size:5.5cqw}

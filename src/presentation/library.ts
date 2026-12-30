@@ -56,18 +56,25 @@ export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
  side.innerHTML='<div class="library-progress">'+progress.map(([label,n,total])=>'<label>'+label+' <b>'+n+'/'+total+'</b><progress value="'+n+'" max="'+total+'"></progress></label>').join('')+
   '</div><details class="library-builds"><summary>대원별 추천 조합</summary>'+heroes.map((h,i)=>'<div><b>'+h.name+'</b>　'+builds[i]+'</div>').join('')+'</details>'
 }
+function pilotSkill(s:Profile,d:typeof skills[number]){
+ return discovered(s,d.id)&&canEquipSkill(s.run.pilot,d.id)&&(d.owner<0||d.owner===s.run.pilot)
+}
+export function skillNote(s:Profile){
+ const pilot=heroes[s.run.pilot].name,total=skills.filter(d=>pilotSkill(s,d)).length
+ return pilot+' 사용 가능 '+total+'종 · '+(progressToNext(s)?'출격 생존 시간으로 추가 해금':'모든 스킬 해금 완료')
+}
 export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string){
  side.hidden=true
  library(list,{label:'스킬 희귀도',options:['전체 등급',...grades.slice(0,5)]},{label:'스킬 발견 상태',options:['전체 스킬','출격 해금','해금 예정','자동 편성 중','사용 가능']},(a,b)=>
   skills.filter(d=>{
    const unlocked=discovered(s,d.id)
    return (!a||d.rarity===a-1)&&[true,unlocked,!unlocked,s.run.skills.includes(d.id),
-    unlocked&&canEquipSkill(s.run.pilot,d.id)&&(d.owner<0||d.owner===s.run.pilot)][b]
+    pilotSkill(s,d)][b]
   }).sort((x,y)=>unlockTime(s,x.id)-unlockTime(s,y.id)).map(d=>{
    const i=d.id,learned=discovered(s,i),lv=Math.min(d.max,Math.floor((s.run.research[i]||0)/50))
    const hint=d.owner>=0?heroes[d.owner].name+' 전용':!canEquipSkill(s.run.pilot,i)?'리프 근접 불가':d.requires>=0?'선행 · '+skills[d.requires].name:d.exclude>=0?'동시 선택 불가 · '+skills[d.exclude].name:''
    const mode=i>=40?'출격 전용':'자동 훈련 '+lv+'/'+d.max
-   const state=learned?'출격 Lv.3까지':'출격 '+duration(unlockTime(s,i))+' 더 플레이'
+   const state=!learned?'출격 '+duration(unlockTime(s,i))+' 더 플레이':s.unseen.includes(i)?'출격 첫 등장 예정':'출격 Lv.3까지'
    return entry(ability(i+12),d.name,learned?grades[d.rarity]:'잠김',describe(i),state+' · '+mode+(hint?' · '+hint:''),colors[d.rarity])
   }),nextSkill(s))
 }

@@ -14,7 +14,7 @@ type Receipt=NonNullable<ReturnType<typeof settleSortie>>
 function nextGoal(g:Game,opened:string[]){
  if(opened.length)return opened.join(' · ')+' 합류! 장비 → 대원에서 선택하세요.'
  if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
- if(g.timedOut)return '보스전 제한은 2분이에요. 공격력과 무기를 강화하세요.'
+ if(g.timedOut)return '보스전 제한은 2분이에요. 장비와 출격 특성을 강화하세요.'
  if(g.hp<=0)return g.t<30?'초록 보석을 모으고 30초를 버티면 장비를 얻어요.':'위험 표시를 피하고 전원을 차단해 체력을 회복하세요.'
  const s=g.circuit.profile
  if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'

@@ -4,7 +4,7 @@ import {icon} from '../lobby'
 import {colors,heroes} from '../meta'
 import {attackInterval,weaponPower} from '../domain/weaponStats'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
-import {weapon,recipeFor} from '../domain/arsenal'
+import {weapon,recipeFor,fieldSkills} from '../domain/arsenal'
 import tuning from '../data/fieldBalance.json'
 import {castLabel} from './bossUI'
 import {cutMeter,cutMission,launchMessage} from './powerUI'
@@ -140,12 +140,13 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const h=g.highlight
  if(h&&h.until>g.t){
   if(line.dataset.skill!==h.name){
-   const evolved=h.second!==undefined
+   const evolved=h.second!==undefined,owner=fieldSkills[h.first].owner
+   const title=owner>=0&&!evolved?heroes[owner].name+' 전용 해금':evolved?'스킬 진화':'스킬 해금'
    line.classList.remove('opener')
    line.dataset.skill=h.name
    line.dataset.type=evolved?'evolve':'unlock'
    line.innerHTML=ability(h.first+12)+(h.second!==undefined?ability(h.second+12):'')+
-    '<em>'+(evolved?'스킬 진화':'스킬 해금')+'</em><b>'+h.name+'</b>'
+    '<em>'+title+'</em><b>'+h.name+'</b>'
   }
   return
  }
