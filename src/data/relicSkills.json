@@ -1,0 +1,10 @@
+{
+ "relicCore":{"threshold":40,"cooldown":24},
+ "relicRecycle":{"cooldown":8},
+ "relicPrism":{"cooldown":4,"radius":114,"targets":5},
+ "relicPen":{"hits":6},
+ "relicScan":{"cooldown":9},
+ "relicEcho":{"hits":5},
+ "relicRestore":{"invincible":2},
+ "relicPlayback":{"duration":3,"cooldown":12}
+}

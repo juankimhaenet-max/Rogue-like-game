@@ -12,7 +12,7 @@ const dropInterval=180
 export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInterval)
 
 export const incomeRate=(s:Profile)=>1+(bonus(2,s.up[2])+(calc(s,s.run.pilot).gold||0))/100
-export const goldPerMinute=(s:Profile)=>Math.floor((2+Math.floor(s.run.best/30))*6*incomeRate(s))
+export const goldPerMinute=(s:Profile)=>Math.floor((2+Math.floor(s.run.best/30))*6*incomeRate(s)+1e-7)
 export function accrue(s:Profile,seconds:number){
  const r=s.run,before=r.seconds,previousLevel=level(r),blue=s.alloy,red=s.core,coins=s.gold
  r.seconds+=seconds
@@ -52,7 +52,7 @@ export function advance(s:Profile,dt:number){
  const mythic=s.next>next?'★ 신화 '+gear[s.bag[s.bag.length-1].id].name+' 자동 잠금':''
  if(cleared){
   const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
-  const gold=Math.floor(bonus/5*incomeRate(s))
+  const gold=Math.floor(bonus/5*incomeRate(s)+1e-7)
   r.xp+=bonus;s.gold+=gold
   if(first&&target.boss)s.core++
   if(first&&r.best===rules.length*4)markPace(s,'chapterFive')

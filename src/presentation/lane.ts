@@ -6,6 +6,7 @@ import {encounter,type Encounter} from '../domain/encounter'
 import type {Profile} from '../meta'
 import {paintEnemies} from './enemyMotion'
 import {laneSkill} from './laneSkill'
+import {showRelicSignal} from './relicSignal'
 import './lane.css'
 
 const reduceScroll=matchMedia('(prefers-reduced-motion: reduce)')
@@ -37,8 +38,9 @@ export function paintLane(panel:HTMLElement,s:Profile){
  const burst=panel.querySelector<HTMLElement>('.pilot-skill')!
  const cast=f?.auto.latest,slot=cast&&f&&cast.at>f.g.signature.burstAt?cast.slot:0
  const active=!!(f&&!f.retry&&f.g.t-(slot&&cast?cast.at:f.g.signature.burstAt)<.78)
- if(burst.hidden===active)burst.hidden=!active
- if(active&&f){
+ const signal=showRelicSignal(burst,f?.retry?undefined:f?.g)
+ if(!signal&&burst.hidden===active)burst.hidden=!active
+ if(!signal&&active&&f){
   const name=f.auto.kit[slot].name
   if(burst.textContent!==name){burst.dataset.hero=String(f.g.hero);burst.innerHTML=moveMark(f.auto.kit[slot].art)+name;burst.style.setProperty('--fx',f.auto.kit[slot].color)}
  }

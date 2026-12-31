@@ -17,7 +17,7 @@ const tests=`
  notifications.test motion.test ranking-ui.test skill-marks.test practice-ui.test
  sortie-boss.test cloud-ui.test flow-ui.test lane-ui.test crew-ui.test
  power-grid.test encounter.test difficulty.test dock.test achievements.test
- gear-gallery.test vault.test trio.test runner.test enemy-motion.test
+ gear-gallery.test vault.test relic-powers.test trio.test runner.test enemy-motion.test
  release-ui.test check3 ui3 touch3 power-ui.test mobile-design.test
  boss-skills.test mode-balance.test discovery.test beta-ui.test power-route.test
  power-route-ui.test pilot-growth.test weekly.test return-ui.test wardrobe.test

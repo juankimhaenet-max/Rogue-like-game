@@ -1,5 +1,5 @@
 import type {Profile} from '../meta'
-import {offers,ticketLimit,unfilled,maxTier} from '../domain/relics'
+import {offers,ticketLimit,unfilled,refund,maxTier} from '../domain/relics'
 import {walletGem} from './lobbyArt'
 import './ticketShop.css'
 
@@ -32,7 +32,7 @@ export function ticketStock(s:Profile){
  return `<div class="ticket-shop">
   <div class="ticket-account"><div>${ticketIcon}<span>유물 티켓 <b>${s.relicTickets}장</b></span></div>
    <button data-to-draw>뽑기 가기 ›</button></div>
-  <p>${!unfilled(s)?'모든 유물이 '+maxTier+'단계예요.':!room?'모든 유물을 완성할 만큼 티켓이 있어요.':'티켓 1장당 유물 1개 · 추가 구매 가능 '+num(room)+'장'}</p>
+  <p>${!room?'티켓 보유 한도에 도달했어요.':!unfilled(s)?'전부 완성 · 뽑기 보상은 레드다이아 '+refund+'개뿐이에요.':'티켓 1장당 1회 뽑기 · 추가 구매 가능 '+num(room)+'장'}</p>
   <div class="exchange-credit"><h3>레드다이아 교환</h3>
    ${room?`<button data-offer="cash-red" aria-label="레드다이아 ${num(s.core)}개 보유 · 0원 충전">${red}${num(s.core)} <b>＋ 충전</b></button>`:
     `<small>${red} ${num(s.core)}개 보유</small>`}
@@ -40,7 +40,7 @@ export function ticketStock(s:Profile){
   ${offers.filter(o=>o.diamonds).map(pack).join('')}
   <h3>0원 구매 <small>레드다이아 소모 없음</small></h3>
   ${offers.filter(o=>!o.diamonds).map(pack).join('')}
-  <p>모든 유물의 남은 수집량까지만 구매할 수 있어요.</p></div>`
+  <p>${maxTier}단계 유물 중복 시 레드다이아 ${refund}개 페이백</p></div>`
 }
 export function ticketDelta(s:Profile,o:TicketPack,confirm:boolean){
  const delta=(name:string,n:number,change:number)=>`<div><span>${name}</span><b>${num(n)} → <strong>${num(n+change)}</strong></b></div>`
@@ -57,6 +57,7 @@ export function ticketCheckout(s:Profile,o:TicketPack,confirm:boolean){
    <div class="ticket-award">${ticketIcon}</div><h3>${title}</h3><b>${o.name}</b>
    ${ticketDelta(s,o,confirm)}
    <small>${cash?'실제 청구와 레드다이아 차감이 없어요.':'보유한 레드다이아만 사용해요.'}</small>
+   ${confirm&&!unfilled(s)?'<small>모든 유물이 완성되어 뽑기 시 레드다이아 '+num(o.tickets*refund)+'개만 받아요.</small>':''}
   </div>
   <div class="order-actions"><div class="total">${total}</div>
    <p>${confirm?'구매한 티켓은 뽑기에서 직접 사용할 수 있어요.':'티켓을 저장했어요. 뽑기에서 바로 사용할 수 있어요.'}</p>

@@ -7,6 +7,7 @@ import {wornPieces} from './gearCatalog'
 import {measure} from './autoEquip'
 import {effect,squadCount} from './skillEffects'
 import {fieldShield} from './progression'
+import {isRelicTrigger} from './relics'
 
 // Use the same permanent build and caps as Circuit. Exclude conditional effects,
 // elapsed-time buffs and all choices the player may make during the sortie.
@@ -36,7 +37,7 @@ export function gearSpecs(s:Profile,h:number){
  const pilot=s.run.pilot===h?s:{...s,run:{...s.run,pilot:h}}
  const power=output(s.run,current.power,pilotRating(pilot)*(1+current.lobby/100))
  const extra=Array.from(new Set([...Object.keys(auto.v),...Object.keys(field.v)]))
-  .filter(k=>!covered.has(k)&&(auto.v[k]||field.v[k]))
+  .filter(k=>!covered.has(k)&&!isRelicTrigger(k)&&(auto.v[k]||field.v[k]))
  const speed=Math.min(35,field.v.speed||0)+(h===1?8:0)
  return {current,boss,pieces,auto,field,extra,power,speed,level:level(s.run),
   entryShield:fieldShield(s),rebirth:multiplier(s.run)}

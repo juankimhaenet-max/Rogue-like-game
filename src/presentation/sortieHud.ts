@@ -1,4 +1,5 @@
 import {fieldHighlights} from './highlights'
+import {showRelicSignal} from './relicSignal'
 import {portrait} from '../render'
 import {guardian} from './guardians'
 import {play,pop} from './motion'
@@ -67,6 +68,7 @@ function mount(hud:HTMLElement,g:Game){
    <div class="hud-supply"></div>
   </div>
   <em class="hud-shield" hidden></em>
+  <div class="hud-relic" hidden></div>
   <div class="hud-clock"><small></small><b></b></div>
   <div class="hud-score"><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><div class="hud-guardian">${guardian(g.mission.chapter,'body')}</div><strong></strong>${lifeBar('보스 체력')}</div>
@@ -143,6 +145,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  meter(health,g.hp,g.max)
  meter(bar('.hud-bars label:last-child progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
  const shield=el('.hud-shield')
+ showRelicSignal(el('.hud-relic'),g)
  shield.hidden=!g.circuit.shield
  if(!shield.hidden)write('.hud-shield','보호막 '+Math.ceil(g.circuit.shield))
  const jam=el('.trace-debuff'),seconds=Math.ceil(g.trace.disruptedUntil-g.t)

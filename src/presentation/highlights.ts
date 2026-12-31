@@ -9,12 +9,13 @@ import {highestClear} from '../domain/identity'
 import {gearArt} from '../gearArt'
 import {kitIcon,ability} from '../ability'
 import {lobbyIcon} from './lobbyArt'
+import {exhibit} from './relicExhibit'
 import {evolvedMark,skillColor} from './skillMarks'
 import {aquaSky,leaf,blossom,honey,rewardMoment,prizePulse} from './celebrations'
 
 type Receipt=NonNullable<ReturnType<typeof settleSortie>>
 type Score=NonNullable<ReturnType<typeof finishWeekly>>
-export function streetHighlights(s:Profile,oldBest:number,previousXP:number,gold:number,red:number,next:number){
+export function streetHighlights(s:Profile,oldBest:number,previousXP:number,gold:number,red:number,next:number,finisher?:number){
  const r=s.run
  // No allocations while waiting for a kill. Replaying a cleared zone isn't a first clear.
  if(next!==s.next){
@@ -31,10 +32,11 @@ export function streetHighlights(s:Profile,oldBest:number,previousXP:number,gold
   const chapter=r.cleared%rules.length===0,boss=r.cleared%bossInterval===0
   const nextTier=r.cleared===endStage?difficulties[r.difficulty+1]?.name:''
   const tag=highestClear(r.best).split(' ').at(-1)
-  const title=nextTier?nextTier+' 해금!':r.cleared===endStage?'AGI 정복!':chapter?r.cleared/rules.length+'장 돌파!':boss?'보스 격파!':tag+' 돌파!'
+  const bossTitle=finisher===undefined?'보스 격파!':'L 유물 · 보스 처형!'
+  const title=nextTier?nextTier+' 해금!':r.cleared===endStage?'AGI 정복!':chapter?r.cleared/rules.length+'장 돌파!':boss?bossTitle:tag+' 돌파!'
   const detail='EXP +'+(r.xp-previousXP)+'  ·  +'+(s.gold-gold)+' G'+(red<s.core?'  ·  레드 +'+(s.core-red):'')
   rewardMoment({area:'street',key:chapter?'chapter':boss?'boss':'zone',title,detail,
-   size:chapter?2:boss?1:0,art:lobbyIcon(boss?'cup':'map'),tone:boss?honey:aquaSky})
+   size:chapter?2:boss?1:0,art:finisher!==undefined?exhibit(finisher):lobbyIcon(boss?'cup':'map'),tone:boss?honey:aquaSky})
   prizePulse(document.querySelector('.wallet-gold'),190)
   if(boss)prizePulse(document.querySelector('.wallet-red'),260)
  }else if(lvlUp){
@@ -74,7 +76,10 @@ export function fieldHighlights(hud:HTMLElement,g:Game){
   rewardMoment({area:'fight',key:'cut',size:done?2:1,title:done?'전원 완전 차단!':'전원 차단 '+g.relayCount+'/'+cutLimit,
    tone:done?honey:aquaSky,art:lobbyIcon('switch'),detail:!g.weekly?'다음 스킬 선택지 +1':'차단 점수 획득'})
  }else if(g.bossKills>last.boss){
-  rewardMoment({area:'fight',key:'boss',size:1,title:'보스 격파!',detail:'보물상자를 챙기세요'})
+  const lastHit=g.circuit.relics.latest
+  const finish=lastHit?.stat==='relicEncore'&&g.t-lastHit.at<.5
+  rewardMoment({area:'fight',key:'boss',size:1,title:finish?'L 유물 · 보스 처형!':'보스 격파!',
+   art:finish?exhibit(lastHit.id):undefined,detail:'보물상자를 챙기세요'})
  }else if(h&&h.until>g.t&&h.combo===undefined&&h.first!==last.unlocked){
   last.unlocked=h.first
   rewardMoment({area:'fight',key:'skill',size:0,title:'새 스킬 해금',detail:fieldSkills[h.first].name,art:ability(12+h.first),tone:skillColor(h.first)})

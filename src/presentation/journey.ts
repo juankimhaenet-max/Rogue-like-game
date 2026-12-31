@@ -1,4 +1,5 @@
 import {crewGates} from '../domain/crewAccess'
+import {refund} from '../domain/relics'
 import {chapterTask,fieldShield,gates,itemPool,canInvest,routeHint,stageGoal} from '../domain/progression'
 import {upcoming} from '../domain/pilotGrowth'
 import {duration,progressToNext} from '../domain/discovery'
@@ -35,5 +36,5 @@ export function journeyGuide(s:Profile){
  return supportBrief(s)+
   '<p class="journey-hint">전투에서 쓰러져도 한 판 최고 차단 기록은 남아요. 챕터 지원은 같은 난이도와 같은 장에서 계속 적용돼요.</p>'+
   '<h3>다음 해금</h3>'+rows.join('')+(rows.length?'':'<p>기본 성장 기능을 모두 해금했어요!</p>')+
-  '<p class="journey-hint">유물 12종은 뽑기에서 모아요. 상점에서 전용 티켓을 구매하면 한 장에 한 번 뽑을 수 있어요.<br>다음 단계 숫자만큼 더 모으면 단계가 올라요. 6단계부터 빨간 별로 바뀌고 10단계(누적 55개)에서 완성돼요. 모든 효과는 로비와 전투에 자동 적용돼요.</p>'
+  '<p class="journey-hint">유물은 S · SR · SSR · L 등급에 각각 3종이 있어요. 등급은 고정이고 별이 늘면 효과가 강해져요. 진열장에서 유물을 눌러 발동 조건을 확인하세요.<br>티켓 1장으로 1회 뽑아요. 다음 단계 숫자만큼 더 모으면 단계가 올라요. 6단계부터 빨간 별로 바뀌고 10단계(누적 55개)부터는 중복 한 개당 레드다이아 '+refund+'개를 받아요. 로비와 전투에 자동 적용돼요.</p>'
 }

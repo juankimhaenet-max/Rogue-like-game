@@ -11,7 +11,7 @@ import {nextSkill,evolutionLibrary,gearLibrary,skillLibrary,skillNote} from './p
 import {betaStore,storefront,type Visit} from './presentation/betaStore'
 import {lobbyDots} from './presentation/actionDots'
 import {claimable,redeem} from './application/betaShop'
-import {sector} from './domain/campaign'
+import {bossInterval,sector} from './domain/campaign'
 import {bonus,recommendedTraining,trainingMax,training,trainingPlan} from './domain/training'
 import {lobbyTraining} from './presentation/lobbyTraining'
 import './presentation/lobbyTraining.css'
@@ -363,13 +363,16 @@ function idle(dt:number,now:number){
  const delta=ticks/60
  elapsedIdle=Math.max(0,elapsedIdle-delta)
  const oldBest=save.run.best,oldXP=save.run.xp,oldGold=save.gold,oldRed=save.core
+ // The simulation releases a cleared encounter before the award is drawn.
+ const boss=lobby&&(save.run.cleared+1)%bossInterval===0?encounter(save):undefined
  const oldCount=save.characters.length,nextItem=save.next,message=advance(save,delta)
+ const finisher=boss?.g.circuit.relics.executions&&save.run.cleared===boss.stage.n?boss.g.circuit.relics.latest?.id:undefined
  const pilot=joinedPilot(save,oldCount)
  if(pilot>0)arrivals.set(save,{pilot,until:0})
  if(lobby&&pilot>0)showRecruit()
- else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem)
+ else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem,finisher)
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
- announce(message)
+ announce(finisher!==undefined?'L 유물 · 보스 처형!　'+message:message)
  if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)

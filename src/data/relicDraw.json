@@ -1,6 +1,13 @@
 {
  "requirements":[1,2,3,4,5,6,7,8,9,10],
  "batch":10,
+ "refund":100,
+ "grades":[
+  {"code":"S","chance":50,"color":"#69ebc1"},
+  {"code":"SR","chance":30,"color":"#6ac5ff","maxPower":100},
+  {"code":"SSR","chance":15,"color":"#d7a1ff","maxPower":150},
+  {"code":"L","chance":5,"color":"#ffce56","maxPower":200}
+ ],
  "offers":[
   {"id":"ticket-red-10","name":"유물 티켓 10장","tickets":10,"diamonds":2000,"legacyDiamonds":27,"won":0},
   {"id":"ticket-red-1","name":"유물 티켓 1장","tickets":1,"diamonds":200,"legacyDiamonds":3,"won":0},

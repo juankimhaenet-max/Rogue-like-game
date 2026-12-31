@@ -1,0 +1,142 @@
+/* Grade is permanent. The star track shows the separate, copy-based level. */
+body main #hud .hud-relic:not([hidden]),body main .home .city-run .pilot-skill[data-proc]:not([hidden]){
+ display:flex;gap:.95cqw;align-items:center;white-space:nowrap;pointer-events:none;
+ color:#f6faff;font-size:clamp(11px,3.1cqw,16px);line-height:1.1;padding:.6cqw 2cqw .6cqw 1cqw;
+ border-radius:1.65cqw 4cqw 4cqw 1.65cqw;border:1px solid var(--fx);
+ background:linear-gradient(104deg,color-mix(in srgb,var(--fx) 22%,#141537),#09142dec 73%);
+ box-shadow:inset 2px 0 var(--fx),0 2px #070e24;text-shadow:0 1px #070e24
+}
+body main #hud .hud-relic:not([hidden]){position:absolute;right:2%;top:var(--hud-gap)}
+body main #hud:has(.hud-boss:not([hidden])) .hud-relic:not([hidden]){top:calc(var(--hud-gap) + 15cqw)}
+body main :is(#hud,.city-run) [data-proc] .relic-art{width:clamp(19px,5.6cqw,29px);height:auto;margin:0;border:none}
+body main :is(#hud,.city-run) [data-proc] b{font:900 .9em Arial,sans-serif;color:var(--fx)}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-rush-motion=quiet]) body main #hud .hud-relic:not([hidden]){animation:relic-light .2s ease-out}
+}
+@keyframes relic-light{from{transform:translateX(10px);opacity:.4}}
+body :is(.archive-room,.archive-dialog,.spec-line) .relic-grade{
+ display:inline-grid;place-items:center;flex:none;width:auto;min-width:1.8em;box-sizing:border-box;
+ height:1.52em;line-height:1;padding:0 .34em;vertical-align:middle;margin:0;white-space:nowrap;
+ background:linear-gradient(116deg,#ffffff54 8%,transparent 9% 58%,#ffffff2b 59% 67%,transparent 68%),
+  linear-gradient(#ffffffa0,transparent 49%,#0c244920 50%),var(--tone);
+ color:#0b1b30;border:1px solid color-mix(in srgb,var(--tone) 75%,white);border-radius:.46em;
+ font:900 clamp(10px,2.85cqw,13px)/1 Arial,sans-serif;letter-spacing:-.045em;
+ box-shadow:0 0 0 1px #061024,0 2px 3px #02051777;text-shadow:0 1px #ffffff54
+}
+body :is(.archive-room,.archive-dialog,.spec-line) .relic-grade[data-rarity=L]{
+ background:linear-gradient(125deg,transparent 20%,#ffe6a4 21% 33%,transparent 34%),
+  linear-gradient(#fff4b0,#ffcc40 52%,#ff9b1a);color:#532000;border-color:#ffed99
+}
+body main section.archive-room .display-piece>.relic-grade{
+ position:absolute;left:4%;top:4%;z-index:3;pointer-events:none
+}
+body main section.archive-room article .display-piece[data-rarity]{
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 35%,#14223c),inset 0 8px 14px #060e20;
+ background:radial-gradient(ellipse 70% 53% at 50% 46%,color-mix(in srgb,var(--tone) 23%,transparent),transparent),
+  linear-gradient(#061125 0%,#0e1e35 67%,#091328)
+}
+body main section.archive-room article .display-piece[data-rarity=L]{
+ background:radial-gradient(ellipse 62% 53% at 50% 43%,#d6893447,transparent),linear-gradient(#261c34,#332339 68%,#170f22)
+}
+body main section.archive-room article .display-piece[data-rarity=SSR]{
+ background:radial-gradient(ellipse 70% 55% at 50% 48%,#a463ff47,transparent),linear-gradient(#171730,#262047 68%,#0f1833)
+}
+body main .archive-room.rush-panel article .display-piece[data-rarity]:after{
+ border-top-color:var(--tone);background:linear-gradient(color-mix(in srgb,var(--tone) 50%,#2a3b5a) 45%,#14223b 46%);
+ box-shadow:0 -1px #111a2b,0 -2px 9px color-mix(in srgb,var(--tone) 27%,transparent)
+}
+.display-piece[data-rarity] .glass-case:before{
+ background:radial-gradient(ellipse,color-mix(in srgb,var(--tone) 40%,white),color-mix(in srgb,var(--tone) 34%,#14233a) 50%,
+  #13162b 58%,var(--tone) 64%,#080b1f 71%);box-shadow:0 3px #05091c,0 -4px 14px color-mix(in srgb,var(--tone) 28%,transparent);
+ filter:none
+}
+.display-piece[data-rarity] .glass-case:after{
+ background:var(--tone);box-shadow:0 3px 12px var(--tone)
+}
+.display-piece[data-rarity]:not([data-state=missing]) .relic-art{
+ filter:drop-shadow(0 2px 1px #020514) drop-shadow(0 0 5px color-mix(in srgb,var(--tone) 33%,transparent))
+}
+body main .archive-room.rush-panel article .display-piece[data-rarity] .nameplate .plate-effect{color:var(--tone)}
+.display-piece[data-state=missing] .nameplate .plate-effect{opacity:.8}
+body .archive-dialog .specimen .relic-grade,body main .one-prize .relic-grade{
+ position:absolute;top:0;left:2%;font-size:clamp(14px,4.65cqw,22px)
+}
+:is(.one-prize,.specimen) .relic-podium:before{background:radial-gradient(ellipse,transparent 42%,var(--tone) 58%,#071226 64%,var(--tone) 68%,#131b31 70%)}
+body dialog.archive-dialog .specimen-bonus,body dialog.archive-dialog .specimen>small{color:var(--tone)}
+body dialog.archive-dialog .specimen .relic-rule,body main .one-prize .prize-hint{
+ max-width:96%;margin:8px auto 0;padding:9px 10px;border-radius:9px;background:#061329c7;color:#dfefff;
+ font-size:clamp(12px,3.4cqw,15px);line-height:1.48;word-break:keep-all;text-align:left
+}
+.archive-dialog .relic-lore{border-top:1px solid #334969;padding-top:10px;color:#abc4df}
+body dialog.archive-dialog .collection-item .relic-grade,body .spec-line .relic-grade{
+ font-size:.85em;height:auto;margin-right:.36em;min-width:1.35em;padding:.08em .24em;vertical-align:.05em;
+ background:none;color:var(--tone);border:none;box-shadow:inset 0 0 0 1px var(--tone);border-radius:3px;text-shadow:none
+}
+body .collection-line .collection-item{gap:1.25cqw}
+body .collection-line .collection-item b{font-size:.94em;letter-spacing:-.064em}
+body .collection-line .copy-gauge{--fill:var(--tone)}
+body .collection-line[data-state=max] .copy-gauge{--fill:#ffcf65}
+@media(max-height:640px),(min-aspect-ratio:3/4){
+ body main .archive-room .showcase{grid-auto-flow:column}
+ body main section.archive-room .display-piece>.relic-grade{font-size:clamp(8.8px,2.44cqw,11.5px);left:3%;top:3%;height:1.42em;min-width:1.45em;padding:0 .22em}
+ body main .archive-room .display-piece[data-rarity=SSR] .glass-case .relic-art{bottom:-1%}
+}
+@media(max-width:344px){
+ body .collection-line .collection-item .relic-art{width:min(7.5cqw,4.4dvh)}
+ body .collection-line .collection-item b{font-size:10px}
+}
+.relic-rates{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;min-height:38px;
+ flex:none;padding:1cqw 0;border-radius:2.3cqw;background:#101d38;border:1px solid #3b5171
+}
+body main .relic-rates>span{
+ display:flex;align-items:center;justify-content:center;gap:1.1cqw;color:#eef5ff;
+ font-size:clamp(12px,3.35cqw,17px);font-variant-numeric:tabular-nums
+}
+.relic-rates>span+span{border-left:1px solid #34466a}
+.chance-head{display:flex;gap:2cqw;align-items:center;padding:2.1cqw 2.5cqw;border-radius:8px;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 20%,#051737),#10203b);color:var(--tone);margin-top:2cqw}
+body dialog .chance-head b{font-size:13px;flex:1;color:inherit}
+body dialog .chance-head strong{font-size:15px;color:inherit}
+body main .archive-room.rush-panel[data-dock] article .prize-grid button[data-rarity]{
+ border-color:color-mix(in srgb,var(--tone) 68%,#11213b);
+ background:radial-gradient(ellipse at left 82%,color-mix(in srgb,var(--tone) 26%,#122038),#0c182f 75%)
+}
+body main .prize-grid .prize-art{
+ display:flex;align-items:center;flex-direction:column;gap:1.1cqw;width:auto;flex:none
+}
+body main .prize-grid .prize-art .relic-grade{font-size:clamp(9px,2.55cqw,12px)}
+body main .prize-grid [data-grade=refund] :is(em,small){color:#ff8db2}
+body :is(.archive-room,.archive-dialog) .relic-rebate{
+ display:inline-flex;align-items:center;gap:.22em;color:#ff91b5;vertical-align:middle;white-space:nowrap;font-weight:700
+}
+body :is(.archive-room,.archive-dialog) .relic-rebate .crimson-gem{width:1.1em;height:1.1em;margin:0}
+body .prize-report .draw-totals{font-size:clamp(11px,3.18cqw,16px)}
+body main .one-prize .prize-hint{margin:0 auto auto}
+body main .one-prize:has(.prize-hint) p{margin-bottom:0}
+body dialog.archive-dialog .draw-record .relic-grade{font-size:.84em;vertical-align:.08em;margin-right:.28em}
+body dialog.archive-dialog .draw-record>span{display:inline-flex;width:50%;font-size:clamp(10.5px,3.08cqw,14px);gap:.65cqw;letter-spacing:-.055em}
+body dialog.archive-dialog .draw-record>span>span>small{display:block;color:#ff91b5;font-size:.95em}
+body dialog.archive-dialog .draw-record .relic-art{width:7.2cqw}
+@media(max-height:720px){
+ body main .prize-grid{grid-auto-rows:minmax(60px,1fr);gap:1cqw}
+ body main .prize-grid button>div{gap:.34cqw}
+ body main .prize-grid .prize-art{gap:.55cqw}
+ body main .prize-grid .prize-art .relic-art{width:min(11.7cqw,6.7dvh)}
+}
+@media(max-height:570px){
+ body main .draw-room .vault-poster{min-height:98px}
+ body main .draw-room .relic-rates{min-height:30px}
+ body main .prize-report{gap:1.1cqw}
+ body main .one-prize .relic-art{width:min(31cqw,17dvh)}
+}
+@media(max-height:560px){
+ body main .prize-report .prize-title{padding-block:0}
+ body main .prize-grid{grid-auto-rows:minmax(44px,1fr);gap:3px}
+ body main .archive-room.rush-panel[data-dock] article .prize-grid button[data-rarity]{gap:1.1cqw;padding:1px 2px}
+ body main .prize-grid .prize-art .relic-art{width:min(9.4cqw,5.7dvh)}
+ body main .prize-grid .prize-art{gap:0}
+ body main .prize-grid button>div{display:grid;grid-template-columns:auto auto;gap:1px 1.3cqw;align-items:center;line-height:1.05}
+ body main .prize-grid button>div :is(b,em){grid-column:1/-1;text-align:left;line-height:1.12}
+ body main .prize-grid button>div .relic-stars{grid-area:1/2;font-size:9px}
+}

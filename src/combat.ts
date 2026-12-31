@@ -4,12 +4,14 @@ import {bonus} from './domain/training'
 import {autoPeriod} from './domain/pilotGrowth'
 import {damageFactor,canUse,type AttackKind} from './domain/traits'
 import {multiplier} from './domain/campaign'
+import {RelicPowers} from './domain/relicPowers'
 import type {Game,Bot} from './game'
 import {Build,Profile,fieldPower,balance as cap} from './meta'
 import {draw} from './render'
 type P={x:number,y:number}
 const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r
 export class Circuit extends Build{
+ readonly relics:RelicPowers
  cooldownReady=0;recoveryReady=0;propagation=4;skillGlowAt=0;attackGlow=0;shield=0;spent=0;pulse=0;timer=0;shots=0;fast=0;combo=0;quota=0;regen=0;guard=0
  fog:(P&{end:number})[]=[]
  incoming=1
@@ -21,6 +23,7 @@ export class Circuit extends Build{
  backupReady=0;probeReady=0;iceReady=0;ghostReady=0
  constructor(p:Profile,h:number,public g:Game){
   super(p,h,g.campaignMode?5:cap.sortie.cap)
+  this.relics=new RelicPowers(g,(e,n)=>this.deal(e,n))
   this.equipmentPower=g.campaignMode?0:fieldPower(p)
  }
  private deal(e:Bot,n:number){
@@ -31,6 +34,7 @@ export class Circuit extends Build{
    (1+this.equipmentPower/100)*(boss?1+((this.v.hunter||0)+(this.v.boss||0))/100:1)*(e.id>=9?1+this.g.power.boost/100:1)
   if(e.id===10&&this.g.finalRules)n*=(1+this.g.finalRules.percent/100)*(1+this.g.counterBonus/100)
   e.hp-=n*factor*(this.g.campaignMode&&e.pigmentUntil>this.g.t?1.12:1)
+  if(boss&&n>0&&this.v.relicEncore)this.relics.finish(e,this.v.relicEncore)
   if(!boss&&this.v.execute&&e.hp>0&&e.hp<=e.max*this.v.execute/100){e.hp=0;e.erased=true}
  }
  get c(){return this.profile.crew[this.hero]}
@@ -55,7 +59,8 @@ export class Circuit extends Build{
  hurt(n:number){
  const g=this.g,v=this.v
  if(g.god||g.inv>0||g.random()*100<Math.min(cap.evade,v.evade||0))return
- const dmg=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
+ const raw=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
+ const dmg=this.relics.mitigate(v,raw)
  const absorb=Math.min(this.shield,dmg)
  this.contacts++;this.absorbed+=absorb;this.lost+=Math.min(g.hp,dmg-absorb)
  this.shield-=absorb;g.hp-=dmg-absorb
@@ -67,6 +72,7 @@ export class Circuit extends Build{
  if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee')
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12*v.barrier)}
  if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('자동 복원 · 다시 일어났어요')}
+ if(g.hp<=0)this.relics.restore(v)
  return true
  }
  flash(a:P,b:P,c:number){
@@ -100,8 +106,9 @@ export class Circuit extends Build{
  if(!canUse(this.hero,kind))return
  const factor=damageFactor(this.hero,kind)
  if(e.hp<=0||!this.g.canHit(e))return
- const g=this.g,v=this.v,t=g.t,z=this.evo,crit=g.random()*100<Math.min(cap.crit,v.crit||0),element=1+Math.min(1,(v.element||0)/100)
- if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)
+ const g=this.g,v=this.v,t=g.t,z=this.evo,pen=this.relics.pen(v,e)
+ const crit=g.random()*100<Math.min(cap.crit,v.crit||0)||pen>0,element=1+Math.min(1,(v.element||0)/100)
+ if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)+pen/100
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
  if(e.cold>t&&v.shatter)d*=1+.18*v.shatter
@@ -112,6 +119,7 @@ export class Circuit extends Build{
   if(z.has(form.eject))this.blast(e,74,27,0xca93ff)
  }
  e.direct=true;this.deal(e,factor*d);e.flash=t+.06
+ if(v.relicPlayback||v.relicEcho||v.relicPrism)this.relics.strike(v,e,factor*d)
  if(e.id>=8&&z.has(form.probe)&&t>=this.probeReady){
   this.probeReady=t+2;this.deal(e,80)
   this.flash({x:e.x+18,y:e.y-112},e,0xca93ff);g.ring(e,3,0xffdc48)
@@ -156,6 +164,7 @@ export class Circuit extends Build{
  }
  death(e:Bot){
  const g=this.g,v=this.v,z=this.evo
+ if(v.relicRecycle)this.relics.recycle(v)
  if(e.erased&&z.has(form.shred)){this.blast(e,84,16,0x62ff8d,2);g.ring(e,3,0x6df466)}
  if(e.direct&&this.propagation>=1){
  if(e.burn>g.t||e.venom>g.t||e.curse>g.t)this.propagation--

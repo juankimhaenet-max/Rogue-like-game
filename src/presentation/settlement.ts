@@ -44,6 +44,8 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
  const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'전투 정산'
  const defense=g.circuit.contacts?'<small class="defense-tally">피격 '+g.circuit.contacts+'회 · 보호막 흡수 '+Math.round(g.circuit.absorbed)+' · 체력 피해 '+Math.round(g.circuit.lost)+'</small>':''
  const trace=g.trace.fired?'<small class="defense-tally">예측탄 회피 '+g.trace.avoided+'/'+g.trace.fired+' · 적 '+g.trace.stunned+'마리 기절</small>':''
+ const {restored,executions}=g.circuit.relics
+ const relics=restored||executions?'<small class="defense-tally">L 유물'+(restored?' · 부활 1회':'')+(executions?' · 정예·보스 처형 '+executions+'회':'')+'</small>':''
  const level=a.before===a.after?'Lv.'+a.after:'Lv.'+a.before+' → '+a.after
  const {swap}=compareItems(g.circuit.profile,g.hero)
  const pieces=a.gear.map(v=>'<div class="tiny-gear">'+gearTile(v,swap(v))+'</div>').join('')
@@ -56,6 +58,6 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
   (result.bestTime?'<b class="result-unlock">챕터 최단 격파 · '+(result.bestTime.ms/1000).toFixed(2)+'초 · 평균 +'+Number(result.bestTime.average.toFixed(1))+'</b>':'')+
   bossDebrief(g)+cutSummary(g)+debriefPin(g)+lootLinks(a.report)+(progress?'<div class="discovery">'+progress+'</div>':'')+
   (a.special.length?'<div class="rare-find">★ 자동 잠금 · '+a.special.join(' · ')+'</div>':'')+
-  '<div class="result-goal">'+nextGoal(g)+defense+trace+'</div></div>'+
+  '<div class="result-goal">'+nextGoal(g)+relics+defense+trace+'</div></div>'+
   (equipment||awards||pass?'<div class="result-links">'+equipment+awards+pass+'</div>':'')
 }

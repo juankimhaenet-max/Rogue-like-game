@@ -1,23 +1,24 @@
 import relics from './data/relics.json'
 import type {Profile} from './meta'
-import {effectText,levelOf,maxCopies,totalOwned} from './domain/relics'
-import {exhibit,inspectRelic,stars,collectionStatus} from './presentation/relicExhibit'
+import {byGrade,effectText,levelOf,maxCopies,totalOwned} from './domain/relics'
+import {exhibit,inspectRelic,stars,collectionStatus,gradeStyle,gradeBadge} from './presentation/relicExhibit'
 import {ticketIcon} from './presentation/relicTickets'
 import {menuHeader} from './presentation/menuHeader'
 export {drawRoom} from './presentation/relicDrawRoom'
 import './vault.css'
+import './presentation/relicGrades.css'
 
 export function vault(panel:HTMLElement,s:Profile,draw:()=>void){
  panel.hidden=false
  panel.className='vault archive-room rush-panel'
  const collected=totalOwned(s)
- const pieces=relics.map(({id,name,short,color})=>{
+ const pieces=byGrade.map(({id,name,short,grade})=>{
   const copies=s.vault[id].copies,level=levelOf(copies)
   const state=level?(copies===maxCopies?'max':'owned'):'missing'
   const effect=level?effectText(id,level):relics[id].label
-  return `<button type="button" class="display-piece" data-relic="${id}" data-state="${state}"
-   aria-label="${name} ${level?level+'단계':'미보유'} · ${effect}" style="--tint:${color}">
-   <span class="glass-case">${exhibit(id)}</span>
+  return `<button type="button" class="display-piece" data-relic="${id}" data-rarity="${grade}" data-state="${state}"
+   aria-label="${grade} 등급 ${name} ${level?level+'단계':'미보유'} · ${effect}" style="${gradeStyle(id)}">
+   <span class="glass-case">${exhibit(id)}</span>${gradeBadge(id)}
    <span class="nameplate"><b>${short}</b>${level?stars(level):'<small>미보유</small>'}
     <span class="plate-effect">${effect}</span></span>
   </button>`

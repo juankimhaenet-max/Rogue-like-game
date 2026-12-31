@@ -11,7 +11,7 @@ export type InterruptedRun={
 }
 export function snapshot(g:Game):InterruptedRun{
  return {id:g.sortieId,index:g.sortieIndex,t:g.t,hero:g.hero,kills:g.kills,elite:g.elite,boss:g.bossKills,
-  gold:Math.floor(g.gold*(1+g.rewardBonus+(g.circuit.v.gold||0)/100)),
+  gold:Math.floor(g.gold*(1+g.rewardBonus+(g.circuit.v.gold||0)/100)+1e-7),
   presented:[...g.circuit.presented],learned:g.circuit.rank.flatMap((n,i)=>n?[i]:[]),
   first:g.mythicDrops.filter(d=>d.first).map(d=>d.id),
   secured:g.mythicDrops.flatMap(d=>d.uid===undefined?[]:[d.uid])}

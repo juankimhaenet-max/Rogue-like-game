@@ -38,11 +38,11 @@ for(let i=0;i<m.heroes.length;i++){
  while(m.train(p,i,'lv')){}while(m.train(p,i,'star')){}
  assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
 }
-for(const {id,stat,step} of m.relics){
+for(const {id,stat,start} of m.relics){
  const p=m.initial(),before=m.calc(p,0)[stat]??0
  p.vault[id].copies=1
- assert.equal(m.calc(p,0)[stat],before+step)
- assert.equal(m.calc(p,0,'sortie')[stat],before+step)
+ assert.equal(m.calc(p,0)[stat],before+start)
+ assert.equal(m.calc(p,0,'sortie')[stat],before+start)
 }
 for(const [i,c] of m.combos.entries()){
  const b=new m.Build(m.initial(),0)

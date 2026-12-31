@@ -558,7 +558,7 @@ export class Game{
  for(let i=this.fx.length-1;i>=0;i--){let p=this.fx[i];p.life-=dt;if(p.life<=0)this.fx.splice(i,1);else if(p.w===8){p.x+=Math.cos(p.a)*140*dt;p.y+=Math.sin(p.a)*140*dt}}
  }
  attack(dt:number,first:Bot,fire=true){
- const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+(this.campaignMode?bonus(0,this.upgrades[0]||0)/100:tuning.power[this.levels[6]]),cool=Math.max(.38,(1-(this.campaignMode?0:tuning.cooldown[this.levels[7]]))*(this.hero===2?.85:1)*(1-this.circuit.haste/100))/(1+bonus(3,this.upgrades[3]||0)/100)
+ const v=this.circuit.v;let l=this.levels.map(n=>this.powerRank(n)),mult=this.circuit.attack/100+(this.hero===0?1.1:1)+(this.campaignMode?bonus(0,this.upgrades[0]||0)/100:tuning.power[this.levels[6]]),cool=Math.max(.38,(1-(this.campaignMode?0:tuning.cooldown[this.levels[7]]))*(this.hero===2?.85:1)*(1-this.circuit.haste/100))*this.circuit.relics.attackPeriod/(1+bonus(3,this.upgrades[3]||0)/100)
  const damage=(i:number)=>(this.manual
   ?fieldPowerFor(i,this.levels[i],this.weaponScale,v.pierce||0)
   :weaponPower(i,l[i],this.weaponScale,v.pierce||0))*mult

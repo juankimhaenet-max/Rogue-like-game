@@ -90,7 +90,7 @@ for(let i=0;i<50;i++){
  assert.equal(p.run.outage,null)
  assert.equal(m.encounter(p).g.circuit.incoming,.85)
  assert.equal(run(p).entryShield,10)
- assert.equal(m.eligible(p).length,12)
+ assert.equal(m.byGrade.length,12)
  assert.equal(m.totalOwned(p),0)
 }
 for(const route of ['idle','manual']){
@@ -120,7 +120,7 @@ for(const route of ['idle','manual']){
  if(route==='idle')ready.run.best=300
  else ready.seconds=3600
  assert.equal(m.totalOwned(reload(ready)),0)
- assert.equal(m.eligible(ready).length,12)
+ assert.equal(m.byGrade.length,12)
  assert(!m.drawRelics(ready,1,()=>true))
 }
 {
@@ -184,8 +184,8 @@ for(const route of ['idle','manual']){
  assert.equal(m.encode(s),before)
  const prizes=m.drawRelics(s,10,()=>true,()=>.999)
  assert.equal(prizes.at(-1).level,4)
- assert.equal(run(s).circuit.v.boss,m.statGain(11,4))
- assert.equal(m.calc(s,0).boss,m.statGain(11,4))
+ assert.equal(run(s).circuit.v.relicEncore,m.statGain(11,4))
+ assert.equal(m.calc(s,0).relicEncore,m.statGain(11,4))
  assert.equal(reload(s).vault[11].copies,10)
 }
 // Prediction is fixed before impact. Escape stuns ordinary enemies only.

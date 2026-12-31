@@ -1,5 +1,6 @@
-import {effectText,levelOf} from '../domain/relics'
-import {heroes,gear,sets,slots,grades,colors,statNames,relics,pieceDamage,type Profile} from '../meta'
+import {byGrade,effectText,levelOf} from '../domain/relics'
+import {gradeBadge} from './relicExhibit'
+import {heroes,gear,sets,slots,grades,colors,statNames,pieceDamage,type Profile} from '../meta'
 import {bossGearBonus,difficulties} from '../domain/campaign'
 import {chapterTask,gates} from '../domain/progression'
 import {gearSpecs} from '../domain/gearSpecs'
@@ -76,7 +77,10 @@ export function showGearSpecs(s:Profile,h:number,fromLobby=false){
   const unit=k==='pulseInterval'?'초':k==='overLimit'||name.endsWith('%')?'%':''
   return [extraLabels[k]||name.replace(/%$/,''),...([a,f].map(({v})=>v[k]?num(v[k])+unit:'—'))]
  })
- const effects=s.vault.map((v,id)=>v.copies?pair(relics[id].name+' · '+levelOf(v.copies)+'단계',effectText(id,levelOf(v.copies))):'').join('')
+ const effects=byGrade.map(({id,short})=>{
+  const level=levelOf(s.vault[id].copies)
+  return level?pair(gradeBadge(id)+short+' · '+level+'단계',effectText(id,level)):''
+ }).join('')
  const skills=autoKits[h].slice(0,unlockedCount(s,h)).map((move,i)=>pair(move.name,num(autoPeriod(s,h,i))+'초')).join('')
  const trainingRows=trainingOrder.map(i=>pair(training[i].name+' Lv.'+s.up[i],plus(bonus(i,s.up[i]),training[i].unit))).join('')
  const route=routeSpecs(s.run)
