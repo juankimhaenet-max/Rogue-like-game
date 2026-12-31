@@ -4,7 +4,7 @@ import {looks} from '../domain/identity'
 import {displayLook,startPreview} from './fitting'
 import {avatar} from './playerCard'
 import type {Profile} from '../meta'
-import {products,progress,passSteps,readyPass,rewardFor,claimable,itemFor,passPreview,sum,type BetaReward} from '../application/betaShop'
+import {cashPack,products,progress,passSteps,readyPass,rewardFor,claimable,itemFor,passPreview,sum,type BetaReward} from '../application/betaShop'
 import {attachReport,menuHeader,payout} from './menuHeader'
 import {packArt} from './storeArt'
 import {lobbyIcon} from './lobbyArt'
@@ -12,7 +12,8 @@ import {destination,enough,fundsText,need,purse,trainingGoal,withReward,type Fun
 import {trainingMax} from '../domain/training'
 import {packImpact,goalLink,passLink,walletChange} from './storeGuide'
 import {ticketOffer} from '../domain/relics'
-import {ticketStock,ticketCheckout,ticketSlip} from './relicTickets'
+import {ticketStock,ticketCheckout,ticketSlip,ticketDelta} from './relicTickets'
+import {currencyStock,cashCheckout,cashDelta} from './currencyStore'
 import './betaStore.css'
 import './shopGuide.css'
 
@@ -34,11 +35,11 @@ function tracks(s:Profile){
 }
 function receiptHistory(s:Profile){
  const history=s.beta.history
- const cards=history.map(({id,at})=>{
+ const cards=history.map(({id,at,paidRed})=>{
   const item=itemFor(id)!
   const date=new Date(at).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
   const ticket=ticketOffer(id)
-  if(ticket)return ticketSlip(ticket,date)
+  if(ticket)return ticketSlip(ticket,date,paidRed)
   const cosmetic=looks.findIndex(l=>l.id===id)
   return `<div class="shop-slip"><div><b>${item.name}</b><small>${date}</small></div>${cosmetic>=0?avatar(s,cosmetic,cosmetic+1):value(item)}<strong>${id.startsWith('track-')?'수령':'0원'}</strong></div>`
  }).join('')
@@ -52,8 +53,8 @@ function passValue(s:Profile){
  <div>전체 보상${value(preview.total)}</div>
  <small>즉시 지급분은 제외했어요. 달성한 구간은 직접 수령해요.</small></div>`
 }
-export type Visit={tab?:'shop'|'looks'|'pass'|'tickets',goal?:Goal,frame?:number,report?:()=>void}
-type Navigation=Visit&{draw:()=>void,back:(g:Goal)=>void,editor:()=>void}
+export type Visit={tab?:'shop'|'looks'|'pass'|'tickets'|'currency',offer?:string,goal?:Goal,frame?:number,report?:()=>void}
+type Navigation=Visit&{draw:()=>void,back:(g:Goal)=>void,editor:()=>void,wallet:()=>void,exit:()=>void}
 export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaReward|undefined,wear:(h:number,mode:'toggle'|'both')=>boolean,visit:Navigation){
  const {tab:initial='shop',goal:g,back,frame}=visit
  const lobbyGoal=()=>{
@@ -61,7 +62,8 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
   return i<0?undefined:trainingGoal(s,i,1)
  }
  let receipt:Funds|undefined
- let tab:string=initial,position=0,day='',last='',review='',completed:BetaReward|undefined
+ let tab:string=initial,position=0,day='',last='',review=cashPack(visit.offer??'')?.id??'',completed:BetaReward|undefined
+ let direct=!!review
  let h=frame&&frame<4?frame-1:s.run.pilot,on=true
  panel.className='rush-panel beta-store'
  panel.hidden=false
@@ -82,6 +84,8 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
  }
 
  function checkout(order:BetaReward,confirm:boolean){
+  const cash=cashPack(order.id)
+  if(cash)return cashCheckout(cash,confirm,confirm?purse(s):receipt!,direct)
   const ticket=ticketOffer(order.id)
   if(ticket)return ticketCheckout(s,ticket,confirm)
   const extra=looks.findIndex(l=>l.id===order.id),pass=order.id==='pass'
@@ -119,10 +123,10 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
    return (g?packs+passLink(s)+look:passLink(s)+look+packs)+notice
   }
   const returnLink=g?goalLink(s,g):frame?'<button class="back-editor" data-editor>‹ 프로필 편집으로 돌아가기</button>':''
-  const tabs=[['shop','상품'],['tickets','티켓'],['looks','꾸미기'],['pass','러시 패스'],['history','내역']]
+  const tabs=[['shop','상품'],['currency','재화'],['tickets','티켓'],['looks','꾸미기'],['pass','러시 패스'],['history','내역']]
   const content=order?checkout(order,!!review):
-   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-label="${label}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${label}</button>`).join('')+'</nav>'+returnLink+
-   '<div class="stock">'+(tab==='tickets'?ticketStock(s):tab==='pass'?passPage():tab==='looks'?displayLook(s,h,on):tab==='history'?receiptHistory(s):shop())+'</div>'
+   '<nav>'+tabs.map(([k,label])=>`<button data-tab="${k}" aria-label="${label}" aria-pressed="${tab===k}" class="${tab===k?'selected':''}">${k==='pass'?'<span class="pass-prefix">러시 </span>패스':label}</button>`).join('')+'</nav>'+returnLink+
+   '<div class="stock">'+(tab==='currency'?currencyStock(s):tab==='tickets'?ticketStock(s):tab==='pass'?passPage():tab==='looks'?displayLook(s,h,on):tab==='history'?receiptHistory(s):shop())+'</div>'
   panel.innerHTML='<article>'+menuHeader('shop','베타 상점','베타 무료 · 실결제 0원',s)+(message?'<div role="status">'+message+'</div>':'')+content+'</article>'
   if(!order){
    attachReport(panel,visit.report)
@@ -131,12 +135,21 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
   }
   const stock=panel.querySelector<HTMLElement>('.stock')
   if(stock)stock.scrollTop=position
+  // A header shortcut inside the store keeps the tab, goal and scroll position.
+  panel.querySelector<HTMLElement>('.wallet-line')!.onclick=e=>{
+   const id=(e.target as Element).closest<HTMLElement>('[data-recharge]')?.dataset.recharge
+   if(!id||!cashPack(id))return
+   e.stopPropagation()
+   if(stock)position=stock.scrollTop
+   review=id;completed=undefined;render()
+  }
   const canvas=panel.querySelector<HTMLCanvasElement>('.look-demo')
   if(canvas)startPreview(canvas,s,h,on)
   panel.querySelectorAll<HTMLButtonElement>('button:not(.back-report)').forEach(b=>b.onclick=()=>{
    if(!b.isConnected||b.disabled)return
    const {tab:next,offer,claimBeta,look}=b.dataset
    if(stock)position=stock.scrollTop
+   if(b.hasAttribute('data-wallet')){visit.wallet();return}
    if(b.hasAttribute('data-to-draw')){visit.draw();return}
    if(b.hasAttribute('data-editor')){visit.editor();return}
    if(b.hasAttribute('data-use')||b.hasAttribute('data-go-back')){
@@ -145,13 +158,14 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
     return
    }
    if(b.hasAttribute('data-show-pass')){tab='pass';position=0}
-   if(next){tab=next;position=0}
+   if(next){tab=next;position=0;direct=false;review='';completed=undefined}
    if(look!==undefined){h=Number(look);on=true}
    if(b.hasAttribute('data-try'))on=!on
    if(offer)review=offer
    if(b.hasAttribute('data-cancel')){
     if(completed?.id==='pass'){tab='pass';position=0}
     review='';completed=undefined
+    if(direct){direct=false;render();visit.exit();return}
    }
    if(b.matches('[data-effects],[data-style],[data-apply-now]')){
     const mode=b.hasAttribute('data-effects')?'toggle':'both'
@@ -166,10 +180,10 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
     receipt=purse(s)
     const paid=buy(claimBeta||review)
     review=''
-    if(!paid){render('보상 상태와 저장 공간을 확인해 주세요.');return}
+    if(!paid){direct=false;render('지급되지 않았어요. 보유량과 저장 공간을 확인해 주세요.');return}
     if(claimBeta)render(paid.name+' · '+fundsText(paid)+' 수령')
     else{completed=paid;render()}
-    if(!ticketOffer(paid.id))showGain(claimBeta?'보상 수령!':'베타 보상 획득!')
+    if(!ticketOffer(paid.id))showGain(claimBeta?'보상 수령!':cashPack(paid.id)?paid.name+' 충전 완료!':'베타 보상 획득!')
     return
    }
    render()
@@ -179,9 +193,20 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
  return ()=>{
   // Idle rewards can arrive while a confirmation is open. Keep the amount
   // accurate without replacing a confirmation button under the player's thumb.
-  if(review&&ticketOffer(review))return
   if(review&&last!==state()){
    last=state()
+   const ticket=ticketOffer(review)
+   if(ticket){
+    const delta=panel.querySelector('.ticket-delta')
+    if(delta)delta.outerHTML=ticketDelta(s,ticket,true)
+    return
+   }
+   const cash=cashPack(review)
+   if(cash){
+    const delta=panel.querySelector('.cash-delta')
+    if(delta)delta.outerHTML=cashDelta(cash,purse(s))
+    return
+   }
    const order=itemFor(review)
    if(!order||!panel.querySelector('.order-change'))return
    const money=purse(s)

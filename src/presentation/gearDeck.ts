@@ -9,9 +9,9 @@ export function stockCard(s:Profile){
   const label=slots[i]+' 스크롤 '+n.toLocaleString('ko-KR')+'장'
   return `<div class="stock-scroll" title="${label}" aria-label="${label}" data-stock="${i}" data-empty="${!n}">${scrollMark(i)}<b>${n>=1000?short.format(n):n}</b></div>`
  }).join('')
- return `<div class="gear-stock wallet-line" role="button" aria-label="재화 상세" tabindex="0" aria-haspopup="dialog">
-  <div class="stock-heading">부위 스크롤 <i aria-hidden="true">›</i></div>
+ return `<div class="gear-stock wallet-line" role="group" aria-label="스크롤 및 보유 재화">
+  <div class="stock-heading" role="button" tabindex="0" aria-label="재화 상세" aria-haspopup="dialog">부위 스크롤 <i aria-hidden="true">›</i></div>
   <div class="stock-ledger">${slips}</div>
-  <div class="stock-wallet pay-row" data-balances>${payout(s.gold,s.alloy,s.core,0,true)}</div>
+  <div class="stock-wallet pay-row" data-balances>${payout(s.gold,s.alloy,s.core,0,'wallet')}</div>
  </div>`
 }

@@ -137,7 +137,7 @@ for(const route of ['idle','manual']){
 {
  const s=story(14);s.run.xp=1000
  const field=run(s).circuit.v,auto=m.calc(s,0)
- s.core=3
+ s.core=200
  assert(m.redeem(s,'ticket-red-1'))
  assert.equal(s.core,0)
  assert.equal(s.relicTickets,1)

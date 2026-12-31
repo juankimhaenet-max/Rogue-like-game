@@ -26,9 +26,17 @@ body main>section.gear-screen.rush-panel[data-dock] .bag-tools button,
 body main>section.rush-panel[data-dock] .bag-action{min-height:var(--touch)}
 body main>section.rush-panel[data-dock] .gear-funds{color:#9bfff4!important;background:linear-gradient(#315783,#26366f)!important}
 body main>section.rush-panel[data-dock] .gear-bar button{margin:0}
-body main>section.rush-panel[data-dock] .wallet-line:after{
- content:'';position:absolute;inset:0;height:max(44px,100%)
+body main .wallet-line [data-recharge]{position:relative;cursor:pointer;touch-action:manipulation}
+body main section.rush-panel[data-dock] .menu-art .wallet-line.pay-row >span[data-recharge]{
+ min-height:var(--touch,44px);background:none;box-shadow:none;border-color:transparent;isolation:isolate
 }
+body main .menu-art .wallet-line [data-recharge]::before{
+ content:'';position:absolute;inset-inline:-1px;top:50%;transform:translateY(-50%);z-index:-1;
+ height:clamp(26px,7.4cqw,38px);box-sizing:border-box;border-radius:99px;
+ background:#06162bf2;border:1px solid #335474;box-shadow:inset 0 2px #020e21,0 1px #6086a34d
+}
+body main [data-recharge]:focus-visible,.gear-stock .stock-heading:focus-visible{outline:2px solid #8dffe7;outline-offset:1px}
+body main [data-recharge]:active{filter:brightness(1.42)}
 body dialog.gear-studio.menu-detail[open] button[data-close]{min-height:42px;min-width:42px}
 body main>section:is(.debrief,.intermission) article:has(>.sortie-report){
  display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:auto minmax(0,1fr);
@@ -121,6 +129,22 @@ body main section.home[data-dock] .lobby-top b[role]:after,
 body main section.home[data-dock] .lobby-top button[aria-label="설정"]:after{content:none}
 body main section.home[data-dock] .lobby-top b[class][role]{padding-block:0 10px}
 body main section.home[data-dock] .lobby-top b[role] svg{top:calc(50% - 5px)}
+body main section.home[data-dock] .lobby-top b[role][data-recharge]::after,
+body main section.rush-panel[data-dock] .menu-art .wallet-line [data-recharge]::after,
+body main .gear-deck .stock-wallet [data-recharge]::after{
+ content:"";position:absolute;inset:auto;top:calc(50% + 1.25cqw);left:1.7cqw;transform:none;
+ width:clamp(10px,3.25cqw,16px);height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none;
+ background:linear-gradient(#04243a,#04243a) center/61% 16% no-repeat,
+  linear-gradient(#04243a,#04243a) center/16% 61% no-repeat,linear-gradient(#a8ffdd,#36e7be);
+ box-shadow:0 0 0 1px #031120,0 1px 2px #0007
+}
+body main section.home[data-dock] .lobby-top b[role][data-recharge]::after{top:calc(50% + 1.25cqw - 5px)}
+body main .gear-deck .stock-wallet [data-recharge]::after{
+ width:9px;left:clamp(12px,15cqw,18px);top:calc(50% + 1px)
+}
+body main .bag-expanded .gear-deck .stock-wallet [data-recharge]::after{
+ left:calc(50% + 2px);top:calc(50% - 8px)
+}
 
 body main .city-run .away-rewards{
  position:absolute;left:1.5cqw;right:1.5cqw;top:clamp(54px,16cqw,88px);z-index:12;

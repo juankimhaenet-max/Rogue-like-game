@@ -9,7 +9,7 @@ import {lobbyIcon} from './lobbyArt'
 import {payout} from './menuHeader'
 import './wallet.css'
 
-type Way='goals'|'pass'|'battle'|'shop'|'gear'
+type Way='goals'|'pass'|'battle'|'shop'|'gear'|'currency'
 const route=(id:Way,icon:string,title:string,subtitle:string)=>
  `<button data-way="${id}">${icon}<span>${title}<small>${subtitle}</small></span><b aria-hidden="true">›</b></button>`
 
@@ -35,6 +35,7 @@ export function wallet(s:Profile,g:Goal|undefined,go:(way:Way)=>void){
    <div class="fund-ledger">${rows}${g?'':'<div><span>무기 부품<small>장비 분해로 획득 · 고유 무기 강화</small></span><strong>'+s.armory.parts.toLocaleString('ko-KR')+'</strong></div>'}</div>
    ${g?'':'<div class="scroll-summary" aria-label="부위 스크롤">'+scrollSummary(s.smith.scrolls)+'</div>'}
    <div class="fund-links">
+   ${missing&&!enough(missing)?route('currency',lobbyIcon('coins'),'재화 충전','골드 · 다이아 · 레드다이아 0원 구매'):''}
    ${route('goals',lobbyIcon('cup'),ready.length?'업적 보상 '+ready.length+'개 확인':'업적 보러 가기',ready.length?money(sum(ready)):'일일 임무와 누적 목표 달성')}
    ${prizes.length?route('pass',lobbyIcon('bag'),'러시 패스 '+prizes.length+'개 확인',money(sum(prizes.map(id=>itemFor(id)!)))):''}
    ${route('battle',lobbyIcon('cross'),'전투 시작','생존과 보스 처치로 보상 획득')}

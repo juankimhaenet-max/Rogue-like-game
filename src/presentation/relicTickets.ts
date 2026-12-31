@@ -1,5 +1,5 @@
 import type {Profile} from '../meta'
-import {offers,ticketLimit,unfilled,batch,maxTier} from '../domain/relics'
+import {offers,ticketLimit,unfilled,maxTier} from '../domain/relics'
 import {walletGem} from './lobbyArt'
 import './ticketShop.css'
 
@@ -15,43 +15,48 @@ export const ticketIcon=`<svg aria-hidden="true" viewBox="0 0 94 64" class="reli
  <path stroke="#fff8cc" stroke-width="2" d="M73 25v14m4-11v8"/>
  </g></svg>`
 const red=`<i class="crimson-gem" aria-hidden="true">${walletGem}</i>`
-const won=(n:number)=>n.toLocaleString('ko-KR')+'원'
+const num=(n:number)=>n.toLocaleString('ko-KR')
 export type TicketPack=typeof offers[number]
 export function ticketStock(s:Profile){
  const room=ticketLimit(s)
  const pack=(o:TicketPack)=>{
-  const cash=!!o.won,limit=room<o.tickets,lack=o.diamonds-s.core
-  const disabled=limit||lack>0
-  const action=limit?'수량 한도':cash?'0원 체험':lack>0?lack+'개 부족':'교환'
-  const price=cash?won(o.won):'레드다이아 '+o.diamonds+'개'
+  const cash=!o.diamonds,limit=room<o.tickets,lack=o.diamonds-s.core
+  const action=limit?'수량 한도':cash?'0원 구매':lack>0?num(lack)+'개 부족':'교환'
+  const price=cash?'베타 무료':'레드다이아 '+num(o.diamonds)+'개'
   return `<div class="ticket-offer" data-kind="${cash?'cash':'exchange'}">
    <div class="pass-stack">${o.tickets>1?ticketIcon:''}${ticketIcon}</div>
-   <div><b>${o.name}</b><small>${cash?'표시가 '+price:red+price}</small></div>
-   <button data-offer="${o.id}" aria-label="${o.name} ${price} ${action}" ${disabled?'disabled':''}>${action}</button>
+   <div><b>${o.name}</b><small>${cash?'현금 상품 · 0원':red+price}</small></div>
+   <button data-offer="${o.id}" aria-label="${o.name} ${price} ${action}" ${limit||lack>0?'disabled':''}>${action}</button>
   </div>`
  }
  return `<div class="ticket-shop">
-  <div class="ticket-account"><div>${ticketIcon}<span>보유 티켓 <b>${s.relicTickets}장</b></span></div>
+  <div class="ticket-account"><div>${ticketIcon}<span>유물 티켓 <b>${s.relicTickets}장</b></span></div>
    <button data-to-draw>뽑기 가기 ›</button></div>
-  <p>${!unfilled(s)?'모든 유물이 '+maxTier+'단계예요.':!room?'모든 유물을 완성할 만큼 티켓이 있어요.':'1장으로 유물 1개 획득 · 추가 구매 가능 '+room+'장'}</p>
-  <h3>레드다이아 교환 <small>${red} 보유 ${s.core.toLocaleString('ko-KR')}개</small></h3>
+  <p>${!unfilled(s)?'모든 유물이 '+maxTier+'단계예요.':!room?'모든 유물을 완성할 만큼 티켓이 있어요.':'티켓 1장당 유물 1개 · 추가 구매 가능 '+num(room)+'장'}</p>
+  <div class="exchange-credit"><h3>레드다이아 교환</h3>
+   ${room?`<button data-offer="cash-red" aria-label="레드다이아 ${num(s.core)}개 보유 · 0원 충전">${red}${num(s.core)} <b>＋ 충전</b></button>`:
+    `<small>${red} ${num(s.core)}개 보유</small>`}
+  </div>
   ${offers.filter(o=>o.diamonds).map(pack).join('')}
-  <h3>현금 상품 <small>베타 무료 · 실결제 0원</small></h3>
-  ${offers.filter(o=>o.won).map(pack).join('')}
-  <p>티켓은 12종의 유물을 모두 ${maxTier}단계로 채우는 데 필요한 만큼만 구매할 수 있어요.</p></div>`
+  <h3>0원 구매 <small>레드다이아 소모 없음</small></h3>
+  ${offers.filter(o=>!o.diamonds).map(pack).join('')}
+  <p>모든 유물의 남은 수집량까지만 구매할 수 있어요.</p></div>`
+}
+export function ticketDelta(s:Profile,o:TicketPack,confirm:boolean){
+ const delta=(name:string,n:number,change:number)=>`<div><span>${name}</span><b>${num(n)} → <strong>${num(n+change)}</strong></b></div>`
+ return `<div class="ticket-delta">${o.diamonds?delta('레드다이아',s.core+(confirm?0:o.diamonds),-o.diamonds):''}
+  ${delta('유물 티켓',s.relicTickets-(confirm?0:o.tickets),o.tickets)}</div>`
 }
 export function ticketCheckout(s:Profile,o:TicketPack,confirm:boolean){
- const cash=!!o.won,fee=o.diamonds
- const total=cash?'베타 무료 · 실결제 0원':red+' 레드다이아 '+fee+'개 '+(confirm?'사용':'사용 완료')
- const label=cash?'0원으로 체험하기':'교환하기'
- const title=confirm?(cash?'베타 결제 확인':'티켓 교환 확인'):'유물 티켓 획득'
- const delta=(name:string,n:number,change:number)=>`<div><span>${name}</span><b>${n} → <strong>${n+change}</strong></b></div>`
+ const cash=!o.diamonds
+ const total=cash?'베타 무료 · 실결제 0원':red+' 레드다이아 '+num(o.diamonds)+'개 '+(confirm?'사용':'사용 완료')
+ const label=cash?'0원 구매':'교환하기'
+ const title=confirm?(cash?'티켓 구매 확인':'티켓 교환 확인'):'유물 티켓 획득'
  return `<div class="checkout ticket-order" data-state="${confirm?'review':'earned'}" role="region" aria-label="${title}">
   <div class="order-body">
    <div class="ticket-award">${ticketIcon}</div><h3>${title}</h3><b>${o.name}</b>
-   <div class="ticket-delta">${cash?'':delta('레드다이아',s.core+(confirm?0:fee),-fee)}
-    ${delta('유물 티켓',s.relicTickets-(confirm?0:o.tickets),o.tickets)}</div>
-   <small>${cash?'베타 표시가 '+won(o.won)+' · 베타 기간에는 청구되지 않아요.':'레드다이아로 티켓을 교환해요. 실제 결제는 없어요.'}</small>
+   ${ticketDelta(s,o,confirm)}
+   <small>${cash?'실제 청구와 레드다이아 차감이 없어요.':'보유한 레드다이아만 사용해요.'}</small>
   </div>
   <div class="order-actions"><div class="total">${total}</div>
    <p>${confirm?'구매한 티켓은 뽑기에서 직접 사용할 수 있어요.':'티켓을 저장했어요. 뽑기에서 바로 사용할 수 있어요.'}</p>
@@ -59,7 +64,7 @@ export function ticketCheckout(s:Profile,o:TicketPack,confirm:boolean){
     '<button class="primary" data-to-draw>뽑기 가기</button><button data-cancel>확인</button>'}
   </div></div>`
 }
-export function ticketSlip(o:TicketPack,date:string){
+export function ticketSlip(o:TicketPack,date:string,paidRed?:number){
  return `<div class="shop-slip ticket-slip"><div><b>${o.name}</b><small>${date}</small></div>
-  <b>${o.won?'0원':red+'−'+o.diamonds}</b><strong>${o.won?'베타 체험':'교환'}</strong></div>`
+  <b>${o.diamonds?red+'−'+num(paidRed??o.diamonds):'0원'}</b><strong>${o.diamonds?'교환':'구매'}</strong></div>`
 }

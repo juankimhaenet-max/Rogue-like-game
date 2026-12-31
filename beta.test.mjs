@@ -37,4 +37,37 @@ for(let i=1;i<m.passSteps.length;i++)for(const track of ['free','plus']){
 const bad=m.migrate(JSON.stringify({...s,beta:{unlocked:'yes',claims:['bad',false],daily:12}}))
 assert(!bad.beta.unlocked)
 assert(!bad.beta.claims.length)
-console.log('PASS · zero-charge beta, limits, save migration, pass gates, persistence and idempotency')
+
+// Repeatable beta purchases must not consume a claim or grant a pass.
+const wallet=m.initial()
+const totals=p=>[p.gold,p.alloy,p.core,p.relicTickets]
+assert.deepEqual(totals(wallet),[0,0,0,0])
+assert.deepEqual(m.cashPacks.map(p=>p.won),[0,0,0])
+for(const id of ['cash-gold','cash-blue','cash-red']){
+ assert(m.redeem(wallet,id,now))
+ assert(m.redeem(wallet,id,now))
+}
+assert.deepEqual(totals(wallet),[20000,2000,4000,0])
+assert.deepEqual(wallet.beta.claims,[])
+assert(!wallet.beta.unlocked&&!wallet.beta.daily)
+assert.deepEqual(m.migrate(m.encode(wallet)),wallet)
+const limit={...wallet,gold:Number.MAX_SAFE_INTEGER}
+assert(!m.redeem(limit,'cash-gold',now))
+assert.equal(limit.gold,Number.MAX_SAFE_INTEGER)
+wallet.core=1999
+const low=structuredClone(wallet)
+assert(!m.redeem(wallet,'ticket-red-10',now))
+assert.deepEqual(wallet,low)
+wallet.core=2000
+assert(m.redeem(wallet,'ticket-red-10',now))
+assert.deepEqual(totals(wallet),[20000,2000,0,10])
+assert.equal(wallet.beta.history[0].paidRed,2000)
+for(const id of ['ticket-cash-10','ticket-cash-1'])assert(m.redeem(wallet,id,now))
+assert.deepEqual(totals(wallet),[20000,2000,0,21])
+assert.deepEqual(m.migrate(m.encode(wallet)),wallet)
+const old=m.restoreBeta({history:['ticket-red-10','ticket-red-1'].map(id=>({id,at:+now}))})
+assert.deepEqual(old.history.map(r=>r.paidRed),[27,3])
+for(let i=0;i<40;i++)assert(m.redeem(wallet,'cash-red',now))
+assert.equal(wallet.beta.history.length,36)
+assert.deepEqual(m.migrate(m.encode(wallet)),wallet)
+console.log('PASS · zero-charge packs, exchange rates, historical receipts, limits, persistence and pass gates')

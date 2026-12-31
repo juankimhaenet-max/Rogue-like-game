@@ -5,6 +5,8 @@ import {wornLevels} from '../domain/gearCatalog'
 import type {Profile} from '../meta'
 
 export const {products,steps:passSteps}=catalog
+export const cashPacks=catalog.currency.map(p=>({...p,daily:false}))
+export const cashPack=(id:string)=>cashPacks.find(p=>p.id===id)
 export const stylePacks=looks.map(c=>({...c,daily:false,gold:0,blue:0,red:0}))
 const all=[...products,...stylePacks]
 // Personal beta checkpoints stay in the existing save. No event stream or
@@ -29,23 +31,32 @@ function normalizePace(raw?:Marks){
  }
  return pace
 }
-export const emptyBeta=()=>({pace:{} as Marks,unlocked:false,claims:[] as string[],daily:'',history:[] as {id:string,at:number}[]})
+type Receipt={id:string,at:number,paidRed?:number}
+export const emptyBeta=()=>({pace:{} as Marks,unlocked:false,claims:[] as string[],daily:'',history:[] as Receipt[]})
 type Beta=ReturnType<typeof emptyBeta>
 type Bundle={gold:number,blue:number,red:number}
 export type BetaReward=Bundle&{id:string,name:string,daily:boolean}
 const steps=passSteps.flatMap((_,i)=>['track-'+i+'-free','track-'+i+'-plus'])
 const allowed=new Set([...steps,...all.filter(p=>!p.daily).map(p=>p.id)])
-const valid=new Set([...allowed,...all.map(item=>item.id),...offers.map(item=>item.id)])
+const repeatable=new Set([...cashPacks,...offers].map(p=>p.id))
+const valid=new Set([...allowed,...all.map(item=>item.id),...repeatable])
 export function restoreBeta(raw?:Partial<Beta>|null):Beta{
  const claims=Array.isArray(raw?.claims)?[...new Set(raw.claims.filter(id=>allowed.has(id)))]:[]
- const history=Array.isArray(raw?.history)?raw.history.filter(r=>valid.has(r?.id)&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<8640000000000000&&(claims.includes(r.id)||r.id==='supplies'||ticketOffer(r.id))).slice(0,36).map(({id,at})=>({id,at})):[]
+ const history=Array.isArray(raw?.history)?raw.history.filter(r=>valid.has(r?.id)&&Number.isSafeInteger(r.at)&&r.at>=0&&r.at<8640000000000000&&
+  (claims.includes(r.id)||r.id==='supplies'||repeatable.has(r.id))).slice(0,36).map(({id,at,paidRed})=>{
+   const ticket=ticketOffer(id)
+   if(!ticket?.diamonds)return {id,at}
+   // Receipts written before the price change stored only the product ID.
+   const paid=paidRed&&paidRed>0&&Number.isSafeInteger(paidRed)?paidRed:ticket.legacyDiamonds??ticket.diamonds
+   return {id,at,paidRed:paid}
+  }):[]
  return {pace:normalizePace(raw?.pace),claims,unlocked:claims.includes('pass'),daily:typeof raw?.daily==='string'?raw.daily:'',history}
 }
 export const progress=(s:Profile,stat:string)=>Math.floor(stat==='stage'?s.run.best:stat==='wins'?s.wins:stat==='seconds'?s.seconds:s.best)
 export function itemFor(id:string):BetaReward|undefined{
  const ticket=ticketOffer(id)
  if(ticket)return {id,name:ticket.name,daily:false,gold:0,blue:0,red:0}
- const product=all.find(p=>p.id===id)
+ const product=cashPack(id)??all.find(p=>p.id===id)
  if(product)return product
  if(!allowed.has(id))return
  const [,idx,track]=id.split('-')
@@ -58,7 +69,9 @@ export function rewardFor(s:Profile,id:string,now=new Date()){
  const reward=itemFor(id)
  if(!reward)return
  const ticket=ticketOffer(id)
- if(ticket&&(ticket.tickets>ticketLimit(s)||ticket.diamonds>s.core))return
+ if(ticket&&(ticket.won!==0||ticket.tickets>ticketLimit(s)||ticket.diamonds>s.core))return
+ const cash=cashPack(id)
+ if(cash&&(cash.won!==0||![s.gold+cash.gold,s.alloy+cash.blue,s.core+cash.red].every(Number.isSafeInteger)))return
  if(reward.daily&&Date.parse(s.beta.daily)>=Date.parse(now.toDateString()))return
  if(!id.startsWith('track-'))return reward
  const [,idx,track]=id.split('-')
@@ -94,14 +107,14 @@ export function redeem(s:Profile,id:string,now=new Date()):BetaReward|undefined{
   s.core-=ticket.diamonds
   s.relicTickets+=ticket.tickets
  }else{
-  if(products.some(p=>p.id===id))markPace(s,'beforeTrial')
+  if(cashPack(id)||products.some(p=>p.id===id))markPace(s,'beforeTrial')
   s.gold+=reward.gold;s.alloy+=reward.blue;s.core+=reward.red
   if(reward.daily)s.beta.daily=now.toDateString()
-  else s.beta.claims.push(id)
+  else if(!repeatable.has(id))s.beta.claims.push(id)
  }
  if(id==='pass')s.beta.unlocked=true
  if(id.startsWith('track-'))markPace(s,'firstPass')
- s.beta.history.unshift({id,at:now.getTime()})
+ s.beta.history.unshift({id,at:now.getTime(),...(ticket?.diamonds?{paidRed:ticket.diamonds}:{})})
  s.beta.history.length=Math.min(s.beta.history.length,36)
  return reward
 }

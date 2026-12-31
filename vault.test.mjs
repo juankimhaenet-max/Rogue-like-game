@@ -47,10 +47,10 @@ assert.deepEqual(m.relics.map(r=>r.id),Array.from({length:12},(_,i)=>i))
 }
 {
  const s=m.initial()
- s.core=2
+ s.core=199
  assert(!m.redeem(s,'ticket-red-1'))
  assert(!m.drawRelics(s,1,accept))
- s.core=30
+ s.core=2200
  assert(m.redeem(s,'ticket-red-10'))
  assert(m.redeem(s,'ticket-red-1'))
  assert.equal(s.core,0)
@@ -283,7 +283,7 @@ try{
  // A quota error must not charge tickets or red diamonds. Retrying a
  // failed action once must produce just one receipt and one reward.
  const wallet=m.initial()
- wallet.core=3;wallet.relicTickets=1
+ wallet.core=200;wallet.relicTickets=1
  await fixture(wallet)
  const failNextSave=()=>p.evaluate(()=>{
   const write=Storage.prototype.setItem
@@ -305,7 +305,7 @@ try{
  await tap('[data-offer=ticket-red-1]')
  await failNextSave()
  await tap('[data-confirm]')
- assert.equal((await saved()).core,3)
+ assert.equal((await saved()).core,200)
  assert.equal((await saved()).beta.history.length,0)
  await tap('[data-offer=ticket-red-1]')
  await tap('[data-confirm]')

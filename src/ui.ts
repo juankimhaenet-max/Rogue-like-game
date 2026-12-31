@@ -38,7 +38,7 @@ import {ability,kitIcon} from './ability'
 import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,pendingLevels} from './run'
-import {base,describe} from './base'
+import {base,baseView,describe} from './base'
 import {crewDialog} from './presentation/crewSheet'
 import {rating,initial,migrate,heroes,colors,grades,gear,Profile} from './meta'
 import {dress,portrait} from './render'
@@ -411,11 +411,15 @@ panel.parentElement!.append(dock,returnKey)
 mountScenes(panel)
 installTapFeedback()
 panel.addEventListener('click',e=>{
- if((e.target as Element).closest('.wallet-line'))openWallet()
+ const target=e.target as Element
+ const offer=target.closest<HTMLElement>('[data-recharge]')?.dataset.recharge
+ if(offer)openShop({tab:'currency',offer})
+ else if(target.closest('.gear-stock'))openWallet()
 })
 panel.addEventListener('keydown',e=>{
- if((e.key===' '||e.key==='Enter')&&(e.target as Element).matches('.wallet-line')){
-  e.preventDefault();openWallet()
+ const target=e.target as HTMLElement
+ if((e.key===' '||e.key==='Enter')&&target.matches('[data-recharge],.gear-stock .stock-heading')){
+  e.preventDefault();if(!e.repeat)target.click()
  }
 })
 import './presentation/mobileFlow.css'
@@ -473,11 +477,16 @@ function openGoals(g?:Goal,report?:()=>void){
  menu(1)
 }
 function openBase(tab:number,item?:number,report?:()=>void,showTuning=false,origin?:()=>void){
- trail.enter(tab===4?'talents':'gear',()=>openBase(tab,item,report,showTuning),report??origin)
- dress(save)
- syncPage=base(save,hero,i=>{
-  save.run.pilot=hero=i
- },saveBuild,start,{tab,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning})
+ // Keep the bag layout for a currency round trip, but read the live profile on return.
+ const view=baseView()
+ const show=()=>{
+  dress(save)
+  syncPage=base(save,hero,i=>{
+   save.run.pilot=hero=i
+  },saveBuild,start,{tab,view,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning})
+ }
+ trail.enter(tab===4?'talents':'gear',show,report??origin)
+ show()
 }
 let challenge:{client:LeagueClient;entry:Ticket}|undefined
 function openRanking(focus=false){
@@ -490,17 +499,17 @@ function openRanking(focus=false){
   challenge={client,entry}
   start(false,leagueGame(entry.week,sound))
  }})
- menu(-1)
+ menu(-1,()=>openRanking(focus))
 }
 function openWeekly(pilot=save.run.pilot,tier=save.weekly.access){
  syncPage=weeklyRoom(panel,save,(h,t)=>{
   const run=enterWeekly(save,h,t,sound)
   if(run)start(false,run)
  },()=>openBase(0,undefined,undefined,false,()=>openWeekly(pilot,tier)),pilot,tier)
- menu(-1)
+ menu(-1,()=>openWeekly(pilot,tier))
 }
 function openShop(visit:Visit={}){
- let resume=visit
+ let resume={...visit,offer:undefined}
  const editor=()=>{home();panel.querySelector<HTMLButtonElement>('.face')!.click()}
  const origin=visit.report??(visit.goal?()=>returnToGoal(visit.goal!):visit.frame?editor:undefined)
  trail.enter('store',()=>openShop(resume),origin)
@@ -522,7 +531,8 @@ function openShop(visit:Visit={}){
   if(persist())return true
   save.identity=before
   return false
- },{...visit,draw:()=>{resume={...visit,tab:'tickets'};openDraw()},back:returnToGoal,editor})
+ },{...visit,draw:()=>{resume={...resume,tab:'tickets'};openDraw()},back:returnToGoal,editor,
+   wallet:()=>openWallet(),exit:()=>trail.previous()})
  menu(6)
 }
 function openSkills(origin?:()=>void){
@@ -551,7 +561,7 @@ function openDraw(origin?:()=>void){
  })
  menu(7)
 }
-function menu(active:number){
+function menu(active:number,returnFromShop?:()=>void){
  const lobby=active===3
  if(!lobby)updateDialogue=undefined
  // IDs also drive reward dots and screen state. Keep them independent of position.
@@ -563,7 +573,10 @@ function menu(active:number){
  panel.dataset.dock=String(active)
  const primary=!lobby&&entries.some(([id])=>id===active)
  panel.toggleAttribute('data-primary',primary)
- if(!primary)trail.clear()
+ if(!primary){
+  trail.clear()
+  if(returnFromShop)trail.enter('secondary',returnFromShop)
+ }
  if(!lobby)syncReturn(primary)
  dock.replaceChildren(...entries.map(([i,name,action])=>{
   const icon=i===6?storefront:railIcon(i,lobby)
@@ -601,8 +614,8 @@ function home(){
  const top=button(icon('user')+'<span>'+profile+'</span>',()=>accountMenu(),'profile')
  debugMode.innerHTML=icon('test')+'<span>'+debugMode.textContent+'</span>'
  debugMode.setAttribute('aria-label',testing?'일반 모드 복귀':'테스트 모드')
- show('<div class="lobby-top"><b class="wallet-gold">'+icon('coin')+save.gold.toLocaleString()+' G</b>'+
-  '<b class="wallet-blue">'+walletGem+'<span></span></b><b class="wallet-red">'+walletGem+'<span></span></b></div>'+city())
+ show('<div class="lobby-top"><b class="wallet-gold" data-recharge="cash-gold">'+icon('coin')+save.gold.toLocaleString()+' G</b>'+
+  '<b class="wallet-blue" data-recharge="cash-blue">'+walletGem+'<span></span></b><b class="wallet-red" data-recharge="cash-red">'+walletGem+'<span></span></b></div>'+city())
  const settings=button(lobbyIcon('gear'),()=>{
   if(autosave>0){persist();autosave=0}
   const mode=testing?'테스트 모드 · 본 진행도와 별도 저장':account?'Google 계정으로 플레이 중':'게스트 · 이 기기에만 저장'
@@ -635,10 +648,8 @@ function home(){
  },'face')
  who.setAttribute('aria-label','내 프로필')
  head.prepend(who);head.append(settings)
- head.querySelectorAll('b').forEach(el=>{
+ head.querySelectorAll<HTMLElement>('[data-recharge]').forEach(el=>{
   el.setAttribute('role','button');el.tabIndex=0
-  el.onclick=()=>openWallet()
-  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}}
  })
 
  panel.className='home'
@@ -684,11 +695,11 @@ function book(page:number){
   if(page===5)skillLibrary(save,$('.catalog'),$('.detail'),describe,persist)
   else if(page===4)gearLibrary(save,$('.catalog'),$('.detail'))
   else evolutionLibrary(save,$('.catalog'),$('.detail'),persist)
-  menu(-1)
+  menu(-1,()=>book(page))
   return
  }
  show(menuHeader('codex','전투 도감','전장 수첩',save)+'<nav></nav>'+battleBook(page,sector(save.run).chapter),button('돌아가기',home))
- panel.className='guide rush-panel combat-book';menu(-1)
+ panel.className='guide rush-panel combat-book';menu(-1,()=>book(page))
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
   b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot,save.run.difficulty)
  })

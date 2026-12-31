@@ -2,9 +2,9 @@
  "requirements":[1,2,3,4,5,6,7,8,9,10],
  "batch":10,
  "offers":[
-  {"id":"ticket-red-1","name":"유물 티켓 1장","tickets":1,"diamonds":3,"won":0},
-  {"id":"ticket-red-10","name":"유물 티켓 10장","tickets":10,"diamonds":27,"won":0},
-  {"id":"ticket-cash-1","name":"유물 티켓 1장","tickets":1,"diamonds":0,"won":1100},
-  {"id":"ticket-cash-10","name":"유물 티켓 10장","tickets":10,"diamonds":0,"won":9900}
+  {"id":"ticket-red-10","name":"유물 티켓 10장","tickets":10,"diamonds":2000,"legacyDiamonds":27,"won":0},
+  {"id":"ticket-red-1","name":"유물 티켓 1장","tickets":1,"diamonds":200,"legacyDiamonds":3,"won":0},
+  {"id":"ticket-cash-10","name":"유물 티켓 10장","tickets":10,"diamonds":0,"won":0},
+  {"id":"ticket-cash-1","name":"유물 티켓 1장","tickets":1,"diamonds":0,"won":0}
  ]
 }

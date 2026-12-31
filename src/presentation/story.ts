@@ -105,11 +105,11 @@ export function update(root:HTMLElement,s:Profile,message:string){
   setText(el.querySelector('span')!,amount)
   el.classList.toggle('wide',amount.length>4)
   el.title=(key==='blue'?'다이아 ':'레드다이아 ')+num(n)
-  el.setAttribute('aria-label',el.title)
+  el.setAttribute('aria-label',el.title+' 보유 · '+(key==='blue'?'다이아':'레드다이아')+' 구매')
  }
  const coin=find('.lobby-top b')
  coin.title='골드 '+num(s.gold)
- coin.setAttribute('aria-label',coin.title)
+ coin.setAttribute('aria-label',coin.title+' 보유 · 골드 구매')
  const gold=short(s.gold)+' G'
  coin.classList.toggle('wide',gold.length>6)
  if(coin.lastChild?.nodeType===3&&coin.lastChild.textContent!==gold)coin.lastChild.textContent=gold

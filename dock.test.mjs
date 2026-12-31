@@ -113,8 +113,10 @@ try{
     await tap('대원')
     await p.locator('.crew-select').waitFor()
    }else if(i===3){
-    await press('.wallet-line')
-    assert.match(await p.locator('dialog[open]').innerText(),/12,45/)
+    await press('.wallet-line .pay-gold')
+    assert.match(await p.locator('.cash-order .cash-delta').innerText(),/12,45/)
+    await press('.lobby-back')
+    assert(await p.locator('.skill-room').isVisible())
    }
    if(await p.locator('dialog[open]').count()){
     const detail=await p.locator('dialog[open]').last().boundingBox()

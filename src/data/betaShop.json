@@ -1,4 +1,9 @@
 {
+ "currency":[
+  {"id":"cash-gold","name":"골드","gold":10000,"blue":0,"red":0,"won":0,"description":"로비와 장비 강화"},
+  {"id":"cash-blue","name":"다이아","gold":0,"blue":1000,"red":0,"won":0,"description":"대원 성장과 장비 강화"},
+  {"id":"cash-red","name":"레드다이아","gold":0,"blue":0,"red":2000,"won":0,"description":"유물 티켓 교환과 대원 각성"}
+ ],
  "products":[
   {"id":"starter","name":"첫 출근 팩","description":"로비 강화와 첫 장비에","daily":false,"gold":160,"blue":12,"red":1},
   {"id":"supplies","name":"야근 지원 팩","description":"매일 받는 강화 재료","daily":true,"gold":90,"blue":20,"red":2},

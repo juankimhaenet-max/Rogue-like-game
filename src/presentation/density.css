@@ -132,7 +132,6 @@ body main:has(>section[data-dock][data-primary]:not([hidden]))~dialog.menu-detai
  inset:var(--sheet-top) 0 var(--sheet-bottom);
  max-height:calc(100dvh / var(--sheet-scale,1) - var(--sheet-top) - var(--sheet-bottom))
 }
-body main>section.rush-panel[data-dock] .wallet-line:after{height:var(--touch)}
 body main .base.gear-screen.rush-panel[data-dock] .catalog .gear-grid{
  grid-template-columns:repeat(auto-fill,minmax(max(calc(41px / var(--ui-scale)),12.6cqw),1fr));gap:1.1cqw
 }

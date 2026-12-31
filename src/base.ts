@@ -33,13 +33,14 @@ export function describe(i:number,rank=0){
  return skillText(i,rank+1,balance.sortie.cap)
 }
 import type {Goal} from './domain/shopPlan'
-type BaseOptions={tab:number,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void}
+export const baseView=()=>({...defaultView(),scroll:0})
+type BaseOptions={tab:number,view:ReturnType<typeof baseView>,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void}
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>boolean,launch:()=>void,options:BaseOptions){
  const {tab,onTab,skillsHome,ask,resume,report}=options
  const panel=document.querySelector('section')!
  const target=tab===0?s.bag.find(g=>g.uid===resume):undefined
  let uid:number|undefined=target?.uid,notice=''
- const view=defaultView()
+ const view=options.view
  let undo:{load:number[],applied:string}|undefined
  let updateDialog:(()=>boolean)|undefined
  const title=()=>tab===4?'특성':'장비 <i>/</i> 튜닝'
@@ -75,7 +76,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  }
  function render(keep=true){
  onTab(tab)
- const scroll=keep?panel.querySelector('.catalog')?.scrollTop||0:0
+ const scroll=keep?(panel.querySelector('.catalog')?.scrollTop??view.scroll):0
  panel.hidden=false;panel.className=tab===0?'base gear-screen':'base'
  panel.classList.add('rush-panel')
  panel.classList.toggle('bag-expanded',tab===0&&view.expanded)
@@ -299,6 +300,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  else btn('전체 반환 및 재배분',()=>confirmBuild('전투 특성 초기화','투자한 골드 '+s.tree.reduce((a,n)=>a+50*n*(n+1),0)+' G를 전부 돌려받아요.\n로비 강화와 자동 스킬은 유지돼요.','초기화',()=>M.talent(s,-1)&&'특성 투자 골드를 돌려받았어요.'),side,!s.tree.some(Boolean))
  }
  list.scrollTop=scroll
+ view.scroll=list.scrollTop
+ list.onscroll=()=>{if(list.isConnected)view.scroll=list.scrollTop}
  state=inventoryState()
  }
  render()
