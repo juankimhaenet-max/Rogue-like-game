@@ -1,3 +1,4 @@
+import radio from '../data/radio.json'
 import story from '../data/concert.json'
 import {rules,endStage,difficulties,clearedAt,sector} from './campaign'
 import type {Profile} from '../meta'
@@ -41,8 +42,21 @@ export function streetSignal(s:Profile){
 export function storyLine(s:Profile){
  const {chapter,part}=sector(s.run)
  const c=chapters[chapter],h=s.run.pilot
- if(s.run.stuck)return c.foe
- if(part>=15&&s.run.best<endStage)return c.beats[1]
- const point=s.run.best>=endStage?3:s.run.best>=7*rules.length?2:s.run.best>=15?1:0
- return voices[h][point]
+ if(s.run.stuck)return c.retry
+ if(s.run.best>=endStage)return c.encore[h]
+ // The speaker is always the runner on screen, never a boss or narrator.
+ if(part===1||chapter>0)return c.radio[h]
+ return voices[h][1]
+}
+
+// Follow the current part, not a higher record from an earlier climb.
+export function checkIn(s:Profile){
+ const {chapter,part}=sector(s.run)
+ const gate=part>15?2:part>5?1:0
+ const visit=[s.run.difficulty,chapter].join('/'),key=visit+'/'+gate
+ const exchange=gate&&!s.run.stuck&&s.run.best<endStage?radio[chapter]?.[gate-1]:undefined
+ if(!exchange)return {key,visit}
+ const {from,ask,reply}=exchange
+ const to=s.run.pilot!==from?s.run.pilot:from===0?2:0
+ return {key,visit,question:{pilot:from,line:ask},answer:{pilot:to,line:reply}}
 }

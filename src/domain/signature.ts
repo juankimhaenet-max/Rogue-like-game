@@ -1,3 +1,4 @@
+import {combatCue} from './combatCue'
 import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
 import {weaponDamage} from './pilotGrowth'
@@ -124,11 +125,12 @@ export class Signature{
    if(!fire||g.cd[i]>0||d>(reach(i,rank,scale)+enemies[first.id].size)**2)continue
    g.cd[i]=g.manual?fieldInterval(i,tier,cool):attackInterval(i,rank,cool)*(!g.campaignMode&&i===2?.9:1)
    this.cast(g,i,first,rank,damage(i),false)
-   if(i===g.hero)g.sound([215,430,550][i])
+   if(i===g.hero)g.sound(combatCue.weapon+i)
   }
   if(this.armed&&!this.remaining(g)&&fire&&d<=(reach(g.hero,1,scale)+enemies[first.id].size)**2){
    this.armed=false
    this.burstAt=g.t
+   g.sound(combatCue.burst+g.hero)
    const c=g.circuit.c
    const power=(1+.12*(c.star-1)+c.awake*.25)*(1+bonus*.025)*(g.campaignMode?1+weaponDamage(g.circuit.profile.armory.levels[g.hero])/100:1)
    const autoBoost=g.campaignMode?moveMultiplier(g.circuit.profile,g.hero,0):1

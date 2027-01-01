@@ -1,0 +1,50 @@
+{
+  "marquee": {
+    "title": "퇴근은 합주실로",
+    "for": "로비",
+    "gain": 0.94,
+    "length": 79.953,
+    "start": 0.16102083333333334,
+    "file": "marquee-8be29c49c.mp3"
+  },
+  "whisper": {
+    "title": "남겨 둔 한 자리",
+    "for": "모션툰",
+    "gain": 0.81,
+    "length": 71.949,
+    "start": 0.16102083333333334,
+    "file": "whisper-aee4a1bee.mp3"
+  },
+  "chase": {
+    "title": "막차를 쫓아",
+    "for": "전투",
+    "gain": 1,
+    "length": 89.952,
+    "start": 0.16102083333333334,
+    "file": "chase-7d54f0f12.mp3"
+  },
+  "zero": {
+    "title": "왕관의 주인",
+    "for": "보스전",
+    "gain": 1,
+    "length": 71.975,
+    "start": 0.16102083333333334,
+    "file": "zero-dac0f56cb.mp3"
+  },
+  "encore": {
+    "title": "기다려 줘서",
+    "for": "타이틀 · 첫 공연",
+    "gain": 0.93,
+    "length": 63.976,
+    "start": 0.16102083333333334,
+    "file": "encore-7ed74f7ab.mp3"
+  },
+  "relay": {
+    "title": "새벽의 주파수",
+    "for": "주간 도전",
+    "gain": 1,
+    "length": 47.976,
+    "start": 0.16102083333333334,
+    "file": "relay-9a15a8220.mp3"
+  }
+}

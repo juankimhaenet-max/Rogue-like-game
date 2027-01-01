@@ -1,10 +1,12 @@
 import episodes from '../data/motionComic.json'
-import {chapters,chapterState} from './concert'
+import aftershow from '../data/aftershow.json'
+import {chapters,chapterState,encoreChapters,reprise} from './concert'
 import {rules} from './campaign'
 import type {Profile} from '../meta'
 
-export type ComicFrame=typeof episodes[number][number]
-export type ComicLine=ComicFrame['talk'][number]
+export type ComicLine={who:string;line:string;cue?:string;music?:string;hold?:number}
+export type ComicFrame=Omit<typeof episodes[number][number],'talk'>&{talk:ComicLine[];postcard?:string}
+type WrittenScene=Omit<ComicFrame,'talk'>&{split?:number;talk:(ComicLine&{together?:string})[]}
 
 // The last panel is the payoff. Neither it nor its text belongs in a preview.
 // Both formats and the auto reader consume this same filtered script.
@@ -18,20 +20,34 @@ export function comicIssue(s:Profile,d:number,i:number){
  const title=opening?'첫 공연이 매진됐다고?':final?'일곱 초 늦은 첫 곡':chapters[i].title
  const chapter=opening?'프롤로그':final?'에필로그':(i+1)+'장'
  const region=opening?'세 사람의 마지막 퇴근':final?'7번지 첫 라이브':rules.chapters[i][0]
- const limit=full?9:state.progress>=15?6:state.progress>=5?4:3
- let count=0
  const frames:ComicFrame[]=[]
- for(const scene of episodes[i+1]){
-  const talk=scene.talk.slice(0,limit-count)
+ // Gates follow exchanges in the script. A reveal never moves forward when
+ // more dialogue is written, and an incomplete scene can't expose its ending.
+ for(const [cut,scene] of (episodes[i+1] as WrittenScene[]).entries()){
+  if(!full&&(cut===2||cut===1&&state.progress<5))break
+  const stop=!full&&cut===1&&state.progress<15?scene.split:scene.talk.length
+  const talk=scene.talk.slice(0,stop).map(speech=>{
+   const {who,line,cue,together,music,hold}=speech
+   return {who,line:full&&state.early&&together?together:line,cue,music,hold}
+  })
   if(!talk.length)break
-  count+=talk.length
   frames.push({...scene,talk})
  }
- // If the ally came from a draw, acknowledge their presence in the scene.
- if(full&&i===4&&state.early)frames[2].talk[2]={who:'틴트',line:'여기까지 같이 왔잖아. 이번엔 내가 앞장설게. 물감 튄다!'}
- if(full&&i===9&&state.early)frames[1].talk[2]={who:'리프',line:'같이 여기까지 와 놓고, 내 첫 음을 저 녀석한테 맡길 거야?'}
+ // At the final server the encore belongs AFTER the premiere.
+ const bonus=final?encoreChapters.length-1:encoreChapters.indexOf(i)
+ const extra=full&&d>0&&bonus>=0&&i!==end-1?aftershow[d]?.[bonus]:undefined
+ if(extra)frames.push({...extra,postcard:reprise[d].title,fx:'signal',sfx:'',talk:extra.talk})
  const nextGate=full?'':(i+1)+'-'+(state.progress<5?5:state.progress<15?15:rules.length)
- const beats=frames.flatMap((scene,k)=>scene.talk.map((line,j)=>({scene,k,line,j})))
+ let music='whisper'
+ const beats=frames.flatMap((scene,k)=>{
+  // Preserve each balloon's side when it moves up into the history row.
+  let side=Number(!['키온','틴트'].includes(scene.talk[0].who))
+  return scene.talk.map((line,j)=>{
+   if(j&&line.who!==scene.talk[j-1].who)side=1-side
+   music=line.music||music
+   return {scene,k,line,j,music,side}
+  })
+ })
  const closing=full&&!opening&&!final?state.note||
   (d===0?chapters[i].join?.[+state.early]:undefined):undefined
  return {i,chapter,title,region,full,frames,beats,nextGate,closing}

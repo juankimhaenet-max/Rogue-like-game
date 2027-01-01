@@ -23,6 +23,8 @@ body main .home[data-dock] .city-run :is(.pilot-unit,.unit){
 }
 .city-run .pilot-bubble[data-pilot="1"]{--base:#fff3ce;--accent:#ffba26}
 .city-run .pilot-bubble[data-pilot="2"]{--base:#ffe5f6;--accent:#ff6cb5}
+.city-run .pilot-bubble.incoming{background:#0d1937f5;color:#fff;border-color:var(--accent);box-shadow:0 2px #060d24}
+.city-run .pilot-bubble.incoming:before,.city-run .pilot-bubble.incoming:after{display:none}
 .city-run .pilot-bubble:after{
  content:'';position:absolute;top:100%;left:calc(50% - var(--drift));
  width:2.65cqw;height:2.65cqw;transform:translate(-50%,-45%) rotate(45deg);

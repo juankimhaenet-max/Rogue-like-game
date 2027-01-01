@@ -23,7 +23,7 @@ const tests=`
  power-route-ui.test pilot-growth.test weekly.test return-ui.test wardrobe.test
  wear-art.test outfit-grade.test mobile-flow.test density.test dialogue.test polish.test
  practice.test experience-ui.test sortie-boss-ui.test smoke review.test
- spotlight.test spotlight-ui.test
+ spotlight.test spotlight-ui.test comic-ui.test sound.test sound-ui.test boss-duel.test boss-duel-ui.test
  tester-ui-lab tester-lab league-emulator.test ranking-emulator.test forge-ui.test
 `.trim().split(/\s+/)
 const env={...process.env,URL:origin+'/',TEST_ORIGIN:origin,RANK_TEST_ORIGIN:dev}

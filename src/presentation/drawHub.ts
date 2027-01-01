@@ -10,6 +10,7 @@ import {gearArt} from '../gearArt'
 import {portrait} from '../render'
 import {moveArt} from './autoArt'
 import {destination,drawHint,inspectPrize,price,rateStrip,redIcon,report,showcase,showPoolHistory,showPoolOdds,status} from './drawCatalog'
+import {cue} from './audio'
 import {connectHighlight} from './highlight'
 import './drawHub.css'
 
@@ -122,6 +123,8 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
     try{
      const r=actions.roll(k,n)
      if(!r){render('저장하지 못했어요. 레드다이아는 그대로예요.');return}
+     const special=r.items.some(p=>!p.refund&&(k==='gear'?p.level>=4:k==='crew'?p.id===2:!!p.overclock))
+     cue(special?'legend':'reward',.54,.45,1,'draw',true)
      showReceipt(r)
     }finally{busy=false}
    }

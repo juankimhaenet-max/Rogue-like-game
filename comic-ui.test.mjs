@@ -30,15 +30,17 @@ try{
  assert.equal(await q('.ink-locked').count(),10)
  assert.doesNotMatch(await q('.ink-library').innerText(),/빈 막차의 손잡이|일곱 초 늦은 첫 곡/)
  await tap('[data-comic-issue="-1"]');await beat(0)
+ await tap('[data-resume]');await beat(2)
+ await tap('[data-back-line]');await tap('[data-back-line]');await beat(0)
  await tap('[data-auto]');await tap('[data-index]');await p.clock.runFor(5700);await beat(0)
  await p.keyboard.press('Escape');await beat(0)
  assert.equal(await q('[data-index]').getAttribute('aria-expanded'),'false')
  assert.equal(await q('[data-auto]').getAttribute('aria-pressed'),'false')
  await tap('[data-index]');await tap('[data-comic-issue="0"]')
- assert.equal(await q('.ink-track i').count(),3)
+ assert.equal(await q('.ink-track i').count(),7)
  await tap('[data-mode]');assert.equal(await q('[data-ep]:disabled').count(),9)
  assert.equal(await q('.script-lines article').count(),1)
- assert.doesNotMatch(await q('.story-pages').innerText(),/열여덟 시 사십이 분/)
+ assert.doesNotMatch(await q('.story-pages').textContent(),/열여덟 시 사십이 분|비트 진드기야|한미정/)
  await tap('[data-exit]')
  const s=await p.evaluate(()=>JSON.parse(localStorage.ag1))
  Object.assign(s,{lesson:'done',core:723,album:{intro:true,read:0,early:0}})
@@ -61,7 +63,8 @@ try{
    const checked=new Set(),art=new Set(),bad=[]
    const log=(label,d,why)=>bad.push([label,d.dataset.beat,why])
    for(let page=0;page<12;page++){
-    for(let b=0;b<9;b++){
+    const total=one('.ink-track').childElementCount
+    for(let b=0;b<total;b++){
      const dlg=one('dialog.comic-mode'),label=one('.ink-title h2').textContent
      const strip=one('.ink-strip')
      if(dlg.dataset.beat!==String(b))log(label,dlg,'bad cursor')
@@ -79,13 +82,13 @@ try{
      if(scene.backgroundImage==='none')log(label,dlg,'blank art')
      art.add(scene.backgroundImage.slice(-56)+scene.backgroundPosition)
      checked.add(label+' '+b)
-     if(page!==11||b!==8)one('[data-line]').click()
+     if(page!==11||b!==total-1)one('[data-line]').click()
     }
    }
    return {bad,art:art.size,count:checked.size}
   })
   assert.deepEqual(bad.slice(0,8),[],width+'px '+JSON.stringify(bad.slice(0,6)))
-  assert.equal(art,36);assert.equal(count,108)
+  assert.equal(art,36);assert.equal(count,284)
   frames+=count
   await tap('[data-line]')
   await q('.album-dialog').waitFor({state:'detached'})
@@ -94,6 +97,39 @@ try{
  const result=await p.evaluate(()=>JSON.parse(localStorage.ag1))
  assert.equal(result.core,723);assert.equal(result.run.best,300)
  assert.equal(result.album.read,10)
+ // The fourth panel belongs to a replay only. Its last exchange comes after
+ // the concert. Check every one of these extra lines on the smallest phone.
+ await p.setViewportSize({width:320,height:568})
+ let bonus=0
+ for(let d=1;d<5;d++){
+  const last=300*(d+1)
+  await p.evaluate(({s,d,last})=>{
+   Object.assign(s.run,{cleared:300,difficulty:d,best:last})
+   localStorage.ag1=JSON.stringify(s)
+  },{s:result,d,last})
+  await p.reload();await q('.launch').waitFor();await p.evaluate(()=>document.fonts.ready)
+  await tap('.field-guide');await tap('[data-read-page="-1"]')
+  for(const index of [2,5,8,10]){
+   await tap('[data-index]');await tap('[data-comic-issue="'+index+'"]')
+   bonus+=await p.evaluate(()=>{
+    const count=document.querySelectorAll('.ink-track i').length
+    let verified=0
+    for(let j=0;j<count;j++){
+     if(document.querySelector('.ink-postcard')){
+      const strip=document.querySelector('.ink-strip')
+      if(strip.scrollHeight>strip.clientHeight+1||strip.scrollWidth>strip.clientWidth+1)throw Error('postcard overflow')
+      const heading=document.querySelector('.ink-postcard strong')
+      if(!heading.innerText.includes('공연이 끝난 뒤'))throw Error('missing bonus heading')
+      verified++
+     }
+     if(j<count-1)document.querySelector('[data-line]').click()
+    }
+    return verified
+   })
+  }
+  await tap('[data-exit]');await q('.album-dialog').waitFor({state:'detached'})
+ }
+ assert.equal(bonus,48)
  assert.deepEqual(errors,[])
- console.log('Motion comic ·',frames,'beat layouts / 36 panels, 12 issues, 6 screen sizes, live tap, keyboard, autoplay, transcript, privacy, reduced motion')
+ console.log('Motion comic ·',frames,'beat layouts +',bonus,'bonus lines / 5 difficulties, 6 screens, touch, keyboard, autoplay, bookmarks, transcript and reduced motion')
 }finally{await browser.close()}

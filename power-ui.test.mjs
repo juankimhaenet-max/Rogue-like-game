@@ -9,7 +9,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  // Exercise pause/settle while the deployed page is still fetching the soundtrack.
- await p.route('**/theme.wav',async route=>{
+ await p.route('**/audio/chase-*.mp3',async route=>{
   await new Promise(resolve=>setTimeout(resolve,1800))
   await route.continue().catch(()=>{})
  })

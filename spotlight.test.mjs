@@ -90,6 +90,9 @@ for(const [id,ability] of m.moveCatalog.entries()){
  modes(s,0)
 }
 assert.equal(m.chapters.length,10)
+const script=createRequire(import.meta.url)('./src/data/motionComic.json')
+const after=createRequire(import.meta.url)('./src/data/aftershow.json')
+const cues=createRequire(import.meta.url)('./src/data/soundCues.json').cues
 for(let d=0;d<5;d++){
  const s=ready()
  for(let i=0;i<10;i++){
@@ -98,15 +101,34 @@ for(let d=0;d<5;d++){
   for(const n of [0,4,5,14,15,29,30]){
    s.run.best=base+n;s.run.cleared=i*30+n
    const issue=m.comicIssue(s,d,i)
-   const readable=n===30?9:n>=15?6:n>=5?4:3
+   const radio=m.checkIn(s)
+   assert.equal(!!radio.question,d===0&&n>=5&&n<30)
+   if(radio.question){
+    assert.notEqual(radio.question.pilot,radio.answer.pilot)
+    assert([radio.question.pilot,radio.answer.pilot].includes(s.run.pilot))
+   }
+   const [open,middle,reveal]=script[i+1]
+   assert(middle.split>0&&middle.split<middle.talk.length)
+   const spoken=[...open.talk,...(n>=15?middle.talk:n>=5?middle.talk.slice(0,middle.split):[]),...(n===30?reveal.talk:[])]
+   if(n===30&&d>0&&[2,5,8].includes(i))spoken.push(...after[d][[2,5,8].indexOf(i)].talk)
+   const readable=spoken.length
+   assert.deepEqual(issue.beats.map(b=>b.line.line),spoken.map(t=>t.line))
    assert.equal(issue.beats.length,readable)
    assert.equal(issue.frames.flatMap(c=>c.talk).length,readable)
-   assert.equal(issue.frames.length,Math.ceil(readable/3))
+   assert.equal(issue.frames.length,n===30?3+Number(d>0&&[2,5,8].includes(i)):n>=5?2:1)
    assert.equal(issue.nextGate,n===30?'':(i+1)+'-'+(n>=15?30:n>=5?15:5))
    assert.equal(issue.full,n===30)
    assert.equal(!!m.comicIssue(s,d,i+1),n===30)
    assert.equal(!!m.comicIssue(s,d,10),n===30&&i===9)
-   assert.equal(m.comicIssue(s,d,-1).beats.length,9)
+   if(n===30&&i===9){
+    const end=m.comicIssue(s,d,10)
+    assert.equal(end.frames.length,d?4:3)
+    if(d)assert.deepEqual(end.frames.at(-1).talk,after[d][3].talk)
+    const first=end.beats.find(b=>b.music==='encore')
+    assert(first.line.line.includes('기다려 줘서'))
+    assert(end.beats.some(b=>b.line.hold===7000&&b.music==='rest'))
+   }
+   assert.equal(m.comicIssue(s,d,-1).beats.length,27)
    const state=m.chapterState(s,d,i)
    assert(state.started);assert.equal(state.done,n===30);assert.equal(state.progress,n)
    if(i<9)assert.equal(m.chapterState(s,d,i+1).started,n===30)
@@ -136,11 +158,13 @@ for(let d=0;d<5;d++){
  const all=Array.from({length:12},(_,k)=>m.comicIssue(s,0,k-1))
  for(const issue of all){
   assert.equal(issue.frames.length,3)
-  assert(issue.frames.every(scene=>scene.talk.length===3&&scene.sfx&&scene.fx))
+  assert(issue.frames.every(scene=>scene.talk.length>=5&&scene.sfx&&scene.fx))
  }
  assert.equal(new Set(all.map(v=>v.title)).size,12)
  const speaker=all.flatMap(issue=>issue.beats.map(b=>b.line))
- assert.equal(speaker.length,108)
+ assert.equal(speaker.length,284)
+ assert(speaker.every(l=>!l.cue||Object.hasOwn(cues,l.cue)))
+ assert(speaker.filter(l=>l.cue).length>=50)
  assert(speaker.every(l=>l.line&&l.who))
  assert.equal(m.encode(s),before)
  for(const k of [-2,11,NaN,.5])assert.equal(m.comicIssue(s,0,k),undefined)
@@ -152,5 +176,8 @@ for(let d=0;d<5;d++){
   assert.deepEqual(m.comicIssue(s,0,chapter),all[chapter+1])
  }
 }
-console.log('PASS · 12 issues, 36 panels, 108 lines, 350 disclosure points and alternate cast without save mutation')
+const epilogues=after.flat().flatMap(x=>x.talk)
+assert.equal(epilogues.length,48)
+assert(epilogues.every(x=>!x.cue||Object.hasOwn(cues,x.cue)))
+console.log('PASS · 12 issues, 36 panels, 284 lines, 350 disclosure points and alternate cast without save mutation')
 console.log('PASS · 12 relics, 18 overclock boundaries, party and gear damage, both modes, 50 chapter gates, legacy saves')

@@ -129,6 +129,26 @@ try{
  }
  await tap('설정');await option.tap();await tap('돌아가기')
  assert.equal(await p.locator('.pilot-talk').count(),1)
+ await p.setViewportSize({width:320,height:568})
+ const radio=JSON.parse(read('src/data/radio.json'))
+ assert.equal(radio.flat().length,20)
+ for(const cleared of [5,15]){
+  const msg=radio[0][cleared===5?0:1]
+  await stage(0,cleared)
+  await step(3500)
+  assert((await bubble.textContent()).includes(msg.ask))
+  assert(await bubble.evaluate(el=>el.classList.contains('incoming')))
+  if(cleared===5){
+   await step(5100)
+   assert.equal(await bubble.textContent(),msg.reply)
+  }else{
+   await talk.tap()
+   const manual=await bubble.textContent()
+   await step(4900)
+   assert.equal(await bubble.textContent(),manual)
+   assert.notEqual(manual,msg.reply)
+  }
+ }
  console.log('300 original lines, 2 shuffled cycles per pilot, auto, touch, mute, equipment swaps and enemy labels passed')
  assert.deepEqual(errors,[])
 }finally{await b.close()}

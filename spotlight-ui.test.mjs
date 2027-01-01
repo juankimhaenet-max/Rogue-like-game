@@ -63,6 +63,8 @@ try{
   await tap('.lobby-back')
   await tap('.ticket-tab');await tap('[data-mode]');await tap('[data-ep="0"]')
   for(let i=0;i<10;i++){
+   assert(await q('.script-lines article').first().evaluate(el=>el.clientWidth>=el.closest('.story-pages').clientWidth*.82))
+   await tap('.comic-notes summary')
    assert.equal(await q('.chap-copy h2').innerText(),chapters[i].title)
    if(i===4||i===9)assert.match(await q('.cast-note').first().innerText(),i===4?/함께한 동료/:/새 동료/)
    await fit('[data-exit],[data-prev],[data-onward]')
@@ -75,6 +77,7 @@ try{
    assert.equal(await q('.story-pages').evaluate(el=>el.scrollWidth-el.clientWidth),0)
    await tap('[data-onward]')
   }
+  await tap('.comic-notes summary')
   assert.match(await q('.end-print').innerText(),/한미정/)
   await tap('[data-onward]')
  }

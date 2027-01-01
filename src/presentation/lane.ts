@@ -8,6 +8,8 @@ import {paintEnemies} from './enemyMotion'
 import {laneSkill} from './laneSkill'
 import {showRelicSignal} from './relicSignal'
 import './lane.css'
+import {weaponSound} from './audio'
+const played=new WeakMap<Encounter,number>()
 
 const reduceScroll=matchMedia('(prefers-reduced-motion: reduce)')
 const tracking=new WeakMap<HTMLElement,{distance:number,last:number,screen:number,shown?:number}>()
@@ -62,6 +64,11 @@ export function paintLane(panel:HTMLElement,s:Profile){
  const pilot=panel.querySelector<HTMLElement>('.pilot-unit')!
  if(!f){pilot.classList.remove('animated');paintEnemies(mobs,undefined,0);delete pilot.dataset.shield;hp.style.width='100%';return}
  const {g}=f
+ const hit=Math.max(g.signature.last,cast?.at??-1)
+ if(!f.retry&&hit>=0&&hit!==played.get(f)&&g.t-hit<.13){
+  played.set(f,hit)
+  weaponSound(g.hero,true,hit===g.signature.burstAt||hit===cast?.at)
+ }
  hp.style.width=Math.max(0,g.hp/g.max*100)+'%'
  if(g.circuit.shield)pilot.dataset.shield=String(Math.ceil(g.circuit.shield))
  else delete pilot.dataset.shield

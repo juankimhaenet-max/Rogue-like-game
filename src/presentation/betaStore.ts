@@ -1,3 +1,4 @@
+import {cue} from './audio'
 import {rewardFrom} from './feedback'
 import {dot} from './actionDots'
 import {looks} from '../domain/identity'
@@ -194,7 +195,8 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
     if(!paid){direct=false;render('지급되지 않았어요. 보유량과 저장 공간을 확인해 주세요.');return}
     if(claimBeta)render(paid.name+' · '+fundsText(paid)+' 수령')
     else{completed=paid;render()}
-    if(!ticketOffer(paid.id))showGain(claimBeta?'보상 수령!':cashPack(paid.id)?paid.name+' 충전 완료!':'베타 보상 획득!')
+    if(ticketOffer(paid.id))cue('collect',.5,.4)
+    else showGain(claimBeta?'보상 수령!':cashPack(paid.id)?paid.name+' 충전 완료!':'베타 보상 획득!')
     return
    }
    render()

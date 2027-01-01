@@ -1,3 +1,4 @@
+import {combatCue} from './domain/combatCue'
 import {weeklyRules} from './domain/weekly'
 import type {WeeklyCourse} from './domain/weeklyCourse'
 import {found} from './domain/evolutionGoals'
@@ -650,6 +651,7 @@ export class Game{
  const c=[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]
  if(this.campaignMode)this.fx.push({x:z.x,y:z.y,w:z.r,a:0,c,life:.23,blast:true,tool:z.kind})
  else for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c,life:.14})
+ if(!this.campaignMode)this.sound(combatCue.field+z.kind)
  this.zones.splice(j,1)
  }
  }

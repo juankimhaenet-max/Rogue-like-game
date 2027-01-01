@@ -1,4 +1,5 @@
 import {type Gear,type Profile,colors} from '../meta'
+import {cue} from './audio'
 import type {Goal} from '../domain/shopPlan'
 import {commitSmithing,type SmithCommit} from '../application/smithing'
 import {openDetail} from './dock'
@@ -75,6 +76,9 @@ export function openBlacksmith(s:Profile,options:Options){
    if(!pane.isConnected||!box.open)return
    const {result,error}=commitSmithing(s,save,execute)
    if(!result){retry(error!);return}
+   if(result.reward)cue(result.piece&&result.piece.rank>=4?'legend':'reward',.57,.5,1,'fusion',true)
+   else if(result.enhanced)cue('chime',.51,.24,1.08)
+   else cue('collect',.42,.28,.88)
    if(result.piece)selected=result.piece
    if(tab==='salvage'&&returning){
     selected=returning;returning=undefined;tab='upgrade'

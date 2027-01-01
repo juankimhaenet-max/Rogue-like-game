@@ -1,6 +1,7 @@
 import {lively,play,pop} from './motion'
 import {lobbyIcon} from './lobbyArt'
 import './celebrations.css'
+import {awardSound} from './audio'
 
 // An award is a visual receipt. It can never apply a reward or delay a game action.
 export type Moment={
@@ -19,8 +20,6 @@ export const honey='#ffce39',aquaSky='#57f5ff',blossom='#ff79ce',leaf='#66ffbb'
 const palette=[honey,'#fffdd3',aquaSky,blossom,'#99ff5c']
 type Live={root:HTMLElement,scope:Element,release:()=>void,size:number,at:number}
 let active:Live|undefined
-let impact:(strength:number)=>void=()=>{}
-export const impactAudio=(fn:typeof impact)=>{impact=fn}
 
 export function clearMoment(changed=false){
  if(!active)return
@@ -54,14 +53,15 @@ function confetti(root:HTMLElement,tier:number,compact:boolean){
 }
 export function rewardMoment(options:Moment){
  const {area='menu',size=1,art=lobbyIcon('cup'),tone=honey,title,detail='',key}=options
- if(!lively()||!title)return
+ if(!title)return
+ awardSound(key,size)
+ if(!lively())return
  const main=document.querySelector('main')!,scene=scope()
  const host=area==='street'?main.querySelector('.city-run'):area==='sheet'?document.body:main
  if(!host||!scene)return
  const now=performance.now()
  if(active&&active.scope===scene&&now-active.at<760&&active.size>size)return
  active?.release()
- impact(size)
  const compact=area==='fight'||area==='street'
  const duration=(compact?1110:1260)+size*220
  const root=document.createElement('div')

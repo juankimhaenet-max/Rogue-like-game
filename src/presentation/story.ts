@@ -139,7 +139,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
  })}else if(action==='story'){
- dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">첫 공연의 비밀</b><p>우릴 해고한 AI가 우리 이름으로 공연을 열었다. 001번 표의 주인을 찾아 오픈아이에이, 엠트로픽, Y의 서버를 꺼 보자.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
+ dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">첫 공연의 비밀</b><p>셋이 해고된 날, 우리 얼굴을 한 AI가 첫 무대에 올랐다. 001번 표를 산 분은 어딨을까? 자정 전에 문을 열고 우리 목소리로 첫 곡을 들려주자.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
  rules.chapters.map(([title,boss,,accent],i)=>{
   const n=Math.max(0,Math.min(rules.length,clearedAt(r,r.difficulty)-i*rules.length))
   const status=n===rules.length?'해방':i===t.chapter?'진행 중':'대기'

@@ -1,3 +1,4 @@
+import {combatCue} from './combatCue'
 import mastery from '../data/bossMastery.json'
 import {masteryPattern} from './bossMastery'
 import duels from '../data/bossDuels.json'
@@ -348,12 +349,12 @@ export class GuardianBrain{
    const predict=boss.id===10&&this.leadEvery>0&&(this.index+1)%this.leadEvery===0
    const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t,predict?this.lockRadius:undefined,slot,this.difficulty)
    this.next=t+cast.skill.cycle+(cast.mini?.8:(cast.rage?-.52:0)-this.difficulty*.065)
-   sound(294+this.chapter*17)
+   sound(combatCue.telegraph+this.chapter)
   }
   const cast=this.cast
   if(!cast)return false
   const age=t-cast.started
-  if(age>=cast.nextSound){sound(112+this.chapter*10);cast.nextSound=Infinity}
+  if(age>=cast.nextSound){sound(combatCue.strike+this.chapter);cast.nextSound=Infinity}
   for(const s of cast.strikes){
    if(s.tracking){
     s.x=p.x;s.y=p.y

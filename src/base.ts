@@ -13,6 +13,7 @@ import {showGearSpecs} from './presentation/gearSpecs'
 import {openBlacksmith,smithMark,tuningLabel} from './presentation/blacksmith'
 import {lobbyIcon} from './presentation/lobbyArt'
 import {bagMark,equipMark} from './presentation/rushGlyphs'
+import {cue} from './presentation/audio'
 import {crewDialog} from './presentation/crewSheet'
 import {gearTile,signalText,setMark} from './presentation/gearMarks'
 import {dot} from './presentation/actionDots'
@@ -179,6 +180,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
    if(id!==last.load[i])pop(panel.querySelector('[data-wear="'+i+'"]'),1.12,40*count++)
   })
   const diff=outfitView.power-last.power
+  if(count)cue('equip',.44,.2,diff>=0?1.05:.87)
   if(count>1&&diff>0)rewardMoment({key:'equip',title:'전투력 +'+diff.toLocaleString('ko-KR'),detail:'장비 '+count+'개 교체',art:lobbyIcon('cross'),tone:aqua,size:0})
   if(count)celebrate(bar.querySelector('b'),diff?'전투력 '+(diff>0?'+':'')+diff.toLocaleString('ko-KR'):'교체 완료',diff<0?pink:aqua)
  }

@@ -14,7 +14,7 @@ try{
  const failures=[]
  p.on('pageerror',err=>failures.push(err.message))
  let musicRequests=0
- p.on('request',r=>{if(r.url().endsWith('/theme.wav'))musicRequests++})
+ p.on('request',r=>{if(r.url().includes('/audio/chase-'))musicRequests++})
  const title=p.getByRole('heading',{name:'네온러시'})
  const guest=p.getByRole('button',{name:'게스트로 시작',exact:true})
  const google=p.getByRole('button',{name:'Google로 로그인',exact:true})
@@ -69,7 +69,7 @@ try{
  await p.getByRole('button',{name:'Google 계정 연결'}).tap()
  await p.getByRole('button',{name:'게스트로 계속하기'}).tap()
  assert.equal(musicRequests,0,'Do not buffer the battle soundtrack during sign-in or lobby navigation')
- if(web)await Promise.all([p.waitForRequest('**/theme.wav'),lobby.tap()])
+ if(web)await Promise.all([p.waitForRequest('**/audio/chase-*.mp3'),lobby.tap()])
  else await lobby.tap()
  await p.locator('.hud-zone').waitFor()
  if(web){

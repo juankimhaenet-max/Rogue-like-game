@@ -41,6 +41,13 @@
 #rush .comic-mode .ink-main:active{filter:none;transform:none}
 #rush .comic-mode .ink-main span{position:relative;display:block;overflow:visible;white-space:normal;text-align:left;line-height:inherit;word-break:keep-all;overflow-wrap:anywhere}
 #rush .comic-mode .ink-main .ink-shot{isolation:isolate}
+#rush .comic-mode .ink-main .ink-postcard .ink-image{filter:saturate(.72) brightness(.6)}
+#rush .comic-mode .ink-main .ink-postcard strong{
+ position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ color:#fff6db;font:800 clamp(17px,5.4cqw,26px)/1.5 var(--nr-font);text-shadow:0 2px #08102a;
+ background:linear-gradient(transparent,#0d1432ab 50%,#200d3c55)
+}
+#rush .comic-mode .ink-postcard strong small{font:700 .65em/1.6 var(--nr-font);color:#73ffe5;letter-spacing:.18em}
 #rush .comic-mode .ink-shot .ink-art{
  position:relative;display:block;overflow:hidden;width:min(100%,60cqh);aspect-ratio:1.5;margin:auto;isolation:isolate;
  border:3px solid var(--paper);border-radius:6px;box-shadow:0 0 0 2px var(--ink),0 5px 0 #030816
@@ -98,6 +105,14 @@
 #rush .comic-mode .last-said .ink-person{opacity:.83}
 #rush .comic-mode .ink-status{display:flex;align-items:center;justify-content:space-between;padding:.6cqh 1.6cqw 1.28cqh;color:#b6cbe8;font:650 clamp(12px,3.4cqw,15px)/1.2 var(--nr-font)}
 #rush .comic-mode .ink-status b{color:#ffdf77;font-variant-numeric:tabular-nums}
+#rush .comic-mode .ink-status button[data-resume]{
+ min-height:40px;margin:-11px 0;padding:0 9px;border:1px solid #3b7b81;color:#78fada;
+ background:#103445;box-shadow:none;font:inherit;font-weight:700;letter-spacing:0
+}
+#rush .album-dialog .comic-notes{color:#d1e1fc;background:#162746}
+#rush .album-dialog .comic-notes summary{min-height:46px;padding:14px 18px;cursor:pointer;color:#7ef3db}
+#rush .album-dialog .script-lines p[data-verse]{padding-block:3px;word-break:keep-all;overflow-wrap:anywhere}
+#rush .album-dialog .script-lines p[data-verse] b{display:inline-block}
 #rush .comic-mode .ink-controls{display:grid;grid-template-columns:auto auto 1fr;gap:1.8cqw;padding:1.3cqh 2.6cqw 1.8cqh;background:#0a1329;border-top:1px solid #394c74}
 #rush .comic-mode .ink-controls button{color:#d8e9ff;background:#20345a;border:1px solid #45628d;box-shadow:0 3px 0 #050b1f;height:clamp(43px,6.3cqh,56px);padding:0 2.35cqw}
 #rush .comic-mode .ink-controls button:disabled{opacity:.45}
@@ -105,6 +120,11 @@
 #rush .comic-mode .ink-controls [data-line]{background:linear-gradient(#ffed87,#ffbb3c);color:#281832;border:1px solid #ffef98;box-shadow:0 3px 0 #b25f25;font-weight:800}
 #rush .comic-mode .ink-controls [data-line] svg{width:1em}
 #rush .album-dialog .script-lines{border-top:1px solid #44618a;background:#0e1c36;padding:4px 5cqw 14px}
+#rush .album-dialog .script-lines article{
+ all:revert;display:block;box-sizing:border-box;background:none;position:static;width:100%;text-align:left;color:inherit;
+ font:inherit;overflow-wrap:anywhere;word-break:keep-all
+}
+#rush .album-dialog .script-lines article+article{border-top:1px dashed #42587a;margin-top:22px}
 #rush .album-dialog .script-lines h3{color:#62f0da;font-size:16px;margin:18px 0 7px}
 #rush .album-dialog .script-lines p{font:550 15px/1.55 var(--nr-font);color:white;margin:8px 0}
 #rush .album-dialog .script-lines p:first-of-type{color:#b9ccea}

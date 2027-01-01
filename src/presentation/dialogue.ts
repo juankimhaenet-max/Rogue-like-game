@@ -1,4 +1,5 @@
-import {storyLine} from '../domain/concert'
+import {checkIn,storyLine} from '../domain/concert'
+import {cue} from './audio'
 import {clearMoment} from './celebrations'
 import {chatterRandom,makeDeck,voices} from '../domain/dialogue'
 import {play} from './motion'
@@ -28,9 +29,10 @@ export function dialogueControl(){
 // The deck and quiet interval belong to the pilot, not to a short-lived menu.
 // Only the foreground lobby advances them. No timers or player-save mutations.
 const speakers=voices.map((voice,id)=>({voice,next:makeDeck(id),wait:2.4+chatterRandom()}))
+const aired=new WeakMap<Profile,string>()
+const heard=new WeakMap<Profile,string>()
 import type {Profile} from '../meta'
 export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
- let storyIndex=-1
  const speaker=speakers[id]
  const street=panel.querySelector<HTMLElement>('.city-run')!
  const actor=street.querySelector<HTMLElement>('.pilot-unit')!
@@ -48,17 +50,32 @@ export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
  actor.append(talk)
  street.append(bubble)
  let hold=0,animation:Animation|undefined
+ let answer:{pilot:number,line:string}|undefined
  function say(manual:boolean){
-  const point=s?s.run.difficulty*300+s.run.cleared:0
-  const story=s&&!manual&&point!==storyIndex&&(point%30===0||point%30===14||s.run.stuck)
-  const line=story?storyLine(s):speaker.next()
-  if(story)storyIndex=point
+  const radio=s&&!manual?checkIn(s):undefined
+  const point=radio?[id,radio.visit,+!!s?.run.stuck].join('/'):''
+  const story=s&&radio&&point!==aired.get(s)
+  let who=id,line:string
+  if(answer&&!manual){
+   who=answer.pilot;line=answer.line;answer=undefined
+  }else if(s&&radio?.question&&heard.get(s)!==radio.key){
+   heard.set(s,radio.key)
+   aired.set(s,point)
+   who=radio.question.pilot;line=radio.question.line;answer=radio.answer
+   cue('key',.16,.2,1.2)
+  }else{
+   answer=undefined
+   line=story?storyLine(s):speaker.next()
+   if(story)aired.set(s,point)
+  }
   bubble.setAttribute('aria-live',manual?'polite':'off')
-  bubble.textContent=line
+  bubble.dataset.pilot=String(who)
+  bubble.classList.toggle('incoming',who!==id)
+  bubble.textContent=who===id?line:voices[who].name+'  ·  '+line
   bubble.hidden=false
   talk.setAttribute('aria-describedby',bubble.id)
-  hold=4.9+line.length*.05
-  speaker.wait=hold+12+chatterRandom()*8
+  hold=answer?3.6+line.length*.045:4.9+line.length*.05
+  speaker.wait=answer?hold+.25:hold+12+chatterRandom()*8
   animation?.cancel()
   animation=play(bubble,[
    {opacity:.6,scale:'.95',translate:'0 2px'},

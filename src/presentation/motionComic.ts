@@ -1,5 +1,7 @@
 import type {ComicFrame,ComicIssue,ComicLine} from '../domain/motionComic'
 import {lively} from './motion'
+import {cue,listen,silenceScene,storySound,type Cue} from './audio'
+import samples from '../data/soundCues.json'
 
 const glyphs={
  play:'M7 4v16l13-8z',pause:'M7 5v14M17 5v14',prev:'m15 5-7 7 7 7',next:'m9 5 7 7-7 7',
@@ -25,8 +27,24 @@ function bubble({who,line}:ComicLine,now:boolean,side:number){
 }
 
 export function transcript(issue:ComicIssue){
+ let n=0
  return `<div class="script-lines">${issue.frames.map(scene=>`<article><h3>${scene.place}</h3><p>${scene.caption}</p>
- ${scene.talk.map(({who,line})=>`<p><b>${who}</b>${line}</p>`).join('')}</article>`).join('')}</div>`
+ ${scene.talk.map(({who,line})=>`<p data-verse="${n++}"><b>${who}</b>${line}</p>`).join('')}</article>`).join('')}</div>`
+}
+
+// The wrong first note comes before the actual theme. Give the missing seven
+// seconds at the door room to breathe, even for readers who use autoplay.
+function filmSound(el:HTMLDialogElement,score:string,line:ComicLine,cut:boolean,manual:boolean){
+ const concert=score==='encore',rest=score==='rest'
+ listen(el,concert?'encore':rest?undefined:'whisper')
+ const id=line.cue as Cue|undefined
+ if(id&&Object.hasOwn(samples.cues,id)){
+  const level=id==='crowd' ? .35 : id==='rain' ? .42 : id==='ring' ? .39 : .54
+  storySound(id,level,id==='chair'?.84:1)
+ }else{
+  if(cut||concert)silenceScene()
+  if(!rest&&!concert&&manual&&cut)cue('page',.21,.24)
+ }
 }
 
 function panelArt(i:number,k=0,thumb=false){
@@ -46,6 +64,9 @@ function comicMenu(shelf:(ComicIssue|undefined)[],i:number){
 }
 
 function filmArt(i:number,k:number,scene:ComicFrame){
+ if(scene.postcard)return `<span class="ink-art ink-postcard" aria-hidden="true">
+ ${panelArt(i,2)}<strong><small>공연이 끝난 뒤</small>${scene.postcard}</strong>
+ <span class="ink-location">${scene.place}</span></span><span class="ink-caption">${scene.caption}</span>`
  const pieces=scene.fx==='rain'||scene.fx==='confetti'?23:scene.fx==='bubbles'?12:scene.fx==='signal'?17:scene.fx==='impact'?16:7
  const bits=Array.from({length:pieces},(_,j)=>`<i style="--n:${j};--u:${(j*43+13)%100}%;--v:${(j*61+21)%100}%;--lag:${(j*347)%1700}ms;--turn:${j*22.5}deg"></i>`).join('')
  return `<span class="ink-art" aria-hidden="true">${panelArt(i,k)}
@@ -59,10 +80,12 @@ function filmArt(i:number,k:number,scene:ComicFrame){
 // dialog releases the timer and visibility listener; no game clock is touched.
 export function mountComic(el:HTMLDialogElement,issue:ComicIssue,at:number,first:boolean,next:string,options:{
  toggle:(cursor:number)=>void,finish:()=>void,exit:()=>void,previous:()=>void,
- library:()=>(ComicIssue|undefined)[],select:(i:number)=>void
+ library:()=>(ComicIssue|undefined)[],select:(i:number)=>void,
+ bookmark:number,remember:(cursor:number)=>void
 }){
  const {beats,i,full,chapter,title,region,nextGate}=issue
- let cursor=at,timer:number|undefined,auto=false
+ let cursor=at,timer:number|undefined,auto=false,shown=-1
+ const bookmark=options.bookmark
  const find=(s:string)=>el.querySelector<HTMLButtonElement>(s)!
  el.classList.add('comic-mode')
  el.innerHTML=`<div class="ink-tools">${first?'<strong>'+icon('film')+' 모션툰</strong>':'<button data-index aria-label="모션툰 목차" aria-expanded="false">'+icon('film')+'모션툰 '+icon('down')+'</button>'}${readSwitch(false)}
@@ -90,7 +113,7 @@ export function mountComic(el:HTMLDialogElement,issue:ComicIssue,at:number,first
   play.setAttribute('aria-pressed',String(auto))
   if(!auto||document.hidden)return
   const {line,j,scene}=beats[cursor]
-  const interval=1850+line.line.length*69+(j===0?scene.caption.length*52+450:0)
+  const interval=line.hold??1850+line.line.length*69+(j===0?scene.caption.length*52+450:0)
   if(lively()){
    track.style.setProperty('--read-time',interval+'ms')
    void track.offsetWidth
@@ -101,19 +124,27 @@ export function mountComic(el:HTMLDialogElement,issue:ComicIssue,at:number,first
  function draw(to:number){
   const prior=beats[cursor]
   cursor=Math.min(beats.length-1,Math.max(0,to))
-  const {k,scene,j,line}=beats[cursor]
+  const {k,scene,j,line,side,music}=beats[cursor]
+  if(shown!==cursor){
+   const fresh=shown<0
+   filmSound(el,music,line,fresh||prior.k!==k,!auto)
+   if(!fresh)options.remember(atEnd()?full?0:beats.length:cursor)
+   shown=cursor
+  }
   el.dataset.panel=String(k)
   el.dataset.beat=String(cursor)
   if(!shot.firstChild||prior.k!==k)shot.innerHTML=filmArt(i,k,scene)
-  const right=heroes.indexOf(line.who)===2||heroes.indexOf(line.who)<0
   const prev=j?scene.talk[j-1]:null
-  const side=Number(prev&&prev.who===line.who?j%2:right)
-  voices.innerHTML=(prev?bubble(prev,false,1-side):'')+bubble(line,true,side)
+  voices.innerHTML=(prev?bubble(prev,false,beats[cursor-1].side):'')+bubble(line,true,side)
   track.querySelectorAll('i').forEach((bar,h)=>bar.classList.toggle('filled',h<=cursor))
   track.setAttribute('aria-label','대사 '+(cursor+1)+' / '+beats.length)
   back.disabled=!cursor&&i<0
   advance.innerHTML=(atEnd()?next:j===scene.talk.length-1?'다음 컷':'다음 대사')+icon('next')
   status.innerHTML=`<b>${cursor+1} / ${beats.length}</b><span>${atEnd()?full?'이야기 끝':nextGate+' 돌파 시 계속':auto?'자동으로 넘기는 중':'화면을 눌러 넘기기'}</span>`
+  if(!cursor&&!auto&&bookmark>0&&bookmark<beats.length){
+   status.lastElementChild!.innerHTML='<button data-resume>이어 읽기 · '+(bookmark+1)+' / '+beats.length+' ›</button>'
+   find('[data-resume]').onclick=()=>{draw(bookmark);advance.focus({preventScroll:true})}
+  }
   body.setAttribute('aria-label',scene.place+' · '+scene.caption+' '+line.who+' · '+line.line+' · '+advance.innerText)
   schedule()
  }
@@ -162,7 +193,7 @@ export function mountComic(el:HTMLDialogElement,issue:ComicIssue,at:number,first
  document.addEventListener('visibilitychange',change)
  if(el.open)advance.focus({preventScroll:true})
  return ()=>{
-  clear();el.classList.remove('comic-mode','browsing')
+  clear();silenceScene();el.classList.remove('comic-mode','browsing')
   el.removeEventListener('keydown',keys,true)
   document.removeEventListener('visibilitychange',change)
  }

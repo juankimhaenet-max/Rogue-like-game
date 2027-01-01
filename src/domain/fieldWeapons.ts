@@ -1,3 +1,4 @@
+import {combatCue} from './combatCue'
 import type {Bot,Game} from '../game'
 import {fieldInterval} from './weaponStats'
 import {aim} from '../data/fieldBalance.json'
@@ -62,6 +63,7 @@ export class FieldWeapons{
    const aimAt=liveTarget(g,first)
    if(!aimAt||distance(g,aimAt)>(id===12?340:315)**2)continue
    g.cd[id]=fieldInterval(id,rank,cool)
+   g.sound(combatCue.field+id)
    const evolved=g.evolutions.has(id),damage=power(id)
    if(id===12){
     const aim=Math.atan2(aimAt.y-g.y,aimAt.x-g.x)

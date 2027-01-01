@@ -8,6 +8,7 @@ import {syncWallet} from './menuHeader'
 import {walletGem} from './lobbyArt'
 import {starRelic,connectHighlight} from './highlight'
 import './relicDrawRoom.css'
+import {cue} from './audio'
 
 const num=(n:number)=>n.toLocaleString('ko-KR')
 const backText=(amount:number)=>`<span class="relic-rebate"><i class="crimson-gem" aria-hidden="true">${walletGem}</i>+${num(amount)}</span>`
@@ -80,6 +81,8 @@ export function relicPane(panel:HTMLElement,s:Profile,collection:()=>void,store:
    if(!prizes){render('저장에 실패했어요. 티켓은 사용되지 않았어요.');return}
    panel.querySelector('.menu-caption')!.textContent='수집 '+totalOwned(s)+' / '+relics.length
    syncWallet(panel,s)
+   const premium=prizes.some(p=>!p.refund&&['SSR','L'].includes(relics[p.id].grade))
+   cue(premium?'legend':'reward',.54,.45,1,'draw',true)
    body.innerHTML=results(prizes)
    body.scrollTop=0
    connectHighlight(body,'[data-prize]')

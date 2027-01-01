@@ -4,6 +4,7 @@ import type {Profile} from '../meta'
 import {chapters,chapterState,streetSignal,acts,reprise} from '../domain/concert'
 import {rules,difficulties,sector,clearedAt,position} from '../domain/campaign'
 import {openDetail} from './dock'
+import {listen} from './audio'
 import {stationArt} from './gridArt'
 import {grid} from '../domain/powerGrid'
 import {sprite} from './monsters'
@@ -50,6 +51,31 @@ function chapterBody(s:Profile,d:number,i:number){
  <p class="next-id">${done?ch.next:'다음 기록　'+(i+1)+'-'+(progress<5?'5':progress<15?'15':'30')+' 돌파'}</p></div>`
 }
 type Save=()=>unknown
+// Reading position is private to this device and account. Never synchronise a
+// page turn into the progression/save document or write during benchmark runs.
+const readerKeys=new WeakMap<Profile,string>()
+export function bindReader(s:Profile,key?:string){
+ if(key)readerKeys.set(s,'nr-comic-position-2:'+key)
+ else readerKeys.delete(s)
+}
+function reader(s:Profile,d:number,i:number){
+ const key=readerKeys.get(s),id=(i<0?0:d)+'/'+i
+ const read=()=>{
+  try{
+   const record=key&&JSON.parse(localStorage.getItem(key)||'{}')
+   if(record&&typeof record==='object'&&!Array.isArray(record))return record
+  }catch{}
+  return {}
+ }
+ const pos=read()[id]
+ return {bookmark:Number.isInteger(pos)?pos:0,remember:(n:number)=>{
+  if(!key)return
+  const state=read()
+  if(n>0)state[id]=n
+  else delete state[id]
+  try{localStorage.setItem(key,JSON.stringify(state))}catch{}
+ }}
+}
 export function openConcert(s:Profile,save:Save,entry:number,initial=s.run.difficulty,first=false){
  const el=document.createElement('dialog')
  el.className='album-dialog'
@@ -75,11 +101,13 @@ export function openConcert(s:Profile,save:Save,entry:number,initial=s.run.diffi
    release=mountComic(el,issue,cursor,first,next,{
     toggle:p=>{text=true;draw(i,p)},finish:onward,exit:quit,previous:()=>draw(i-1),
     library:()=>Array.from({length:chapters.length+2},(_,k)=>comicIssue(s,d,k-1)),
-    select:draw
+    select:draw,...reader(s,d,i)
    })
    return
   }
   const page=show?chapterBody(s,d,i):i<0?prologue:ending
+  const music=issue.beats[cursor].music
+  listen(el,music==='rest'?undefined:music==='encore'?'encore':'whisper')
   el.innerHTML=`<header>${readSwitch(true)}
   ${show?`<select aria-label="이야기 난이도">${difficulties.map((item,k)=>`<option value="${k}" ${d===k?'selected':''} ${!chapterState(s,k,0).started?'disabled':''}>${item.name}</option>`).join('')}</select>`:''}
   <button data-exit>${first?'건너뛰기':'닫기 ×'}</button></header>
@@ -87,7 +115,7 @@ export function openConcert(s:Profile,save:Save,entry:number,initial=s.run.diffi
    const state=chapterState(s,d,k)
    return `<button data-ep="${k}" aria-current="${i===k?'step':'false'}" aria-label="${k+1}장 ${state.started?ch.title:'잠김'}" ${state.started?'':'disabled'}>${n2(k+1)}</button>`
   }).join('')}</nav>`:''}
-  <div class="story-pages">${page}${transcript(issue)}</div>
+  <div class="story-pages">${transcript(issue)}<details class="comic-notes"><summary>${show?'현장 기록과 전투 단서':'공연 기록'}</summary>${page}</details></div>
   <footer>${i>=0?`<button data-prev>${i===0?'프롤로그':'이전 장'}</button>`:''}<button class="pass-action" data-onward>${next}</button></footer>`
   el.querySelectorAll<HTMLButtonElement>('[data-ep]').forEach(b=>{b.onclick=()=>draw(Number(b.dataset.ep))})
   const menu=el.querySelector('select')
@@ -95,7 +123,21 @@ export function openConcert(s:Profile,save:Save,entry:number,initial=s.run.diffi
   const prev=el.querySelector<HTMLButtonElement>('[data-prev]')
   if(prev)prev.onclick=()=>draw(i-1)
   el.querySelector<HTMLButtonElement>('[data-onward]')!.onclick=onward
-  el.querySelector<HTMLButtonElement>('[data-mode]')!.onclick=()=>{text=false;draw(i,cursor)}
+  const pages=el.querySelector<HTMLElement>('.story-pages')!
+  const verse=el.querySelector<HTMLElement>('[data-verse="'+cursor+'"]')
+  if(cursor&&verse)pages.scrollTop=verse.getBoundingClientRect().top-pages.getBoundingClientRect().top-pages.clientHeight*.28
+  const from=pages.scrollTop
+  el.querySelector<HTMLButtonElement>('[data-mode]')!.onclick=()=>{
+   if(Math.abs(pages.scrollTop-from)>12){
+    const mark=pages.getBoundingClientRect().top+pages.clientHeight*.34
+    for(const p of pages.querySelectorAll<HTMLElement>('[data-verse]')){
+     if(p.getBoundingClientRect().top>mark)break
+     cursor=Number(p.dataset.verse)
+    }
+    reader(s,d,i).remember(cursor)
+   }
+   text=false;draw(i,cursor)
+  }
   el.querySelector<HTMLButtonElement>('[data-exit]')!.onclick=quit
   el.querySelector<HTMLButtonElement>('[aria-current="step"]')?.scrollIntoView({inline:'center',block:'nearest'})
  }

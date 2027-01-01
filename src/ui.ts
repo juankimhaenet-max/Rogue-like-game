@@ -58,12 +58,12 @@ import {icon} from './lobby'
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
 import {celebrate,chosenCard,spot} from './presentation/feedback'
-import {mountConcert,openConcert,concertShelf} from './presentation/concertBook'
+import {mountConcert,openConcert,concertShelf,bindReader} from './presentation/concertBook'
 import {mountScenes} from './presentation/sceneMotion'
 import {installTapFeedback} from './presentation/tap'
-import {rewardMoment,impactAudio,prizePulse,aquaSky} from './presentation/celebrations'
+import {rewardMoment,prizePulse,aquaSky} from './presentation/celebrations'
 import {firstCutHighlight,streetHighlights,settlementHighlights,weeklyHighlights} from './presentation/highlights'
-import {playImpact} from './presentation/impact'
+import {cue,gameSound as sound,installSound,soundRoom,pauseMusic,quietMusic,resultSound} from './presentation/audio'
 import {motionControl} from './presentation/motion'
 import {dialogueControl,mountDialogue} from './presentation/dialogue'
 import {bindLoot} from './presentation/lootReview'
@@ -73,33 +73,10 @@ import {leagueGame,leagueTick} from './application/league'
 import {notice,verified} from './presentation/league'
 import {metric} from './presentation/weekly'
 import {displayOptions} from './presentation/readability'
-import {volume,setSound,soundPanel} from './presentation/preferences'
-const music=new Audio();music.loop=true;music.volume=.23
-let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
-impactAudio(strength=>{
- if(muted||!volume.fx||speed>2||location.search.includes('bench')||!navigator.userActivation?.hasBeenActive)return
- if(typeof AudioContext==='undefined')return
- try{
-  audio??=new AudioContext()
-  if(audio.state==='running')playImpact(audio,strength)
- }catch{/* Audio may be unavailable in a silent or suspended webview. */}
-})
-function playMusic(){
- if(muted||!volume.music||location.search.includes('bench'))return
- // Avoid buffering battle music while a player is signing in, in the lobby,
- // or playing with music disabled. Set the URL in the first play gesture.
- if(!music.hasAttribute('src'))music.src='/theme.wav'
- // Pause or leave can cancel an in-flight media request on a cold mobile connection.
- void music.play().catch((e:DOMException)=>{
-  if(e.name!=='AbortError'&&e.name!=='NotAllowedError')console.warn('배경음 재생 실패',e)
- })
-}
-function sound(f:number){
- if(muted||!volume.fx||!audio||speed>2)return
- let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime
- o.frequency.value=f;o.frequency.exponentialRampToValueAtTime(f*.45,t+.09)
- o.connect(v);v.connect(audio.destination);v.gain.value=.038;v.gain.exponentialRampToValueAtTime(.0001,t+.1);o.start();o.stop(t+.11)
-}
+import {setSound,soundPanel,titleSwitch,pauseSwitch} from './presentation/preferences'
+let game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
+let bossMusic=false
+installSound(location.search.includes('bench'),()=>game?speed:1)
 let blocked=false,largeWarning=''
 let loadedSave:string|null=null
 let hero=0
@@ -166,7 +143,7 @@ function commitProfile(series:boolean){
  }
 function button(label:string,action:(()=>void)|null,cls=''){
  const b=document.createElement('button');b.innerHTML=label;b.className=cls
- if(action)b.onclick=()=>{sound(450);action()}
+ if(action)b.onclick=()=>action()
  else b.disabled=true
  return b
 }
@@ -190,6 +167,7 @@ function accountTask(task:()=>Promise<void>){
  }).finally(()=>{accountBusy=false})
 }
 function entry(message=''){
+ soundRoom('title')
  welcome(panel,!!loadedSave,()=>entryLogin(false),()=>{
   if(accountBusy)return
   // Read again in case another tab made progress while the title was open.
@@ -201,6 +179,7 @@ function entry(message=''){
   localStorage.removeItem('neonrush:resume')
   home()
  },message)
+ titleSwitch(panel)
 }
 function entryLogin(resume:boolean){
  if(accountBusy)return
@@ -587,6 +566,7 @@ function openDraw(origin?:()=>void,tab:DrawTab='relic'){
  show()
 }
 function menu(active:number,returnFromShop?:()=>void){
+ soundRoom('lobby')
  const lobby=active===3
  if(!lobby){updateDialogue=undefined;updateDebut=undefined}
  // IDs also drive reward dots and screen state. Keep them independent of position.
@@ -621,6 +601,7 @@ function menu(active:number,returnFromShop?:()=>void){
  if(lobby){syncDots!(goals(save).some(t=>t.ready));syncLaunch(save)}
 }
 function home(){
+ bindReader(save,!testing&&!benchMode?saveKey():undefined)
  syncPage=undefined
  if(attached!==save){
   attached=save;banner='';autosave=elapsedIdle=0
@@ -633,7 +614,7 @@ function home(){
  }
  hero=save.run.pilot
  dress(save)
- game=null;music.pause();debug.hidden=true;hud.innerHTML='';paused=false
+ game=null;debug.hidden=true;hud.innerHTML='';paused=false
  const profile=account?'계정 · 진행도':'Google 계정 연결'
  const debugMode=button(testing?'일반 모드 복귀':'테스트 모드',toggleTest)
  const top=button(icon('user')+'<span>'+profile+'</span>',()=>accountMenu(),'profile')
@@ -810,7 +791,7 @@ function mountTraining(){
    syncTraining()
    return
   }
-  sound(450)
+  cue('coin',.34,.18)
   refreshEquipment(save)
   update(panel,save,performance.now()<until?banner:'')
   syncTraining()
@@ -866,7 +847,7 @@ function resultAction(label:string,action:()=>void,cls=''){
 }
 function practiceComplete(g:Practice){
  if(g!==game)return
- game=null;paused=false;music.pause();hud.replaceChildren();debug.hidden=pauseButton.hidden=true
+ game=null;paused=false;resultSound(true);hud.replaceChildren();debug.hidden=pauseButton.hidden=true
  const gained=finishPractice(save,g,persist)
  show(practiceSummary(gained,save),resultAction('로비로',home,'primary'),resultAction('실전 전투 시작',start))
  panel.className='intermission lesson-end'
@@ -880,11 +861,12 @@ function start(guided=false,scenario?:Game){
  updateDialogue=undefined
  panel.replaceChildren();panel.className=''
  delete panel.dataset.dock
- audio??=new AudioContext();audio.resume();music.currentTime=0;playMusic()
  hero=save.run.pilot
  dress(scenario instanceof Practice||scenario?.weekly?.ranked?scenario.circuit.profile:save)
  releaseTouch()
  game=scenario??new Game(save.up,sound,hero,0,save)
+ bossMusic=!!game.duel
+ soundRoom(bossMusic?'boss':game.weekly?'weekly':'battle')
  game.guided=guided
  game.msg(launchMessage(game))
  game.test=testing;paused=false;speed=1;panel.hidden=true;debug.hidden=!testing||!!scenario;tools();keys.clear()
@@ -893,7 +875,7 @@ function closeWeekly(g:Game){
  const course=g.weekly!
  if(course.ranked){
   const run=challenge,card=course.card(g)
-  challenge=undefined;game=null;paused=false;music.pause();hud.replaceChildren();debug.hidden=pauseButton.hidden=true
+  challenge=undefined;game=null;paused=false;resultSound(card.cleared,g.hp<=0);hud.replaceChildren();debug.hidden=pauseButton.hidden=true
   const completed=run&&card.cleared
   const go=button('검증전 순위',()=>openRanking(true),'primary')
   show('<div class="server-review"><h2>검증전 · '+(completed?'90초 완주':'도전 종료')+'</h2>'+metric(card)+
@@ -910,7 +892,7 @@ function closeWeekly(g:Game){
   return
  }
  const result=finishWeekly(save,g)
- game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
+ game=null;paused=false;resultSound(!!result?.card.cleared,g.hp<=0);hud.innerHTML='';debug.hidden=true
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  const saved=persist()
  if(!result){openWeekly(g.hero,course.tier);return}
@@ -932,7 +914,7 @@ function finish(g:Game){
  if(!result)return
  if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  const saved=persist()
- game=null;paused=false;music.pause();hud.innerHTML='';debug.hidden=true
+ game=null;paused=false;resultSound(g.won,g.hp<=0||g.timedOut);hud.innerHTML='';debug.hidden=true
  // Revisiting the receipt must never settle or credit the sortie twice.
  const renderReport=(offset=0)=>{
   syncPage=undefined
@@ -975,7 +957,7 @@ function finish(g:Game){
 }
 function guideComplete(g:Game){
  g.guided=false
- paused=true;pauseButton.hidden=true;music.pause();keys.clear()
+ paused=true;pauseButton.hidden=true;pauseMusic(true);keys.clear()
  show(sortieHeader(g,'첫 전원 차단 성공!',targetName(g.powerTarget!)+' 보스 최대 HP −'+perCut+'%')+
   cutSummary(g,true)+'<div class="result-goal">지금 정산해도 약화는 유지돼요.<br>계속하면 전원을 두 개 더 끊을 수 있어요.</div>',
   button('계속 전투',pause,'primary'),button('약화 적용 · 정산하기',()=>finish(g)))
@@ -987,6 +969,7 @@ function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
  show('<div class="sortie-report">'+info+'</div>')
  // Keep focus and reading order in the same order as the top controls.
  panel.firstElementChild!.prepend(exit,resume)
+ panel.querySelector('.sortie-report')!.prepend(pauseSwitch())
  panel.className=weekly?'server-end intermission':'intermission'
 }
 function pause(){
@@ -994,18 +977,18 @@ function pause(){
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
  if(paused&&game instanceof Practice){
   const drill=game
-  music.pause()
+  pauseMusic(true)
   pausePanel(sortieHeader(drill,'연습 일시 정지','기록과 장비에 영향을 주지 않아요.'),button('연습 나가기',()=>leavePractice(drill)))
   return
  }
  if(paused&&game.weekly){
-  music.pause()
+  pauseMusic(true)
   pausePanel(weeklyPause(game),button('도전 포기',()=>finish(game!)),true)
   return
  }
  if(paused){
   backupRun(game,true)
-  music.pause()
+  pauseMusic(true)
   const info=sortieHeader(game,'일시 정지',heroes[game.hero].job+' · '+game.location)+(game.finalRules?readiness(game.finalRules):'')+cutSummary(game,true)+summary(game)
   const close=game.guided&&game.relayCount?'차단 성공 · 정산 후 종료':'정산 후 종료'
   const leave=button(close,()=>finish(game!),'leave-sortie')
@@ -1023,7 +1006,7 @@ function pause(){
    panel.querySelector('.sortie-report')?.prepend(cancel)
   }
  }
- else playMusic()
+ else pauseMusic(false)
 }
 function summary(g:Game){
  const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipeFor(i)!.name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
@@ -1056,6 +1039,8 @@ function activeLink(g:Game){
 }
 import {protectChoices} from './presentation/choiceInput'
 function choice(g:Game){
+ quietMusic(true)
+ cue('magic',.5,.45,1,'draft',true)
  pauseButton.hidden=true
  const c=g.circuit,draft=g.choices[0]>=skillOffset
  const cards=g.choices.map((x,j)=>{
@@ -1066,7 +1051,7 @@ function choice(g:Game){
   const source=panel.querySelectorAll<HTMLButtonElement>('.pick')[j]
   const from=spot(source?.querySelector('.pick-art')??null)
   const badge=source?.querySelector('.pick-art>:first-child')?.outerHTML
-  g.choose(x);panel.hidden=true
+  g.choose(x);quietMusic(false);panel.hidden=true
   if(from&&badge&&x>=0){
    // The new weapon slot must exist before measuring the landing point.
    if(x<skillOffset||g.reservedWeapon>=0)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
@@ -1155,7 +1140,10 @@ onkeydown=e=>{
  }
  if(e.code==='F2'&&!(game instanceof Practice)&&!accountBusy&&!game?.weekly&&!document.querySelector('dialog[open]')){e.preventDefault();if(!game)toggleTest();else if(testing)debug.hidden=!debug.hidden;else if(!game.choices.length&&confirm('현재 판을 종료하고 별도 테스트 저장으로 전환할까요?')){finish(game);toggleTest();start()}}
  if(e.code==='Escape')pause()
- if(e.code==='KeyM'&&!e.repeat&&game){setSound('all');if(!volume.music)music.pause();else if(!paused)playMusic()}
+ if(e.code==='KeyM'&&!e.repeat&&game){
+  setSound('all')
+  panel.querySelector('.mix-mute')?.replaceWith(pauseSwitch())
+ }
  if(game?.choices.length&&/^[1-4]$/.test(e.key)&&Number(e.key)<=game.choices.length)
   panel.querySelectorAll<HTMLButtonElement>('button.pick')[Number(e.key)-1]?.click()
 }
@@ -1216,7 +1204,7 @@ pauseButton.addEventListener('touchend',e=>{
  const touch=e.changedTouches[0]
  if(!touch||document.elementFromPoint(touch.clientX,touch.clientY)!==pauseButton)return
  e.preventDefault()
- if(!paused&&panel.hidden){sound(450);pause()}
+ if(!paused&&panel.hidden)pause()
 },{passive:false})
 $('main').append(pauseButton)
 let last=performance.now(),acc=0,count=0,stamp=last,prev=0
@@ -1230,6 +1218,7 @@ function frame(now:number){
  acc+=dt*speed
  while(acc>=1/60){
  const cuts=g.relayCount,secured=g.mythicDrops.length,reserved=g.reservedWeapon
+ const duel=g.duel,phase=duel?.phase,task=duel?.task,xp=g.xp,kills=g.kills
  const drive=g.drive||g.target&&location.search.includes('bench')
  const moving=touch&&Math.hypot(tx,ty)>5
  const x=drive?Math.cos(g.t):moving?tx:held('D','Right')-held('A','Left')
@@ -1237,6 +1226,16 @@ function frame(now:number){
  if(g.weekly?.ranked)leagueTick(g,x,y)
  else g.tick(1/60,x,y)
  acc-=1/60
+ if(!!g.duel!==bossMusic){
+  bossMusic=!!g.duel
+  soundRoom(g.duel?'boss':g.weekly?'weekly':'battle')
+  if(g.duel)cue('launch',.42,2,1,'boss-intro',true)
+ }else if(duel){
+  if(phase!==duel.phase)cue('metal',.58,.8,.76,'phase',true)
+  if(!task&&duel.task)cue('chime',.55,.5,1.17,'weakness',true)
+ }
+ if(g.xp>xp)cue('glass',.088,.53,1.14,'gem')
+ if(g.kills>kills+1)cue('snap',.105,.49,.96,'down')
  if(g instanceof Practice){
   if(g.step==='done'&&g.t-g.since>.7){practiceComplete(g);return}
   if(g.choices.length){choice(g);acc=0;break}
@@ -1274,7 +1273,6 @@ if(location.search.includes('bench')){
  Object.assign(window,{benchmark:(n:number,idle:boolean)=>{
  testing=true;save=initial();start();debug.hidden=true
  const g=game!;g.target=n;g.god=g.auto=true;g.idle=idle;g.levels.fill(3,6,12);for(const id of [g.hero,3,12]){g.levels[id]=3;g.evolutions.add(id)}
- muted=true;music.pause()
  return g
  }})
 }
