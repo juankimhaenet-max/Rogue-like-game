@@ -11,7 +11,7 @@ import {level} from '../domain/campaign'
 import {recordOutage} from '../domain/outage'
 import {track} from '../domain/growth'
 import {boostCredit,income,sumSafe} from '../domain/economy'
-import {RUN_LIMIT_SECONDS,rewardSeconds} from '../run'
+import {rewardSeconds} from '../run'
 
 // Secure extremely rare drops as soon as a kill happens, even on a farming map.
 // Settlement also calls this for a kill that ended the run on the very same frame.
@@ -62,8 +62,8 @@ function credit(s:Profile,a:InterruptedRun,won:boolean){
  const {rewards:regular,xp,items:count,fused,special}=settleRewards(s,a.t,a.elite,a.boss,won,a.hero,a.kills,roll)
  // The reserve contains extra seconds of real combat, not simulated income.
  // Draw from it only at a fresh frontier and never while the app is closed.
- const t=Math.min(a.t,RUN_LIMIT_SECONDS),credit=rewardSeconds(t,won),field=income.field
- track(s,'boss',a.boss+Number(won));track(s,'time',Math.floor(t))
+ const credit=rewardSeconds(a.t,won),field=income.field
+ track(s,'boss',a.boss+Number(won));track(s,'time',Math.floor(a.t))
  const boost=Math.min(Math.floor(income.rush.maxSeconds-s.run.rush),boostCredit(credit,a.cuts||0,won))
  s.run.rush+=boost
  const scrolls=Math.floor(credit/field.scrollSeconds)+a.boss*field.bossScrolls+Number(won)*field.winScrolls

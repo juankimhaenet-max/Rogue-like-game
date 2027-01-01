@@ -1,4 +1,5 @@
 import {guideMission} from './firstCut'
+import {huntProgress} from '../domain/hunt'
 import {breakChapters} from '../domain/bossDuel'
 import {duel as duelRules} from '../data/sortieBoss.json'
 import {guardianMoves,movesAt} from '../domain/bossSkills'
@@ -78,22 +79,22 @@ export function cutMission(g:Game){
    if(g.t<duel.missedUntil)return '연결 시간 초과<div>'+(duel.lastBreak?'남은 체력을 직접 깎으세요!':'다음 표식에서 재도전')+'</div>'
    if(duel.next-g.t<=4&&duel.ready(g.t,boss.hp/boss.max))return '약점 공략 준비<div>'+breakChapters[duel.chapter].hint+'</div>'
    if(duel.heat(g.t)&&g.t>=g.openingUntil)return '서버 과열 · 피해 +'+duel.heat(g.t)+'%<div>'+g.objective+'</div>'
-   if(g.t-duel.started<12)return '보스전 4분 · '+movesAt(duel.chapter,duel.difficulty).length+'개 패턴<div>청록색 표식으로 약점 공략</div>'
+   if(g.t-duel.started<12)return '보스전 3분 · '+movesAt(duel.chapter,duel.difficulty).length+'개 패턴<div>청록색 표식으로 약점 공략</div>'
   }
-  if(boss?.id===10&&opening&&g.relayCount>=opening.cuts&&g.t>=300+opening.after-10){
-   const left=Math.ceil(300+opening.after-g.t)
+  if(boss?.id===10&&opening&&g.relayCount>=opening.cuts&&g.duel&&g.t>=g.duel.started+opening.after-10){
+   const left=Math.ceil(g.duel.started+opening.after-g.t)
    const hint=g.t<g.openingUntil?'반격 +'+g.counterBonus+'% · '+Math.ceil(g.openingUntil-g.t)+'초':
     left>0?'반격 해금 '+left+'초 전':'패턴 회피 시 반격 +'+opening.bonus+'%'
    return hint+'<div>'+g.objective+'</div>'
   }
-  if(!boss&&g.t-g.lastLevelAt>=16&&g.t<290&&g.manual&&!g.practice){
+  if(!boss&&g.t-g.lastLevelAt>=16&&!g.duel&&g.manual&&!g.practice){
    const wait=Math.max(0,Math.ceil(g.nextPassive-g.t))
    const next=g.nextRelay<=g.nextPassive&&g.nextRelay<Infinity?'전원 가동 '+Math.ceil(g.nextRelay-g.t)+'초 전':
     g.sparePassive?(wait?'패시브 드롭 '+wait+'초 후부터':'다음 처치 · 패시브 드롭'):'다음 Lv.까지 XP '+Math.max(0,g.need-g.xp)
-   return next+'<div>'+g.objective+'</div>'
+   return next+'<div>'+huntProgress(g.kills)+'</div>'
   }
   const danger=boss?.guardian?.danger
-  return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+g.objective+'</div>'
+  return (danger?'보스 피해 +'+danger+'% · 패턴 회피 시 해제':g.location)+'<div>'+(g.hunting&&!boss&&!g.duel?huntProgress(g.kills):g.objective)+'</div>'
  }
  const preview=g.t<r.start
  // In the mirror puzzle only the cable identifies the real switch.
@@ -147,7 +148,7 @@ export function cutSummary(g:Game,paused=false){
 export function powerDetails(r:Run){
  const stage=sector(r)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
- return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 4분 · 30초부터 장비</p>'+objectiveCard(r)+
+ return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>3,000마리 처치 후 최종 보스 등장 · 3분 안에 격파!</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
   '<p><b>최종 보스 · '+movesAt(stage.chapter,r.difficulty).length+'개 패턴</b>'+

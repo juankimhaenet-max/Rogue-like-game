@@ -2,8 +2,10 @@ import {fieldMotion} from './presentation/fieldMotion'
 import {paintPilot,portraitPose,pilotReady} from './presentation/runner'
 import {costumes} from './presentation/wardrobe'
 import {outfitRank} from './domain/gearCatalog'
+import {surgePainter} from './presentation/surgeArt'
+import {items} from './domain/arsenal'
 import {signaturePainter} from './presentation/signatureArt'
-import kitURL from './presentation/kit.webp'
+import {paintGlyph} from './presentation/kitGlyphs'
 import floorURL from './presentation/rush-floors.webp'
 import instrumentURL from './presentation/signature-icons.webp'
 import {enemyStamp,floorPlan} from './presentation/arena'
@@ -13,11 +15,11 @@ import {Application,Texture,Sprite} from 'pixi.js'
 import {bootImage} from './presentation/bootArt'
 // Start loading all required sprites together. Texture creation still waits
 // for the renderer and for the respective images to finish decoding.
-const [kitSheet,floors,instruments]=[kitURL,floorURL,instrumentURL].map(bootImage)
+const [floors,instruments]=[floorURL,instrumentURL].map(bootImage)
 export const app=new Application()
 await Promise.all([
  app.init({width:640,height:1100,preference:'webgl',autoStart:false,background:0x091222}),
- pilotReady,kitSheet.decode(),floors.decode(),instruments.decode()
+ pilotReady,floors.decode(),instruments.decode()
 ])
 document.querySelector('main')!.prepend(app.canvas)
 function texture(n:number,paint:(c:CanvasRenderingContext2D)=>void){
@@ -32,16 +34,15 @@ icons.push(texture(128,c=>{
  c.strokeStyle='white';c.lineWidth=3;c.beginPath();c.arc(64,64,61,0,Math.PI*2);c.stroke();c.fillStyle='#ffffff28';c.fill()
  c.setLineDash([9,8]);c.beginPath();c.arc(64,64,54,0,Math.PI*2);c.stroke()
 }))
-export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark, KitFrame=100, KitIcon=112 }
+export enum Art { EnemyShot=17, Pulse, Blade, Bolt, Gravity, Mine, Target, Spark, KitFrame=100, KitIcon=101 }
 icons.push(...effects.map(fn=>texture(128,fn)))
 const frame=texture(72,c=>{
  c.beginPath();c.roundRect(2,2,68,68,15);c.fillStyle='#fff';c.fill()
 })
-const pickupIcons=Array.from({length:12},(_,i)=>texture(72,c=>{
- const w=kitSheet.naturalWidth/6,h=kitSheet.naturalHeight/3
+const pickupIcons=items.map((_,i)=>texture(72,c=>{
  c.beginPath();c.roundRect(7,7,58,58,11);c.fillStyle='#202036';c.fill()
  if(i<3)c.drawImage(instruments,i*instruments.width/3,0,instruments.width/3,instruments.height/2,8,8,56,56)
- else c.drawImage(kitSheet,i%6*w,Math.floor(i/6)*h,w,h,7,7,58,58)
+ else {c.translate(8,8);c.scale(56/48,56/48);paintGlyph(c,i)}
 }))
 // Bake the glow once. Each burst reuses the sprite pool and never advances combat RNG.
 const shaft=icons.push(texture(128,c=>{
@@ -101,6 +102,7 @@ export const view={width:640,height:1100}
 export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view)
 const bossTextures:Texture[]=[]
 const skillBase=200
+export const surgeField=surgePainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw,instruments)
 export const bossField=bossPainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw)
 // A single reusable 300 × 200 canvas texture keeps the animated pilot in
 // the same WebGL layer as weapons and foes, including in the offline build.

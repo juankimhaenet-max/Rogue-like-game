@@ -118,7 +118,7 @@ try{
    assert.equal(await label.getAttribute('data-phase'),'wind')
    assert(await p.locator('.hud-boss strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=10))
    assert(await p.locator('.hud-boss').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
-   assert(await p.locator('.hud-items [data-label="무기"] i').evaluateAll(items=>items.length===2&&items.every(e=>e.scrollWidth<=e.clientWidth+1)))
+   assert(await p.locator('.hud-items [data-label="무기"] :is(i,[data-route-open])').evaluateAll(items=>items.length===2&&items.every(e=>e.scrollWidth<=e.clientWidth+1)))
    assert.match(await p.locator('.hud-zone').innerText(),new RegExp(skill.hint))
    const rect=await label.boundingBox(),clock=await p.locator('.hud-clock').boundingBox(),bottom=await p.locator('.hud-zone').boundingBox()
    assert(rect.x>=0&&rect.x+rect.width<=width&&bottom.x>=0&&bottom.x+bottom.width<=width)

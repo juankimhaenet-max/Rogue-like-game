@@ -12,6 +12,12 @@ try{
  const now=new Date('2026-12-29T08:30:00Z')
  await p.clock.install({time:now});await p.clock.pauseAt(new Date(+now+1000))
  const step=ms=>p.clock.runFor(ms)
+ // Hold enemy approach vectors constant. A random contact just before
+ // the impact grants invulnerability and legitimately prevents disruption.
+ await p.addInitScript(()=>{
+  let seed=42
+  Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ })
  await p.goto(url)
  await tap('게스트로 시작')
  await p.locator('.launch').waitFor()
@@ -43,14 +49,17 @@ try{
  await tap('로비')
  await p.setViewportSize({width:320,height:568})
  await p.locator('.launch').tap()
+ // Clear the contact pack before standing still for an unshielded hit.
+ await tap('무기 MAX')
  await tap('무적 OFF');await tap('자동 선택 OFF')
  await tap('×5');await debug()
  await step(2800)
  await debug();await tap('×1');await debug()
  for(let waits=0;waits<45&&!await label.count();waits++)await step(90)
  assert.match(await label.innerText(),/예측탄/)
+ await step(800)
  await debug();await tap('무적 ON');await debug()
- await step(1390)
+ await step(590)
  assert.match(await p.locator('.trace-debuff').innerText(),/회복 −80%/)
  await shot('trace-injury')
  await p.locator('.pauseBtn').tap()

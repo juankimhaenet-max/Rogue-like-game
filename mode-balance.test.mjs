@@ -153,8 +153,9 @@ assert.equal(target.hp,200)
 target.x=170;hidden.circuit.hit(target,30);assert.equal(target.hp,170)
 const layers=[]
 Object.assign(render,{Art:{},draw(){},begin(){},end(){},view:{width:640,height:1100},
+ surgeField:{paint:()=>layers.push('field'),resonance:()=>layers.push('evolution')},
  signatureField:{paint:()=>layers.push('playerFX'),hero:()=>layers.push('hero')},
  bossField:{focus:p=>p,ground:()=>layers.push('warning'),actor:()=>layers.push('actor'),front(){},indicator(){}}})
 test.paint()
-assert.deepEqual(layers,['playerFX','warning','actor','hero'])
+assert.deepEqual(layers,['field','playerFX','evolution','warning','actor','hero'])
 console.log('PASS · exclusive weapons, varied drafts, mode isolation, gear, prices, placement range, warning visibility')

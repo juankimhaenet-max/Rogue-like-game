@@ -43,14 +43,14 @@ function play(hero,upgrade,n,build=profile,input){
  let firstOffer=0,lastChoice=0,longestGap=0,fullAt=null
  function record(id){
   picks.push(id);timings.push(round(g.t))
-  if(g.t<=300+1e-7)maxAtBoss=g.maxedWeapons
+  if(!g.duel)maxAtBoss=g.maxedWeapons
   if(fullAt===null&&g.maxedWeapons===3)fullAt=round(g.t)
  }
  let minHealth=1,bossEntry=0,contacts=0,hpAt60=null
  let cleared=0,maxWave=0,hits=0,close=0,kills30=0,kills120=0,last=0,hp=g.hp,casts=0,prev,at=0,skills=new Set()
  // One large pickup can create several choices at the same game time.
  // Budget extra iterations for menus, and reject incomplete runs.
- for(let frame=1;frame<=(g.timeLimit+5)*60&&g.hp>0&&!g.won&&!g.timedOut;frame++){
+ for(let frame=1;frame<=900*60&&g.hp>0&&!g.won&&!g.timedOut;frame++){
   let x=Math.cos(orbit*g.t),y=Math.sin(orbit*g.t)
   const r=g.relay
   if(process.env.HOLD){x=y=0}
@@ -78,7 +78,7 @@ function play(hero,upgrade,n,build=profile,input){
   }
   if(g.hp<hp-.01)hits++
   hp=g.hp;minHealth=Math.min(minHealth,Math.max(0,g.hp/g.max))
-  if(g.t<=300)longestGap=Math.max(longestGap,g.t-lastChoice)
+  if(!g.duel)longestGap=Math.max(longestGap,g.t-lastChoice)
   if(g.choices.length){
    firstOffer||=g.t;lastChoice=g.t
    for(const id of g.choices)if(id>=m.skillOffset)skills.add(id)
@@ -90,24 +90,24 @@ function play(hero,upgrade,n,build=profile,input){
   }
   if(frame===1800)kills30=g.kills
   if(frame===7200)kills120=g.kills
-  if(frame%30===0&&frame<=18000){
+  if(frame%30===0&&!g.duel){
    if(g.enemies.some(e=>(e.x-g.x)**2+(e.y-g.y)**2<125**2))close++
    maxWave=Math.max(maxWave,g.kills-last);last=g.kills
   }
-  if(g.t>=300){
-   if(!at){at=g.t;bossEntry=round(100*g.hp/g.max);contacts=g.circuit.contacts}
-   if(hpAt60===null&&g.t>=360-1e-7&&g.boss?.id===10)hpAt60=round(100*g.boss.hp/g.boss.max)
+  if(g.duel){
+   if(!at){at=g.duel.started;maxAtBoss=g.maxedWeapons;bossEntry=round(100*g.hp/g.max);contacts=g.circuit.contacts}
+   if(hpAt60===null&&g.t>=at+60-1e-7&&g.boss?.id===10)hpAt60=round(100*g.boss.hp/g.boss.max)
    const cast=g.boss?.guardian?.cast
    if(cast&&cast!==prev){casts++;prev=cast}
   }
-  if(g.t>=300-1e-7)cleared=1
+  if(g.duel)cleared=1
  }
  assert(Number.isFinite(g.hp))
  assert(g.hp<=0||g.won||g.timedOut,'Lab stopped before the final frame')
  if(input){
   assert(!g.god&&!g.auto&&picks.length===g.lv-1)
   return {hero,fullAt,won:g.won,t:round(g.t),hp:round(g.hp),lv:g.lv,kills:g.kills,first:round(firstOffer),
-   maxAtBoss,reachedBoss:g.t>=300-1e-7,lastCause:g.lastImpact??null,cuts:g.relayCount,
+   maxAtBoss,reachedBoss:!!g.duel,lastCause:g.lastImpact??null,cuts:g.relayCount,
    skills:g.circuit.evo.size,evolved:g.evolutions.size,
    hits,damage:round(g.circuit.lost),orders,picks,timings,casts,bossEntry,hpAt60,openings:g.openings||0,boost:g.power.boost,routes:g.power.count,finish:Number(g.power.fired),
    expired:g.timedOut&&!g.won,bossHits:at?g.circuit.contacts-contacts:0,

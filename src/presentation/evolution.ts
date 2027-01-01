@@ -1,7 +1,7 @@
 import {ability,kitIcon} from '../ability'
 import type {Profile} from '../meta'
 import type {Game} from '../game'
-import {fieldSkills,allCombos,items,recipeFor,skillOffset} from '../domain/arsenal'
+import {fieldSkills,allCombos,items,isWeapon,skillOffset} from '../domain/arsenal'
 import {found,pinned,needs,nearFinish,pin} from '../domain/evolutionGoals'
 import './evolution.css'
 
@@ -17,14 +17,14 @@ export function fusionArt(id:number){
 export function draftRecipe(g:Game,id:number){
  const i=id-skillOffset
  if(i<0){
-  const recipe=recipeFor(id)
-  if(!recipe)return
+  if(!isWeapon(id))return
+  const recipe=g.recipe(id)
   const other=recipe.passive+6,owned=g.levels[other]>0
   const ready=owned&&g.levels[id]+1===items[id].max
   return {
-   badge:ready?'상자 준비':'',
+   badge:ready?g.links.cores?'즉시 진화':'코어 대기':'',
    html:`<em class="fusion-line gear" data-ready="${ready}">${kitIcon(other)}<span>${owned?'✓ ':''}${items[other].name}</span>
-    <i>›</i>${kitIcon(id,true)}<span>${recipe.name}</span></em>`
+    <i>›</i>${kitIcon(id,true)}<span>${recipe.name}</span><small> 외 5종</small></em>`
   }
  }
  const circuit=g.circuit,goal=pinned(circuit.profile,g.hero)

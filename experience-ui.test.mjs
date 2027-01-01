@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 
 // A controlled pickup route in the existing sandbox. Only the gem positions
 // and values are scripted. Use the actual collision, card and touch handlers.
@@ -31,7 +32,8 @@ try{
   const g=window.xpTest
   g.drops.push({x:g.x,y:g.y,value:amount??g.need-g.xp,chest:-1})
  },value)
- await add(105)
+ const gems=JSON.parse(readFileSync('src/data/balance.json','utf8')).sortie.levelGems
+ await add(5*(gems[0]+gems[1]+gems[2]))
  await step(200)
  const choices=p.locator('section.rewards:not([hidden])')
  const at=await p.evaluate(()=>window.xpTest.t)

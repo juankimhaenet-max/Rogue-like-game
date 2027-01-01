@@ -8,7 +8,7 @@ body{
 body main{background:#242742}
 body main>section:not(.home){background:#151734bd;scrollbar-color:#7880ac #242744}
 body main>section[data-dock]:not(.home){background:#272941;padding:0}
-body main>section:not(.home) article,body dialog.gear-inspect{
+body main>section:not(.home,.route-screen) article,body dialog.gear-inspect{
  color:var(--paper)!important;background:linear-gradient(#363c61,#262943)!important;
  border:2px solid var(--edge);box-shadow:var(--raise);scrollbar-color:#7880ac #242744
 }
@@ -16,14 +16,14 @@ body main>section[data-dock]:not(.home) article{
  width:100cqw;max-width:100%;height:100%;border:0;border-radius:0;
  padding:2.6cqw;box-shadow:inset 0 3px #858bb5;overflow:auto;overscroll-behavior:contain
 }
-body main>section:not(.home,.archive-room) :is(h2,h3,b,strong),body dialog.gear-inspect h3{color:var(--paper)!important;text-shadow:0 1px #161834}
-body main>section:not(.home,.archive-room) :is(small,p,em,.note),body dialog.gear-inspect p{color:var(--muted)!important}
+body main>section:not(.home,.archive-room,.route-screen) :is(h2,h3,b,strong),body dialog.gear-inspect h3{color:var(--paper)!important;text-shadow:0 1px #161834}
+body main>section:not(.home,.archive-room,.route-screen) :is(small,p,em,.note),body dialog.gear-inspect p{color:var(--muted)!important}
 body main>section:not(.home) :is(h2,.sr-head,.top strong){font-size:5.5cqw;letter-spacing:-.04em}
-body main>section:not(.home,.archive-room) button:where(:not(.ticket-shop button)),body dialog.gear-inspect button{
+body main>section:not(.home,.archive-room,.route-screen) button:where(:not(.ticket-shop button)),body dialog.gear-inspect button{
  color:var(--paper)!important;background:var(--tile)!important;box-shadow:var(--raise)!important;
  border:2px solid var(--edge)!important;text-shadow:0 1px 1px #14152d;border-radius:3cqw
 }
-body main>section:not(.home) button:is(.selected,[aria-pressed=true]){
+body main>section:not(.home,.route-screen) button:is(.selected,[aria-pressed=true]){
  background:linear-gradient(145deg,#51578a,#393d67)!important;border-color:var(--gold)!important;
  box-shadow:inset 0 0 0 1px #ffde8655,0 2px #13172d!important;color:#ffdf92!important
 }

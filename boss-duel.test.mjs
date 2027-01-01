@@ -15,23 +15,25 @@ const make=(d=0,c=0,part=30)=>{
  Object.assign(s.run,{cleared:c*30+part-1,best:d*300+c*30+part-1,difficulty:d})
  return new Game(s.up,noop,0,0,s)
 }
-assert.equal(mod.exports.SURVIVAL_SECONDS,300);assert.equal(mod.exports.BOSS_SECONDS,240)
-assert.equal(mod.exports.RUN_LIMIT_SECONDS,540)
+assert.equal(mod.exports.SURVIVAL_SECONDS,300);assert.equal(mod.exports.BOSS_SECONDS,180)
+assert.equal(mod.exports.REWARD_WINDOW_SECONDS,540)
 const old={ms:107500,average:0,hero:0}
 assert.deepEqual(restoreTimes({0:old,1:{...old,ms:240000},2:{...old,ms:240001}}),{0:old,1:{...old,ms:240000}})
 {
  const g=make()
- g.seek(29.99);g.idle=g.god=true
- for(let i=0;i<5;i++)g.tick(dt,0,0)
- assert(!g.duel);g.tick(dt,0,0)
- assert.equal(g.t,300);assert.equal(g.boss.id,10)
- assert.equal(g.timeLimit-g.t,240)
+ g.seek(29.99);g.idle=g.god=true;g.kills=2999
+ for(let i=0;i<95;i++)g.tick(dt,0,0)
+ assert(g.t>300&&!g.duel&&!g.timedOut)
+ assert.equal(g.timeLimit,Infinity)
+ g.kills++;g.tick(dt,0,0)
+ assert.equal(g.duel.started,g.t);assert.equal(g.boss.id,10)
+ assert.equal(g.timeLimit-g.t,180)
  g.tick(dt,0,0)
  const time=g.t
  g.choices=[0];g.tick(2,1,1);assert.equal(g.t,time)
  g.choices=[]
  g.t=420;g.tick(dt,0,0);assert(!g.timedOut)
- g.t=540-dt;g.tick(dt,0,0);assert.equal(g.t,540)
+ g.t=g.timeLimit-dt;g.tick(dt,0,0);assert.equal(g.t,g.duel.started+180)
  assert(g.timedOut&&!g.won)
  g.openings=2;g.openingUntil=545;g.msg('seek')
  g.seek(20);assert(!g.duel&&!g.timedOut&&!g.openings&&!g.counterBonus&&!g.until)
@@ -143,6 +145,6 @@ for(let c=0;c<10;c++){
  assert.equal(late.tick(430,dt,p,.12,6,false,false,3),'miss')
  late.tick(465,dt,p,.12,6,false,false,3);assert(!late.task)
 }
-console.log('Boss clock 300+240, 1,500 zones, 50 chapter/tier checks,',ids.size,'attacks,',cases,'escape cases,',walks,'puzzle routes. Non-central attacks:',still.length)
+console.log('Boss clock from kill gate +180, 1,500 zones, 50 chapter/tier checks,',ids.size,'attacks,',cases,'escape cases,',walks,'puzzle routes. Non-central attacks:',still.length)
 if(process.env.SHOW_STILL)console.log(JSON.stringify(still))
 assert.deepEqual(failed,[])

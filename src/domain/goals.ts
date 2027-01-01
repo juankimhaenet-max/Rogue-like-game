@@ -1,3 +1,4 @@
+import {huntGoal} from './hunt'
 import {dayKey,recordedDay,validTime} from './growth'
 import {goldPerMinute} from './income'
 import {level,difficulties,endStage,rules} from './campaign'
@@ -41,7 +42,7 @@ export function goals(s:Profile){
    add(100+i*3+step,2,name+' '+label,s.run.best-start<0?0:s.run.best-start,n,500*(i+2)*(step+1),5*(step+1),2+step,step)
  })
  add(0,3,'한 번의 전투에서 100마리',g.record,100,0,0,1,3)
- add(1,3,'한 번의 전투에서 3,500마리',g.record,3500,0,0,1,3)
+ add(1,3,'한 번의 전투에서 '+huntGoal.toLocaleString('ko-KR')+'마리',g.record,huntGoal,0,0,1,3)
  ;[500,2500,10000,50000,200000,1000000].forEach((n,i)=>add(50+i,3,'누적 '+n.toLocaleString('ko-KR')+'마리 처치',g.total,n,250*(i+1),5*(i+1)))
  ;[1,5,10,20,30,40,50,58,66,74,82].forEach((n,i)=>add(60+i,4,'장비 '+n+'종 발견',seen,n,100*(i+1),3+i,1))
  ;[10,25,50,100,200,300,400,500,750,1000].forEach((n,i)=>add(200+i,1,'계정 Lv.'+n,level(s.run),n,timeValue(s,900),15,5))

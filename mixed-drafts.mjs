@@ -18,7 +18,7 @@ export function player(m,style,seed,move){
   const c=g.circuit,weapon=id<skill
   const i=id-skill,rank=weapon?g.levels[id]:c.rank[i]
   const d=weapon?m.weapon(id):m.fieldSkills[i]
-  const recipe=weapon?m.recipeFor(id):null
+  const recipe=weapon?(g.recipe?.(id)??m.recipeFor(id)):null
   const partner=weapon?recipe&&g.levels[recipe.passive+6]>0:c.pairing(i)?.owned
   const ready=weapon?partner&&rank===2:c.pairing(i)?.ready
   const safe=!weapon&&m.skillFamily(i)===3
@@ -41,7 +41,7 @@ export function player(m,style,seed,move){
   if(move==='still')return [0,0]
   // Same thumb movement and draft choices as touch until a visible '예측'
   // warning. Make one 90-degree turn after 280 ms, no collision oracle.
-  if(move==='react'&&g.t>=300){
+  if(move==='react'&&g.duel){
    const cast=g.boss?.guardian?.cast
    if(cast?.led&&cast!==turned&&g.t-cast.started>=.28&&g.t-cast.started<cast.wind){
     turned=cast;until=cast.started+cast.wind+.14

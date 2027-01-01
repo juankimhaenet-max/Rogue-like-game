@@ -81,7 +81,7 @@ for(let chapter=0;chapter<10;chapter++){
  }
  const g=new Game(s.up,()=>{},hero,0,s)
  let offered=false
- for(let frame=0;frame<(g.timeLimit+1)*60&&!g.won&&!g.timedOut&&g.hp>0;frame++){
+ for(let frame=0;frame<900*60&&!g.won&&!g.timedOut&&g.hp>0;frame++){
   let dx=Math.cos(.6*g.t),dy=Math.sin(.6*g.t)
   const r=g.relay,out=g.power.route
   if(r&&g.t>=r.start-1){

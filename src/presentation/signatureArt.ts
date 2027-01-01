@@ -1,3 +1,4 @@
+import {elements} from './kitGlyphs'
 import {instrument} from './costumeArt'
 import type {Game} from '../game'
 import type {Cast} from '../domain/signature'
@@ -28,6 +29,20 @@ function swoosh(c:C,brush:boolean){
  path(c,'M11 -104Q167 -31 64 89Q143 -36 11 -104Z','#ffffff')
  path(c,'M38 -70Q95 -36 69 42Q110 -23 38 -70Z',brush?'#ffde49':'#b2f5ff')
 }
+// Tint a neutral blade instead of multiplying one hue with a blue sprite.
+// A separate white edge stays luminous on every elemental route.
+function poweredArc(c:C){
+ c.shadowColor='#fff';c.shadowBlur=12
+ path(c,'M-59 -103C13 -130 110 -76 113 5L119 -9C116 52 68 114 -33 116C76 80 75 -47 -59 -103Z','#ffffffc0')
+ c.shadowBlur=0
+ path(c,'M-33 -107C87 -105 163 59 11 110L49 79 39 85C94 47 94 -49 -33 -107Z','#fff')
+ path(c,'M0 -72Q114 -9 20 74Q94 -6 0 -72Z','#ffffffeb')
+}
+function arcGlint(c:C){
+ path(c,'M-44 -106Q89 -116 108 -8Q78 -108 -44 -106ZM108 19Q92 90 12 107Q83 95 108 19Z','#fff')
+ path(c,'M89 -42L96 -11 116 -6 97 -4 91 26 88 -2 64 -9 85 -12Z','#ffffe3')
+ path(c,'M-5 -99L12 -98 7 -91ZM40 87L58 68 56 82Z','#fff')
+}
 function magic(c:C){
  const r=115,g=c.createRadialGradient(0,0,10,0,0,r)
  g.addColorStop(0,'#ec7cfc09');g.addColorStop(.72,'#914fff42');g.addColorStop(1,'#f89cffb3')
@@ -50,6 +65,14 @@ const note='M-35 29V-70L74 -90L74 38Q68 73 34 71Q-13 67 8 31Q19 16 50 17V-43L-12
 export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:Game)=>void){
  const sprite=(paint:Stamp)=>bake(c=>{c.translate(128,128);c.lineCap=c.lineJoin='round';paint(c)})
  const swing=[false,true].map(brush=>sprite(c=>swoosh(c,brush)))
+ const radiant=sprite(poweredArc),glint=sprite(arcGlint)
+ const stageRing=sprite(c=>{
+  c.strokeStyle='#fff';c.shadowColor='#fff';c.shadowBlur=6
+  for(let i=0;i<16;i++){
+   c.rotate(tau/16);c.beginPath();c.arc(0,0,105,.07,.36);c.lineWidth=6;c.stroke()
+   path(c,i%2?'M-5 -92L0 -111 5 -92Z':'M-9 -83L0 -122 9 -83 0 -91Z','#fff')
+  }
+ })
  const props=new Map<number,number>()
  function prop(hero:number,rank:number){
   const key=rank*2+hero
@@ -84,32 +107,38 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
  })
  const notes=['#ff81ed','#98fdff','#ffe86d'].map(fill=>sprite(c=>path(c,note,fill,19)))
  const sparkle=sprite(c=>path(c,star,'#fff9ae',12,'#fc73be'))
- const letter=sprite(c=>{
-  rounded(c,-104,-71,208,142,22,'#ff8559',17)
-  path(c,'M-99 -43L0 24L99 -43L99 -68H-99Z','#fff8d8',10)
-  path(c,'M-110 5H-18V-19L39 16L-18 59V36H-110Z','#64fff9',10)
- })
  const shadow=sprite(c=>{c.fillStyle='#110c37b0';c.beginPath();c.arc(0,0,120,0,tau);c.fill()})
- function effect(e:Cast,t:number,opacity:number,outfit:number){
-  const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches
-  const fade=opacity*Math.min(1,(1-u)*2)*(reducedMotion?.58:1)
+ function effect(e:Cast,t:number,opacity:number,outfit:number,level=3,evolved=false,tint=0xffffff){
+  const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches||document.documentElement.dataset.rushMotion==='quiet'
+  const fade=opacity*Math.min(1,(1-u)*2)*(reducedMotion?.58:1)*(evolved?1:level===1?.72:level===2?.84:.96)
   const {angle:a,x,y,rank,full}=e
   const progress=reducedMotion?.64:1-(1-u)**3
   const r=e.r*(.65+.35*progress)
   if(e.kind==='smash'||e.kind==='stroke'){
    const i=Number(e.kind==='stroke'),rot=a+(progress-.66)*1.4
-   draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
-   if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
+   if(evolved){
+    for(let j=0;j<(!i&&full?2:1);j++){
+     const angle=rot+j*Math.PI
+     draw(swing[i],x,y,r*1.7,r*1.7,0xffffff,angle-.36,fade*.47)
+     draw(radiant,x,y,r*2.42,r*2.42,tint,angle,fade)
+     draw(glint,x,y,r*2.42,r*2.42,0xffffff,angle,fade)
+    }
+   }else{
+    if(level>=2)draw(swing[i],x,y,r*1.83,r*1.83,level===3?0xffe979:0x8cfbfe,rot-.22,fade*.56)
+    draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
+    if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
+   }
    const theta=a+(progress-.54)*2
    if(!actor||full)draw(prop(i,outfit),x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
-   if(!reducedMotion)for(let j=0;j<(full?7:rank>=3?5:3);j++){
+   if(!reducedMotion)for(let j=0;j<(evolved?10:level===3?6:level===2?3:1);j++){
     const theta=a+(j*.69-1),d=r*(.63+.45*u),s=(i?26:20)*(1-u*.6)
     draw(i?droplets[j%3]:keys[j%2],x+Math.cos(theta)*d,y+Math.sin(theta)*d,s,s,0xffffff,theta+u*2,fade)
    }
   }else if(e.kind==='paint'){
+   if(evolved)draw(splats[(rank+1)%3],x,y,2.3*r,2.3*r,tint,a+1.52,fade*.86)
    draw(splats[rank],x,y,2*r,2*r,0xffffff,a,fade*.78)
   }else{
-   if(e.origin&&!reducedMotion&&u<.62){
+   if(e.origin&&level>1&&!reducedMotion&&u<.62){
     const dx=x-e.origin.x,dy=y-e.origin.y,distance=Math.hypot(dx,dy)
     if(distance>68){
      const alpha=opacity*Math.min(1,3*(.62-u))
@@ -118,9 +147,11 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
      draw(notes[rank%3],e.origin.x+q*dx,e.origin.y+q*dy-13,38,38,0xffffff,.34,alpha)
     }
    }
-   draw(rune,x,y,r*2.19,r*2.19,0xffffff,progress*.6,fade*(full?1:.86))
-   if(full)draw(sparkle,x,y,r*.86,r*1.22,0xffffff,u*.38,fade*.9)
-   const n=reducedMotion?3:rank>=3?7:5
+   if(evolved)draw(stageRing,x,y,r*2.63,r*2.63,tint,-progress,fade)
+   if(level>=2)draw(rune,x,y,r*2.19,r*2.19,0xffffff,progress*.6,fade*(full?1:.86))
+   if(level===1)draw(16,x,y,r*1.91,r*1.91,0xf0a9ff,0,fade*.63)
+   if(evolved||full||level===3)draw(sparkle,x,y,r*.86,r*1.22,0xffffff,u*.38,fade*.9)
+   const n=reducedMotion?3:evolved?10:level===3?7:level===2?4:2
    for(let j=0;j<n;j++){
     const theta=j*tau/n+progress*1.3,s=30
     draw(j%3?notes[j%3]:sparkle,x+r*.82*Math.cos(theta),y+r*.82*Math.sin(theta)-progress*32,s,s,0xffffff,Math.sin(theta)*.4,fade)
@@ -129,9 +160,24 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
  }
  return {
   paint(g:Game,opacity=1){
-   for(const e of g.signature.casts)effect(e,g.t,opacity,g.circuit.outfitRank)
-   for(const e of g.field.letters)draw(letter,e.x,e.y,55,55,e.evolved?0xffdf53:0xffffff,e.a+g.t*8)
-   for(const p of g.shots)draw(droplets[p.ink??2],p.x,p.y,50,50,0xffffff,p.a)
+   const evo=g.evolutions.has(g.hero),rank=g.manual?g.levels[g.hero]:3
+   const tint=evo?parseInt(elements[g.recipe(g.hero).passive].slice(1),16):0xffffff
+   for(const e of g.signature.casts)effect(e,g.t,opacity,g.circuit.outfitRank,rank,evo,tint)
+   for(const p of g.shots){
+    if(p.ink===undefined){
+     // Macro and shortcut volleys fire Enter keys, including when the
+     // shared shortcut card is drafted by a different crew member.
+     const angle=Math.sin(g.t*8+p.a)*.35
+     if(!reduced?.matches&&document.documentElement.dataset.rushMotion!=='quiet'){
+      draw(keys[0],p.x-Math.cos(p.a)*19,p.y-Math.sin(p.a)*19,28,28,0x63eeff,angle-.24,opacity*.54)
+     }
+     draw(keys[1],p.x,p.y,39,39,0xffffff,angle,opacity)
+     continue
+    }
+    if(rank>1||evo)draw(droplets[(p.ink+1)%3],p.x-Math.cos(p.a)*16,p.y-Math.sin(p.a)*16,42,42,tint,p.a,opacity*.7)
+    const size=rank===1?33:rank===2?44:evo?58:50
+    draw(droplets[p.ink],p.x,p.y,size,size,0xffffff,p.a,opacity)
+   }
   },
   hero(g:Game){
    if(actor){actor(g);return}

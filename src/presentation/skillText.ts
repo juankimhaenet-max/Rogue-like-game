@@ -39,9 +39,9 @@ export function skillText(id:number,level:number,cap=3){
   case 'revive':return '체력 '+(41+4*(cap===3?2*level-1:level))+'%로 부활 · '+n+'회'
   case 'harvest':return '20마리 처치마다 체력 '+format(n)+' 회복'
   case 'thorns':return '피격 시 피해의 '+percent(n*2)+'로 반격'
-  case 'pet':return '비행기 일제 사격 · 위력 '+format(volleyPower({pet:n}))
-  case 'medic':return '구급 헬기가 초당 체력 '+format(effect.medic(n))+' 회복'
-  case 'elemental':return '비행기에 화상 부여 · 위력 +'+format(volleyPower({elemental:n}))
+  case 'pet':return '드론 일제 사격 · 위력 '+format(volleyPower({pet:n}))
+  case 'medic':return '메딕 드론이 초당 체력 '+format(effect.medic(n))+' 회복'
+  case 'elemental':return '편대 사격에 화상 부여 · 위력 +'+format(volleyPower({elemental:n}))
   case 'orbit':return '주변 적을 회전 칼날로 타격 · 위력 '+22*n
   case 'fury':return '체력 35% 미만 시 공격 +'+15*n+'% · 가속 +12%'
   case 'rush':return '8마리 처치 시 '+format(effect.rush(n))+'초간 가속 +12%'

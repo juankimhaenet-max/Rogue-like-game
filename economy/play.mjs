@@ -59,14 +59,14 @@ export function sortie(m,s,index,hit='touch'){
  const g=new m.Game(s.up,()=>{},s.run.pilot,0,s)
  const input=player(m,['random','combo','rare','survive','explore','flex'][index%6],index,hit)
  g.sortieId=(s.runs+1)+'-'+(index+1000000).toString(36)
- for(let k=0;k<36000&&g.hp>0&&!g.won&&!g.timedOut;k++){
+ for(let k=0;k<54000&&g.hp>0&&!g.won&&!g.timedOut;k++){
   if(g.choices.length)g.choose(input.pick(g))
   else g.tick(1/60,...input.stick(g,Math.cos(g.t),Math.sin(g.t)))
  }
  assert(g.hp<=0||g.won||g.timedOut,'nonterminating sortie')
  const result=m.settleSortie(s,g)
  assert(result)
- return {stage:Math.min(m.allStages,s.run.best+1),hp:Math.ceil(g.hp),hpTotal:Math.ceil(g.max),contacts:g.circuit.contacts,level:g.lv,timeout:g.timedOut,gearLevel:m.wornLevels(s),seconds:Math.min(540,Math.ceil(g.t)),kills:g.kills,won:g.won,cuts:g.relayCount,gear:result.gains.items,gold:result.gains.gold}
+ return {stage:Math.min(m.allStages,s.run.best+1),hp:Math.ceil(g.hp),hpTotal:Math.ceil(g.max),contacts:g.circuit.contacts,level:g.lv,timeout:g.timedOut,gearLevel:m.wornLevels(s),seconds:Math.ceil(g.t),kills:g.kills,won:g.won,cuts:g.relayCount,gear:result.gains.items,gold:result.gains.gold}
 }
 export const variants={
  short:{minutes:10,sessions:1,sorties:0},shortmixed:{minutes:10,sessions:1,sorties:1},

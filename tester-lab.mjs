@@ -14,19 +14,20 @@ const m=mod.exports
 const emit=(test,data)=>console.log(JSON.stringify({test,...data}))
 const read=name=>JSON.parse(readFileSync(new URL('./src/data/'+name+'.json',import.meta.url),'utf8'))
 
-// Remove a spawned enemy immediately to deliberately overestimate kills.
-for(const [stage,file] of ['waves','trench'].entries()){
- const g=new m.Game([],()=>{},0,stage),waves=read(file)
- let count=0
- for(let frame=1;frame<=g.timeLimit*60;frame++){
-  g.t=frame/60;g.wave();count+=g.enemies.length;g.enemies=[]
+// Collect ordinary kills immediately. Even a perfect field must meet every
+// guardian in sequence, and the single-run goal must remain reachable.
+for(const stage of [0,1]){
+ const g=new m.Game([],()=>{},0,stage)
+ for(let frame=1;frame<=900*60&&!g.duel;frame++){
+  g.t=frame/60;g.wave()
+  if(!g.duel){g.kills+=g.enemies.length;g.enemies=[]}
  }
- const upper=20+read('events').length+waves.slice(0,-1).reduce((sum,w,i)=>
-  sum+Math.floor(w.count*w.burst)+w.rate*(waves[i+1].minute-w.minute)*10,0)
+ assert(g.duel)
  const s=m.initial()
- m.recordBattle(s,count,g.timeLimit)
+ m.recordBattle(s,g.kills,g.t)
  const goal=m.goals(s).find(v=>v.id===1)
- emit('spawn budget',{file,count,upper,target:goal.target,ready:goal.ready})
+ assert(goal.ready)
+ emit('spawn budget',{stage,count:g.kills,meeting:g.t,target:goal.target,ready:goal.ready})
 }
 
 for(const treatment of ['noGear','auto','upgrade','upgrade+train']){
@@ -58,7 +59,7 @@ for(const treatment of ['noGear','auto','upgrade','upgrade+train']){
 }
 
 // Isolate the reward clock from the final kill payout and random extra items.
-for(const [t,won] of [[301,true],[539,true],[540,false]]){
+for(const [t,won] of [[301,true],[479,true],[480,false]]){
  const s=m.initial(),g=new m.Game(s.up,()=>{},0,0,s)
  Object.assign(g,{sortieId:'1-sample',t,won,elite:5,bossKills:5,kills:2300})
  seed=455

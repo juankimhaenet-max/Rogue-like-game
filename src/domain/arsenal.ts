@@ -15,7 +15,9 @@ export const activeWeaponIds=[3,4,5,12,13] as const
 export const weaponIds=(hero:number)=>[hero,...activeWeaponIds]
 export const isWeapon=(id:number)=>id>=0&&(id<6||id>=12&&id<skillOffset)
 export const weapon=(id:number)=>id<6?primary[id]:support[id-12]
-export const recipeFor=(id:number)=>recipes.find(r=>r.weapon===id)
+export type Route=(typeof recipes)[number]
+export const branches=Array.from({length:items.length},(_,i)=>recipes.filter(r=>r.weapon===i))
+export const recipeFor=(id:number,passive?:number)=>branches[id]?.find(r=>passive===undefined||r.passive===passive)
 export const allCombos=[...combos,...fieldCombos]
 export const comboRank=(i:number,cap=3)=>i<combos.length?cap:2
 export const evolution=Object.fromEntries(fieldCombos.map((d,i)=>[d.id,combos.length+i]))

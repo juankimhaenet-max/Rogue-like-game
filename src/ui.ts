@@ -6,6 +6,7 @@ import {frameReady} from './domain/identity'
 import {avatar,playerCard} from './presentation/playerCard'
 import {weeklyRoom,weeklyPause,weeklyResult} from './presentation/weekly'
 import {enterWeekly,finishWeekly} from './application/weekly'
+import {routePanel} from './presentation/evolutionGrid'
 import {goalStrip,targetCard,bindPins,draftRecipe} from './presentation/evolution'
 import {offerCut,showWeakened} from './presentation/firstCut'
 import {availableCount} from './domain/discovery'
@@ -34,11 +35,11 @@ import {battleBook} from './presentation/battleBook'
 import {practice} from './presentation/bossPractice'
 import {advance,resume,type Away} from './application/expedition'
 import {showReceipt} from './presentation/recovery'
-import {rememberRun} from './application/interrupted'
+import {checkpointDue,rememberRun} from './application/interrupted'
 import {checkpoint,recoverRun,settleSortie} from './application/sortie'
 import {readLocal,commitLocal,protectEconomy} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
-import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
+import {fieldSkills,skillOffset,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,pendingLevels} from './run'
 import {base,baseView,describe} from './base'
@@ -109,8 +110,7 @@ const benchMode=location.search.includes('bench')
 let testing=benchMode,save:Profile=benchMode?initial():read('ag1')
 function backupRun(g:Game,force=false){
  if(testing||blocked||account?.conflict||location.search.includes('bench')||g!==game||!g.manual||g.practice)return
- const last=save.interrupted?.id===g.sortieId?save.interrupted.t:0
- if(g.t<=last||(!force&&g.t-last<15))return
+ if(!checkpointDue(save,g,force))return
  if(rememberRun(save,g)){
   checkpoint(save,g)
   save.run.last=Math.max(save.run.last,gameTime())
@@ -1030,6 +1030,41 @@ function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
  panel.querySelector('.sortie-report')!.prepend(pauseSwitch())
  panel.className=weekly?'server-end intermission':'intermission'
 }
+function openRoutes(g:Game,fromPause=false){
+ if(game!==g||!g.hunting||g.choices.length||!fromPause&&(!panel.hidden||paused))return
+ const ids=[g.hero,...g.activeSkills]
+ let id=ids.find(i=>g.evolutions.has(i))??g.hero,passive=g.recipe(id).passive
+ if(!fromPause){paused=true;pauseButton.hidden=true;releaseTouch();pauseMusic(true);keys.clear();backupRun(g,true)}
+ const render=(focus:string)=>{
+  show(routePanel(g,id,passive))
+  panel.className='route-screen'
+  const box=panel.querySelector<HTMLElement>('.route-modal')!
+  box.onclick=e=>{
+   const b=(e.target as Element).closest('button')
+   if(!b||b.disabled||game!==g||!paused)return
+   if(b.hasAttribute('data-route-close')){pause();return}
+   if(b.hasAttribute('data-route-link')){
+    if(g.links.select(g,id,passive)){
+     updateHud(hud,g,hud.querySelector('output')?.textContent||'')
+     render('[data-route-close]:last-of-type')
+    }
+    return
+   }
+   if(b.dataset.routeWeapon!==undefined){
+    id=Number(b.dataset.routeWeapon);passive=g.recipe(id).passive
+    render('[data-route-weapon="'+id+'"]')
+   }else if(b.dataset.routePassive!==undefined){
+    passive=Number(b.dataset.routePassive)
+    render('[data-route-passive="'+passive+'"]')
+   }
+  }
+  box.querySelector<HTMLElement>(focus)?.focus({preventScroll:true})
+ }
+ render('[data-route-weapon="'+id+'"]')
+}
+hud.addEventListener('click',e=>{
+ if(game&&(e.target as Element).closest('[data-route-open]'))openRoutes(game)
+})
 function pause(){
  if(!game||game.choices.length)return
  paused=!paused;panel.hidden=!paused;pauseButton.hidden=paused;releaseTouch()
@@ -1054,6 +1089,7 @@ function pause(){
   leave.setAttribute('aria-description','전투 보상을 확인하고 로비로 나가요.')
   pausePanel(info,leave)
   const g=game,id=g.reservedWeapon
+  if(g.hunting)panel.querySelector('.sortie-banner')?.after(button('진화 조합　›',()=>openRoutes(g,true),'route-inspect'))
   if(id>=0){
    const cancel=button(kitIcon(id)+'<strong class="order-copy">Lv.'+(g.lv+1)+'에 '+items[id].name+' 강화</strong><b>예약 취소</b>',()=>{
     g.reservedWeapon=-1
@@ -1067,7 +1103,7 @@ function pause(){
  else pauseMusic(false)
 }
 function summary(g:Game){
- const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?recipeFor(i)!.name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
+ const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?g.recipe(i).name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
  const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
  return goalStrip(g)+nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>경험치 '+g.xp+' / '+g.need+' · 무기 최대 강화 '+g.maxedWeapons+' / 3</small>'
@@ -1379,3 +1415,4 @@ import './presentation/neon.css'
 import './presentation/spotlight.css'
 import './presentation/encore.css'
 import './presentation/streetHud.css'
+import './presentation/resonance.css'

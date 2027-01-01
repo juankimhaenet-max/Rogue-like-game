@@ -139,7 +139,7 @@ for(let chapter=0;chapter<10;chapter++){
  assert(g.won&&!g.boss)
  const p=new Game(profile.up,noop,0,0,profile)
  p.idle=true
- p.seek(3.5);p.t=50
+ p.seek(3.5);p.t=50;p.kills=120
  p.tick(dt,0,0)
  assert.equal(p.boss.id,9)
  p.boss.x=p.x+180;p.boss.y=p.y

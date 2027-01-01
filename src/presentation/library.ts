@@ -2,16 +2,15 @@ import {inspectSkill,related} from './skillInspect'
 import {skillColor} from './skillMarks'
 import {emblem,pinButton,bindPins,discoveryLabel} from './evolution'
 import {canPin,compatible} from '../domain/evolutionGoals'
-import {ability,kitIcon} from '../ability'
-import {WAVE_SECONDS} from '../run'
+import {ability} from '../ability'
+import {compactBook} from './evolutionGrid'
 import {gearArt} from '../gearArt'
 import {showGearFacts} from './gearCompare'
 import {gates,itemPool,routeHint} from '../domain/progression'
 import {heroes,colors,grades,slots,sets,relics,fmt,gear,type Profile} from '../meta'
-import {canEquipSkill,canEquipWeapon} from '../domain/traits'
+import {canEquipSkill} from '../domain/traits'
 import recipes from '../data/evolutions.json'
-import passives from '../data/passives.json'
-import {weapon,allCombos,fieldSkills as skills,comboRank} from '../domain/arsenal'
+import {branches,allCombos,fieldSkills as skills,comboRank} from '../domain/arsenal'
 import {duration,discovered,unlockTime,availableCount,progressToNext} from '../domain/discovery'
 
 export function nextSkill(s:Profile,time=0){
@@ -104,10 +103,8 @@ export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement,sav
  const row=(art:string,name:string,formula:string,effect:string,allowed:boolean,action='',tone='',index=-1)=>
   '<div class="recipe-row" '+(tone?'data-combo="'+index+'" style="--link:'+tone+'"':'')+'><div>'+art+'</div><div><b>'+name+'</b>'+(!allowed?'<small>다른 대원용</small>':'')+
    '<div>'+formula+'</div><small>'+effect+'</small></div>'+action+'</div>'
- const start=recipes[0].minute*WAVE_SECONDS
- side.innerHTML='<div class="combo-ledger"><b>진화 기록 '+s.evolutionLog.found.length+' / '+allCombos.length+'</b><div class="pinned-summary" role="status"></div><small>재료 카드에 목표 표시 · 등장 확률은 그대로예요.</small><a href="#combo-list">스킬 조합 보기 ↓</a></div><h3>무기 진화</h3><p>무기 Lv.3과 짝 패시브를 모으세요. '+Math.floor(start/60)+'분 '+start%60+'초부터 등장하는 보스의 상자에서 진화해요.</p>'+
-  recipes.map(d=>row(kitIcon(d.weapon)+kitIcon(d.passive+6)+kitIcon(d.weapon,true),d.name,
-   weapon(d.weapon).name+' + '+passives[d.passive].name,d.desc,d.weapon>=12||canEquipWeapon(s.run.pilot,d.weapon))).join('')+
+ side.innerHTML='<div class="combo-ledger"><b>진화 기록 '+s.evolutionLog.found.length+' / '+allCombos.length+'</b><div class="pinned-summary" role="status"></div><small>재료 카드에 목표 표시 · 등장 확률은 그대로예요.</small><a href="#combo-list">스킬 조합 보기 ↓</a></div><h3>무기 진화 · '+recipes.length+'종</h3><p>무기 Lv.3 + 패시브 1종 + 진화 코어. 400마리부터 중간 보스 상자에서 코어를 얻어요. 전투 중 진화 버튼으로 바꿔 보세요.</p>'+
+  branches.flatMap((list,id)=>list.length?[compactBook(id,id<3?['키온','틴트','리프'][id]+' 전용':'공용')]:[]).join('')+
   '<h3 id="combo-list">스킬 진화 · '+allCombos.length+'종</h3><p>표시된 레벨까지 키우고 짝 스킬을 한 번 배우면 전투 중 바로 진화해요. 진화한 스킬은 이번 전투에서만 유지돼요.</p>'+
   allCombos.map((c,i)=>{
    const owner=skills[c.a].owner

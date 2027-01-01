@@ -19,6 +19,6 @@ for(const max of [false,true])for(const h of process.argv[2]?[0,1,2,3,4,5,6,7]:[
  const g=new m.Game(p.up,()=>{},h,stage,p)
  g.auto=true
  let start=performance.now()
- for(let i=0;i<=60*g.timeLimit+1&&!g.won&&!g.timedOut&&g.hp>0;i++)g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
+ for(let i=0;i<=60*900&&!g.won&&!g.timedOut&&g.hp>0;i++)g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
  console.log(JSON.stringify({h,stage,max,t:Math.round(g.t),won:g.won,kills:g.kills,hp:g.max,lv:g.lv,skills:g.circuit.evo.size,ms:Math.round(performance.now()-start)}))
 }

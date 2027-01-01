@@ -44,12 +44,12 @@ try{
   assert((await guide()).includes('회로 '+(i+1)+'/3'))
  }
  await shot("endgame-ready");
- await debug();await tap('05:00');await tap('무기 MAX');await tap('패시브 MAX');await debug();await step(300)
+ await debug();await tap('05:00');await tap('무기 MAX');await tap('패시브 MAX');for(let i=0;i<3;i++)await tap('진화 상자');await debug();await step(300)
  const hp=()=>p.locator('.hud-boss progress').evaluate(n=>n.value/n.max)
 
- // Advance the full four-minute timer if necessary. Slow down the polling
+ // Advance the full three-minute timer if necessary. Slow down the polling
  // near the 15% threshold to catch the switch before the next automatic attack.
- for(let elapsed=0;elapsed<=240000;){
+ for(let elapsed=0;elapsed<=180000;){
   if(await p.locator('.debrief').isVisible())break
   const v=await hp()
   if(await p.locator('.route-guide.terminate').isVisible()){

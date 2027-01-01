@@ -1,6 +1,6 @@
 /* Night streets. The layout uses the safe space above the dock. */
 #rush .home[data-dock]>article:has(.battle-strip){
- --mapblock:clamp(163px,min(55cqw,23.8dvh,var(--usable) - var(--rail) - var(--hub-head) - var(--progress) - var(--hub-strip) - var(--link) - 337px),305px);
+ --mapblock:clamp(156px,min(55cqw,23.8dvh,var(--usable) - var(--rail) - var(--hub-head) - var(--progress) - var(--hub-strip) - var(--link) - 337px),305px);
  --progress:clamp(22px,3dvh,29px);
  --link:clamp(48px,6.75dvh,66px);
  --hub-strip:clamp(44px,min(14cqw,var(--usable)*.064),70px);
@@ -61,37 +61,40 @@
 #rush .power-invite .cut-steps .done{background:#6ef1d1;color:#102e41;border-color:#b4f9ec;box-shadow:0 0 9px #57ffe14f}
 #rush .power-invite em{font:normal 19px Arial,sans-serif;color:var(--nr-aqua)}
 #rush .power-invite:active{filter:brightness(1.28);translate:0 1px}
-#rush .home .rush-console{container:console-room / size;grid-area:7/1;background:#080f1e;padding-block:3px 6px;gap:1.5cqw}
+#rush .home .rush-console{container:console-room / size;grid-area:7/1;background:#080f1e;padding-block:1px 2px;gap:1.5cqw}
 #rush .home .rush-console :is(.lobby-readout,.training){border-radius:12px;border:1px solid #273c57;background:linear-gradient(#152944,#101e33);box-shadow:none}
 #rush .home .lobby-readout .readout-title{background:none;border-bottom:1px solid #294363}
 #rush .home .training{
- --training-head:80px;--training-touch:40px;
+ --training-head:84px;--training-touch:40px;
  grid-template-rows:minmax(var(--training-head),1.48fr) repeat(6,minmax(41px,1fr));
  gap:1px;padding:0 1cqw 2px
 }
-/* 36px switch, 4px separation and at least 36px for the spend action.
+/* Two independent 40px actions and a 4px gap.
    Fit complete rows at rest and keep the scroll origin below both actions. */
-@container console-room (312px <= height < 336px){
- #rush .home .training{
-  --training-head:76px;--training-touch:38px;
-  grid-template-rows:var(--training-head) repeat(6,minmax(39px,1fr));gap:0;padding-bottom:0
- }
+/* Reuse each row's own 1px separator where a second gutter would
+   squeeze six 48px action rows below the compact training header. */
+@container console-room (370px <= height < 379px){
+ #rush .home .training{padding-bottom:0;gap:0}
 }
-@container console-room (height < 312px){
+@container console-room (326px <= height < 340px){
+ #rush .home .training{
+  grid-template-rows:var(--training-head) repeat(6,minmax(40px,1fr));gap:0;padding-bottom:0
+ }
+ #rush .home .training .training-row[data-stat]{border-bottom:0;box-shadow:inset 0 -1px #2f4763}
+}
+@container console-room (height < 326px){
  #rush .home .training{
   --shown:5;grid-template-rows:var(--training-head) repeat(6,max(calc(1px + var(--training-touch)),calc((100% - var(--training-head)) / var(--shown) - 1px)));
   scroll-snap-type:y proximity;scroll-padding-top:calc(var(--training-head) + 1px)
  }
  #rush .home .training .training-row{scroll-snap-align:start}
 }
-@container console-room (height < 294px){#rush .home .training{--shown:4}}
-@container console-room (height < 252px){#rush .home .training{--shown:3}}
-@container console-room (190px <= height < 210px){
- #rush .home .training{--training-head:76px;--training-touch:36px;padding-bottom:0}
-}
-@container console-room (height < 190px){#rush .home .training{--shown:2}}
+@container console-room (height < 298px){#rush .home .training{--shown:4}}
+@container console-room (height < 256px){#rush .home .training{--shown:3}}
+@container console-room (height < 214px){#rush .home .training{--shown:2}}
 #rush .home .rush-console:has(.more-upgrades):after{height:6px;bottom:6px;opacity:.62}
-#rush .home .training-modes{background:#152944;grid-template-rows:36px minmax(36px,1fr);gap:4px;padding:0 1px}
+#rush .home .training-modes{background:#152944;grid-template-rows:40px minmax(40px,1fr);gap:4px;padding:0 1px}
+#rush .home .training-modes>button,#rush .home .training .train-info{min-height:40px;align-content:center}
 #rush .home .training-modes>b:before{display:none}
 #rush .home .training .training-row{border:none;border-bottom:1px solid #2f4763;border-radius:0;background:none;box-shadow:none;padding:0 1px 0 .3cqw}
 #rush .home .training .training-row button{min-height:var(--training-touch);height:calc(100% - 3.5px);align-self:center}

@@ -40,7 +40,7 @@ for(const key of cases){
    controller.stick=(g,x,y)=>{
     field=g
     const normal=walk(g,x,y)
-    if(g.t<300){
+    if(!g.duel){
      const r=g.power.route
      if(r&&(group==='route'||group==='uneven'&&(i+r.slot)%2===0)&&g.t>=r.start+delay){
       const aim=r.returning?r.center:r.slot%2?r.shield:r.attack
@@ -71,7 +71,7 @@ for(const key of cases){
     return normal
    }
    const r=play(hero,0,i,spawn,controller),duel=field.duel
-   const record={key,i,group,hero,style,move,lv:level,win:r.won,at:r.reachedBoss,seconds:Math.round((r.t-300)*10)/10,timeout:r.expired,entry:r.bossEntry,remaining:r.remaining,hp:r.hp,hits:r.bossHits,hpAt60:r.hpAt60,casts:r.casts,openings:r.openings,full:r.maxAtBoss===3,finish:r.finish,cuts:r.cuts,routes:r.routes,boost:r.boost,skills:names.size,extra:first[1],breaks:duel?.clears||0,misses:duel?.misses||0,lastBreak:!!duel?.lastBreak,turns}
+   const record={key,i,group,hero,style,move,lv:level,win:r.won,at:r.reachedBoss,seconds:duel?Math.round((r.t-duel.started)*10)/10:null,timeout:r.expired,entry:r.bossEntry,remaining:r.remaining,hp:r.hp,hits:r.bossHits,hpAt60:r.hpAt60,casts:r.casts,openings:r.openings,full:r.maxAtBoss===3,finish:r.finish,cuts:r.cuts,routes:r.routes,boost:r.boost,skills:names.size,extra:first[1],breaks:duel?.clears||0,misses:duel?.misses||0,lastBreak:!!duel?.lastBreak,turns}
    console.log(JSON.stringify(record))
   }
  }

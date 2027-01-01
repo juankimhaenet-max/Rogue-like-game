@@ -132,7 +132,8 @@ async function rapid(p,{step,shot}){
   const g=window.test=window.benchmark(0,true)
   g.auto=false;g.wave=()=>{};g.levels.fill(0);g.levels[0]=1;g.evolutions.clear()
   g.xp=g.need-5
-  g.drops.push({x:g.x,y:g.y,value:105,chest:-1})
+  // Stack enough XP for the next three levels with the current gem curve.
+  g.drops.push({x:g.x,y:g.y,value:355,chest:-1})
  })
  await step(320)
  const box=await p.locator('section.rewards:not([hidden]) .pick').first().boundingBox()
@@ -200,7 +201,10 @@ async function additions(p,{step,tap,shot}){
  await p.evaluate(()=>{
   const g=window.probe=window.benchmark(0,true)
   g.sortieId='1-a9tx'
-  Object.assign(g,{t:365,won:true,kills:2900,elite:5,bossKills:5})
+  const goal=3000
+  Object.assign(g,{t:300,kills:goal,elite:6,bossKills:5})
+  g.enterFinal()
+  g.t+=65;g.boss.hp=0;g.tick(1/60,0,0)
  })
  await step(290)
  const link=k=>p.locator('.loot-links [data-loot="'+k+'"]')

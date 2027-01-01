@@ -19,7 +19,7 @@ type Receipt=NonNullable<ReturnType<typeof settleSortie>>
 
 function nextGoal(g:Game){
  if(g.won)return '보스를 쓰러뜨렸어요. 새 장비를 확인하세요.'
- if(g.timedOut)return '보스전 4분이 지났어요. 청록색 표식을 공략하면 보스가 잠시 무방비 상태가 돼요.'
+ if(g.timedOut)return '3분 안에 보스를 처치해야 해요. 청록색 표식을 공략하면 보스가 잠시 무방비 상태가 돼요.'
  if(g.hp<=0){
   if(g.lastImpact==='trace')return '예측탄에 쓰러졌어요. 붉은 원이 뜬 뒤 방향을 바꾸세요.'
   if(g.lastImpact==='shot')return '적의 탄환에 맞았어요. 탄막과 직각으로 움직여 보세요.'
@@ -44,8 +44,8 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
   (learned.length?'<div>이번 판 진화 · '+learned.join(' / ')+'</div>':'')+
   (next?'<small>다음 스킬 · '+fieldSkills[next.id].name+'까지 '+duration(unlockTime(g.circuit.profile,next.id))+'</small>':'')
  const title=g.won?'서버 방어망 파괴 성공':g.timedOut?'시간 초과 · 작전 실패':g.hp<=0?'체력 소진 · 작전 종료':'전투 정산'
- const headline=!g.won&&g.relayCount?'전원 '+g.relayCount+'개 차단!':title
- const stamp=!g.won&&g.relayCount?title:'작전 정산'
+ const headline=!g.won&&!g.timedOut&&g.relayCount?'전원 '+g.relayCount+'개 차단!':title
+ const stamp=g.timedOut?'최종 보스 미처치':!g.won&&g.relayCount?title:'작전 정산'
  const cover='<div class="report-cover">'+concertScene(g.mission.chapter,!!g.relayCount||g.won)+sortieHeader(g,headline,(g.test?'TEST · ':'')+stamp+' · '+g.location)+'</div>'
  const defense=g.circuit.contacts?'<small class="defense-tally">피격 '+g.circuit.contacts+'회 · 보호막 흡수 '+Math.round(g.circuit.absorbed)+' · 체력 피해 '+Math.round(g.circuit.lost)+'</small>':''
  const trace=g.trace.fired?'<small class="defense-tally">예측탄 회피 '+g.trace.avoided+'/'+g.trace.fired+' · 적 '+g.trace.stunned+'마리 기절</small>':''

@@ -11,7 +11,7 @@ await p.waitForFunction(()=>window.Game)
 const report=await p.evaluate(()=>{
 let g=new Game([0,0],()=>{}),events=[],max=0,alive=true,at=0
 g.auto=true
-for(let i=0;i<60*g.timeLimit&&!g.won;i++){
+for(let i=0;i<60*900&&!g.timedOut&&!g.won;i++){
  // No longer assume that circling the boss without playing its objectives wins.
  const goal=g.power.finish??g.duel?.task?.marker
  const dx=goal?goal.x-g.x:Math.cos(g.t*.6),dy=goal?goal.y-g.y:Math.sin(g.t*.6)
@@ -32,7 +32,7 @@ await p.screenshot({path:'reports/menu.png'})
 await p.locator('.launch').click();await p.waitForTimeout(500)
 await key('Escape');await click('정산 후 종료');await click('로비')
 await key('F2');await p.locator('.launch').click()
-await click('무적');await click('무기 MAX');await click('응원피켓');await click('진화 상자')
+await click('무적');await click('무기 MAX');await click('출력 코어');await click('진화 상자')
 await p.waitForFunction(()=>document.body.innerText.includes('시스템 리셋'))
 await click('자동 선택');await click('적 500');await key('F2');await p.waitForTimeout(700);await p.screenshot({path:'reports/battle.png'})
 await key('F2');await click('05:00');await click('패시브 MAX');await click('×30')

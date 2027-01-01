@@ -37,7 +37,7 @@ const m=mod.exports
 }
 
 {
- for(const [kills,wasPaid,can] of [[3499,false,false],[3500,false,true],[4320,false,true],[5000,true,false]]){
+ for(const [kills,wasPaid,can] of [[2999,false,false],[3000,false,true],[3499,false,true],[3500,false,true],[4320,false,true],[5000,true,false]]){
   const s=m.migrate(JSON.stringify({goals:{record:kills},ach:wasPaid?[1]:[]}))
   const bounty=()=>m.goals(s).find(v=>v.id===1)
   assert.equal(bounty().ready,can)
@@ -47,7 +47,7 @@ const m=mod.exports
   m.claimGoals(s,[1])
   assert.equal(s.bag.length,count)
  }
- console.log('P1.02 Existing records 3499, 3500, 4320 and 5000, no second reward')
+ console.log('P1.02 New threshold 3000 and prior records 3499, 3500, 4320 and 5000, no second reward')
 }
 
 {
@@ -80,10 +80,10 @@ const m=mod.exports
   assert.equal(m.migrate(m.encode(s)).boxSeconds,won?1040:800)
   return gains
  }
- const fast=timed(301),late=timed(539),timeout=timed(540,false)
+ const fast=timed(301),late=timed(479),timeout=timed(480,false)
  assert.deepEqual(fast,late);assert(fast.items>timeout.items)
  assert.equal(m.migrate('{"seconds":897}').boxSeconds,897)
- console.log('Victory boxes 301s, 539s and timeout:',fast.items,late.items,timeout.items)
+ console.log('Victory boxes 301s, 479s and timeout:',fast.items,late.items,timeout.items)
 }
 
 
@@ -191,6 +191,7 @@ const m=mod.exports
  s.smith.levels[0]=8;const g=m.give(s,0,3);s.load[0]=g.uid
  const run=(t,won=true,test=false)=>{
   const game=new m.Game(s.up,()=>{},0,0,s)
+  game.seek(30);game.wave()
   Object.assign(game,{t,won,test})
   return m.settleSortie(s,game)
  }

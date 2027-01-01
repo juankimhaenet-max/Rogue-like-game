@@ -154,7 +154,7 @@ export function add(dst:Stats,src:object,f=1){
  return dst
 }
 export const statNames:Record<string,string>=Object.fromEntries(skills.map(s=>[s.stat,s.name]))
-Object.assign(statNames,{teamForce:'대원 최종 피해%',gearForce:'등급 최종 피해%',relicForce:'유물 최종 피해%',attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동',boss:'보스 피해%'})
+Object.assign(statNames,{teamForce:'대원 최종 피해%',gearForce:'등급 최종 피해%',relicForce:'유물 최종 피해%',attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'드론 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'드론 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동',boss:'보스 피해%'})
 export const fmt=(v:object)=>Object.entries(v).filter(([,n])=>n).map(([k,n])=>(statNames[k]||k)+' '+(n>0?'+':'')+Number(n.toFixed(2))).join(' · ')
 export function itemStats(x:Gear){
  const d=gear[x.id],v:Stats={}
@@ -304,7 +304,7 @@ export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:bo
  s.seconds+=t;s.boxSeconds+=credit;s.runs++
  const n=Math.floor(credit/60/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.boxSeconds/60/rewards.milestone)-old
  recordBattle(s,kills,t)
- const xp=Math.floor(Math.min(t,survival)*income.field.xpPerSec)+Number(won)*income.field.winXp
+ const xp=Math.floor(Math.min(credit,survival)*income.field.xpPerSec)+Number(won)*income.field.winXp
  s.run.xp+=xp
  if(won)s.core++
  const extra=Math.min(10,Math.floor(kills/250))

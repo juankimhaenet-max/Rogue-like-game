@@ -45,7 +45,7 @@ try{
  await p.locator('.launch').waitFor();await step(100)
  await tap('전투 도감');await tap('스킬 도감');await step(120)
  await shot('beta-opened')
- assert.match(await p.locator('.next-skill').innerText(),/사과 간식/)
+ assert.match(await p.locator('.next-skill').innerText(),/에너지 흡수/)
  assert.match(await p.locator('.note').innerText(),/키온 사용 가능 13종/)
  assert.match(await p.locator('.library-row').filter({hasText:'잉크 팡'}).innerText(),/첫 등장 예정/)
  await filter.selectOption({label:'해금 예정'})
@@ -57,7 +57,8 @@ try{
  let touch=false,k=0,t=0
  const send=(type,a)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[a==null?{x:194,y:515}:{x:194+Math.cos(a)*60,y:515+Math.sin(a)*60}]})
  const lift=async()=>{if(touch)await send('touchEnd');touch=false}
- for(let i=0;i<75;i++){
+ // Slower opening XP needs more movement before the second draft.
+ for(let i=0;i<175;i++){
   await step(410);t+=.41
   const pick=p.locator('.rewards:not([hidden]) .pick')
   if(await pick.count()){
@@ -82,7 +83,10 @@ try{
  assert.match(await p.locator('.sortie-loadout').innerText(),/잉크 팡\s*Lv\.1/)
  await tap('정산 후 종료')
  const end=await read()
- assert.deepEqual(end.unseen,[])
+ // The preceding debut should leave the queue. Slower gem gathering
+ // can also cross the next unlock while the player is still moving.
+ assert(!end.unseen.includes(12))
+ assert(end.unseen.every(id=>id===27&&end.seconds>=60))
  assert.deepEqual(end.known,[12])
  assert.deepEqual(errors,[])
  console.log('PASS · unlock notification, settlement, reload, queued debut, touch after dragging')

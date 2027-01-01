@@ -111,8 +111,10 @@ try{
  assert.equal(await p.locator('.library-row').count(),12)
  assert.equal(await p.getByRole('button',{name:'진화',exact:true}).count(),1)
  await tap('로비');await tap('전투 도감');await tap('진화')
- assert.equal(await p.locator('.recipe-row').count(),35)
- assert.match(await p.locator('.detail').textContent(),/1분 40초/)
+ assert.equal(await p.locator('.recipe-row').count(),27)
+ assert.equal(await p.locator('.route-book').count(),8)
+ assert.equal(await p.locator('.route-notes>div').count(),48)
+ assert.match(await p.locator('.detail').textContent(),/400마리/)
  await dock(3)
  assert.equal(await p.locator('.move-cell').count(),6)
   for(const i of [1,2,0]){

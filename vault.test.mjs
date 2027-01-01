@@ -392,13 +392,19 @@ try{
  // is disposed on clear, but the award must still show the relic that fired.
  const execution=m.initial()
  execution.run.best=execution.run.cleared=4
- // Lv.70 leaves a real finishing hit under the L threshold. A Lv.272
- // strike with the new +54% bonus one-shots it, bypassing the proc.
- execution.run.xp=476100
+ // Several smaller hits reliably leave a live target below the threshold.
+ // A larger critical hit can kill the boss outright, bypassing execution.
+ execution.run.xp=57600 // Lv.25
  execution.vault[11].copies=55
+ // Only the execution scene needs deterministic combat rolls. A random
+ // critical finisher can kill the boss outside the relic's execution window.
+ await p.addInitScript(()=>{
+  let seed=42
+  Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ })
  await fixture(execution)
  const award=l('.city-run [data-award=boss]')
- await award.locator('.relic-art').waitFor({timeout:6500})
+ await award.locator('.relic-art').waitFor({timeout:10000})
  assert.match(await award.innerText(),/보스 처형/)
  assert.match(await l('.city-run header small').innerText(),/1-6/)
  assert.deepEqual(errors,[])

@@ -1,6 +1,5 @@
 import type {Game} from '../game'
 import {trace as rules} from '../data/fieldBalance.json'
-import {WAVE_SECONDS} from '../run'
 export {rules as traceRules}
 
 export type TraceMark={x:number,y:number,born:number,impact:number,resolved:boolean,dodged:boolean,stunned:number}
@@ -30,13 +29,13 @@ export class ServerTrace{
    this.turn+=(turn-this.turn)*Math.min(1,dt*4)
   }else this.turn=0
   this.previous=speed?{x:vx,y:vy,t}:undefined
-  if(blocked&&!this.schedule||t>=30*WAVE_SECONDS||g.campaignMode||g.target){
+  if(blocked&&!this.schedule||g.duel||g.campaignMode||g.target){
    this.mark=undefined
    this.next=Math.max(this.next,t+2)
    return
   }
   if(!this.mark){
-   if(t<this.next||t+rules.wind>=30*WAVE_SECONDS)return
+   if(t<this.next)return
    const heading=Math.atan2(vy,vx)+this.turn*rules.wind*.5
    const lead=Math.min(rules.lead,speed*rules.wind*.9)
    this.mark={x:g.x+Math.cos(heading)*lead,y:g.y+Math.sin(heading)*lead,born:t,impact:t+rules.wind,resolved:false,dodged:false,stunned:0}

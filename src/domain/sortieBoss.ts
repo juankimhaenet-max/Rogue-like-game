@@ -1,5 +1,6 @@
 import {economy,interpolate} from './economy'
 import {endStage} from './campaign'
+import hunt from '../data/hunt.json'
 import tuning from '../data/sortieBoss.json'
 import type {Profile} from '../meta'
 import {wornPieces} from './gearCatalog'
@@ -31,7 +32,7 @@ export function bossRules(s:Profile,stage=sector(s.run)){
  const impact=hit*(difficulty?1:tuning.easyHit[chapter])*tuning.duel.hit*(1+.04*difficulty)
  const recommended=tuning.recommend[difficulty][chapter]
  const endurance=(difficulty?tuning.duel.advanced:tuning.duel.easy)[chapter]
- const health=interpolate(economy.sortie.resist,difficulty*endStage+stage.n)*hp*endurance*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
+ const health=hunt.bossHealth*interpolate(economy.sortie.resist,difficulty*endStage+stage.n)*hp*endurance*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
  const predict=prediction(chapter,difficulty)
  if(!difficulty&&!chapter&&stage.part>=5)predict.leadEvery=2
  const opening=difficulty>=2?{...tuning.opening,bonus:difficulty===4?tuning.opening.agiBonus:tuning.opening.bonus}:undefined

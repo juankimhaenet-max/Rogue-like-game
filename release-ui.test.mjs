@@ -47,7 +47,10 @@ try{
    const bad=await p.locator('section article,.showcase,.move-book,.entries,.catalog,.detail,.town-dock').evaluateAll(a=>a.filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1).map(e=>e.className))
    assert.deepEqual(bad,[],width+' tab '+i+' '+bad)
    if(i===6){
-    assert.equal(await p.locator('.evolved-mark').count(),6)
+    assert.equal(await p.locator('.route-book').count(),8)
+    assert.equal(await p.locator('.route-notes>div').count(),48)
+    await p.locator('.route-book summary').first().tap()
+    assert.equal(await p.locator('details[open] .route-notes>div').count(),6)
     if(width===390)await p.screenshot({path:'reports/town-guide.png'})
    }
   }

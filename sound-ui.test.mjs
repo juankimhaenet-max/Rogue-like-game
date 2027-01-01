@@ -117,7 +117,7 @@ try{
  await tap('.mix-mute');await tap('.mix-mute')
  await press('계속하기');await song('chase')
  await p.waitForFunction(()=>window.run?.t>.25)
- await p.evaluate(()=>{run.seek(29.99);run.inv=99})
+ await p.evaluate(()=>{run.seek(29.99);run.kills=3000;run.inv=99})
  await song('zero');await audible()
  await p.waitForFunction(()=>!!run.duel)
  await press('일시 정지');await still()

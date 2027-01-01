@@ -123,7 +123,7 @@ for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
  seed=42+run
  const g=new m.Game([0,0,0,0,0,0],()=>{},hero)
  let spent=0,count=0,singles=0,passives=0
- for(let i=0;i<60*g.timeLimit&&g.hp>0&&!g.won;i++){
+ for(let i=0;i<60*900&&g.hp>0&&!g.won&&!g.timedOut;i++){
   g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
   if(g.choices.length){
    spent+=m.levelCost(g.lv-1)
@@ -141,6 +141,7 @@ for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
   }
   if(i===17999)passives=g.levels.slice(6,12).reduce((a,b)=>a+b)
  }
+ assert(g.hp<=0||g.won||g.timedOut,'circling must not starve a melee build of kills')
  assert(g.levels.every(n=>n<=3)&&g.circuit.rank.every(n=>n<=3))
  if(hero===2)assert(!g.levels[0])
  console.log(hero,run,Math.round(g.t),g.won,g.lv,count,singles,g.evolutions.size,passives,g.kills)

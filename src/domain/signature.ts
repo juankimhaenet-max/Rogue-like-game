@@ -45,7 +45,7 @@ export class Signature{
    if(e.hp<=0||d>(r+enemies[e.id].size)**2)continue
    if(d>26**2&&(e.x-g.x)*dx+(e.y-g.y)*dy<Math.sqrt(d)*cos)continue
    if(!g.canHit(e))continue
-   g.circuit.hit(e,damage*(e.id>=8&&!brush&&!g.campaignMode?1.22:1),brush?'ranged':'melee')
+   g.circuit.hit(e,damage*(e.id>=8&&!brush&&!g.campaignMode?(g.manual&&e.id===10?signature.heavySmash:1.22):1),brush?'ranged':'melee')
    if(!g.campaignMode&&++hit>=14)break
   }
  }
@@ -53,14 +53,16 @@ export class Signature{
   this.effect(g,echo?'echo':'chord',at,aim(g,at),r,rank,echo)
   const {v,evo}=g.circuit
   const group=g.enemies.filter(e=>e.hp>0&&dist2(e,at)<=(r+enemies[e.id].size*.5)**2&&g.canHit(e))
+  if(group.length&&v.bass&&evo.has(form.freeze))g.links.proc(g,at,1,4,r)
   if(v.solo&&group.length<=3){
+   if(echo&&evo.has(form.encore))g.links.proc(g,at,4,4,r)
    damage*=1+v.solo/100
    if(!echo&&evo.has(form.encore))this.echoes.push({x:at.x,y:at.y,at:g.t+.16,r:r*.65,damage:damage*.36,rank})
   }
   // Prioritize the aimed target when the crowd exceeds the cast budget.
   if(group.length>12)group.sort((a,b)=>dist2(a,at)-dist2(b,at))
   for(const e of group.slice(0,12)){
-   g.circuit.hit(e,damage,'magic')
+   g.circuit.hit(e,damage*(g.manual&&e.id===10?signature.duelChord:1),'magic')
    if(v.bass&&e.id<8){
     e.bass=g.t+1.4
     if(evo.has(form.freeze))e.stop=Math.max(e.stop,g.t+.42)
@@ -79,7 +81,9 @@ export class Signature{
    const half=round?Math.PI:(kits[0].angle!+(rank-1)*12)*Math.PI/360
    this.effect(g,'smash',g,angle,r,rank,round)
    const extra=!special&&v.repeat&&this.beats%3===0
+   if(!special)g.links.strike(g,0,first,damage,angle)
    this.sweep(g,angle,r,half,damage*(round?1.4:1)*(extra?1+v.repeat/100:1),false)
+   if(extra&&evo.has(form.macro))g.links.proc(g,first,4,4)
    if(extra&&evo.has(form.macro))for(const side of [-.36,0,.36]){
     g.shots.push({x:g.x,y:g.y,a:angle+side,life:.38,left:3,hits:new Set(),damage:damage*.42})
    }
@@ -91,6 +95,7 @@ export class Signature{
    // A large boss can catch every side of the fan. Dampen repeat hits only within this volley.
    const volley=g.campaignMode&&first.id<9?undefined:new Set<Bot>()
    const splash=(kits[1].splash!+rank*3)*Math.min(1.18,scale)
+   if(!special&&v.twin&&this.beats%2===0&&evo.has(form.prism))g.links.proc(g,g,3,4,80)
    if(!special&&v.twin&&this.beats%2===0)for(const side of evo.has(form.prism)?[-.42,0,.42]:[0]){
     g.shots.push({x:g.x,y:g.y,a:angle+side,life:.48,left:2,hits:new Set(),ink:0,damage:damage*v.twin/100,splash:splash*.57})
    }
@@ -112,6 +117,7 @@ export class Signature{
      if(++checked===7)break
     }
    }
+   if(!special)g.links.strike(g,2,at,damage,angle)
    this.chord(g,at,radius,damage,rank,false)
    if(full)this.echoes.push({x:at.x,y:at.y,at:g.t+encoreDelay,r:radius,damage:damage*.7,rank})
   }
@@ -153,6 +159,7 @@ export class Signature{
    let hit=false
    for(const e of g.enemies){
     if(e.hp<=0||p.hits.has(e)||!g.canHit(e)||dist2(e,p)>(enemies[e.id].size+(p.splash?13:8))**2)continue
+    if(p.ink!==undefined)g.links.strike(g,1,e,p.damage??16,p.a)
     const coated=p.ink!==undefined&&g.circuit.v.coat&&e.paintUntil>g.t
     const repeated=p.volley?.has(e)
     const repeatPower=g.campaignMode&&e.id>=9?economy.lobby.brushRepeat:g.campaignMode?.79:.28
@@ -162,7 +169,7 @@ export class Signature{
     const recoat=e.id===10&&p.ink!==undefined&&e.paintUntil>g.t?g.finalRules?.recoat??0:0
     g.circuit.hit(e,(p.damage??16)*bossScale*(1+recoat/100)*(coated?1+g.circuit.v.coat/100:1)*(repeated?repeatPower:1),'ranged')
     p.volley?.add(e)
-    if(coated&&g.circuit.evo.has(form.hotInk))g.circuit.blast(e,68,21,0xff7244,1)
+    if(coated&&g.circuit.evo.has(form.hotInk))g.circuit.blast(e,68,21,0xff7244,1,'area',0)
     if(p.ink!==undefined)e.paintUntil=g.t+2
     hit=true;p.hits.add(e)
     if(--p.left<=0)break

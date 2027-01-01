@@ -25,15 +25,16 @@ try{
  await p.evaluate(()=>{
   const g=window.probe=window.benchmark(0,true)
   g.auto=false;g.evolutions.clear()
-  g.seek(29.945)
+  g.seek(29.945);g.kills=2999
  })
  await steps(240)
- assert.equal(await q('.hud-clock b').textContent(),'00:01')
- // Stop at the first boss HUD frame. A busy renderer may start one or two
- // refresh cycles late, even under a synthetic clock.
- for(let i=0;i<12&&await q('.hud-clock b').textContent()==='00:01';i++)await steps(70)
- assert.equal(await q('.hud-clock b').textContent(),'04:00')
- assert(await p.evaluate(()=>window.probe.t>=300&&window.probe.t<301))
+ assert.equal(await q('.hud-clock b').textContent(),'1마리')
+ await steps(1100)
+ assert(await p.evaluate(()=>window.probe.t>300&&!window.probe.duel))
+ await p.evaluate(()=>{window.probe.kills=3000})
+ await steps(210)
+ assert.equal(await q('.hud-clock b').textContent(),'03:00')
+ assert(await p.evaluate(()=>window.probe.duel.started>300&&window.probe.timeLimit-window.probe.duel.started===180))
  await screenshot('00-clock')
  const fit=async name=>{
   const bad=await p.evaluate(()=>{
@@ -119,5 +120,5 @@ try{
  assert.match(await q('.hud-clock small').innerText(),/과열/)
  await fit('heat');await screenshot('heat')
  assert.deepEqual(errors,[])
- console.log('Battle · 05:00 → 04:00,',total,'live warnings and strikes, 10 objectives with break and pause, heat at 120s')
+ console.log('Battle · 3000 kills → 03:00,',total,'live warnings and strikes, 10 objectives with break and pause, heat at 120s')
 }finally{await browser.close()}

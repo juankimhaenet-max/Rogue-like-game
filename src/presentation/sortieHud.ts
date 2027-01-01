@@ -11,8 +11,10 @@ import {items,type Game} from '../game'
 import {icon} from '../lobby'
 import {colors,heroes} from '../meta'
 import {fieldInterval,fieldPowerFor} from '../domain/weaponStats'
-import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from '../run'
-import {weapon,recipeFor,fieldSkills} from '../domain/arsenal'
+import {BOSS_SECONDS} from '../run'
+import {elements} from './kitGlyphs'
+import {gateAhead,gates} from '../domain/hunt'
+import {weapon,fieldSkills} from '../domain/arsenal'
 import tuning from '../data/fieldBalance.json'
 import {traceRules} from '../domain/serverTrace'
 import {castLabel,traceLabel} from './bossUI'
@@ -44,11 +46,11 @@ function slots(g:Game,start:number){
   const value=g.levels[i]
   if(!value)return ''
   const evolved=g.evolutions.has(i)
-  const name=evolved?recipeFor(i)!.name:items[i].name
-  const tint=start?'#5ce2ef':colors[weapon(i).rarity]
-  return '<span data-item="'+i+'"'+(i===g.reservedWeapon?' data-reserved':'')+' style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
+  const name=evolved?g.recipe(i).name:items[i].name
+  const tint=evolved?elements[g.recipe(i).passive]:start?elements[i-6]:colors[weapon(i).rarity]
+  return '<span data-item="'+i+'"'+(evolved?' data-evolved':i===g.reservedWeapon?' data-reserved':'')+' style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
  }).filter(Boolean)
- if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>'
+ if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+(g.hunting?'<button type="button" data-route-open aria-label="진화 조합" title="진화 조합">진화'+(g.links.cores?' ×'+g.links.cores:' ›')+'</button>':'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>')
  return row.join('')+'<span aria-hidden="true"></span>'.repeat(6-row.length)
 }
 
@@ -156,18 +158,24 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   if(g.relayCount>Number(hud.dataset.cuts))celebrate(el('.hud-power'),'',aqua)
   hud.dataset.cuts=String(g.relayCount)
  }
- const final=g.t>=30*WAVE_SECONDS,boss=g.boss,heat=g.duel?.heat(g.t)
- write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:heat?'과열 +'+heat+'%':final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
- const end=g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS
- const left=Math.max(0,Math.ceil(end-g.t-1e-8))
- const timer=el('.hud-clock')
+ const boss=g.boss,heat=g.duel?.heat(g.t),timer=el('.hud-clock')
  timer.classList.toggle('overheat',!!heat)
- if(timer.dataset.seconds!==String(left)){
-  timer.dataset.seconds=String(left)
-  timer.classList.toggle('last-seconds',left<=10)
-  const duration=final&&!g.weekly?end-30*WAVE_SECONDS:end
-  timer.style.setProperty('--remaining',String(Math.min(1,left/Math.max(1,duration))))
-  write('.hud-clock b',clock(left))
+ timer.classList.toggle('hunting',!g.weekly&&!g.duel)
+ if(!g.weekly&&!g.duel){
+  const gate=gateAhead(g),before=gates[gates.indexOf(gate)-1]?.kills||0
+  const ratio=boss?1:Math.min(1,Math.max(0,(g.kills-before)/(gate.kills-before)))
+  timer.style.setProperty('--remaining',String(ratio))
+  write('.hud-clock small',boss?'중간 보스':gate.type===10?'최종 보스까지':'중간 보스까지')
+  write('.hud-clock b',boss?'교전 중':Math.max(0,gate.kills-g.kills)+'마리')
+ }else{
+  write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:heat?'과열 +'+heat+'%':'최종 보스')
+  const left=Math.max(0,Math.ceil(g.timeLimit-g.t-1e-8))
+  if(timer.dataset.seconds!==String(left)){
+   timer.dataset.seconds=String(left)
+   timer.classList.toggle('last-seconds',left<=10)
+   timer.style.setProperty('--remaining',String(Math.min(1,left/(g.weekly?g.timeLimit:BOSS_SECONDS))))
+   write('.hud-clock b',clock(left))
+  }
  }
  write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
@@ -191,7 +199,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  const zone=el('.hud-zone')
  zone.classList.toggle('boss-hint',!!boss&&!g.duel?.busy(g.t)&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
  fragment(zone,cutMission(g))
- const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+g.reservedWeapon+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
+ const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+g.reservedWeapon+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size+'|'+g.links.revision+'|'+g.links.cores
  if(inventory.dataset.load!==key){
   fragment(el('[data-label="무기"]'),g.weekly?'<span>'+kitIcon(g.hero)+'<b>3</b></span><i>'+items[g.hero].name+'</i>':slots(g,0))
   fragment(el('[data-label="패시브"]'),g.weekly?'주간 서버 · 90초 생존':slots(g,6))

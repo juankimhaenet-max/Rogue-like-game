@@ -1,12 +1,12 @@
 import {combatCue} from './combatCue'
 import type {Bot,Game} from '../game'
 import {fieldInterval} from './weaponStats'
-import {aim} from '../data/fieldBalance.json'
+import tuning,{aim} from '../data/fieldBalance.json'
 import enemies from '../data/enemies.json'
 
 type Point={x:number,y:number}
 export type Placement=Point&{anchor?:Bot}
-type Letter=Point&{a:number,age:number,damage:number,left:number,returning:boolean,hits:Set<Bot>,evolved:boolean}
+type Disc=Point&{a:number,age:number,damage:number,left:number,returning:boolean,hits:Set<Bot>,evolved:boolean}
 const distance=(a:Point,b:Point)=>(a.x-b.x)**2+(a.y-b.y)**2
 
 // Earlier attacks in the same frame may already have killed the original
@@ -25,12 +25,6 @@ function liveTarget(g:Game,first:Bot){
 export function placementFocus(g:Game,kind:number,first:Bot):Placement|undefined{
  const target=liveTarget(g,first)
  if(!target)return
- if(kind===4){
-  const d=Math.sqrt(distance(g,target))
-  if(d>aim.mineReach)return
-  const scale=Math.min(.86,aim.mineOffset/Math.max(1,d))
-  return {x:g.x+(target.x-g.x)*scale,y:g.y+(target.y-g.y)*scale}
- }
  // Reuse the collision grid. Favour dense groups close to the player, then
  // aim a little ahead of their approach to account for the fuse.
  let focus=target,score=-Infinity
@@ -53,22 +47,81 @@ export function placementFocus(g:Game,kind:number,first:Bot):Placement|undefined
  return {x:focus.x+(g.x-focus.x)*lead,y:focus.y+(g.y-focus.y)*lead,anchor}
 }
 
-// These two tools give every pilot ranged options without borrowing a signature.
+
+type Rocket=Point&{target:Bot,a:number,age:number,damage:number,group:Set<Bot>}
+type Trail=Point&{id:number,angle:number,len:number,at:number,life:number}
+
 export class FieldWeapons{
- letters:Letter[]=[]
+ discs:Disc[]=[]
+ rockets:Rocket[]=[]
+ traces:Trail[]=[]
+ private guardAt=0
+ private ray(g:Game,id:number,from:Point,to:Point,life=.2){
+  if(this.traces.length>=32)this.traces.shift()
+  this.traces.push({id,x:from.x,y:from.y,angle:Math.atan2(to.y-from.y,to.x-from.x),len:Math.sqrt(distance(from,to)),at:g.t,life})
+ }
+ private impact(g:Game,id:number,p:Point,r:number){
+  this.ray(g,id,p,{x:p.x+r,y:p.y},.34)
+ }
+ collapse(g:Game,p:Point,r:number,damage:number){
+  this.impact(g,3,p,r)
+  g.links.strike(g,3,p,damage)
+ }
+ satellites(g:Game){
+  const rank=g.levels[4]
+  if(!rank||!g.manual)return []
+  const n=g.evolutions.has(4)?4:rank,orbit=(76+rank*8)*Math.min(1.18,g.range)
+  const result:Point[]=[]
+  for(let j=0;j<n;j++){
+   const a=j*2*Math.PI/n+g.t*(2.3+n*.32)
+   result.push({x:g.x+orbit*Math.cos(a),y:g.y+orbit*Math.sin(a)})
+  }
+  return result
+ }
  fire(g:Game,dt:number,first:Bot,cool:number,power:(id:number)=>number){
-  for(const id of [12,13]){
+  for(const id of [4,5,12,13]){
    const rank=g.levels[id]
-   if(!rank||(g.cd[id]-=dt)>0)continue
+   if(!rank||!g.manual&&id<12)continue
+   const spec=tuning.placement[id-3]
+   const evolved=g.evolutions.has(id),damage=power(id)*(spec?.power??1)
+   const drones=id===4?this.satellites(g):undefined
+   if(drones){
+    for(const e of g.enemies){
+     if(e.hp<=0||!g.canHit(e)||e.orbitAt>g.t)continue
+     if(!drones.some(d=>distance(e,d)<(enemies[e.id].size+22)**2))continue
+     g.circuit.hit(e,damage*.26,'area')
+     g.links.strike(g,4,e,damage)
+     e.orbitAt=g.t+.65
+    }
+   }
+   if((g.cd[id]-=dt)>0)continue
    const aimAt=liveTarget(g,first)
-   if(!aimAt||distance(g,aimAt)>(id===12?340:315)**2)continue
+   if(!aimAt||distance(g,aimAt)>(id===5?385:id===12?340:315)**2)continue
    g.cd[id]=fieldInterval(id,rank,cool)
    g.sound(combatCue.field+id)
-   const evolved=g.evolutions.has(id),damage=power(id)
-   if(id===12){
+   if(drones){
+    const p=drones.reduce((a,b)=>distance(b,aimAt)<distance(a,aimAt)?b:a)
+    this.ray(g,id,p,aimAt)
+    g.links.strike(g,4,aimAt,damage)
+    let hits=0
+    for(const e of [aimAt,...g.enemies]){
+     if(e===aimAt&&hits||e.hp<=0||!g.canHit(e)||distance(e,aimAt)>(evolved?spec.evolved:spec.radius)**2)continue
+     g.circuit.hit(e,damage*(e===aimAt?.84:.55),'area')
+     if(++hits>=spec.targets)break
+    }
+   }else if(id===5){
+    const n=evolved?5:rank,group=new Set<Bot>()
+    const targets=g.enemies.filter(e=>e!==aimAt&&e.hp>0&&g.canHit(e)&&distance(g,e)<380**2)
+    targets.sort((a,b)=>b.id-a.id||distance(a,aimAt)-distance(b,aimAt))
+    targets.unshift(aimAt)
+    for(let j=0;j<n;j++){
+     const target=targets[j%targets.length],angle=Math.atan2(target.y-g.y,target.x-g.x)
+     this.rockets.push({x:g.x,y:g.y,target,age:0,group,a:angle+(j-(n-1)/2)*.84,damage:damage*(j?.75:1)})
+    }
+   }else if(id===12){
     const aim=Math.atan2(aimAt.y-g.y,aimAt.x-g.x)
-    for(const offset of evolved?[-.16,.16]:[0]){
-     this.letters.push({x:g.x,y:g.y,a:aim+offset,age:0,damage:damage*(evolved?.78:1),left:rank+2,returning:false,hits:new Set(),evolved})
+    for(const offset of evolved?[-.13,.13]:[0]){
+     this.discs.push({x:g.x,y:g.y,a:aim+offset,age:0,damage:damage*(evolved?.78:1),left:rank+2,returning:false,hits:new Set(),evolved})
     }
    }else{
     const struck=new Set<Bot>()
@@ -76,7 +129,8 @@ export class FieldWeapons{
     for(let n=0;target&&n<(evolved?8:rank+2);n++){
      const hit:Bot=target
      struck.add(hit)
-     g.circuit.flash(from,hit,0xca93ff)
+     this.ray(g,13,from,hit,.18+n*.023)
+     if(!n)g.links.strike(g,id,hit,damage)
      g.circuit.hit(hit,damage*Math.max(.5,1-n*.12),'magic')
      from=hit;target=undefined
      let best=(evolved?194:150)**2
@@ -91,8 +145,43 @@ export class FieldWeapons{
   }
  }
  advance(g:Game,dt:number){
-  for(let j=this.letters.length-1;j>=0;j--){
-   const p=this.letters[j]
+  for(let j=this.traces.length-1;j>=0;j--){
+   const p=this.traces[j]
+   if(g.t-p.at>=p.life)this.traces.splice(j,1)
+  }
+  if(g.levels[4]&&g.hostile.length&&g.manual&&g.t>=this.guardAt){
+   const drones=this.satellites(g)
+   const i=g.hostile.findIndex(p=>drones.some(d=>distance(d,p)<32**2))
+   if(i>=0){
+    const [p]=g.hostile.splice(i,1)
+    this.guardAt=g.t+(g.evolutions.has(4)?1.5:3)
+    g.ring(p,3,0x46ffb1,.21)
+   }
+  }
+  for(let j=this.rockets.length-1;j>=0;j--){
+   const p=this.rockets[j]
+   p.age+=dt
+   if(p.target.hp<=0||!g.canHit(p.target))p.target=liveTarget(g,p.target)??p.target
+   const aim=Math.atan2(p.target.y-p.y,p.target.x-p.x),turn=Math.min(1,dt*(5+45*p.age))
+   p.a+=turn*Math.atan2(Math.sin(aim-p.a),Math.cos(aim-p.a))
+   const step=dt*Math.min(810,330+p.age*1600)
+   if(distance(p,p.target)>(step+enemies[p.target.id].size+4)**2&&p.age<.84){
+    p.x+=Math.cos(p.a)*step;p.y+=Math.sin(p.a)*step
+    continue
+   }
+   const spec=tuning.placement[2],r=(g.evolutions.has(5)?spec.evolved:spec.radius)*Math.min(g.range,tuning.placementRangeCap)
+   this.impact(g,5,p,r);g.links.strike(g,5,p,p.damage,p.a)
+   let hits=0
+   for(const e of g.enemies){
+    if(e.hp<=0||!g.canHit(e)||distance(e,p)>(r+enemies[e.id].size)**2)continue
+    g.circuit.hit(e,p.damage*(p.group.has(e)?.27:1),'area')
+    p.group.add(e)
+    if(++hits>=spec.targets)break
+   }
+   this.rockets.splice(j,1)
+  }
+  for(let j=this.discs.length-1;j>=0;j--){
+   const p=this.discs[j]
    p.age+=dt
    if(!p.returning&&(p.age>=.48||!p.left)){
     p.returning=true;p.hits.clear();p.left=g.levels[12]+2
@@ -104,9 +193,10 @@ export class FieldWeapons{
     if(!p.left)break
     if(e.hp<=0||!g.canHit(e)||p.hits.has(e)||distance(p,e)>(e.id>=9?54:28)**2)continue
     p.hits.add(e);p.left--
+    g.links.strike(g,12,e,p.damage,p.a)
     g.circuit.hit(e,p.damage*(p.returning?.78:1),'ranged')
    }
-   if(p.age>1.6||p.returning&&(!p.left||distance(g,p)<18**2))this.letters.splice(j,1)
+   if(p.age>1.6||p.returning&&(!p.left||distance(g,p)<18**2))this.discs.splice(j,1)
   }
  }
 }

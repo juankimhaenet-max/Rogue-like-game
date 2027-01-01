@@ -8,7 +8,9 @@ const entries=['game','meta','domain/encounter','application/expedition','domain
 export const before='4efce9f34c6114d7e793dbd87b9630777fd22d71'
 // Bundle the original game at its exact revision without checking it out,
 // changing the working tree, or maintaining a second copy of any formula.
-export async function baseline(){
+export async function baseline(revision=before){
+ if(!/^[a-f0-9]{40}$/.test(revision))throw Error('Expected full Git revision')
+ const before=revision
  const refs=execFileSync('git',['ls-tree','-r','--name-only',before,'--','src/'],{encoding:'utf8'}).split('\n').filter(s=>/\.(ts|json)$/.test(s))
  const data=execFileSync('git',['cat-file','--batch'],{input:refs.map(f=>before+':'+f+'\n').join(''),maxBuffer:32*1024*1024})
  let at=0

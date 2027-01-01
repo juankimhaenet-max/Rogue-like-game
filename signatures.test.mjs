@@ -90,11 +90,14 @@ const lost=e=>e.max-e.hp
  g.levels[4]=g.levels[13]=1
  g.attack(dt,first)
  assert(first.hp<=0&&lost(other)>0,'chain should retarget after the first kill')
- assert.equal(g.zones.length,1)
- assert(g.zones[0].x<0&&g.zones[0].r<60,'mine should cover the live target')
+ assert.equal(g.zones.length,0)
+ assert.equal(g.field.satellites(g).length,1)
+ assert(g.field.traces.some(f=>f.id===4),'a satellite shot reaches the surviving target')
  const previous=other.hp
- for(let frame=0;frame<16;frame++)g.attack(dt,other)
- assert(!g.zones.length&&other.hp<previous,'mine should detonate after arming')
+ g.t+=1
+ Object.assign(other,g.field.satellites(g)[0])
+ g.attack(dt,other)
+ assert(other.hp<previous,'orbital contact deals damage between shots')
 }
 {
  const g=sortie(0),falling=enemy(g,72),hidden=enemy(g,640),late=enemy(g,-80)
@@ -104,10 +107,10 @@ const lost=e=>e.max-e.hp
  assert.equal(g.zones.length,0)
  assert(g.cd[3]<=0&&g.cd[4]<=0,'no cooldown for a dead or ineligible target')
  assert(!lost(hidden)&&!lost(late))
- g.t=11;g.attack(dt,late);assert.equal(g.zones.length,2)
+ g.t=11;g.attack(dt,late);assert.equal(g.zones.length,1);assert(g.cd[4]>0)
  late.hp=0
  for(let frame=0;frame<16;frame++)g.attack(dt,late)
- assert(g.zones.some(z=>z.kind===4),'dead targets cannot detonate an armed mine')
+ assert(!g.zones.some(z=>z.kind===4),'satellites orbit the pilot and leave no stationary mines')
 }
 {
  const g=sortie(0),front=enemy(g,78),flank=enemy(g,70,63),rear=enemy(g,-90),far=enemy(g,194)

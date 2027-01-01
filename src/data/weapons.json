@@ -2,7 +2,7 @@
 {"name":"엔터 키보드","rarity":0,"max":3,"damage":22,"delay":0.54,"desc":"키보드를 휘둘러 전방의 적을 한꺼번에 쳐요"},
 {"name":"스플래시 붓","rarity":1,"max":3,"damage":18,"delay":0.5,"desc":"붓으로 후려치고 멀리 물감을 터뜨려요"},
 {"name":"스타 기타","rarity":2,"max":3,"damage":29,"delay":0.98,"desc":"기타를 튕겨 적 주위에 음표 마법진을 펼쳐요"},
-{"name":"빨래폭탄","rarity":3,"max":3,"damage":42,"delay":3.8,"desc":"적을 한데 모아 터뜨려요"},
-{"name":"뽁뽁지뢰","rarity":2,"max":3,"damage":56,"delay":1.45,"desc":"다가오는 적의 발밑에 지뢰를 깔아요"},
-{"name":"급식폭격","rarity":4,"max":3,"damage":68,"delay":4.6,"desc":"적이 모인 자리에 도시락을 떨어뜨려요"}
+{"name":"중력 커서","rarity":3,"max":3,"damage":42,"delay":3.8,"desc":"커서로 적 무리를 끌어모은 뒤 압축해 터뜨려요"},
+{"name":"가드 위성","rarity":2,"max":3,"damage":56,"delay":1.45,"desc":"궤도를 도는 위성이 근접한 적을 베고 펄스를 쏴요"},
+{"name":"유도 로켓","rarity":4,"max":3,"damage":68,"delay":4.6,"desc":"무리를 추적하는 로켓으로 주변까지 폭격해요"}
 ]

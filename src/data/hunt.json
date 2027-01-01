@@ -1,0 +1,20 @@
+{
+ "bossSeconds":180,
+ "bossHealth":0.825,
+ "cap":500,
+ "firstBatch":6,
+ "waves":[
+  {"kills":0,    "limit":13, "rate":2, "tier":0,   "types":[0],                  "formation":"line",   "name":"접속 시도"},
+  {"kills":50,   "limit":34, "rate":3.2, "tier":3,   "types":[0,0,1],              "formation":"fan",    "name":"패킷 쇄도"},
+  {"kills":120,  "limit":61, "rate":4.8, "tier":5,   "types":[0,1,1,2],            "formation":"line",   "name":"포트 개방"},
+  {"kills":250,  "limit":92, "rate":5.3, "tier":8,   "types":[1,2,2,4],            "formation":"cross",  "name":"양면 침투"},
+  {"kills":400,  "limit":132,"rate":6.7, "tier":10,  "types":[1,2,3,4],            "formation":"ring",   "name":"방화벽 포위"},
+  {"kills":600,  "limit":177,"rate":7.5,"tier":12,  "types":[1,2,3,4,5],          "formation":"fan",    "name":"코드 폭주"},
+  {"kills":850,  "limit":225,"rate":9,"tier":15,  "types":[1,2,4,5,6],          "formation":"cross",  "name":"복제 명령"},
+  {"kills":1100, "limit":270,"rate":10.1,"tier":17,  "types":[2,3,4,5,6,6],        "formation":"ring",   "name":"대량 복제"},
+  {"kills":1450, "limit":320,"rate":11.8,"tier":20,  "types":[1,2,4,5,6,7],        "formation":"line",   "name":"캐시 범람"},
+  {"kills":1800, "limit":370,"rate":13.2,"tier":22,  "types":[2,3,4,6,6,7],        "formation":"cross",  "name":"가속 연산"},
+  {"kills":2150, "limit":420,"rate":15.2,"tier":25,  "types":[1,2,4,5,6,7,7],      "formation":"fan",    "name":"과부하"},
+  {"kills":2550, "limit":500,"rate":18.4,  "tier":28,  "types":[2,4,6,7,7,7],        "formation":"ring",   "name":"최종 방어선"}
+ ]
+}

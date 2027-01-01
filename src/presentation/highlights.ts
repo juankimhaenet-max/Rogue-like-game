@@ -2,7 +2,8 @@ import {type Game} from '../game'
 import {colors,grades,gear,type Profile} from '../meta'
 import {type settleSortie} from '../application/sortie'
 import {type finishWeekly} from '../application/weekly'
-import {allCombos,fieldSkills,recipeFor} from '../domain/arsenal'
+import {elements} from './kitGlyphs'
+import {allCombos,fieldSkills} from '../domain/arsenal'
 import {bossInterval,endStage,difficulties,rules,level} from '../domain/campaign'
 import {cutLimit} from '../domain/outage'
 import {highestClear} from '../domain/identity'
@@ -70,7 +71,7 @@ export function fieldHighlights(hud:HTMLElement,g:Game){
    title:ids.length>1?ids.length+'종 동시 진화!':first?'첫 진화!':'스킬 진화!',detail:allCombos[id].name})
  }else if(g.evolutions.size>last.chests){
   const id=Array.from(g.evolutions).at(-1)!
-  rewardMoment({area:'fight',key:'weapon',size:2,title:'무기 진화!',detail:recipeFor(id)!.name,art:kitIcon(id,true)})
+  rewardMoment({area:'fight',key:'weapon',size:2,title:g.recipe(id).name,detail:'무기 진화 · '+(g.evolutions.size)+'/3',tone:elements[g.recipe(id).passive],art:kitIcon(id,true)})
  }else if(g.relayCount>last.cuts){
   const done=g.relayCount===cutLimit
   rewardMoment({area:'fight',key:'cut',size:done?2:1,title:done?'전원 완전 차단!':'전원 차단 '+g.relayCount+'/'+cutLimit,

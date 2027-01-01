@@ -3,7 +3,7 @@ import {bossRules} from '../domain/sortieBoss'
 import {practiceBrief} from './practice'
 import type {Profile} from '../meta'
 import {heroes} from '../meta'
-import {WAVE_SECONDS} from '../run'
+import {chestKills} from '../domain/hunt'
 import {kitIcon} from '../ability'
 import {allCombos,fieldSkills,items,recipeFor,comboRank} from '../domain/arsenal'
 import {pinned} from '../domain/evolutionGoals'
@@ -16,7 +16,7 @@ import './fieldGuide.css'
 function fusionGuide(s:Profile){
  const h=s.run.pilot,goal=pinned(s),recipe=recipeFor(h)!
  const pair=goal>=0?goal:allCombos.findIndex(c=>fieldSkills[c.a].owner===h)
- const combo=allCombos[pair],at=recipe.minute*WAVE_SECONDS
+ const combo=allCombos[pair]
  return `<div class="guide-example">
   <small>${goal>=0?'내가 고정한 조합':heroes[h].name+' 전용 조합'}</small>
   ${fusionArt(pair)}
@@ -28,7 +28,7 @@ function fusionGuide(s:Profile){
   <span class="combo-link">${kitIcon(h)}<i>+</i>${kitIcon(recipe.passive+6)}<i>›</i>${kitIcon(h,true)}</span>
   <h3>${recipe.name}</h3><b>${items[h].name} Lv.3 + ${items[recipe.passive+6].name}</b>
   <p>${recipe.desc}</p></div>
-  <p>무기는 짝 패시브를 주운 뒤 ${Math.floor(at/60)}분 ${at%60}초부터 나오는 보스의 보물상자를 열어 진화해요.</p>
+  <p>무기마다 6가지 진화가 있어요. ${chestKills}마리부터 중간 보스 상자에서 코어를 얻으세요. 전투 하단의 진화 버튼으로 조합을 바꿀 수 있어요.</p>
   <p>도감에서 목표를 고정하면 전투 중 필요한 카드에 표시가 생겨요. 진화 기록은 다음 판에도 남아요.</p>`
 }
 
