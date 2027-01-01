@@ -170,10 +170,12 @@ try{
  assert((await p.evaluate(()=>window.remote.revision))>before)
  assert.equal(await p.evaluate(()=>window.remote.rank),undefined)
  assert.equal(await p.evaluate(()=>localStorage.getItem('neonrush:runner:pending')),null)
+ assert.match(await $('.rank-toolbar').innerText(),/순위 반영 대기/)
  await home()
  await p.evaluate(()=>window.rejectRank=false)
  await open()
  assert.deepEqual(await p.evaluate(()=>window.remote.rank),actual)
+ assert.doesNotMatch(await $('.rank-toolbar').innerText(),/순위 반영 대기/)
  const rows=async (count,tied=false)=>{
   await p.evaluate(({mine,count,tied})=>{
    const own=window.rows.find(x=>x.id===mine)

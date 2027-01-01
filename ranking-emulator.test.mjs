@@ -74,11 +74,11 @@ try{
  console.log('Rank projection, update, query, legacy save and reset passed.',report)
  // Exercise the actual AccountSave + Firestore Web SDK against a separate local
  // project. Only the Google account picker is replaced by a demo identity.
- const demo='qa-'+crypto.randomUUID()
+ const blocked=[]
+ async function account(demo,profile){
  const app=await b.newPage({viewport:{width:375,height:667},hasTouch:true,isMobile:true})
  app.setDefaultTimeout(12000)
  app.on('pageerror',e=>errors.push(e.message))
- const blocked=[]
  await app.route(/https:\/\/[^/]*googleapis\.com\//,r=>{blocked.push(new URL(r.request().url()).hostname);return r.abort()})
  const module=(route,body)=>route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body})
  await app.route('**/firebase-config.json',r=>r.fulfill({json:{projectId:'demo-neon-ranking',appId:'rank-test',apiKey:'fixture',authDomain:'example.invalid'}}))
@@ -92,18 +92,29 @@ try{
  await app.route(cdn+'/firebase-firestore.js',r=>module(r,`
   import * as real from '${cdn}/firebase-firestore.js?locally'
   export * from '${cdn}/firebase-firestore.js?locally'
+  window.watches=window.maxWatches=0
+  export function onSnapshot(...args){
+   const release=real.onSnapshot(...args)
+   window.maxWatches=Math.max(window.maxWatches,++window.watches)
+   return ()=>{window.watches--;release()}
+  }
   export function getFirestore(app){
    if(app.options.projectId!=='demo-neon-ranking')throw Error('Expected a local project')
    const db=real.getFirestore(app)
    real.connectFirestoreEmulator(db,'127.0.0.1',9097,{mockUserToken:{sub:'${demo}',firebase:{sign_in_provider:'google.com'}}})
    return db
   }`))
- await app.addInitScript(()=>localStorage.ag1=JSON.stringify({version:4,run:{best:508,cleared:3,peak:20118},runs:15,wins:6}))
+ await app.addInitScript(seed=>localStorage.ag1=JSON.stringify(seed),profile)
  await app.goto(local)
  const tap=name=>app.getByRole('button',{name,exact:true}).tap()
  await tap('랭킹')
  await tap('Google로 로그인')
  await tap('게스트 진행도 가져오기')
+ await app.locator('.launch').waitFor()
+ return {app,tap}
+ }
+ const demo='qa-'+crypto.randomUUID()
+ const {app,tap}=await account(demo,{version:4,run:{best:508,cleared:3,peak:20118},runs:15,wins:6})
  await tap('랭킹')
  await app.locator('.rank-mine').waitFor()
  assert.match(await app.locator('.rank-mine').innerText(),/노말 7-28/)
@@ -125,6 +136,8 @@ try{
   if(!dismantle(profile,[b])||!upgrade(profile,a,1))throw Error('slot upgrade failed')
   for(let i=0;i<205;i++)give(profile,i%48)
   const revision=await client.write(uid,before.revision,encode(profile))
+  const repeated=await client.write(uid,before.revision,encode(profile))
+  if(repeated!==revision)throw Error('retry duplicated an accepted save')
   const next=await client.read(uid)
   if(revision!==next.revision||!JSON.parse(next.payload).packed)throw Error('missing compressed revision')
   const loaded=migrate(next.payload)
@@ -152,6 +165,75 @@ try{
   return !(await client.rankings(uid,'stage')).self
  },{uid:demo,cdn})
  assert(cleared,'old client ranking was not cleared')
+ await app.close()
+ // No test-mode commands: let the real lobby play three ordinary rounds.
+ const uid='round-'+crypto.randomUUID()
+ const {app:idle,tap:press}=await account(uid,{version:4,lesson:'done',album:{intro:true},run:{best:0,cleared:0}})
+ const waitForRound=async n=>{
+  await idle.waitForFunction(({uid,n})=>{
+   const k='neonrush:'+uid,p=JSON.parse(localStorage.getItem(k))
+   return p?.run.best>=n&&!localStorage.getItem(k+':pending')
+  },{uid,n},{timeout:30000})
+  const state=await idle.evaluate(async uid=>{
+   const {services}=await import('/src/cloud.ts')
+   const client=await services(),snapshot=await client.read(uid)
+   const key='neonrush:'+uid,local=localStorage.getItem(key)
+   const {run,gold}=JSON.parse(local)
+   const self=(await client.rankings(uid,'stage')).self
+   return {exact:snapshot.payload===local,revision:snapshot.revision,stage:run.best,
+    peak:run.peak,xp:run.xp,gold,rank:snapshot.rank?.stage,power:self?.power,listed:self?.stage}
+  },uid)
+  assert(state.exact)
+  assert.deepEqual([state.stage,state.rank,state.listed,state.power],[n,n,n,state.peak])
+  assert(state.gold>=8*n&&state.xp>=40*n)
+  return state.revision
+ }
+ const r1=await waitForRound(1)
+ await press('랭킹')
+ const me=idle.locator('.rank-mine strong')
+ await me.filter({hasText:'이지 1-1'}).waitFor()
+ const r2=await waitForRound(2)
+ await me.filter({hasText:'이지 1-2'}).waitFor()
+ const r3=await waitForRound(3)
+ await me.filter({hasText:'이지 1-3'}).waitFor()
+ assert(r1<r2&&r2<r3)
+ console.log('Live 1-1, 1-2, 1-3: rewards, local and server bytes, ranking, automatic visible updates passed.',[r1,r2,r3])
+ await idle.context().setOffline(true)
+ await idle.waitForFunction(uid=>{
+  const k='neonrush:'+uid,journal=JSON.parse(localStorage.getItem(k+':pending'))
+  return !navigator.onLine&&journal&&JSON.parse(journal.payload).run.best===4&&journal.payload===localStorage.getItem(k)
+ },uid,{timeout:30000})
+ assert.equal(await idle.evaluate(uid=>Number(localStorage.getItem('neonrush:'+uid+':revision')),uid),r3)
+ await idle.context().setOffline(false)
+ const r4=await waitForRound(4)
+ await me.filter({hasText:'이지 1-4'}).waitFor()
+ assert.equal(r4,r3+1)
+ console.log('Offline 1-4 journal, automatic reconnect and leaderboard recovery passed.',r4)
+ await me.tap()
+ await idle.locator('.rank-detail').waitFor()
+ const position=()=>idle.locator('.rank-mine em').evaluate(e=>parseInt(e.textContent,10))
+ const initialPlace=await position()
+ await idle.evaluate(async cdn=>{
+  const {initializeApp}=await import(cdn+'/firebase-app.js'),F=await import(cdn+'/firebase-firestore.js?locally')
+  const {rankId}=await import('/src/infrastructure/ranking.ts')
+  const uid='competitor-'+crypto.randomUUID()
+  const db=F.getFirestore(initializeApp({projectId:'demo-neon-ranking'},uid))
+  F.connectFirestoreEmulator(db,'127.0.0.1',9097,{mockUserToken:{sub:uid,firebase:{sign_in_provider:'google.com'}}})
+  const rank={stage:6,power:300,runs:0,wins:0,pilot:0},batch=F.writeBatch(db)
+  batch.set(F.doc(db,'neonRushProgress',uid),{revision:1,payload:JSON.stringify({version:4,run:{best:6}}),rank})
+  batch.set(F.doc(db,'neonRushRanks',await rankId(uid)),rank)
+  await batch.commit()
+ },cdn)
+ await idle.waitForFunction(place=>parseInt(document.querySelector('.rank-mine em')?.textContent,10)===place+1,initialPlace)
+ assert.equal(await position(),initialPlace+1)
+ assert.equal(await me.innerText(),'이지 1-4')
+ await press('창 닫기')
+ await press('전투력')
+ await me.waitFor()
+ await press('로비')
+ await idle.waitForFunction(()=>window.watches===0)
+ assert.equal(await idle.evaluate(()=>window.maxWatches),1)
+ console.log('Opponent updates, one visible subscription at most, zero subscriptions after exit passed.')
  assert.deepEqual(blocked,[])
  console.log('Guest to signed-in account and all three boards passed with the Firestore emulator.')
  assert.deepEqual(errors,[])

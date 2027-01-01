@@ -1,7 +1,8 @@
 import {heroes,type Profile} from '../meta'
 import {allStages,bossInterval} from '../domain/campaign'
 import {highestClear} from '../domain/identity'
-import {boards,boardSize,callsign,scorecard,type Board,type Standing,type Standings,type Scorecard} from '../domain/ranking'
+import {boards,boardSize,callsign,sameScore,scorecard,type Board,type Standing,type Standings,type Scorecard} from '../domain/ranking'
+import type {AccountSave} from '../cloud'
 import {menuHeader} from './menuHeader'
 import {portrait} from '../render'
 import {openDetail} from './dock'
@@ -68,8 +69,9 @@ function milestone(key:Board,score:number){
   <small>목표까지 ${delta(key,next-score)}</small></div>`
 }
 
-type Online=(key:Board)=>Promise<Standings>
-export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testing:boolean,login:()=>void,options:Omit<LeagueOptions,'testing'|'login'>){
+type RankAccount=Pick<AccountSave,'watchRankings'|'rankDeferred'|'waiting'|'conflict'>
+export function ranking(panel:HTMLElement,s:Profile,source:RankAccount|null|undefined,testing:boolean,login:()=>void,options:Omit<LeagueOptions,'testing'|'login'>){
+ const watch=source?.watchRankings
  panel.className='rank-room rush-panel'
  panel.innerHTML=`<article>${menuHeader('podium','랭킹','전체 서버 · TOP '+boardSize,s)}
   <nav aria-label="랭킹 종목">${boards.map(k=>'<button data-board="'+k+'">'+titles[k]+'</button>').join('')}<button data-league>검증전</button></nav>
@@ -99,7 +101,8 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
  }
  content.onscroll=refreshJump
  const tabs=[...panel.querySelectorAll<HTMLButtonElement>('[data-board]')]
- const cache=new Map<Board,Standings>(),requests=new Map<Board,Promise<Standings>>()
+ const cache=new Map<Board,Standings>()
+ let stop:(()=>void)|undefined,live=false,observed=scorecard(s),restoreWatch=false
  let current:Board|'league'='stage'
  const challenge=find('[data-league]')
  function info(key:Board){
@@ -122,7 +125,8 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   const button=foot.querySelector('button')
   if(button)button.onclick=login
  }
- function render(key:Board,table:Standings){
+ function render(key:Board,table:Standings,animate=true){
+  const scroll=content.scrollTop
   const {rows,self}=table
   const me=(row:Standing)=>self?.id===row.id
   const name=(row:Standing)=>{
@@ -155,24 +159,26 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   const message=document.createElement('p')
   message.textContent=n>(self?.[key]??0)?'최근 기록은 동기화 후 반영돼요.':chase(key,table)
   foot.append(message)
-  stamp.textContent=new Date(table.checked).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 조회'
+  stamp.textContent=source?.rankDeferred?'순위 반영 대기':live?'실시간':new Date(table.checked).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})+' 조회'
   bar.querySelector('b')!.textContent='TOP '+boardSize+(rows.length<boardSize?' · '+number(rows.length)+'명':'')
+  content.scrollTop=scroll
   jump.hidden=false;refreshJump()
-  play(content.querySelector('.rank-list')??content.firstElementChild,[{opacity:.45,translate:'0 6px'},{opacity:1,translate:'0 0'}],210)
+  if(animate)play(content.querySelector('.rank-list')??content.firstElementChild,[{opacity:.45,translate:'0 6px'},{opacity:1,translate:'0 0'}],210)
  }
- async function select(key:Board,fresh=false){
+ function disconnect(){stop?.();stop=undefined;live=false}
+ function select(key:Board,fresh=false){
+  disconnect()
   current=key
+  restoreWatch=false
+  observed=scorecard(s)
   challenge.setAttribute('aria-pressed','false')
-  jump.hidden=true;reload.hidden=!load
+  jump.hidden=true;reload.hidden=!watch
   reload.onclick=()=>void select(key,true)
   tabs.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.board===key)))
   if(!fresh)content.scrollTop=0
   if(!fresh)reload.disabled=false
-  if(!load){offline(key);return}
+  if(!watch){offline(key);return}
   const old=cache.get(key)
-  if(!fresh&&old&&Date.now()-old.checked<30000){
-   reload.disabled=false;render(key,old);return
-  }
   bar.querySelector('b')!.textContent=labels[key]
   stamp.textContent='기록 확인 중'
   reload.disabled=true
@@ -180,27 +186,32 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
    content.innerHTML='<div class="rank-loading">기록을 불러오고 있어요</div>'
    foot.replaceChildren()
   }
-  const active=()=>current===key&&content.isConnected
-  try{
-   if(!requests.has(key))requests.set(key,load(key))
-   const table=await requests.get(key)!
-   cache.set(key,table)
-   if(active())render(key,table)
-  }catch{
+  const active=()=>current===key&&content.isConnected&&!document.hidden
+  const failed=()=>{
    if(!active())return
-   if(old)render(key,old)
+   restoreWatch=!!source?.waiting
+   live=false;reload.disabled=false
+   const prior=cache.get(key)
+   if(prior)render(key,prior,false)
    else{
     content.innerHTML='<div class="rank-empty"><h3>순위표를 불러오지 못했어요</h3><span>연결을 확인하고 다시 시도해 주세요.</span><button>다시 시도</button></div>'+info(key)
     content.querySelector('button')!.onclick=()=>void select(key,true)
    }
-   stamp.textContent=old?'이전 기록 표시 중':'연결 대기'
-  }finally{
-   requests.delete(key)
-   if(active())reload.disabled=false
+   stamp.textContent=source?.conflict?'저장 충돌':prior?'이전 기록 표시 중':'연결 대기'
   }
+  if(!navigator.onLine){failed();return}
+  let animate=!fresh
+  stop=watch(key,(table,streaming)=>{
+   if(!active())return
+   live=streaming
+   cache.set(key,table)
+   render(key,table,animate)
+   animate=false;reload.disabled=false
+  },failed)
  }
  tabs.forEach((btn,i)=>btn.onclick=()=>{if(boards[i]!==current)void select(boards[i])})
  const viewLeague=()=>{
+  disconnect()
   current='league'
   content.scrollTop=0;jump.hidden=true
   challenge.setAttribute('aria-pressed','true')
@@ -208,6 +219,38 @@ export function ranking(panel:HTMLElement,s:Profile,load:Online|undefined,testin
   showLeague(content,foot,bar,{...options,testing,login},refreshJump)
  }
  challenge.onclick=()=>{if(current!=='league')viewLeague()}
+ // Keep only the visible, signed-in board subscribed. A new session always
+ // starts with a server read, even if a different tab had cached this board.
+ if(watch){
+  const lifetime=new AbortController(),options={signal:lifetime.signal}
+  const resume=()=>{
+   if(current==='league'||!content.isConnected)return
+   if(document.hidden)disconnect()
+   else select(current,true)
+  }
+  document.addEventListener('visibilitychange',resume,options)
+  window.addEventListener('online',resume,options)
+  window.addEventListener('offline',resume,options)
+  window.addEventListener('pagehide',disconnect,options)
+  window.addEventListener('pageshow',e=>{if(e.persisted)resume()},options)
+  const observer=new MutationObserver(()=>{
+   if(content.isConnected&&!panel.hidden)return
+   disconnect();observer.disconnect();lifetime.abort()
+  })
+  observer.observe(panel,{childList:true,attributes:true,attributeFilter:['hidden']})
+ }
  if(options.focus)viewLeague()
  else void select(current)
+ return ()=>{
+  if(current==='league'||!content.isConnected||document.hidden)return
+  if(source){
+   if(restoreWatch&&!source.waiting&&!source.conflict&&navigator.onLine)select(current,true)
+   else if(live&&source.rankDeferred&&stamp.textContent!=='순위 반영 대기')stamp.textContent='순위 반영 대기'
+   return
+  }
+  const next=scorecard(s)
+  if(sameScore(observed,next))return
+  observed=next
+  offline(current)
+ }
 }

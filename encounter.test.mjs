@@ -9,8 +9,11 @@ const m=mod.exports
 for(let i=0;i<3;i++){
  const s=m.initial();s.run.pilot=i
  const f=m.encounter(s)
- for(let t=0;t<60*70&&!s.run.cleared;t++)m.advance(s,1/60)
+ const events=[]
+ for(let t=0;t<60*70&&!s.run.cleared;t++)m.advance(s,1/60,end=>events.push([end,s.run.best,s.run.xp,s.gold]))
  assert.equal(s.run.cleared,1)
+ assert.deepEqual(events,[['clear',1,s.run.xp,s.gold]])
+ assert(s.run.xp>=40&&s.gold>=8)
  console.log(i,s.run.cleared,f.g.kills,f.g.t.toFixed(1),f.g.hp)
 }
 for(let h=0;h<3;h++)for(const lv of [1,3,6,10,15,20]){
@@ -27,10 +30,25 @@ p.run.cleared=4
 const f=m.encounter(p)
 f.g.god=true;f.g.levels.fill(0);f.g.circuit.pulse=Infinity
 p.run.peak=1e10
-for(let i=0;i<1810;i++)m.advance(p,1/60)
+const ends=[]
+for(let i=0;i<1810;i++)m.advance(p,1/60,end=>ends.push(end))
 assert.equal(p.run.cleared,4)
 assert(f.retry>0)
 assert.equal(f.g.enemies[0].hp,f.g.enemies[0].max)
+assert.deepEqual(ends,['time'])
+m.advance(p,3,end=>ends.push(end))
+m.encounter(p).g.hp=0
+for(let i=0;i<140;i++)m.advance(p,1/60,end=>ends.push(end))
+assert.deepEqual(ends,['time','hp'])
+const replay=m.initial()
+replay.run.best=180
+for(let i=0;i<1200&&!replay.run.cleared;i++)m.advance(replay,1/60,end=>ends.push(end))
+assert.equal(replay.run.best,180)
+assert.equal(replay.run.cleared,1)
+replay.run.cleared=replay.run.best=300
+for(let i=0;i<60;i++)m.advance(replay,1/60,end=>ends.push(end))
+assert.deepEqual(ends,['time','hp','clear'])
+console.log('One settlement per clear, replay, timeout and defeat, none during retry or after difficulty end')
 const g=m.initial()
 g.run.pilot=2;g.run.weapon=2;g.load[0]=m.give(g,56,4).uid
 const gun=m.encounter(g).g

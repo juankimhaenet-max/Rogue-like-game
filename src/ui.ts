@@ -105,8 +105,22 @@ function backupRun(g:Game,force=false){
   persist()
  }
 }
-// An accelerated press still journals every purchase. Coalesce its cloud uploads.
-let trainingFlush=0
+// Only the current account may retry. Keep the newest snapshot on the device
+// when the network disappears, including at the end of a difficulty.
+let trainingFlush=0,retryTimer=0,retryDelay=2000
+function uploadPending(owner=account){
+ if(!owner||owner!==account||blocked||testing||owner.conflict||!owner.waiting||!navigator.onLine)return
+ window.clearTimeout(retryTimer)
+ void owner.flush().then(()=>{
+  if(owner===account)retryDelay=2000
+ },()=>{
+  if(owner!==account||owner.conflict||blocked||testing||document.hidden||!owner.waiting)return
+  window.clearTimeout(retryTimer)
+  retryTimer=window.setTimeout(()=>uploadPending(owner),retryDelay)
+  retryDelay=Math.min(30000,retryDelay*2)
+ })
+}
+window.addEventListener('online',()=>uploadPending())
 function persist(){return commitProfile(false)}
 function commitProfile(series:boolean){
  if(benchMode)return true
@@ -130,13 +144,12 @@ function commitProfile(series:boolean){
   else announce(hint)
  }else if(!hint)largeWarning=''
  if(account&&!testing&&bytes<=cloudLimit){
- account.stage(save,account.pending?.base??account.revision)
+  account.stagePayload(next)
   const owner=account
   window.clearTimeout(trainingFlush)
-  if(series)trainingFlush=window.setTimeout(()=>{
-   if(account===owner&&!testing&&!blocked&&!owner.conflict)void owner.flush().catch(()=>{})
-  },450)
-  else void owner.flush().catch(()=>{})
+  // An accelerated press still journals every purchase. Coalesce its uploads.
+  if(series)trainingFlush=window.setTimeout(()=>uploadPending(owner),450)
+  else uploadPending(owner)
  }
  }catch{alert('저장 공간을 확인하세요.')}
  return committed
@@ -353,16 +366,22 @@ function idle(dt:number,now:number){
  const oldBest=save.run.best,oldXP=save.run.xp,oldGold=save.gold,oldRed=save.core
  // The simulation releases a cleared encounter before the award is drawn.
  const boss=lobby&&(save.run.cleared+1)%bossInterval===0?encounter(save):undefined
- const oldCount=save.characters.length,nextItem=save.next,message=advance(save,delta)
+ let ended=false
+ const oldCount=save.characters.length,nextItem=save.next,message=advance(save,delta,()=>{ended=true})
+ if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+ const refresh=ended||message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)
+ autosave+=delta
+ // Snapshot all rewards before a menu redraw can start the next encounter.
+ // Keep the periodic checkpoint for long rounds and the end of a difficulty.
+ if(ended||save.next>nextItem||autosave>=30){persist();autosave=0}
  const finisher=boss?.g.circuit.relics.executions&&save.run.cleared===boss.stage.n?boss.g.circuit.relics.latest?.id:undefined
  const pilot=joinedPilot(save,oldCount)
  if(pilot>0)arrivals.set(save,{pilot,until:0})
  if(lobby&&pilot>0)showRecruit()
  else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem,finisher)
- if(!testing)save.run.last=Math.max(save.run.last,Date.now())
  announce(finisher!==undefined?'L 유물 · 보스 처형!　'+message:message)
  if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
- if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
+ if(refresh){
   const tasks=goals(save)
   if(lobby){update(panel,save,now<until?banner:'');syncStrip();syncTraining();updateDebut?.()
    if(!save.cutGuide)offerCut(save,persist,()=>start(true))
@@ -372,8 +391,6 @@ function idle(dt:number,now:number){
   dock.querySelector('[data-menu="4"]')?.classList.toggle('claim',canForge(save)||canLevel(save))
   dock.querySelector('[data-menu="7"]')?.classList.toggle('claim',save.relicTickets>0)
  }
- autosave+=delta
- if(save.next>nextItem||(message&&save.run.cleared%5===0)||autosave>=30){persist();autosave=0}
 }
 import {menuHeader,syncWallet,warmMenuArt} from './presentation/menuHeader'
 import {lobbyIcon,railIcon,upgradeIcon,walletGem} from './presentation/lobbyArt'
@@ -483,9 +500,8 @@ let challenge:{client:LeagueClient;entry:Ticket}|undefined
 function openRanking(focus=false){
  const current=testing?undefined:account
  if(!blocked&&!account?.conflict&&autosave>0&&persist())autosave=0
- syncPage=undefined
  const client=current?leagueClient(current):undefined
- ranking(panel,save,current?key=>current.rankings(key):undefined,testing,()=>entryLogin(false),{focus,client,start:entry=>{
+ syncPage=ranking(panel,save,current,testing,()=>entryLogin(false),{focus,client,start:entry=>{
   if(!client||account!==current||accountBusy||testing||blocked||current?.conflict)return
   challenge={client,entry}
   start(false,leagueGame(entry.week,sound))
@@ -1186,8 +1202,11 @@ canvas.onpointercancel=canvas.onlostpointercapture
 window.addEventListener('blur',()=>{keys.clear();releaseTouch()})
 document.addEventListener('visibilitychange',()=>{
  if(!testing&&!blocked&&!accountBusy&&!account?.conflict){
- if(document.hidden&&attached===save&&autosave>0){save.run.last=Math.max(save.run.last,Date.now());persist()}
- else if(!document.hidden&&!game&&attached===save)restoreIdle()
+ if(document.hidden&&attached===save&&autosave>0){save.run.last=Math.max(save.run.last,Date.now());persist();autosave=0}
+ else if(!document.hidden){
+  if(!game&&attached===save)restoreIdle()
+  uploadPending()
+ }
  }
  if(document.hidden&&game)backupRun(game,true)
  if(document.hidden&&game&&!paused&&panel.hidden&&!testing)pause()

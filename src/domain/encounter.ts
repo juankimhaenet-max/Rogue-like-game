@@ -218,9 +218,12 @@ export function encounter(s:Profile){
  }
  return f
 }
-export function simulate(s:Profile,dt:number){
+export type RoundEnd='clear'|'hp'|'time'
+// A retry is a new round. Emit a result only on the tick that ends combat,
+// never while the countdown runs or while a cleared difficulty is idle.
+export function stepEncounter(s:Profile,dt:number):RoundEnd|undefined{
  const f=encounter(s),r=s.run
- if(!f)return false
+ if(!f)return
  if(f.retry>0){
   f.retry-=dt
   if(f.retry<=0){
@@ -229,7 +232,7 @@ export function simulate(s:Profile,dt:number){
    next.failures=f.failures;next.lowestHp=f.lowestHp
    fights.set(s,next)
   }
-  return false
+  return
  }
  f.bank+=dt*(position(r)<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)
  while(f.bank>=1/60){
@@ -239,9 +242,9 @@ export function simulate(s:Profile,dt:number){
    const previousBest=r.best
    r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
    recruit(s,previousBest)
-   resetFight(s);return true
+   resetFight(s);return 'clear'
   }
-  if(f.retry)break
+  if(f.retry)return f.lastFailure
  }
- return false
 }
+export const simulate=(s:Profile,dt:number)=>stepEncounter(s,dt)==='clear'

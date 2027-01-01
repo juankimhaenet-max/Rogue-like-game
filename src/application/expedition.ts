@@ -4,7 +4,7 @@ import {markPace} from './betaShop'
 import {stageReward} from '../domain/growthMilestones'
 import {pilotRating} from '../domain/pilotGrowth'
 import {bonus} from '../domain/training'
-import {refreshEquipment,simulate} from '../domain/encounter'
+import {refreshEquipment,stepEncounter,type RoundEnd} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
 import {chapterGift,crewGates} from '../domain/crewAccess'
 import {calc,gearDrop,gear,rating,type Profile} from '../meta'
@@ -45,7 +45,7 @@ export function resume(s:Profile,now:number,notify?:(receipt:Away)=>void){
  notify?.({duration:duration.trim(),detail,gear})
  return '방치 보상 · '+duration.trim()+' 적용 · 구역 유지 · '+detail+' · '+gear
 }
-export function advance(s:Profile,dt:number){
+export function advance(s:Profile,dt:number,onEnd?:(result:RoundEnd)=>void){
  const r=s.run,target=sector(r)
  accrue(s,dt)
  const previousBest=r.best,first=previousBest<=position(r)
@@ -53,9 +53,9 @@ export function advance(s:Profile,dt:number){
   ?crewGates.findIndex(g=>g.required===previousBest+1&&s.characters.includes(g.name)):-1
  const gift=pilot>0&&chapterGift(s,pilot)
  const cut=activeCuts(r)
- const next=s.next,cleared=simulate(s,dt)
+ const next=s.next,result=stepEncounter(s,dt)
  const mythic=s.next>next?'★ 신화 '+gear[s.bag[s.bag.length-1].id].name+' 자동 잠금':''
- if(cleared){
+ if(result==='clear'){
   const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
   const gold=Math.floor(bonus/5*incomeRate(s)+1e-7)
   r.xp+=bonus;s.gold+=gold
@@ -63,6 +63,7 @@ export function advance(s:Profile,dt:number){
   if(first&&pilot>0)recordDebut(s,pilot)
   if(first&&r.best===rules.length*4)markPace(s,'chapterFive')
   if(first&&r.best===rules.length*5)markPace(s,'clearedFive')
+  onEnd?.(result)
   const recruit=gift?crewGates[pilot].name+' '+gift:''
   if(r.cleared===endStage&&first)return (recruit?recruit+' · ':'')+(mythic?mythic+' · ':'')+(difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!')
   if(recruit)return recruit+(mythic?' · '+mythic:'')
@@ -72,6 +73,7 @@ export function advance(s:Profile,dt:number){
   if(cut)return '약화된 보스 격파!  EXP +'+bonus+' · '+gold+' G'
   return (bonus?'돌파!  EXP +'+bonus+'　+'+gold+' G':'재돌파 완료')
  }
+ if(result)onEnd?.(result)
  return mythic
 }
 export function status(s:Profile){
