@@ -1,3 +1,4 @@
+import {totalImpact} from './spotlight'
 import {basePower,statWeight} from './campaign'
 import {bossBonus,bossLoadout} from './sortieBoss'
 import {activeSet,setsOn,wornPieces,temper,wornLevels} from './gearCatalog'
@@ -50,7 +51,7 @@ export function arrange(s:Profile,view:View,forge:(g:Gear)=>boolean,swap:(g:Gear
 export function measure(s:Profile,hero:number,load=s.load){
  const state={...s,load,bag:s.bag.filter(g=>load.includes(g.uid))}
  const field=calc(state,hero,'sortie'),damage=fieldPower(state),final=bossLoadout(state).percent
- const boss=+(((1+damage/100)*(1+final/100)*(1+((field.boss||0)+(field.hunter||0))/100)-1)*100).toFixed(2)
+ const boss=+(((1+totalImpact(field)/100)*(1+damage/100)*(1+final/100)*(1+((field.boss||0)+(field.hunter||0))/100)-1)*100).toFixed(2)
  const hp=Math.min(balance.maxHP,Math.round(field.hp)),armor=Math.min(balance.armor,(field.armor||0)+(field.drone||0))
  const evade=Math.min(balance.evade,field.evade||0)
  // Expected effective HP against 30-point hits, before conditional abilities.

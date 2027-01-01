@@ -80,7 +80,7 @@ for(let chapter=0;chapter<10;chapter++){
  const session=new Game(s.up,()=>{},hero,0,s)
  session.auto=true
  let boss=false
- for(let j=0;j<60*421&&session.hp>0&&!session.timedOut&&!session.won;j++){
+ for(let j=0;j<60*(session.timeLimit+1)&&session.hp>0&&!session.timedOut&&!session.won;j++){
   const r=session.relay
   let x=Math.cos(.6*session.t),y=Math.sin(.6*session.t)
   if(r&&session.t>=r.start-1){
@@ -91,7 +91,7 @@ for(let chapter=0;chapter<10;chapter++){
   if(session.relayCount>cuts.length)cuts.push(+session.t.toFixed(2))
   if(session.boss?.id===10)boss=true
  }
- assert(boss&&session.won&&session.t>300&&session.t<=420)
+ assert(boss&&session.won&&session.t>300&&session.t<=540)
  assert.equal(cuts.length,grid.times.length)
  cuts.forEach((t,i)=>assert(t>=grid.times[i]&&t<=grid.times[i]+grid.duration))
  assert(mod.exports.settleSortie(s,session))

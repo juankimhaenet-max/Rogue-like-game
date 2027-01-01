@@ -75,7 +75,7 @@ const guest=reload=>async(p,{step,tap,shot})=>{
   await p.locator('.launch,.pauseBtn:visible,[data-resume-game]:visible').first().waitFor({timeout:12000})
   await p.evaluate(()=>document.fonts.ready)
   await shot('guestDoneReload')
-  for(const [width,height] of [[320,568],[390,844]]){
+  for(const [width,height] of [[320,568],[360,600],[360,640],[375,667],[390,760],[390,844],[412,915],[430,932],[1366,768]]){
    await p.setViewportSize({width,height})
    const rows=p.locator('.run-receipt:is([open]) :is(dt,dd)')
    assert.equal(await rows.count(),10)
@@ -163,7 +163,7 @@ async function additions(p,{step,tap,shot}){
  p.setDefaultTimeout(7000)
  await p.goto(base.href);await tap('게스트로 시작')
  await p.locator('.launch').waitFor()
- for(const [width,height] of [[320,568],[390,844]]){
+ for(const [width,height] of [[320,568],[360,600],[360,640],[375,667],[390,760],[390,844],[412,915],[430,932],[1366,768]]){
   await p.setViewportSize({width,height});await step(300)
   const issues=await p.evaluate(()=>{
    const buttons=Array.from(document.querySelectorAll('button:not([disabled]),[role=button]')).filter(el=>!el.closest('[inert]')).map(el=>({el,b:el.getBoundingClientRect()})).filter(({el,b})=>b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))

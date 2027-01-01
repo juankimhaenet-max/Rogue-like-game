@@ -58,6 +58,7 @@ import {icon} from './lobby'
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
 const panel=$('section'),hud=$('#hud'),debug=$('aside')
 import {celebrate,chosenCard,spot} from './presentation/feedback'
+import {mountConcert,openConcert,concertShelf} from './presentation/concertBook'
 import {mountScenes} from './presentation/sceneMotion'
 import {installTapFeedback} from './presentation/tap'
 import {rewardMoment,impactAudio,prizePulse,aquaSky} from './presentation/celebrations'
@@ -71,6 +72,7 @@ import {leagueClient,type LeagueClient,type Ticket} from './infrastructure/leagu
 import {leagueGame,leagueTick} from './application/league'
 import {notice,verified} from './presentation/league'
 import {metric} from './presentation/weekly'
+import {displayOptions} from './presentation/readability'
 import {volume,setSound,soundPanel} from './presentation/preferences'
 const music=new Audio();music.loop=true;music.volume=.23
 let audio:AudioContext,muted=false,game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
@@ -113,7 +115,9 @@ function read(key:string){
  blocked=false;return s
  }catch{blocked=true;alert('저장 형식 확인 필요 · 원본을 보호하기 위해 저장을 중단합니다.');return initial()}
 }
-let testing=false,save:Profile=read('ag1')
+// A benchmark never opens a live account or touches either local save slot.
+const benchMode=location.search.includes('bench')
+let testing=benchMode,save:Profile=benchMode?initial():read('ag1')
 function backupRun(g:Game,force=false){
  if(testing||blocked||account?.conflict||location.search.includes('bench')||g!==game||!g.manual||g.practice)return
  const last=save.interrupted?.id===g.sortieId?save.interrupted.t:0
@@ -128,6 +132,7 @@ function backupRun(g:Game,force=false){
 let trainingFlush=0
 function persist(){return commitProfile(false)}
 function commitProfile(series:boolean){
+ if(benchMode)return true
  let committed=false
  if(blocked)return false
  const key=saveKey()
@@ -345,6 +350,7 @@ function restoreIdle(){
  const msg=resume(save,Date.now(),receipt=>awayReceipts.set(save,receipt))
  if(msg){persist();displayAway()}
 }
+let updateDebut:(()=>void)|undefined
 let updateDialogue:ReturnType<typeof mountDialogue>|undefined
 const arrivals=new WeakMap<Profile,{pilot:number,until:number}>()
 function showRecruit(){
@@ -379,7 +385,7 @@ function idle(dt:number,now:number){
  if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
  if(message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)){
   const tasks=goals(save)
-  if(lobby){update(panel,save,now<until?banner:'');syncStrip();syncTraining()
+  if(lobby){update(panel,save,now<until?banner:'');syncStrip();syncTraining();updateDebut?.()
    if(!save.cutGuide)offerCut(save,persist,()=>start(true))
   }
   else {syncPage?.(tasks);syncWallet(panel,save)}
@@ -582,7 +588,7 @@ function openDraw(origin?:()=>void,tab:DrawTab='relic'){
 }
 function menu(active:number,returnFromShop?:()=>void){
  const lobby=active===3
- if(!lobby)updateDialogue=undefined
+ if(!lobby){updateDialogue=undefined;updateDebut=undefined}
  // IDs also drive reward dots and screen state. Keep them independent of position.
  const entries=[
   [1,'업적',openGoals],[2,'장비',()=>openBase(0)],[4,'스킬',openSkills],
@@ -606,7 +612,7 @@ function menu(active:number,returnFromShop?:()=>void){
   },i===3?'center-key'+(lobby?' launch':''):'')
   b.dataset.menu=String(i)
   b.setAttribute('aria-label',name)
-  if(i===3&&lobby)b.insertAdjacentHTML('beforeend','<small class="power-key"></small>')
+
   if(i===active)b.setAttribute('aria-current','page')
   if((i===4&&(canForge(save)||canLevel(save)))||(i===7&&save.relicTickets>0))b.classList.add('claim')
   return b
@@ -640,7 +646,7 @@ function home(){
   const mode=testing?'테스트 모드 · 본 진행도와 별도 저장':account?'Google 계정으로 플레이 중':'게스트 · 이 기기에만 저장'
   const hint=testing?'일반 모드에서 기존 기록을 이어갈 수 있어요.':'테스트 모드의 성장과 보상은 따로 저장돼요.'
   show('<header>'+lobbyIcon('gear')+'<div><h2>설정</h2><small>'+mode+'</small></div></header>',
-   ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),debugMode,button('돌아가기',home))
+   ...(testing?[]:[top]),soundPanel(),motionControl(),dialogueControl(),displayOptions(),button('첫 전투 연습 다시 하기',beginPractice,'revisit-practice'),debugMode,button('돌아가기',home))
   debugMode.insertAdjacentHTML('afterend','<p>'+hint+'</p>')
   const guide=button('<i aria-hidden="true">?</i>가이드',openGuide,'help-key')
   guide.setAttribute('aria-label','가이드')
@@ -673,7 +679,7 @@ function home(){
 
  panel.className='home'
  displayAway()
- updateDialogue=mountDialogue(panel,save.run.pilot)
+ updateDialogue=mountDialogue(panel,save.run.pilot,save)
  refreshEquipment(save)
  panel.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>b.onclick=()=>details(b.dataset.action!,save,persist,home,start))
  update(panel,save,performance.now()<until?banner:'')
@@ -682,7 +688,7 @@ function home(){
  rank.className='history-key reserved-rank'
  rank.setAttribute('aria-label','랭킹')
  rank.innerHTML='<svg class="lobby-icon" viewBox="0 0 48 48" aria-hidden="true" stroke="#191535" stroke-width="3" stroke-linejoin="round"><path d="M4 23H17V40H4Z" fill="#c3dbff"/><path d="M31 27H44V40H31Z" fill="#e7a875"/><path d="M16 17H32V40H16Z" fill="#ffd251"/><path d="M24 2L27 8L34 9L29 14L30 21L24 18L18 21L19 14L14 9L21 8Z" fill="#fff57b"/><path d="M21 28L25 25V35" fill="none" stroke-width="3.8"/></svg>랭킹'
- const guide=button(lobbyIcon('book')+'도감',()=>book(0),'history-key field-guide')
+ const guide=button(lobbyIcon('book')+'도감',()=>book(6),'history-key field-guide')
  guide.setAttribute('aria-label','전투 도감')
  panel.querySelector('.city-run')!.append(rank,guide)
  const strip=button('',openSkills,'battle-strip')
@@ -691,6 +697,8 @@ function home(){
  showRecruit()
  syncStrip()
  mountTraining()
+ updateDebut=mountConcert(panel,save,persist,start,()=>details('map',save,persist,home,start))
+ updateDebut()
  menu(3)
  warmMenuArt()
 }
@@ -705,6 +713,19 @@ function book(page:number){
   if(i===page)tab.setAttribute('aria-current','page')
   return tab
  })
+ const narrative=button('이야기',()=>book(6),page===6?'selected':'')
+ if(page===6)narrative.setAttribute('aria-current','page')
+ narrative.setAttribute('aria-label','이야기 도감')
+ tabs.unshift(narrative)
+ if(page===6){
+  const d=save.run.difficulty
+  show(menuHeader('codex','전투 도감','첫 공연의 비밀',save)+'<nav></nav>'+concertShelf(save),button('도시 지도 보기',()=>details('map',save,persist,home,start)))
+  panel.className='guide rush-panel combat-book album-shelf'
+  menu(-1,()=>book(page))
+  panel.querySelector('nav')!.append(...tabs)
+  panel.querySelectorAll<HTMLButtonElement>('[data-read-page]').forEach(b=>b.onclick=()=>openConcert(save,persist,Number(b.dataset.readPage),d))
+  return
+ }
  if(page>=3){
   const count=page===5?'스킬 해금 '+availableCount(save)+' / '+fieldSkills.length:page===4?'장비 '+save.seen.length+' / '+gear.length:'스킬 조합 '+allCombos.length+'종'
   show(menuHeader('codex','전투 도감',count,save)+'<nav></nav><div class="columns"><div class="catalog"></div><div class="detail"></div></div>'+(page===5?'<div class="note">'+skillNote(save)+'</div>':''))
@@ -717,7 +738,7 @@ function book(page:number){
   menu(-1,()=>book(page))
   return
  }
- show(menuHeader('codex','전투 도감','전장 수첩',save)+'<nav></nav>'+battleBook(page,sector(save.run).chapter),button('돌아가기',home))
+ show(menuHeader('codex','전투 도감','전장 수첩',save)+'<nav></nav>'+battleBook(page,sector(save.run).chapter,save.run.difficulty),button('돌아가기',home))
  panel.className='guide rush-panel combat-book';menu(-1,()=>book(page))
  panel.querySelectorAll<HTMLButtonElement>('.guardian-skill').forEach(b=>{
   b.onclick=()=>practice(Number(b.dataset.chapter),Number(b.dataset.index),save.run.pilot,save.run.difficulty)
@@ -759,7 +780,7 @@ function syncStrip(){
  const h=save.run.pilot,n=unlockedCount(save),lv=save.crew[h].lv,key=[h,n,lv].join('/')
  if(strip.dataset.key!==key){
   strip.dataset.key=key
-  strip.innerHTML='<span><b><u></u>대원</b><strong>Lv.'+lv+' ›</strong></span>'+Array.from({length:6},(_,i)=>
+  strip.innerHTML='<span><b>자동 스킬</b><strong>'+n+' / 6 ›</strong></span>'+Array.from({length:6},(_,i)=>
    '<i class="'+(i<n?'':'sealed')+'">'+moveArt(h,i)+(i<n?'':'<u>'+lockIcon+'</u>')+'</i>').join('')
  }
  const a=encounter(save)?.auto
@@ -855,6 +876,7 @@ function start(guided=false,scenario?:Game){
  trail.clear()
  if(!testing&&autosave>0){persist();autosave=0}
  acc=0;prev=0
+ updateDebut=undefined
  updateDialogue=undefined
  panel.replaceChildren();panel.className=''
  delete panel.dataset.dock
@@ -941,7 +963,7 @@ function finish(g:Game){
   const improve=panel.querySelector<HTMLButtonElement>('[data-improve]')
   if(improve)improve.onclick=()=>openBase(0,Number(improve.dataset.improve),revisit(),true)
   const dodge=panel.querySelector<HTMLButtonElement>('[data-dodge]'),brain=g.boss?.guardian
-  if(dodge&&brain)dodge.onclick=()=>practice(g.mission.chapter,(brain.index-1)%2,g.hero,save.run.difficulty,brain.cast)
+  if(dodge&&brain)dodge.onclick=()=>practice(g.mission.chapter,brain.cast?.slot??Math.max(0,brain.index-1)%2,g.hero,save.run.difficulty,brain.cast)
   bindLoot(panel,result.gains.report,save,uid=>openBase(0,uid,revisit()))
   if(gear)gear.onclick=()=>openBase(0,undefined,revisit())
   if(awards)awards.onclick=()=>openGoals(undefined,revisit())
@@ -1094,7 +1116,7 @@ function choice(g:Game){
   : '<path d="M1 13 14 2l13 11v7L14 10 1 20zm0 10 13-10 13 10v6L14 21 1 29Z"/>'
  const title=draft?(g.bonusChoice?'전원 보너스 · 스킬':'스킬 선택'):'무기 강화 · 액티브'
  const ready=pendingLevels(g.lv,g.xp)
- const progress=draft?'':'<div class="draft-progress">무기 최대 강화 '+g.maxedWeapons+' / 3</div>'
+ const progress=draft?'<div class="draft-note">이번 전투에만 적용돼요</div>':'<div class="draft-progress">무기 최대 강화 '+g.maxedWeapons+' / 3</div>'
  const path=ready?'<div class="draft-path" aria-label="이미 모은 경험치로 이어질 순서">다음 '+Array.from({length:Math.min(ready,3)},(_,i)=>{
   const lv=g.lv+i+1
   const key=!i&&g.lastUpgrade>=0?'선택에 따라 결정':lv%2||!g.canTrain?'스킬':'무기'
@@ -1287,3 +1309,8 @@ import './presentation/codex.css'
 import './presentation/fieldHud.css'
 import './presentation/fieldPanels.css'
 import './presentation/utilityRooms.css'
+import './presentation/concert.css'
+import './presentation/motionComic.css'
+import './presentation/neon.css'
+import './presentation/spotlight.css'
+import './presentation/encore.css'

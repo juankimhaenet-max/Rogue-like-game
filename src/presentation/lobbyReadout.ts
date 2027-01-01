@@ -35,7 +35,7 @@ export function lobbyReadout(host:HTMLElement,s:Profile){
  let buildKey='',routeKey='',power=0
  return ()=>{
   const r=s.run,h=r.pilot
-  const key=[h,level(r),r.cycles,s.crew[h].lv,s.armory.levels[h],...s.up,...s.load].join('/')
+  const key=[h,level(r),r.cycles,s.crew[h].lv,s.armory.levels[h],...s.crew.map(c=>c.star),...s.vault.map(v=>v.copies),...s.draws.levels,s.characters.length,...s.up,...s.load].join('/')
   if(key!==buildKey){
    buildKey=key
    routeKey=''

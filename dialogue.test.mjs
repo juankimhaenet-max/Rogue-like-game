@@ -40,7 +40,7 @@ try{
  const font=await bubble.evaluate(el=>[getComputedStyle(el).fontFamily,getComputedStyle(el).fontWeight])
  assert.match(font[0],/Pretendard/);assert.equal(font[1],'500')
  const first=await bubble.textContent()
- assert(crew[0].personal.includes(first))
+ assert.equal(first,JSON.parse(read('src/data/concert.json')).voices[0][0])
  await tap('키온에게 말 걸기')
  assert.notEqual(await bubble.textContent(),first)
  await step(3400)

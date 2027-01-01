@@ -47,13 +47,16 @@ try{
  await debug();await tap('05:00');await tap('무기 MAX');await tap('패시브 MAX');await debug();await step(300)
  const hp=()=>p.locator('.hud-boss progress').evaluate(n=>n.value/n.max)
 
- for(let i=0;i<205;i++){
+ // Advance the full four-minute timer if necessary. Slow down the polling
+ // near the 15% threshold to catch the switch before the next automatic attack.
+ for(let elapsed=0;elapsed<=240000;){
   if(await p.locator('.debrief').isVisible())break
   const v=await hp()
   if(await p.locator('.route-guide.terminate').isVisible()){
    await shot('endgame-end');assert.match(await guide(),/금색 전원/);assert(v<=.151);await move(-65,0,750);await step(900);await shot('endgame-fin');break
   }
-  await step(v<.3?180:1000)
+  const span=v<.21?180:1000
+  await step(span);elapsed+=span
  }
  assert.match(await p.locator('.route-summary.shutdown').innerText(),/서버 셧다운 성공/)
  assert.match(await p.locator('.route-summary.shutdown').innerText(),/보스 피해 \+8% · 보호막 24%/)

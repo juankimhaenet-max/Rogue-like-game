@@ -26,9 +26,10 @@ export function prediction(chapter:number,difficulty:number){
 export function bossRules(s:Profile,stage=sector(s.run)){
  const difficulty=s.run.difficulty,chapter=stage.chapter
  const {hp,impact:hit}=tuning.chapters[chapter]
- const impact=hit*(difficulty?1:tuning.easyHit[chapter])
+ const impact=hit*(difficulty?1:tuning.easyHit[chapter])*tuning.duel.hit*(1+.04*difficulty)
  const recommended=tuning.recommend[difficulty][chapter]
- const health=hp*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
+ const endurance=(difficulty?tuning.duel.advanced:tuning.duel.easy)[chapter]
+ const health=hp*endurance*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
  const predict=prediction(chapter,difficulty)
  if(!difficulty&&!chapter&&stage.part>=5)predict.leadEvery=2
  const opening=difficulty>=2?{...tuning.opening,bonus:difficulty===4?tuning.opening.agiBonus:tuning.opening.bonus}:undefined

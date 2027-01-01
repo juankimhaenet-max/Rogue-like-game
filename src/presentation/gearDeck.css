@@ -46,13 +46,13 @@ body main section.base.gear-screen.rush-panel[data-dock] .outfit.gear-deck{
  min-width:0;margin:0;padding:clamp(4px,1.4cqw,8px);height:auto;max-height:none;
  border:1.5px solid #375577;border-radius:clamp(14px,3.95cqw,21px);
  box-shadow:inset 0 1px #88ceff31,0 2px #030b16;overflow:hidden;isolation:isolate;
- background:linear-gradient(0deg,#0f2749 0 21%,transparent 37%),
+ background:linear-gradient(0deg,#10223b 0 19%,#12254699 27%,transparent 49%),
   linear-gradient(90deg,#0c1d3be6 0 27%,transparent 42% 58%,#0b2241e3 76%),
-  url('./neon-skyline.webp') center 81%/cover!important
+  url('./power-street.webp') 48% 60%/cover!important
 }
 body main section.gear-screen .outfit.gear-deck:before{
- background:radial-gradient(ellipse 25% 47% at 49% 36%,#ffcc70bd 0%,#ffb65463 48%,transparent 87%),
-  linear-gradient(125deg,#1a92e864,transparent 52%,#0976c048);pointer-events:none
+ background:radial-gradient(ellipse 25% 47% at 49% 36%,#a7ecff8f 0%,#2876b263 48%,transparent 87%),
+  linear-gradient(112deg,#0a1a2be8,#0714273a 48%,#0d203be6 79%);pointer-events:none
 }
 body main section.gear-screen .outfit.gear-deck:after{display:none}
 body main section.gear-screen.rush-panel[data-dock] .outfit.gear-deck button[data-wear]{

@@ -123,7 +123,7 @@ for(let hero=0;hero<3;hero++)for(let run=0;run<3;run++){
  seed=42+run
  const g=new m.Game([0,0,0,0,0,0],()=>{},hero)
  let spent=0,count=0,singles=0,passives=0
- for(let i=0;i<60*420&&g.hp>0&&!g.won;i++){
+ for(let i=0;i<60*g.timeLimit&&g.hp>0&&!g.won;i++){
   g.tick(1/60,Math.cos(g.t*.6),Math.sin(g.t*.6))
   if(g.choices.length){
    spent+=m.levelCost(g.lv-1)

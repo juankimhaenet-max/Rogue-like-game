@@ -2,6 +2,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {runChapters} from './chapter-lab.mjs'
+import {pathToFileURL} from 'node:url'
 import {player,playStyles,printSummary} from './mixed-drafts.mjs'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
 const code=await build({stdin:{contents:['game','meta','domain/encounter','application/expedition','domain/training','domain/arsenal','domain/crewAccess','domain/campaign','domain/gearCatalog','domain/relics','domain/progression'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
@@ -116,6 +117,9 @@ function play(hero,upgrade,n,build=profile,input){
 }
 // Compare the last boss with the next chapter and a new recruit.
 // Use SAMPLES=12 for a wider sweep. The normal lab above still accepts any pilot.
+export {m,play}
+export function reseed(n){seed=n}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
 const mixed=process.argv.includes('--mixed')
 if(process.argv.includes('--chapters'))runChapters(m,play,samples)
 else if(mixed||process.argv.includes('--recruits')){
@@ -185,6 +189,7 @@ else if(mixed||process.argv.includes('--recruits')){
  }
  if(mixed&&summary)printSummary(summary)
 }else standardLab()
+}
 
 function standardLab(){
  if(!process.env.IDLE_ONLY)for(const upgrade of tiers)for(const hero of heroes){

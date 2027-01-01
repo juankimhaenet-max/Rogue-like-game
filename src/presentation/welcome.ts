@@ -1,4 +1,4 @@
-import artwork from './welcome.webp'
+import artwork from './first-ticket.webp'
 import './motion'
 import './welcome.css'
 
@@ -79,10 +79,11 @@ export function loadFailure(panel:HTMLElement){
 }
 export function welcome(panel:HTMLElement,existing:boolean,login:()=>void,guest:()=>void,message=''){
  const area=stage(panel)
- area.innerHTML='<button class="entry-google">'+google+'Google로 로그인</button>'+
-  '<button class="entry-guest">'+pad+(existing?'게스트로 계속하기':'게스트로 시작')+'</button>'+
+ area.innerHTML='<div class="debut-hook"><b>셋이 잘린 날, 공연은 <em>매진</em>됐다.</b><span>우리가 만든 무대에 우리 이름만 없다.</span></div>'+
+  '<button class="entry-guest pass-action">'+pad+(existing?'게스트로 계속하기':'게스트로 시작')+'</button>'+
+  '<button class="entry-google">'+google+'Google로 로그인</button>'+
   '<div class="entry-info" role="status">게스트 진행도는 이 브라우저에만 저장돼요</div>'
- const [googleButton,guestButton]=area.querySelectorAll('button')
+ const [guestButton,googleButton]=area.querySelectorAll('button')
  googleButton.onclick=login;guestButton.onclick=guest
  if(message){
   const note=area.querySelector<HTMLElement>('.entry-info')!

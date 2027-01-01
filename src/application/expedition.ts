@@ -1,3 +1,4 @@
+import {recordDebut} from '../domain/concert'
 import {temper,wornLevels} from '../domain/gearCatalog'
 import {markPace} from './betaShop'
 import {stageReward} from '../domain/growthMilestones'
@@ -59,6 +60,7 @@ export function advance(s:Profile,dt:number){
   const gold=Math.floor(bonus/5*incomeRate(s)+1e-7)
   r.xp+=bonus;s.gold+=gold
   if(first&&target.boss)s.core++
+  if(first&&pilot>0)recordDebut(s,pilot)
   if(first&&r.best===rules.length*4)markPace(s,'chapterFive')
   if(first&&r.best===rules.length*5)markPace(s,'clearedFive')
   const recruit=gift?crewGates[pilot].name+' '+gift:''

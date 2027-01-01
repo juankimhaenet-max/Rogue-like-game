@@ -1,6 +1,7 @@
 import {type TraceMark,traceRules} from '../domain/serverTrace'
-import {bossSkills,bounded,type Cast} from '../domain/bossSkills'
-import {rules} from '../domain/campaign'
+import {breakChapters} from '../domain/bossDuel'
+import {guardianMoves,moveTier,bounded,type Cast} from '../domain/bossSkills'
+import {rules,difficulties} from '../domain/campaign'
 import {grid} from '../domain/powerGrid'
 import {guardian} from './guardians'
 import {skillIcon} from './skillArt'
@@ -24,15 +25,25 @@ export function castLabel(c:Cast|undefined,t:number){
  const fraction=charge?age/c.wind:1-(age-c.wind)/(c.ends-c.wind)
  return '<div class="cast-label" data-skill="'+c.skill.id+'" data-phase="'+(charge?'wind':'active')+
   '" style="--tint:'+theme.color+';--light:'+theme.light+'">'+skillIcon(c.chapter)+
-  '<div>'+(charge&&c.led?'<em>예측</em> ':c.rage?'<em>폭주</em> ':'')+c.skill.name+'</div><small>'+
+  '<div>'+(moveTier(c.slot)&&!c.led&&!c.rage?'<em>'+difficulties[moveTier(c.slot)].name+'</em> ':'')+(charge&&c.led?'<em>예측</em> ':c.rage?'<em>폭주</em> ':'')+c.skill.name+'</div><small>'+
   (charge?'시전 '+Math.max(.1,c.wind-age).toFixed(1)+'초':'발동')+
   '</small><i style="width:'+100*bounded(fraction)+'%"></i></div>'
 }
-export function guardianBook(chapter:number){
- return bossSkills.map((_,i)=>(i+chapter)%bossSkills.length).map(i=>{
-  const item=grid.stations[i]
+export function guardianBook(chapter:number,difficulty=0){
+ return guardianMoves.map((_,i)=>(i+chapter)%guardianMoves.length).map(i=>{
+  const item=grid.stations[i],task=breakChapters[i]
+  const card=(j:number)=>{
+   const skill=guardianMoves[i][j],tier=moveTier(j)
+   return `<button class="guardian-skill" data-chapter="${i}" data-index="${j}" data-tier="${tier}" aria-label="${skill.name} 회피 연습">
+    <strong>${tier?'<small>'+difficulties[tier].name+'</small>':''}${skill.name}</strong>${skill.hint}</button>`
+  }
+  const active=guardianMoves[i].map((_,j)=>j).filter(j=>moveTier(j)<=difficulty)
+  const preview=guardianMoves[i].map((_,j)=>j).filter(j=>moveTier(j)>difficulty)
   return '<div class="guardian-note" style="--light:'+item.light+';--tint:'+item.color+'">'+
    '<header>'+guardian(i)+'<b>'+rules.chapters[i][1]+'</b><small>'+ (i+1)+'장 · '+rules.chapters[i][0]+'</small>'+skillIcon(i)+'</header>'+
-   bossSkills[i].map((skill,j)=>'<button class="guardian-skill" data-chapter="'+i+'" data-index="'+j+'" aria-label="'+skill.name+' 회피 연습"><strong>'+skill.name+'</strong>'+skill.hint+'</button>').join('')+'</div>'
+   `<button class="guardian-skill break-key" data-chapter="${i}" data-index="${guardianMoves[i].length}" aria-label="${task.name} 기믹 연습">
+    <strong><small>약점 공략</small>${task.name}</strong>${task.hint}</button>`+
+   active.map(card).join('')+
+   (preview.length?`<details class="advanced-skills"><summary>상위 난이도 미리 연습 · ${preview.length}종</summary>${preview.map(card).join('')}</details>`:'')+'</div>'
  }).join('')
 }

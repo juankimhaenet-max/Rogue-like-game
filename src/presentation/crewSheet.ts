@@ -41,6 +41,7 @@ export function crewCompare(s:Profile,current:number,i:number){
  return `<div class="crew-summary">
   <div class="bio-title"><h3>${d.name} <i>${d.alias}</i></h3><b>${d.job} · ${locked?'합류 시':'★'+c.star} Lv.${c.lv}</b></div>
   <div class="crew-focus"><b>${weapons[i].name}</b>　${traitText[i]}</div>
+  <div class="crew-impact">${i?(locked?'합류 시 ':'')+'전 대원 최종 피해 +'+drawConfig.crew.impact[i]+'%　':''}승성마다 개인 +${drawConfig.crew.starImpact[i]}%</div>
   <div class="crew-numbers">${compare(0,'기본 전투력','','출전 중')}
    ${compare(1,'전투 체력','','유물 포함')}${compare(2,'자동 스킬',' / 6','고유 무기 +'+n)}</div></div>`+
    `<div class="crew-info"><div class="crew-tech">${moveArt(d.id,0)}<div><b>전투 · ${d.skill}　${(6-.28*c.star).toFixed(2)}초</b><br>${signatures[i].summary}</div></div>

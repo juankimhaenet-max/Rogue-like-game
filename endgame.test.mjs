@@ -149,7 +149,8 @@ function grown(h,rank,level){
  const s=initial()
  Object.assign(s.run,{pilot:h,difficulty:4,cleared:299,best:1499,xp:(level-1)**2*100,cycles:2})
  s.armory.levels[h]=15
- s.up.fill(40);s.crew[h]={lv:15,star:3,awake:0};s.characters=m.heroes.map(x=>x.name)
+ // Lv.550 costs 25,850 gold across all six stats. One-time clears alone pay 95,300 before the last boss.
+ s.up.fill(550);s.crew[h]={lv:15,star:3,awake:0};s.characters=m.heroes.map(x=>x.name)
  for(let i=0;i<s.load.length;i++){
   const g=give(s,i*6,rank)
   g.lv=m.balance.gearCaps[rank];s.load[i]=g.uid
@@ -163,26 +164,27 @@ function tryBoss(s){
 }
 const results=[]
 for(const pilot of [0,1,2]){
- const test=(rank,cuts,level=45,assisted=false)=>{
+ const test=(rank,cuts,level=57,assisted=false,training=550)=>{
   let wins=0
   for(let run=0;run<60;run++){
    seed=6501+run
-   const a=grown(pilot,rank,level)
+   const a=grown(pilot,rank,level);a.up.fill(training)
    if(cuts)assert(m.recordOutage(a.run,m.targetFor(a.run),cuts,'test'))
    if(assisted)assert(m.recordChapter(a,m.chapterIndex(a),cuts,true))
    if(tryBoss(a))wins++
   }
   return wins
  }
- const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,45,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
- const mature=test(8,0,60)
+ const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,57,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
+ const mature=test(8,0,70),undertrained=test(8,0,45,false,40)
  for(const n of [transcend,outage,assisted,immortal,eternal,cut,mature])assert(Number.isInteger(n)&&n>=0&&n<=60)
  if(!process.argv.includes('--functional')){
   assert(transcend<immortal&&immortal<eternal,'higher fusion tiers should still matter')
   assert(transcend<outage&&outage<assisted,'each support layer should matter')
   assert(eternal>=transcend);assert(cut>=eternal)
   assert.equal(mature,60)
+  assert.equal(undertrained,0,'gear alone cannot skip training at the final server')
  }
- results.push({pilot,transcend,outage,assisted,immortal,eternal,cut,mature})
+ results.push({pilot,transcend,outage,assisted,immortal,eternal,cut,mature,undertrained})
 }
-console.log('AGI 10-30, 60 matched seeds per hero at account level 45',results)
+console.log('AGI 10-30, 60 matched seeds per hero at account Lv.57 / training 550 (mature Lv.70, undertrained Lv.45 / training 40)',results)

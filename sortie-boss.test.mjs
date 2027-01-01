@@ -66,9 +66,9 @@ for(let d=0;d<5;d++)for(let chapter=0;chapter<10;chapter++){
  assert.equal(g.finalRules.leadEvery,3)
  g.seek(30);g.tick(1/60,0,0)
  assert.equal(g.boss.id,10)
- assert.equal(g.timeLimit,420)
+ assert.equal(g.timeLimit,540)
  assert.equal(m.bossDebrief(g),'')
- g.boss.hp=.117*g.boss.max;g.t=420
+ g.boss.hp=.117*g.boss.max;g.t=540
  assert.match(m.bossDebrief(g),/12% 남음/)
  g.won=true
  assert.equal(m.bossDebrief(g),'')

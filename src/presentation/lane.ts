@@ -83,10 +83,8 @@ export function paintLane(panel:HTMLElement,s:Profile){
  }
  const pose=laneMotion(f,camera.distance,reduceScroll.matches)
  animatePilot(pilot,f,pose)
- const bg=panel.querySelector<HTMLElement>('.horizon')!
- bg.style.animation='none'
  const distance=reduceScroll.matches?0:(camera.distance-screen+125)/6.4
- bg.style.transform='translateX('+(-(distance*.21%200))+'%)'
+ panel.querySelector<HTMLElement>('.street-set .concert-place')?.style.setProperty('--travel',(-2+2*Math.cos(distance*.025)).toFixed(2)+'%')
  panel.querySelector<HTMLElement>('.trackway')!.style.setProperty('--road',-(distance%50)+'cqw')
  paintEnemies(mobs,f,x)
  function disc(a:number,b:number,r:number,fill:string){

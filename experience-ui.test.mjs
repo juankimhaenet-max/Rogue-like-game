@@ -22,7 +22,7 @@ try{
   g.wave=()=>{};g.auto=false;g.levels.fill(0);g.levels[g.hero]=1;g.evolutions.clear()
   g.xp=g.need-5
  })
- const label=p.locator('.hud-bars label:last-child b')
+ const label=p.locator('.hud-xp b')
  await step(850)
  assert.match(await label.innerText(),/^XP \d+%$/)
  assert.equal(await label.getAttribute('data-next'),'무기')

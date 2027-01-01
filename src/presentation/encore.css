@@ -1,0 +1,134 @@
+/* Live combat. Leave the playable surface and hit targets at native scale. */
+#rush #hud:not(:empty){
+ --xp-h:clamp(22px,6.8cqw,31px);
+ --xp-y:calc(var(--roof) + var(--hud-height) + .8cqw);
+ --hud-gap:calc(var(--xp-y) + var(--xp-h) + 1.4cqw)
+}
+#rush #hud:not(:empty):before{
+ content:"";position:absolute;inset:0 0 auto;pointer-events:none;
+ height:calc(var(--xp-y) + var(--xp-h));background:linear-gradient(103deg,#10243dfd,#0b162afc 72%);
+ border-bottom:1px solid #34506d;box-shadow:0 3px 10px #050b202f
+}
+#rush #hud :is(.hud-status:not(.critical),.hud-score,.hud-clock:not(.last-seconds)){
+ background:none;box-shadow:none;border-color:transparent
+}
+#rush #hud :is(.hud-clock,.hud-score,.hud-face,.hud-bars) :is(b,small){
+ font-family:var(--nr-font);font-weight:750;text-shadow:none;letter-spacing:-.025em
+}
+#rush #hud .hud-clock{display:flex;flex-direction:column-reverse;justify-content:center;gap:.72cqw}
+#rush #hud .hud-clock:after{display:none}
+#rush #hud .hud-clock b{font-size:clamp(22px,6.8cqw,34px);font-weight:850;color:#fff;font-variant-numeric:tabular-nums;margin:0}
+#rush #hud .hud-clock:not(.last-seconds) small{color:#acd3ff}
+#rush #hud .hud-face{align-self:center}
+#rush #hud .hud-face b{font-size:clamp(12.5px,3.3cqw,17px);color:#ffdf77;background:#0e2039;border-radius:5px;bottom:-2px}
+#rush #hud .hud-bars label{gap:1.35cqw}
+#rush #hud .hud-bars label:first-child b{font-size:clamp(13.5px,3.72cqw,19px);white-space:nowrap}
+#rush #hud .hud-bars label .life-track{height:clamp(7px,2.25cqw,11px)}
+#rush #hud .hud-bars label progress{height:100%}
+#rush #hud .hud-xp{
+ display:flex;position:absolute;top:var(--xp-y);height:var(--xp-h);left:2.9%;right:2.9%;gap:2cqw;
+ align-items:center;font:700 clamp(12px,3.25cqw,16px)/1 var(--nr-font);letter-spacing:0
+}
+#rush #hud .hud-xp :is(b,small){font:inherit;color:#96e8ff;white-space:nowrap;text-shadow:none}
+#rush #hud .hud-xp small{color:#dcf6ff}
+#rush #hud .hud-xp small:empty{display:none}
+#rush #hud .hud-xp progress{
+ position:static;flex:1;display:block;min-width:0;width:auto;height:clamp(6px,1.9cqw,10px);appearance:none;
+ background:#030e21;box-shadow:0 0 0 1px #2a405e;overflow:hidden;border:0;border-radius:10px;margin:0
+}
+#rush #hud .hud-xp progress::-webkit-progress-bar{background:#030e21}
+#rush #hud .hud-xp progress::-webkit-progress-value{background:linear-gradient(90deg,#18b1ff,#72ffee);border-radius:9px}
+#rush #hud .hud-xp progress::-moz-progress-bar{background:#4eeaff;border-radius:9px}
+#rush #hud .hud-power{top:calc(100% + var(--xp-h) + 2.2cqw);border-radius:10px;background:#0b1b33ef}
+#rush #hud .hud-items{width:96%;background:#0c192df5;border:1px solid #385271;border-radius:13px;box-shadow:0 2px 5px #0306147a}
+#rush #hud .hud-items [data-label]:before{font:700 clamp(12.6px,3.37cqw,18px)/1.05 var(--nr-font);color:#dbeeff}
+#rush #hud .hud-items .hud-special{border-color:#30496c}
+#rush #hud .hud-zone:not(:has(.grid-guide)):not(.boss-hint){background:#10203bf7;border:1px solid #314b6e;border-radius:9px}
+#rush main button.pauseBtn{
+ background:linear-gradient(#283f60,#1d304e)!important;border:1px solid #4e6688!important;
+ box-shadow:inset 0 1px #8fc7ff38,0 2px #050d1a!important;border-radius:12px;color:#e9f7ff
+}
+#rush main button.pauseBtn svg{fill:#f0f8ff;filter:none;width:57%}
+#rush #hud .hud-items [data-label] i{border:0}
+#rush main button.pauseBtn:active{background:#346382!important;transform:translateY(1px)}
+#rush #hud:has(.hud-power) h3.opener:not(:empty){top:max(11%,calc(var(--hud-gap) + 10.2cqw));background:#0c1a30f7}
+#rush #hud:has(.cast-label) h3.opener:not(:empty){top:calc(var(--hud-gap) + 22cqw)}
+#rush #hud .hud-zone .grid-guide{background:linear-gradient(108deg,#123c48f8,#0d1d32fb);border-color:#55c5c4;border-radius:12px}
+#rush #hud .hud-zone .grid-guide strong{color:#edfffb}
+#rush #hud .hud-zone .grid-guide b:not(.urgent){color:#ffe492}
+#rush #hud .hud-zone .grid-guide mark{color:#8affdc}
+
+/* The receipt keeps the earned checkpoint and the action tray in view.
+   The pause sheet keeps its two controls at the top. */
+#rush main section:is(.intermission,.debrief,.rewards)>article{
+ background:linear-gradient(144deg,#172d48,#0c1a2e 64%)!important;
+ box-shadow:inset 0 1px #b0e3ff1c,0 12px 55px #020716a8!important;
+ border:1px solid #486886;border-radius:18px
+}
+#rush main section:is(.debrief,.intermission)>article>button{
+ background:#1b304c!important;color:#e1eeff!important;box-shadow:inset 0 1px #b3dcff16,0 2px #030d1b!important;
+ border-radius:13px;border:1px solid #42607e!important;font:700 clamp(15px,4.12cqw,21px)/1.19 var(--nr-font);
+ text-shadow:none;word-break:keep-all;letter-spacing:-.045em
+}
+#rush main section:is(.debrief,.intermission)>article>button.primary{
+ background:var(--nr-tap)!important;color:#362034!important;border:1px solid #ffe89d!important;
+ box-shadow:inset 0 2px #fffbc567,0 3px #c36c22!important
+}
+#rush main section:is(.debrief,.intermission)>article>button:active{translate:0 1px;filter:brightness(.95)}
+#rush main section.intermission article:has(.sortie-report) .sortie-banner{
+ background:linear-gradient(100deg,#0e3646,#11243c);border:1px solid #2f576f;box-shadow:none
+}
+#rush main section.intermission .sortie-report .sortie-banner h2{font-family:var(--nr-font);font-weight:750;-webkit-text-stroke:0;color:#7effdc!important;letter-spacing:-.025em;text-shadow:none}
+#rush main section:is(.debrief,.intermission) .sortie-report :is(.cross-support,.route-summary,.discovery,.boss-readiness,.station-tip,.combo-goal,.receipt){
+ background:#152943!important;box-shadow:none;border:1px solid #2d4864!important;border-radius:12px
+}
+#rush main section:is(.debrief,.intermission) .sortie-report .cut-card{border:1px solid #47718a;border-radius:13px;box-shadow:none;background:linear-gradient(120deg,#144051,#132641)}
+#rush main section:is(.debrief,.intermission) .sortie-report .cut-card:not([data-cuts="0"],.replay){border-color:#52d0b2;background:linear-gradient(122deg,#10534f,#103345)}
+#rush main section.debrief>article:has(.sortie-report){grid-template-rows:minmax(0,1fr) auto auto;gap:2cqw}
+#rush main section.debrief article>.sortie-report{grid-area:1/1/2/-1}
+#rush main section.debrief article>.result-links{grid-area:2/1/3/-1}
+#rush main section.debrief article:has(>.sortie-report)>button.primary{grid-area:3/1}
+#rush main section.debrief article:has(>.sortie-report)>button:not(.primary){grid-area:3/2}
+#rush main section.debrief article:has(>.sortie-report){grid-template-columns:minmax(0,1.24fr) minmax(0,1fr)}
+#rush main section.debrief article:not(:has(.result-links)){row-gap:1cqw}
+#rush .report-cover{position:relative;isolation:isolate;border:1px solid #3f5f83;border-radius:12px;overflow:hidden;margin-bottom:1.8cqw}
+#rush .report-cover .concert-place{z-index:-1}
+#rush main section.debrief .report-cover .sortie-banner{
+ min-height:clamp(92px,25.2cqw,124px);padding:7cqw 3cqw 2.4cqw;gap:2.6cqw;margin:0;border:0;border-radius:0;
+ background:linear-gradient(0deg,#0b1931,#0c1931cc 28%,#0a143684 60%,transparent)!important;box-shadow:none;align-items:flex-end
+}
+#rush main section.debrief .report-cover .sortie-banner h2{
+ margin-top:.9cqw;line-height:1.08;font-size:clamp(23px,6.4cqw,33px);color:#fff!important;
+ text-shadow:0 .36cqw #080e23;-webkit-text-stroke:0;letter-spacing:-.028em
+}
+#rush main section.debrief [data-outcome=cut] .sortie-banner h2,
+#rush main section.debrief [data-outcome=victory] .sortie-banner h2{color:#ffe172!important}
+#rush main section.debrief .report-cover .sortie-banner small{font:700 clamp(12.3px,3.2cqw,17px)/1.25 var(--nr-font);letter-spacing:-.025em;text-shadow:0 1px 2px #030b19;color:#f2fcff!important}
+#rush main section.debrief .report-cover .sortie-numbers{margin:0;background:#0b1931;padding:1.7cqw 1cqw 2.3cqw;border:0;box-shadow:none;border-radius:0}
+#rush main section.debrief .result-goal{padding:2cqw 1cqw;color:#ffd981}
+#rush main section.debrief .sortie-report>.receipt{margin:0 0 1.5cqw}
+#rush main section.debrief article>.result-links>button{border-radius:11px;box-shadow:none!important}
+#rush main section.rewards.loot>article{background:linear-gradient(151deg,#213c5a,#0d192d 67%)!important;border-color:#4297aa}
+#rush main section.rewards.skillpick>article{background:linear-gradient(151deg,#42356a,#171b34 67%)!important;border-color:#8a74d0}
+#rush main section.rewards:is(.loot,.skillpick) .pick-title{
+ margin-inline:0;background:none!important;border:0;box-shadow:none!important;color:#f4fdff;gap:2cqw;padding:1.4cqw 1cqw
+}
+#rush main section.rewards article .pick-title h2{font:800 clamp(20px,5.3cqw,31px)/1.12 var(--nr-font)!important;letter-spacing:-.045em;text-shadow:none;color:#fff!important;-webkit-text-stroke:0}
+#rush main section.rewards article .pick-title>svg{display:none}
+#rush main section.rewards article .pick-title .pick-level{
+ order:-1;margin:0 1.12cqw 0 0;rotate:-5deg;padding:1.34cqw 2.8cqw;border:0;border-radius:7px;box-shadow:inset 0 -3px #c8712e,0 2px #080f1f!important;
+ background:linear-gradient(120deg,#fff0a8,#ffbd49)!important;color:#542720!important;font:800 clamp(14px,4.15cqw,22px)/1.37 var(--nr-font);text-shadow:none
+}
+#rush main section.rewards.skillpick article .pick-title .pick-level{background:linear-gradient(120deg,#c0ffec,#48edcd)!important;color:#082e38!important;box-shadow:inset 0 -3px #1d9287,0 2px #080f1f!important}
+#rush main section.rewards article .pick-title .draft-heading{text-align:left}
+#rush main section.rewards.skillpick article .pick:not(.exclusive){background:linear-gradient(119deg,color-mix(in srgb,var(--tint) 13%,#272343),#242140 83%)!important}
+#rush main section.rewards article .pick .pick-info>div:first-child b{font-weight:800;font-size:clamp(16px,4.3cqw,21px);color:white;letter-spacing:-.025em;text-shadow:none}
+#rush main section.rewards article .pick .pick-info>div:first-child strong{font-family:var(--nr-font);font-weight:750;text-shadow:none}
+#rush main section.rewards article .pick .weapon-change{background:#07172b87;border-radius:8px}
+#rush main section.rewards article>button.pick:active{filter:brightness(1.23);transform:translateY(1.2px)}
+@media(max-height:610px){
+ #rush main section.debrief .report-cover .sortie-banner{min-height:73px;padding-top:3cqw}
+ #rush main section.rewards:is(.loot,.skillpick) .pick-title{min-height:13cqw}
+}
+
+#rush main section.rewards .draft-note{font:600 clamp(12.6px,3.38cqw,17px)/1.2 var(--nr-font);margin-top:.65cqw;color:#c5e7ff;text-shadow:none}

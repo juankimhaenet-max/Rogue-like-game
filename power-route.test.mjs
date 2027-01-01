@@ -80,7 +80,7 @@ for(let chapter=0;chapter<10;chapter++){
  }
  const g=new Game(s.up,()=>{},hero,0,s)
  let offered=false
- for(let frame=0;frame<421*60&&!g.won&&!g.timedOut&&g.hp>0;frame++){
+ for(let frame=0;frame<(g.timeLimit+1)*60&&!g.won&&!g.timedOut&&g.hp>0;frame++){
   let dx=Math.cos(.6*g.t),dy=Math.sin(.6*g.t)
   const r=g.relay,out=g.power.route
   if(r&&g.t>=r.start-1){
@@ -89,6 +89,10 @@ for(let chapter=0;chapter<10;chapter++){
   }else if(g.power.finish){
    assert.equal(g.boss.id,10);assert(g.boss.hp/g.boss.max<=.15);offered=true
    dx=g.power.finish.x-g.x;dy=g.power.finish.y-g.y
+  }else if(g.duel?.task&&g.t>=g.duel.task.started+.38){
+   const node=g.duel.task.marker
+   dx=node.x-g.x;dy=node.y-g.y
+   if(dx*dx+dy*dy<144)dx=dy=0
   }else if(out&&g.t>=out.start){
    const target=out.returning?out.center:out.slot?out.shield:out.attack
    dx=target.x-g.x;dy=target.y-g.y

@@ -38,12 +38,12 @@ try{
  assert(await p.locator('.home .city-run').isVisible())
  assert.equal(await p.locator('dialog[open],.home .weekly-key,.home .next-step').count(),0)
  await press('.city-run .field-guide')
- assert.deepEqual(await p.locator('.combat-book nav button').allInnerTexts(),['무기','패시브','스킬','진화','장비','적과 보스'])
+ assert.deepEqual(await p.locator('.combat-book nav button').allInnerTexts(),['이야기','무기','패시브','스킬','진화','장비','적과 보스'])
  await tap('스킬 도감')
  assert.equal(await p.locator('.library-row').count(),49)
  assert.equal(await home.getAttribute('aria-label'),'로비')
  await tap('로비')
- assert.equal(await bar.locator('.launch .power-key').count(),1)
+ assert.equal(await p.locator('.home .power-invite.power-key').count(),1)
  assert.notEqual(await p.locator('.battle-strip .ability').first().evaluate(el=>getComputedStyle(el).backgroundImage),'none')
  await press('.battle-strip')
  await p.locator('.move-book').waitFor()
@@ -73,10 +73,11 @@ try{
   const fits=await p.evaluate(()=>{
    const bounds=s=>document.querySelector(s).getBoundingClientRect()
    const rank=bounds('.reserved-rank'),guide=bounds('.field-guide'),map=bounds('.map-open')
-   const left=bounds('.battle-strip'),right=bounds('.route')
+   const skills=bounds('.battle-strip'),route=bounds('.route'),invite=bounds('.power-invite'),ticket=bounds('.ticket-tab')
    return rank.right<=guide.left&&guide.right<=map.left+.5&&Math.abs(guide.top-rank.top)<1&&
-    guide.width>=44&&guide.height>=44&&Math.abs(left.right-right.left)<1.2&&
-    Math.abs(left.top-right.top)<1&&Math.abs(left.bottom-right.bottom)<1&&
+    guide.width>=44&&guide.height>=44&&map.right<=ticket.left+.5&&
+    Math.abs(skills.top-route.bottom)<1&&Math.abs(skills.bottom-invite.top)<1&&
+    Math.abs(skills.left-route.left)<1&&Math.abs(skills.right-route.right)<1&&
     !document.querySelector('.city-run .route,.home .next-step,.home .weekly-key')
   })
   assert(fits,'shortcut or progress strip overlap '+width)

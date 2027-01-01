@@ -10,6 +10,8 @@ import {freshGoals,recordBattle} from './domain/goals'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
 import {restoreTraining} from './domain/training'
 import {canEquipSkill} from './domain/traits'
+import {emptyAlbum,restoreAlbum} from './domain/concert'
+import {gearImpact,teamImpact} from './domain/spotlight'
 import {relicStats,emptyCollection,restoreCollection} from './domain/relics'
 import {newJourney,restoreJourney,gearFromRoll,canInvest} from './domain/progression'
 import {emptyArmory,restoreArmory,partsFor,crewPrice} from './domain/pilotGrowth'
@@ -43,7 +45,7 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+export function initial(){return {album:emptyAlbum(),lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  draws:emptyDraws(),next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
@@ -92,6 +94,7 @@ export function migrate(raw:string|null){
  // Existing profiles can replay training from the guide without an unsolicited prompt.
  s.lesson=!raw?'new':old.lesson==='done'?'done':old.lesson==='new'?'new':'later'
  s.cutGuide=old.cutGuide===true
+ s.album=restoreAlbum(old.album,!!raw&&!old.album)
  s.journey=restoreJourney(old.journey)
  s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]))]:[]
  s.unseen=restoreUnseen(s)
@@ -143,12 +146,13 @@ export function add(dst:Stats,src:object,f=1){
  return dst
 }
 export const statNames:Record<string,string>=Object.fromEntries(skills.map(s=>[s.stat,s.name]))
-Object.assign(statNames,{attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동',boss:'보스 피해%'})
+Object.assign(statNames,{teamForce:'대원 최종 피해%',gearForce:'등급 최종 피해%',relicForce:'유물 최종 피해%',attack:'공격%',haste:'가속%',crit:'치명%',power:'치명 피해%',hp:'체력',speed:'이동%',armor:'피해 감소',evade:'회피%',heal:'회복%',range:'범위%',petRate:'비행기 가속%',magnet:'수집%',luck:'행운',element:'속성%',gold:'골드%',loot:'장비 확률%',shards:'추가 다이아 확률%',start:'시작 스킬',rare:'희귀 가중%',reroll:'재추첨',choice:'선택지',ember:'화상 연장',spread:'화염 전파',slow:'둔화',shatter:'냉기 파쇄',overflow:'초과 회복 차폐',barrier:'피격 차폐',petBolt:'비행기 방전',critBolt:'치명 방전',burnBonus:'화상 추격%',status:'이상 추격%',ascend:'초월 파동',boss:'보스 피해%'})
 export const fmt=(v:object)=>Object.entries(v).filter(([,n])=>n).map(([k,n])=>(statNames[k]||k)+' '+(n>0?'+':'')+Number(n.toFixed(2))).join(' · ')
 export function itemStats(x:Gear){
  const d=gear[x.id],v:Stats={}
  add(v,d.base,1+.09*x.lv+.22*x.rank);add(v,d.pass)
  if(x.rank>=2||x.lv>=5)add(v,d.extra,1+Math.floor(x.lv/10))
+ if(gearImpact(x.rank))v.gearForce=gearImpact(x.rank)
  if(x.rank>=4)add(v,d.pass,.5)
  if(x.rank>mythicRank)add(v,{ascend:x.rank-mythicRank})
  return v
@@ -174,6 +178,8 @@ export function calc(s:Profile,h:number,mode:'auto'|'sortie'='auto'){
   if(mode==='sortie'&&field)add(v,field)
  }
  add(v,relicStats(s))
+ const team=teamImpact(s,h)
+ if(team)v.teamForce=team
  if(mode==='sortie'){
   talents.forEach((t,i)=>add(v,{[t.stat]:s.tree[i]*t.value}))
   return v

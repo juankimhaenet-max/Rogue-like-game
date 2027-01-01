@@ -39,7 +39,8 @@ export function basePower(r:Run,stats:Record<string,number>,up:number[]){
 export function sortiePressure(stage:ReturnType<typeof sector>){
  const [start,end]=stage.difficulty.sortie
  const fraction=(stage.n-1)/(endStage-1)
- return start+(end-start)*fraction*(.37+.63*fraction)
+ const [from,to]=rules.waveGrowth[stage.difficultyIndex]
+ return (start+(end-start)*fraction*(.37+.63*fraction))*(from+(to-from)*fraction)
 }
 // Ease the climb to the first rebirth, then taper back to the full finale.
 // The curve is continuous across chapters and does not change ordinary enemies.
@@ -67,15 +68,16 @@ export function sector(r:Run){
  const finale=r.difficulty===0&&n%rules.length===0?rules.easyFinale[chapter]:1
  const relief=r.difficulty===0?easyRelief(n):0
  const hpFactor=1-rules.easyBossRelief.hp*relief
- const bossScale=(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale*hpFactor
+ const rise=rules.bossGrowth[r.difficulty][chapter]
+ const bossScale=rise*(difficulty.boss[0]+(difficulty.boss[1]-difficulty.boss[0])*fraction)*finale*hpFactor
  const bossDamage=difficulty.damage*(1-rules.easyBossRelief.damage*relief)
  // Higher difficulties are calibrated against the measured 10-30 rating.
  // Enemy HP grows faster than the displayed score. Never use this for combat.
- const finalScale=difficulty.hp[1]*finish*difficulty.boss[1]
+ const finalScale=difficulty.hp[1]*finish*difficulty.boss[1]*(boss?rules.bossGrowth[r.difficulty].at(-1)!:1)
  const required=Math.round(difficulty.finaleRating
   ?difficulty.finaleRating*Math.sqrt(hpScale*(boss?bossScale:1)/finalScale)
-  :425*Math.pow(1.0105,n-1)*armor*hpFactor*finale)
- return {n,chapter,boss,difficulty,hpScale,bossScale,bossDamage,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
+  :425*Math.pow(1.0105,n-1)*armor*hpFactor*finale*(boss?Math.sqrt(rise):1))
+ return {n,chapter,boss,difficulty,difficultyIndex:r.difficulty,hpScale,bossScale,bossDamage,required,part:(n-1)%rules.length+1,story:rules.chapters[chapter]}
 }
 export function output(r:Run,power:number,pilotBonus=1){
  return Math.round(power*multiplier(r)*pilotBonus)

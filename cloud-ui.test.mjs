@@ -9,11 +9,15 @@ const config={apiKey:'fixture',authDomain:'example.invalid',projectId:'fixture',
 try{
  const page=await browser.newPage()
  let remote=null
+ const writes=[]
  const errors=[]
  page.on('pageerror',error=>errors.push(error.message))
  await page.route('**/firebase-config.json',route=>route.fulfill({json:config}))
  await page.route('**/cloud-fixture',async route=>{
- if(route.request().method()==='POST')remote=route.request().postDataJSON()
+ if(route.request().method()==='POST'){
+  remote=route.request().postDataJSON()
+  writes.push(remote)
+ }
  await route.fulfill({json:remote})
  })
  const modules={
@@ -70,7 +74,15 @@ try{
  await page.reload()
  await login()
  await lobby()
- assert.equal(remote.revision,1)
+ // The lobby records the first comic invitation as soon as it mounts. Capture the
+ // creation write itself, even when that follow-up save beats the UI check.
+ assert.equal(writes[0].revision,1)
+ assert.equal(writes.length,remote.revision)
+ assert(writes.every((entry,k)=>entry.revision===k+1))
+ await page.waitForFunction(async()=>{
+  const account=await fetch('/cloud-fixture').then(r=>r.json())
+  return JSON.parse(account.payload).album?.intro===true
+ })
  assert.equal(await page.evaluate(()=>localStorage.getItem('neonrush:resume')),'fixture')
  assert.equal(await page.evaluate(()=>localStorage.getItem('ag1')),null)
  // Wait for the mocked account write at each step. A successful local click

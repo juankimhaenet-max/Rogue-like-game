@@ -131,7 +131,8 @@ for(let chapter=0;chapter<10;chapter++){
  g.hp=g.max=10000
  boss.hp=boss.max/2
  for(let j=0;j<300&&boss.guardian.index<2;j++)g.tick(dt,0,0)
- assert.equal(boss.guardian.cast.skill.id,bossSkills[chapter][1].id)
+ assert.equal(g.duel.phase,2)
+ assert.equal(boss.guardian.cast.skill.id,mod.exports.guardianMoves[chapter][3].id)
  assert(boss.guardian.cast.rage)
  boss.hp=0
  g.tick(dt,0,0)

@@ -183,3 +183,7 @@ body main dialog.cut-lesson[open] .lesson-head{
 }
 body main dialog.cut-lesson[open] :is(.lesson-head small,h2,.lesson-head strong){text-shadow:0 2px 3px #081531,0 1px 2px #03081a}
 body main dialog.cut-lesson[open] button[data-skip]:not(.primary){background:var(--street-key);color:#e4f7ff;border-color:#41617b}
+
+.preferences [data-option=large]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M1 20 7.5 3H11l6.5 17h-3.7l-1.2-3.7H6L4.7 20ZM7 13.3h4.6L9.3 6Z'/%3E%3Cpath d='M19 3v8m-4-4h8' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E")}
+.preferences [data-option=simple]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3 6 21M17 3l-3 18M4 8h17M3 16h17' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
+.preferences [data-option=marks]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M10 3Q12 0 14 3L23 19Q24 22 21 22H3Q0 22 1 19ZM10.5 8h3v7h-3ZM10.5 17h3v3h-3Z'/%3E%3C/svg%3E")}

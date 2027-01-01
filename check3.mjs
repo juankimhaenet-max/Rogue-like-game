@@ -177,10 +177,10 @@ console.log('kill proc limits pass')
  g.choose(g.choices[0]);g.xp=0;g.seek(30);assert.equal(g.t,300);g.tick(1/60,0,0)
  assert.equal(g.boss.id,10)
  g.auto=true
- for(let i=0;i<7300&&!g.timedOut;i++)g.tick(1/60,0,0)
- assert.equal(g.t,420);assert(!g.won)
+ for(let i=0;i<14500&&!g.timedOut;i++)g.tick(1/60,0,0)
+ assert.equal(g.t,540);assert(!g.won)
 }
-console.log('5-minute waves and 2-minute boss deadline and global XP pickup pass')
+console.log('5-minute waves and 4-minute boss deadline and global XP pickup pass')
 
 {
  const g=new m.Game([0,0,0],()=>{})

@@ -29,7 +29,7 @@ function attributes(s:Profile,h:number,manual:boolean){
  }
 }
 
-const covered=new Set(['hp','attack','haste','crit','power','armor','evade','boss','hunter','regen','medic','heal','element','speed','range','magnet','reroll'])
+const covered=new Set(['teamForce','gearForce','hp','attack','haste','crit','power','armor','evade','boss','hunter','regen','medic','heal','element','speed','range','magnet','reroll'])
 export function gearSpecs(s:Profile,h:number){
  const auto=attributes(s,h,false),field=attributes(s,h,true)
  const current=measure(s,h),boss=bossRules(s),pieces=wornPieces(s)

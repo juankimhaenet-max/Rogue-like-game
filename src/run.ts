@@ -1,7 +1,9 @@
 import {sortie} from './data/balance.json'
 
 export const WAVE_SECONDS = 10
-export const RUN_LIMIT_SECONDS = 420
+export const SURVIVAL_SECONDS = 30 * WAVE_SECONDS
+export const BOSS_SECONDS = 4 * 60
+export const RUN_LIMIT_SECONDS = SURVIVAL_SECONDS + BOSS_SECONDS
 export const GEM_XP = 5
 
 // Costs are in whole, ordinary gems. Combined gems keep their entire XP.

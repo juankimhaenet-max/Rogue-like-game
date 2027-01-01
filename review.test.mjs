@@ -77,13 +77,13 @@ const m=mod.exports
   Object.assign(g,{sortieId:'1-sample',t,won,elite:5,bossKills:5,kills:2300})
   const {gains}=m.settleSortie(s,g)
   assert.equal(s.best,t);assert.equal(s.seconds,36000+t)
-  assert.equal(m.migrate(m.encode(s)).boxSeconds,won?920:800)
+  assert.equal(m.migrate(m.encode(s)).boxSeconds,won?1040:800)
   return gains
  }
- const fast=timed(301),late=timed(419),timeout=timed(420,false)
+ const fast=timed(301),late=timed(539),timeout=timed(540,false)
  assert.deepEqual(fast,late);assert(fast.items>timeout.items)
  assert.equal(m.migrate('{"seconds":897}').boxSeconds,897)
- console.log('Victory boxes 301s, 419s and timeout:',fast.items,late.items,timeout.items)
+ console.log('Victory boxes 301s, 539s and timeout:',fast.items,late.items,timeout.items)
 }
 
 
@@ -196,7 +196,7 @@ const m=mod.exports
  }
  assert.equal(run(381).bestTime.ms,81000)
  assert.equal(run(413).bestTime,undefined)
- assert.equal(run(325,false).bestTime,undefined);assert.equal(run(420,false).bestTime,undefined)
+ assert.equal(run(325,false).bestTime,undefined);assert.equal(run(540,false).bestTime,undefined)
  assert.equal(run(330,true,true).bestTime,undefined)
  assert.equal(run(353.5).bestTime.average,1)
  s.run.difficulty=1;s.run.best=300

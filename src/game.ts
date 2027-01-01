@@ -14,7 +14,8 @@ import arenas from './data/arenas.json'
 import {bonus} from './domain/training'
 import {weaponKinds} from './domain/traits'
 import {weaponPower,attackInterval,fieldRank,fieldPowerFor,fieldInterval} from './domain/weaponStats'
-import {WAVE_SECONDS,RUN_LIMIT_SECONDS,GEM_XP,levelCost} from './run'
+import {BossDuel} from './domain/bossDuel'
+import {WAVE_SECONDS,SURVIVAL_SECONDS,RUN_LIMIT_SECONDS,GEM_XP,levelCost} from './run'
 import {Circuit} from './combat'
 import {initial,heroes,balance,Profile,colors,gear,mythicGear,rating} from './meta'
 import {nextDiscovery} from './domain/discovery'
@@ -92,12 +93,14 @@ export class Game{
  }
  weaponScale=1
  circuit:Circuit;elite=0;bossKills=0
+ duel?:BossDuel
  relay?:PowerRelay
  readonly power=new RunPower()
  openings=0
  openingUntil=0
  get counterBonus(){
-  return this.t<this.openingUntil?this.finalRules?.opening?.bonus||0:0
+  const opening=this.t<this.openingUntil?this.finalRules?.opening?.bonus||0:0
+  return opening+(this.duel?.bonus(this.t)??0)+(this.duel?.heat(this.t)??0)
  }
  discharge?:Point&{born:number,color:number}
  cutUntil=0
@@ -127,10 +130,12 @@ export class Game{
  foeName(id:number){return id===10?this.mission.story[1]:id===9?'정예 '+this.mission.story[1]:E[id].name}
  get objective(){
   if(this.relay)return this.relay.hint
+  if(this.duel?.task)return this.duel.task.hint
+  if(this.duel?.bonus(this.t))return '약점 노출 · 지금 공격!'
   const cast=this.boss?.guardian?.cast
   if(cast)return dodgeHint(cast,this.t)
   if(this.weekly)return '경비대장 · 패턴을 피해 버티세요'
-  if(this.t>=30*WAVE_SECONDS)return this.boss&&this.boss.hp<=this.boss.max/2?'폭주 · 연속 공격 주의':'최종 보스 처치'
+  if(this.t>=SURVIVAL_SECONDS)return this.boss&&this.boss.hp<=this.boss.max/2?'폭주 · 연속 공격 주의':'최종 보스 처치'
   const next=events[this.event]
   if(!next)return ''
   const left=Math.max(0,Math.ceil(next.minute*WAVE_SECONDS-this.t))
@@ -198,8 +203,11 @@ export class Game{
  if(id<8&&!this.inSight(e))e.readyAt=Infinity
  if(id>=9){
   const rules=id===10?this.finalRules:undefined
-  if(rules)e.max=e.hp=e.max*rules.health
-  e.guardian=new GuardianBrain(this.mission.chapter,rules?.leadEvery,rules?.lockRadius)
+  if(rules){
+   e.max=e.hp=e.max*rules.health
+   if(!this.target)this.duel=new BossDuel(this.mission.chapter,this.t,this.mission.difficultyIndex)
+  }
+  e.guardian=new GuardianBrain(this.mission.chapter,rules?.leadEvery,rules?.lockRadius,rules?this.mission.difficultyIndex:0)
   if(!this.campaignMode&&!this.target&&this.power.guard)this.circuit.protect(this.max*this.power.guard/100)
  }
  this.enemies.push(e)
@@ -208,7 +216,8 @@ export class Game{
  seek(m:number){
   this.highlight=undefined
   this.discovery=nextDiscovery(this.circuit.profile,m*WAVE_SECONDS)
-  this.t=m*WAVE_SECONDS;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
+  this.openings=this.openingUntil=this.until=0;this.notice=''
+  this.t=m*WAVE_SECONDS;this.duel=undefined;this.relay=undefined;this.discharge=undefined;this.cutUntil=0
   this.trace.reset(this.t)
   this.power.route=undefined;this.power.finish=undefined;this.power.noticeUntil=0
   this.relaySlot=powerGrid.times.filter(t=>t<this.t).length
@@ -221,7 +230,7 @@ export class Game{
  while(events[this.event]?.minute<=(this.t+1e-8)/WAVE_SECONDS&&!this.target){
  let {type,minute}=events[this.event++]
  if(type===9&&this.boss)continue
- if(type===10){this.enemies=[];this.shots=[];this.hostile=[];this.signature=new Signature();this.field=new FieldWeapons()}
+ if(type===10){this.until=0;this.notice='';this.enemies=[];this.shots=[];this.hostile=[];this.signature=new Signature();this.field=new FieldWeapons()}
  this.spawn(type,minute)
  if(type===10){const boss=this.enemies[this.enemies.length-1];boss.x=this.x+240;boss.y=this.y}
  }
@@ -371,7 +380,7 @@ export class Game{
   if(this.hp<this.max*tuning.contact.lowHealth)d*=1-tuning.contact.lowHealthRelief*intro
  }
  const before=this.circuit.lost,hit=this.circuit.hurt(d*Math.sqrt(this.threat))
- if(hit&&contact)this.inv+=this.circuit.profile.run.difficulty===4&&this.t<30*WAVE_SECONDS?tuning.contact.agiGrace:tuning.contact.grace
+ if(hit&&contact)this.inv+=this.circuit.profile.run.difficulty===4&&this.t<SURVIVAL_SECONDS?tuning.contact.agiGrace:tuning.contact.grace
   if(this.circuit.lost>before)this.lastImpact=source
   return hit
  }
@@ -387,7 +396,7 @@ export class Game{
     this.sound(power.armed?1250:reward==='shield'?770:950)
    }
   }
-  if(power.armed&&this.t>=30*WAVE_SECONDS){
+  if(power.armed&&this.t>=SURVIVAL_SECONDS){
    const boss=this.boss
    if(boss&&power.checkFinish(this,boss)){
     boss.hp=0;this.inv=Math.max(this.inv,.1);this.sound(1320)
@@ -397,7 +406,7 @@ export class Game{
  updateRelay(dt:number){
   if(this.discharge&&this.t-this.discharge.born>.85)this.discharge=undefined
   if(!this.target&&!this.campaignMode&&!this.weekly)this.routePower()
-  if(this.target||this.campaignMode||this.t>=30*WAVE_SECONDS){this.relay=undefined;return}
+  if(this.target||this.campaignMode||this.t>=SURVIVAL_SECONDS){this.relay=undefined;return}
   if(!this.relay){
    while(this.relaySlot<this.relaySchedule.times.length&&
     (this.t>=this.nextRelay+this.relaySchedule.duration||(this.cutSlots&(1<<this.relaySlot))))this.relaySlot++
@@ -440,7 +449,10 @@ export class Game{
   this.levelUp()
   if(this.choices.length||this.xp>=this.need)return
  }
- this.t=Math.min(this.timeLimit,this.t+dt);if(this.weekly&&this.timeLimit-this.t<1e-7)this.t=this.timeLimit;if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
+ this.t=Math.min(this.timeLimit,this.t+dt)
+ if(this.timeLimit-this.t<1e-7)this.t=this.timeLimit
+ if(Math.abs(this.t-SURVIVAL_SECONDS)<1e-7)this.t=SURVIVAL_SECONDS
+ if(this.upgradeRings.length)this.upgradeRings=this.upgradeRings.filter(r=>r.until>this.t);this.inv-=dt
  let l=this.levels,s=195*(1+Math.min(.35,(this.circuit.v.speed||0)/100)+tuning.speed[l[8]]+(this.hero===1?.08:0))*dt/(Math.hypot(dx,dy)||1)
  this.moving=!!(dx||dy)
  if(this.moving){
@@ -490,9 +502,23 @@ export class Game{
   const speed=dt>0?s/dt:0
   const impact=id===10&&this.finalRules?this.finalRules.impact:1
   const dodges=e.guardian.dodges
-  const locked=e.guardian.tick(e,this,{x:dx*speed,y:dy*speed},this.t,!this.relay,n=>this.hurt(n*impact,'boss'),this.sound)
+  const duel=id===10?this.duel:undefined
+  const ratio=e.hp/e.max
+  if(duel){
+   const result=duel.tick(this.t,dt,this,ratio,e.guardian.index,!!e.guardian.cast,!!this.power.finish,this.relayCount)
+   if(result==='clear'){
+    e.hp=Math.max(0,e.hp-e.max*duel.fracture/100)
+    this.circuit.heal(this.max*duel.recovery/100)
+    this.ring(e,6,0x62ffe3,.7);this.ring(this,4,0xffda52,.6);this.sound(1140)
+   }else if(result==='miss')this.sound(175)
+  }
+  // Let the previous warning resolve before a task. No contact damage while
+  // following the marker. The player can always keep attacking instead.
+  const waiting=duel&&this.t>=duel.next&&duel.ready(this.t,ratio)&&!this.power.finish
+  const castOK=!this.relay&&!waiting&&!duel?.busy(this.t)
+  const locked=e.guardian.tick(e,this,{x:dx*speed,y:dy*speed},this.t,castOK,n=>this.hurt(n*impact,'boss'),this.sound,duel?.slot(e.guardian.index))
   const opening=this.finalRules?.opening
-  if(id===10&&opening&&e.guardian.dodges>dodges&&this.relayCount>=opening.cuts&&this.t>=30*WAVE_SECONDS+opening.after){
+  if(id===10&&opening&&e.guardian.dodges>dodges&&this.relayCount>=opening.cuts&&this.t>=SURVIVAL_SECONDS+opening.after){
    this.openings++
    this.openingUntil=this.t+opening.seconds
    this.ring(e,5,routeColors.attack,.5)
@@ -520,7 +546,7 @@ export class Game{
  bucket.push(e)
  if(e.readyAt===Infinity&&this.inSight(e))e.readyAt=this.t+.4
  if(d<best&&e.hp>0&&this.canHit(e)){best=d;nearest=e}
- if(d<(def.size+11)**2&&!(e===leader&&e.guardian?.cast)){this.hurt(id===10?38:id>=8?19:id===5?17:10);if(id===5&&!this.idle)e.hp=0}
+ if(d<(def.size+11)**2&&!(e===leader&&(e.guardian?.cast||this.duel?.busy(this.t)))){this.hurt(id===10?38:id>=8?19:id===5?17:10);if(id===5&&!this.idle)e.hp=0}
  }
  if(!this.idle)this.circuit.update(dt,nearest)
  if(!this.idle&&nearest)this.attack(dt,nearest)
@@ -644,7 +670,9 @@ export class Game{
  else draw(e.id===0?-4:e.id,e.x,e.y,n,n,shade,Math.sin(this.t*5+e.y)*.11)
  }
  paint(){
- begin(this.x,this.y,this.mission.chapter)
+ const leader=this.boss,cast=leader?.guardian?.cast
+ const center=bossField.focus(this,this.duel?leader:undefined,this.t,view.width,!!(this.duel?.task||this.power.finish))
+ begin(center.x,center.y,this.mission.chapter)
  if(this.relay)powerField.ground(this.relay,this.t)
  for(const z of this.zones){
  let c=[0,0,0,0xb183ff,0x78ff7d,0xffc953][z.kind]
@@ -653,12 +681,11 @@ export class Game{
  if(z.kind===5&&z.time<.18){draw(-1,z.x,z.y-350,27,700,c,0,.6);draw(-1,z.x,z.y-350,9,700,0xfff9d7)}
  }
  for(let g of this.drops)if(g.chest>=0){
- const scale=Math.max(1,Math.abs(g.x-this.x)/(view.width/2-32),Math.abs(g.y-this.y)/(view.height*.36))
- const x=this.x+(g.x-this.x)/scale,y=this.y+(g.y-this.y)/scale
+ const scale=Math.max(1,Math.abs(g.x-center.x)/(view.width/2-32),Math.abs(g.y-center.y)/(view.height*.36))
+ const x=center.x+(g.x-center.x)/scale,y=center.y+(g.y-center.y)/scale
  draw(16,x,y,42,42,g.chest>=10?0xffcb41:0x90c7ff,this.t)
  draw(13,x,y,scale>1?22:34)
  }else draw(12,g.x,g.y,g.value>1?20:14,g.value>1?24:18,g.value>1?0x97ff52:0x30efee)
- const leader=this.boss,cast=leader?.guardian?.cast
  for(const e of this.enemies)if(e.id<8)this.paintEnemy(e)
  signatureField.paint(this,cast ? .49 : leader ? .73 : 1)
  this.circuit.paint()
@@ -687,14 +714,18 @@ export class Game{
  }
  if(this.relay)powerField.guide(this.relay,this,this.t)
  if(this.discharge)powerField.flash(this.discharge,this.t)
- if(this.power.route||this.power.finish)powerField.route(this.power,this,this.t)
+ if(this.power.route||this.power.finish)powerField.route(this.power,this,this.t,center)
  // Keep lethal warnings and bosses readable even when all skills overlap.
  if(this.trace.mark)bossField.trace(this.trace.mark,this.t)
  if(cast)bossField.ground(cast,this.t)
  for(const e of this.enemies)if(e.id>=8&&e!==leader)this.paintEnemy(e)
  if(leader)this.paintEnemy(leader)
  if(cast)bossField.front(cast,this.t)
- if(leader&&!this.relay)bossField.indicator(leader,this,this.mission.chapter,view)
+ if(leader&&this.duel){
+  if(this.duel.task)bossField.objective(this.duel.task,this,this.t,view,center)
+  if(this.duel.bonus(this.t))bossField.fracture(leader,this.t,this.duel.exposedUntil-this.t)
+ }
+ if(leader&&!this.relay)bossField.indicator(leader,center,this.mission.chapter,view)
  for(const p of this.hostile)draw(Art.EnemyShot,p.x,p.y,21)
  signatureField.hero(this)
  draw(-1,this.x,this.y+43,66,8,0x070917);draw(-1,this.x-33+33*this.hp/this.max,this.y+43,66*this.hp/this.max,5,0x48ffb7)

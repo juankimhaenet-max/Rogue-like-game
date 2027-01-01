@@ -170,7 +170,7 @@ export function powerPainter(add:Add,draw:Draw,view:{width:number,height:number}
    c.strokeStyle='#fffbdf';c.lineWidth=19;c.stroke()
   })
  }
- function route(power:RunPower,p:Point,t:number){
+ function route(power:RunPower,p:Point,t:number,center=p){
   const r=power.route
   const pulse=Math.sin(t*7)
   function marker(at:Point,key:keyof typeof glyph,enabled=true){
@@ -188,10 +188,10 @@ export function powerPainter(add:Add,draw:Draw,view:{width:number,height:number}
    }
   }
   function compass(at:Point,color:number,id:number){
-   const dx=at.x-p.x,dy=at.y-p.y
+   const dx=at.x-center.x,dy=at.y-center.y
    const scale=Math.max(1,Math.abs(dx)/(view.width*.5-59),Math.abs(dy)/Math.max(110,view.height*.5-254))
    if(scale<=1)return
-   const x=p.x+dx/scale,y=p.y+dy/scale,a=Math.atan2(dy,dx)
+   const x=center.x+dx/scale,y=center.y+dy/scale,a=Math.atan2(dy,dx)
    draw(dot,x,y,60,60,ink);draw(rim,x,y,60,60,color);draw(id,x,y,41)
    draw(arrow,x+Math.cos(a)*38,y+Math.sin(a)*38,31,31,color,a)
   }

@@ -6,6 +6,7 @@ import {exhibit,inspectRelic,stars,stepText,detailSheet,gradeBadge,gradeStyle,tr
 import {ticketIcon} from './relicTickets'
 import {syncWallet} from './menuHeader'
 import {walletGem} from './lobbyArt'
+import {starRelic,connectHighlight} from './highlight'
 import './relicDrawRoom.css'
 
 const num=(n:number)=>n.toLocaleString('ko-KR')
@@ -43,13 +44,15 @@ function resultCard(p:Prize){
   <em>${p.refund?backText(p.refund):effectText(p.id,tier.level)}</em></div></button>`
 }
 function results(prizes:Prize[]){
+ const featured=starRelic(prizes)
  const first=prizes[0],item=relics[first.id],single=prizes.length===1
  const count=prizes.filter(p=>!p.before).length,raised=prizes.filter(p=>p.advanced&&p.before).length
  const total=prizes.reduce((a,p)=>a+p.refund,0)
- return `<div class="prize-report" role="region" aria-label="뽑기 결과">
+ return `<div class="prize-report" data-tier="${featured.tier}" role="region" aria-label="뽑기 결과">
   <div class="prize-title"><b>${total?'뽑기 결과':'유물 획득'}</b><small>티켓 ${prizes.length}장 사용 · 즉시 적용</small></div>
+  ${single?'':featured.html}
   ${single?`<div class="one-prize" data-rarity="${item.grade}" style="${gradeStyle(first.id)}">
-    <div class="relic-podium">${gradeBadge(first.id)}${exhibit(first.id)}</div>
+    <button data-prize="${first.id}" class="relic-podium" aria-label="${item.name} 자세히 보기">${gradeBadge(first.id)}${exhibit(first.id)}</button>
     <small>${first.refund?'최고 단계 중복':!first.before?'첫 획득':first.advanced?first.level+'단계 달성':'같은 유물 +1'}</small>
     <h3>${item.name}</h3>${stars(first.level)}
     <b>${first.refund?'레드다이아 '+backText(first.refund):effectText(first.id,first.level)}</b>
@@ -57,6 +60,7 @@ function results(prizes:Prize[]){
     ${first.refund?'':'<div class="prize-hint">'+traitText(first.id,first.level)+'</div>'}
    </div>`:`<p class="draw-totals">첫 획득 ${count}개 · 단계 상승 ${raised}회${total?' · 페이백 '+backText(total):''}</p>
    <div class="prize-grid">${prizes.map(resultCard).join('')}</div>`}
+  ${single?featured.html:''}
   <div class="prize-actions"><button data-collection>진열장</button><button class="vault-goto" data-dismiss>확인</button></div>
  </div>`
 }
@@ -77,6 +81,8 @@ export function relicPane(panel:HTMLElement,s:Profile,collection:()=>void,store:
    panel.querySelector('.menu-caption')!.textContent='수집 '+totalOwned(s)+' / '+relics.length
    syncWallet(panel,s)
    body.innerHTML=results(prizes)
+   body.scrollTop=0
+   connectHighlight(body,'[data-prize]')
    button('collection',collection)
    button('dismiss',()=>render())
    body.querySelectorAll<HTMLButtonElement>('[data-prize]').forEach(b=>b.onclick=()=>inspectRelic(s,Number(b.dataset.prize)))
@@ -100,11 +106,13 @@ export function relicPane(panel:HTMLElement,s:Profile,collection:()=>void,store:
  function render(message=''){
   const full=!unfilled(s)
   const action=(n:number)=>`<button class="roll-button" data-draw="${n}" aria-label="${n}회 뽑기, 유물 티켓 ${n}장 사용" ${n>s.relicTickets?'disabled':''}>
-    <b>${n}회 뽑기</b><span>${ticketIcon} × ${n}</span></button>`
+    <b>${n}회</b><span>${ticketIcon} × ${n}</span></button>`
   body.innerHTML=`<div class="draw-tools">
    <button data-collection>진열장</button><button data-odds>확률 정보</button><button data-log>뽑기 내역</button>
    </div>
-   <div class="vault-poster" role="img" aria-label="AI 서버실에 봉인된 유물 금고"></div>
+   <div class="vault-poster" role="img" aria-label="AI 서버실에 봉인된 유물 금고">
+    <div class="pool-head"><small>기억의 진열장　${totalOwned(s)} / ${relics.length}</small><b>한때 우리의 전부였던 것들</b></div>
+    <div class="poster-samples">${[11,9,10].map(exhibit).join('')}</div></div>
    <div class="relic-rates" aria-label="등급별 등장 확률">${rates()}</div>
    <div class="draw-bottom">
     <div class="ticket-balance"><span>${ticketIcon} 유물 티켓 <b>${s.relicTickets}장</b></span>

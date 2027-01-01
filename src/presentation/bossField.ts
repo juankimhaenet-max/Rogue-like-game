@@ -1,7 +1,9 @@
+import type {BreakTask} from '../domain/bossDuel'
 import {traceRules,type TraceMark} from '../domain/serverTrace'
 import {bounded,progress,rayAngle,tip,waveRadius,warningAge,type Cast,type Position,type Strike} from '../domain/bossSkills'
 import {palette,skillIcon} from './skillArt'
 import {stamp} from './arena'
+import {readability} from './readability'
 
 type Draw=(id:number,x:number,y:number,w:number,h?:number,color?:number,angle?:number,alpha?:number)=>void
 type Add=(size:number,paint:(c:CanvasRenderingContext2D)=>void)=>number
@@ -71,8 +73,8 @@ export function bossPainter(add:Add,draw:Draw){
  }
  // A cast can reuse the same ring, wedge or annulus on every frame. All radii
  // are normalized so the texture cache remains bounded across stage changes.
- function mask(inner:number,arc:number,edge=false){
-  const key='mask'+[inner,arc,edge].join('/')
+ function mask(inner:number,arc:number,edge=false,hatch=false){
+  const key='mask'+[inner,arc,edge,hatch].join('/')
   return image(key,c=>{
    c.translate(128,128);c.lineWidth=5
    c.beginPath();c.arc(0,0,125,-arc,arc)
@@ -82,12 +84,17 @@ export function bossPainter(add:Add,draw:Draw){
    }
    else if(arc<pi)c.lineTo(0,0)
    if(arc<pi)c.closePath()
-   if(edge)c.stroke();else c.fill()
+   if(hatch){
+    c.clip();c.lineWidth=7;c.beginPath()
+    for(let x=-342;x<150;x+=23){c.moveTo(x,130);c.lineTo(x+260,-130)}
+    c.stroke()
+   }else if(edge)c.stroke();else c.fill()
   },256)
  }
  function field(p:Position,r:number,inner:number,arc:number,a:number,color:number,alpha:number,border:number){
   const d=2.048*r
   fill(p,d,color,alpha,mask(inner,arc),a)
+  if(readability.marks&&color===caution)fill(p,d,white,.48,mask(inner,arc,false,true),a)
   fill(p,d,border,.98,mask(inner,arc,true),a)
  }
  function trail(p:Position,a:number,len:number,r:number,wind:number,tint:number,fake=false){
@@ -97,6 +104,16 @@ export function bossPainter(add:Add,draw:Draw){
   }
   segment(p,a,len,2*r,0x301022,.52)
   segment(p,a,len,2*r,caution,.18+.24*wind)
+  if(readability.marks){
+   const hatch=image('danger-bars',c=>{
+    c.lineWidth=6;c.beginPath()
+    for(let x=-150;x<160;x+=24){c.moveTo(x,160);c.lineTo(x+136,0)}
+    c.stroke()
+   })
+   // Match the lane's actual bounds. Never mark a decoy or a safe center.
+   const pieces=Math.max(1,Math.round(len/Math.max(100,3*r)))
+   for(let i=0;i<pieces;i++)segment(delta(p,a,len*i/pieces),a,len/pieces,2*r,white,.54,hatch)
+  }
   for(const sign of [-1,1]){
    const edge=delta(p,a+pi/2,sign*r)
    segment(edge,a,len,5,ink,.94);segment(edge,a,len,3,wind>.76?white:caution,1)
@@ -288,6 +305,19 @@ export function bossPainter(add:Add,draw:Draw){
   const age=t-c.started
   for(const s of c.strikes)if(s.shape==='dart'&&age>=s.start&&age<s.start+s.duration)active(c,s,age)
  }
+ // Shift the portrait frame by at most 15% of its width. Keep collision and
+ // targeting in game coordinates and ease back toward the pilot for a switch.
+ let cameraBoss:Position|undefined,pan=0,lastFrame=0
+ function focus(p:Position,boss:Position|undefined,t:number,width:number,switching:boolean){
+  if(cameraBoss!==boss||t<lastFrame){cameraBoss=boss;pan=0;lastFrame=t}
+  if(!boss||reduced.matches||document.documentElement.dataset.rushMotion==='quiet'){pan=0;return p}
+  const dx=boss.x-p.x
+  const target=switching?0:Math.sign(dx)*Math.min(width*.15,Math.max(0,Math.abs(dx)-92)*.46)
+  const elapsed=Math.max(0,Math.min(.1,t-lastFrame))
+  pan+=(target-pan)*(1-Math.exp(-14*elapsed))
+  lastFrame=t
+  return Math.abs(pan)<.5?p:{x:p.x+pan,y:p.y}
+ }
  function indicator(boss:Position,p:Position,chapter:number,view:{width:number,height:number}){
   const x=boss.x-p.x,y=boss.y-p.y
   if(Math.abs(x)<view.width/2&&Math.abs(y)<view.height*.36)return
@@ -325,5 +355,75 @@ export function bossPainter(add:Add,draw:Draw){
    spark(a,r,u,tone)
   }
  }
- return {ground,actor,front,indicator,trace}
+ const mint=0x4effde,gold=0xffd455
+ const stepNumber=(n:number)=>image('node'+n,c=>{
+  c.textAlign='center';c.textBaseline='middle';c.font='900 119px sans-serif';c.fillText(String(n),80,88)
+ })
+ const broken=()=>image('fracture',c=>{
+  c.lineWidth=12
+  c.stroke(new Path2D('M37 38L70 21 68 57 89 66 74 101 100 113 84 143M50 126Q18 101 20 47L37 38M97 20L141 44Q146 101 110 128'))
+ })
+ function fracture(boss:Position,t:number,left:number){
+  const q={x:boss.x,y:boss.y-96}
+  fill(boss,213,mint,.29,rune(),reduced.matches?0:t*.94)
+  fill(q,48,ink,.94,mask(0,pi));fill(q,47,mint,1,broken())
+  for(let n=0;n<3;n++){
+   const a=(reduced.matches?0:t*3)+n*tau/3
+   fill({x:q.x+62*Math.cos(a),y:q.y+13*Math.sin(a)},18,gold,1,diamond(),a)
+  }
+  if(left>3.45&&!reduced.matches)spark(boss,109,(.55-left%1+1)%1,mint)
+ }
+ function objective(task:BreakTask,p:Position,t:number,view:{width:number,height:number},center=p){
+  const r=task.radius,q=task.marker,dx=q.x-p.x,dy=q.y-p.y
+  const dist=Math.hypot(dx,dy),a=Math.atan2(dy,dx),age=t-task.started
+  const bob=reduced.matches?0:Math.sin(age*6)
+  const small=(t+.004)>=task.leftAt-1.5
+  const path=task.path
+  if(task.rule.id==='orbit'){
+   for(let j=0;j<32;j++)fill(delta(task.center,j*tau/32,139),5,mint,.82,mask(0,pi))
+  }
+  for(let i=1;i<path.length;i++){
+   const src=path[i-1],dst=path[i],d=Math.hypot(src.x-dst.x,src.y-dst.y),dir=Math.atan2(dst.y-src.y,dst.x-src.x)
+   segment(src,dir,d,8,ink,.73);segment(src,dir,d,3,i<=task.step?mint:0x91b2cb,.87)
+  }
+  for(const node of task.nodes){
+   if(node.kind==='goal')continue
+   if(node.kind==='decoy'){
+    fill(node,2*r,ink,.53,mask(0,pi))
+    for(let j=0;j<12;j++)segment(delta(node,j*tau/12,r),j*tau/12+pi*.545,13,5,0xb4b5ee,.94)
+    fill(node,31,0xd0d4ef,.64,diamond())
+   }else if(node.kind==='danger'){
+    field(node,r,.1,pi,0,caution,.43,caution);fill(node,r*1.5,white,.87,zap())
+   }else if(node.kind==='next'){
+    fill(node,r*1.74,ink,.86,mask(0,pi));fill(node,r*1.76,white,.55,mask(0,pi,true))
+    fill(node,r*1.32,white,.83,stepNumber(node.order))
+   }else fill(node,r,mint,.71,diamond())
+  }
+  if(dist>r+40){
+   for(let k=54+(reduced.matches?0:age*96%42);k<dist-r-2;k+=42){
+    fill(delta(p,a,k),25,ink,.9,arrow(),a);fill(delta(p,a,k),18,mint,1,arrow(),a)
+   }
+  }
+  const limit=Math.max(1,Math.abs(q.x-center.x)/(view.width/2-60),Math.abs(q.y-center.y)/(view.height*.30))
+  const loc=limit>1?{x:center.x+(q.x-center.x)/limit,y:center.y+(q.y-center.y)/limit}:q
+  const size=limit>1?33:r
+  fill(loc,3.4*size,mint,.31)
+  fill(loc,2.1*size,ink,dist<r?.39:.88,mask(0,pi))
+  fill(loc,2.05*size,mint,1,mask(.88,pi))
+  fill(loc,2.24*size,white,.78,mask(0,pi,true))
+  const holding=task.holdTime>0&&task.hold>0
+  if(holding){
+   // Progress is drawn with segments, never one cached texture per fraction.
+   for(let j=0;j<36*bounded(task.hold/task.holdTime);j++){
+    const dir=(j/36-.25)*tau
+    segment(delta(loc,dir,size+9),dir+pi*.528,(size+9)*tau/35,7,gold,1)
+   }
+  }else if(dist>r*.69){
+   fill(loc,size*1.44,mint,1,path.length>1?stepNumber(task.step+1):diamond())
+  }
+  const pin=limit>1?delta(loc,a,size+13):delta(loc,-pi/2,size+18+4*bob)
+  const rot=limit>1?a:pi/2
+  fill(pin,33,ink,.92,arrow(),rot);fill(pin,25,small?gold:mint,1,arrow(),rot)
+ }
+ return {ground,actor,front,indicator,trace,objective,fracture,focus}
 }

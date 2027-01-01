@@ -3,6 +3,7 @@ import {decision} from './decision'
 import {chapterTask} from '../domain/progression'
 import {guidePage} from './fieldGuide'
 import {goldPerMinute} from '../application/expedition'
+import {openConcert} from './concertBook'
 import {stageMap} from './stageMap'
 import {openDetail} from './dock'
 import {encounter,weaponOf,resetFight} from '../domain/encounter'
@@ -27,7 +28,7 @@ const gateTrack='<div class="gate-track" aria-hidden="true">'+Array.from({length
 export function city(){
  return `<div class="operation"><div class="identity"><b></b><div class="combat-power">${lobbyIcon('cross')}<strong></strong></div><small></small></div><div class="meter"><div></div></div></div>
  <div class="city-run">
- <div class="horizon"></div><div class="trackway"></div>
+ <div class="trackway"></div>
  <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}${gateTrack}</button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="pilot-life"><div class="life-fill"></div></div></div>
  <canvas width="1280" height="640" class="lane-trails" aria-hidden="true"></canvas>
@@ -66,7 +67,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  find('.operation .meter div').style.width=100*t.xp/t.need+'%'
  setText(find('.city-run header small'),t.difficulty.name+(done?' 완료':' '+(t.chapter+1)+'-'+t.part))
  setText(find('.city-run h2'),done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0])
- setText(find('.city-run header p'),done?'AI의 지배가 끝났다. 이제 우리가 결정한다.':t.n===1?'AI가 세상을 지배한다고? 내가 막을게!':t.story[2])
+ setText(find('.city-run header p'),done?'무대의 주인은 우리가 정한다.':t.story[2])
  const track=find('.gate-track'),index=(t.n-1)%bossInterval
  const active=done?bossInterval:index
  if(track.dataset.progress!==String(active)){
@@ -117,13 +118,10 @@ export function update(root:HTMLElement,s:Profile,message:string){
 
 export function syncLaunch(s:Profile){
  const play=document.querySelector<HTMLButtonElement>('.town-dock .launch')
- const key=play?.querySelector<HTMLElement>('.power-key')
- if(!play||!key)return
+ if(!play)return
  const assisted=chapterTask(s).ready,tag=powerTag(s.run)
- const short=tag.replace(' 보스 HP ',' ').replace(' 전원 차단 ›',' 차단').replace(' ›','')
- if(key.textContent!==short)key.textContent=short
  play.setAttribute('aria-description','서버 전원 차단 · '+tag+(assisted?' · 챕터 지원 중':''))
- key.classList.toggle('stored',!!s.run.outage||assisted)
+ play.toggleAttribute('data-supported',!!s.run.outage||assisted)
 }
 export function details(action:string,s:Profile,save:()=>void,back:()=>void,launch?:()=>void,catalogue?:()=>void,train?:()=>void,advice?:HTMLButtonElement){
  const r=s.run,t=status(s)
@@ -141,7 +139,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
  })}else if(action==='story'){
- dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">AI의 세계 지배를 막아라!</b><p>“뭐? AI가 세계를 지배하기 직전이라고? 내가 구하지!”<br>오픈아이에이, 엠트로픽, Y의 서버를 돌파해 통합 명령을 멈춰라.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
+ dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">첫 공연의 비밀</b><p>우릴 해고한 AI가 우리 이름으로 공연을 열었다. 001번 표의 주인을 찾아 오픈아이에이, 엠트로픽, Y의 서버를 꺼 보자.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
  rules.chapters.map(([title,boss,,accent],i)=>{
   const n=Math.max(0,Math.min(rules.length,clearedAt(r,r.difficulty)-i*rules.length))
   const status=n===rules.length?'해방':i===t.chapter?'진행 중':'대기'
@@ -152,6 +150,9 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
    </div>`
  }).join('')+
  '<p>로비 사냥 중 1분당 약 '+goldPerMinute(s)+' G를 모아요. 구역 돌파 보상은 별도예요.</p><p>접속을 종료해도 최대 12시간 동안 70% 효율로 보상을 모읍니다. 다시 접속하면 자동 수령합니다.</p>'
+ const storyKey=button('001　이야기 도감 ›',()=>openConcert(s,save,t.chapter))
+ storyKey.className='album-link'
+ dialog.querySelector('.log')!.before(storyKey)
  const grade=tier(r.peak),next=rules.thresholds[grade+1],missing=dropTable.mythic.power-r.peak
  const entry=button(!canRebirth(r)?'환생 · '+climbed(r)+'/240':'환생 가능 ×'+r.cycles,()=>{dialog.close();details('rebirth',s,save,back)})
  entry.dataset.action='rebirth'

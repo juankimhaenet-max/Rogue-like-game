@@ -15,7 +15,7 @@ export const titles:Record<DrawTab,string>={relic:'유물',crew:'캐릭터',skil
 export const drawLogLimit=20
 // Record the state immediately after each item, including repeated results
 // within a batch. Restoring receipts must never grant their contents again.
-export type DrawItem={id:number,level:number,refund:number,uid?:number}
+export type DrawItem={id:number,level:number,refund:number,uid?:number,overclock?:true,previous?:number}
 export type DrawReceipt={at:number,paid:number,items:DrawItem[]}
 type History=Record<Pool,DrawReceipt[]>
 export const moveCatalog=moves.pilots.flatMap((kit,hero)=>kit.map((v,slot)=>({hero,slot,...v})))
@@ -26,6 +26,8 @@ const validPrize=(k:Pool,p:DrawItem)=>{
  if(!p||!safe(p.id)||!safe(p.refund,0,Math.floor(Number.MAX_SAFE_INTEGER/batch)))return false
  if(k==='gear')return !!gear[p.id]&&safe(p.uid!,1)&&!p.refund&&rules.gear.ranks.some(r=>r.rank===p.level)
  const cap=k==='crew'?rules.crew.maxStars:rules.skill.maxLevel
+ if(k==='skill'&&p.overclock!==undefined&&
+  (p.overclock!==true||!safe(p.previous!,0,rules.skill.maxLevel-1)||p.level!==Math.min(rules.skill.maxLevel,p.previous!+rules.skill.bonusLevels)||p.refund))return false
  return !!(k==='crew'?heroes[p.id]:moveCatalog[p.id])&&safe(p.level,1,cap)&&(!p.refund||p.level===cap)
 }
 export function restoreDraws(saved?:DrawState){

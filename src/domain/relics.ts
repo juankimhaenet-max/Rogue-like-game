@@ -44,13 +44,19 @@ export const ticketLimit=(s:Profile)=>Math.max(0,capacity-s.relicTickets)
 
 // Trigger percentages (e.g. 117% of one hit) are not permanent attack stats.
 // Keep them in a separate, bounded power budget shared by both combat modes.
+export function relicForce(id:number,level:number){
+ const band=relicBand(id)
+ return level>0?Number((band.force+band.step*(Math.min(maxTier,level)-1)).toFixed(1)):0
+}
+export const collectionForce=(s:Profile)=>Number(s.vault.reduce((n,v,i)=>n+relicForce(i,levelOf(v.copies)),0).toFixed(1))
 const triggers=new Map(catalog.filter(r=>r.stat.startsWith('relic')).map(r=>[r.stat,r]))
-export const isRelicTrigger=(key:string)=>triggers.has(key)
+export const isRelicTrigger=(key:string)=>key==='relicForce'||triggers.has(key)
 export function triggerPower(key:string,value:number){
  const item=triggers.get(key)
  if(!item||!value)return 0
  const level=1+(value-item.start)/item.step
- return Math.min(maxTier,Math.max(0,level))*(relicBand(item.id).maxPower??0)/maxTier
+ const {firstPower,maxPower}=relicBand(item.id)
+ return firstPower+(maxPower-firstPower)*Math.max(0,Math.min(maxTier,level)-1)/(maxTier-1)
 }
 
 // Copies are the sole source of truth. No stored tier, loadout or manual upgrade.
@@ -60,6 +66,8 @@ export function relicStats(s:Profile){
   const level=levelOf(s.vault[id].copies)
   if(level)stats[stat]=(stats[stat]??0)+statGain(id,level)
  }
+ const bonus=collectionForce(s)
+ if(bonus)stats.relicForce=bonus
  return stats
 }
 

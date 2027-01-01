@@ -1,0 +1,42 @@
+[
+ {"id":"fuse","name":"점화선 역류","hint":"불이 켜진 단자를 차례로 밟기","seconds":6,"moves":[
+  {"id":"anvil","name":"쌍날 모루","hint":"도끼 사이로 들어간 뒤 중앙 이탈","wind":1.13,"damage":19,"cycle":3.91},
+  {"id":"brand","name":"불씨 수레바퀴","hint":"불길이 도는 쪽으로 함께 이동","wind":1.17,"damage":17,"cycle":4.05}
+ ]},
+ {"id":"rail","name":"막차 환승","hint":"움직이는 손잡이를 따라가기","seconds":6.2,"moves":[
+  {"id":"express","name":"급행 열차","hint":"첫 선로를 지나 빈 선로로","wind":1.13,"damage":20,"cycle":3.88},
+  {"id":"shatter","name":"서리 파편","hint":"큰 얼음에서 떨어져 파편 사이로","wind":1.04,"damage":16,"cycle":4.14}
+ ]},
+ {"id":"decoy","name":"표적 바꿔치기","hint":"유도판을 밟고 반대편으로 피하기","seconds":6,"moves":[
+  {"id":"offset","name":"지연 복제","hint":"발밑의 잔상을 피해 계속 이동","wind":1.07,"damage":17,"cycle":4.2},
+  {"id":"iris","name":"조리개 봉쇄","hint":"가운데로 모였다가 옆으로 탈출","wind":1.14,"damage":20,"cycle":4.15}
+ ]},
+ {"id":"tide","name":"산소 방울","hint":"움직이는 방울 안에서 숨 고르기","seconds":6.5,"moves":[
+  {"id":"undertone","name":"소용돌이","hint":"양쪽 물살을 따라 원을 그리기","wind":1.12,"damage":18,"cycle":3.97},
+  {"id":"sonar","name":"음파 반사","hint":"안전한 틈으로 왕복 파도 통과","wind":1.05,"damage":17,"cycle":4.48}
+ ]},
+ {"id":"chip","name":"회로 잇기","hint":"번호 순서대로 회로 3개 연결","seconds":7,"moves":[
+  {"id":"etch","name":"회로 각인","hint":"꺾인 선로의 바깥쪽으로","wind":1.12,"damage":19,"cycle":3.82},
+  {"id":"rivet","name":"연쇄 압인","hint":"찍힌 지점으로 되돌아가기","wind":1.05,"damage":18,"cycle":4.05}
+ ]},
+ {"id":"heat","name":"소각 중지","hint":"열을 받아 냉각기로 운반하기","seconds":6.6,"moves":[
+  {"id":"trim","name":"문장 절단","hint":"두 칼날을 피해 대각선으로","wind":1.06,"damage":19,"cycle":3.97},
+  {"id":"cinder","name":"되감는 불길","hint":"첫 불길 옆 빈 공간 지키기","wind":1.02,"damage":16,"cycle":4.1}
+ ]},
+ {"id":"ghost","name":"이름 복구","hint":"실선 비석 위에서 멈춰 서기","seconds":6,"moves":[
+  {"id":"lantern","name":"망각의 등불","hint":"점선 불빛 쪽으로 이동","wind":1.23,"damage":18,"cycle":4.18},
+  {"id":"wake","name":"빙벽 각성","hint":"얼음 벽 사이로 지나가 옆으로","wind":1.11,"damage":18,"cycle":3.95}
+ ]},
+ {"id":"orbit","name":"궤도 접속","hint":"위성의 궤적을 앞질러 접촉","seconds":6.3,"moves":[
+  {"id":"binary","name":"쌍성 공전","hint":"회전 광선 사이로 비스듬히","wind":1.04,"damage":18,"cycle":4.24},
+  {"id":"comet","name":"혜성 귀환","hint":"돌진을 피하고 귀환 경로 이탈","wind":1.05,"damage":19,"cycle":3.95}
+ ]},
+ {"id":"mirror","name":"진짜 관객","hint":"점선을 피해 실선 신호 두 번 찾기","seconds":6.2,"moves":[
+  {"id":"mirrorball","name":"거울 무도회","hint":"실선 분신의 반대편으로 이동","wind":1.2,"damage":18,"cycle":4.09},
+  {"id":"sync","name":"엇박자 박수","hint":"첫 박을 피한 뒤 가운데로","wind":1.11,"damage":20,"cycle":4.06}
+ ]},
+ {"id":"crown","name":"왕관 해제","hint":"보석 둘을 찍고 중앙 키 누르기","seconds":7.5,"moves":[
+  {"id":"corona","name":"가시 왕관","hint":"가시가 뻗는 틈으로 빠져나가기","wind":1.19,"damage":21,"cycle":4.35},
+  {"id":"reboot","name":"최후 통첩","hint":"십자를 피하고 열린 부채꼴로","wind":1.23,"damage":22,"cycle":4.63}
+ ]}
+]

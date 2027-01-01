@@ -63,10 +63,10 @@ function mount(hud:HTMLElement,g:Game){
  hud.classList.toggle('weekly-hud',!!g.weekly)
  hud.innerHTML=`<div class="hud-status">
    <div class="hud-face">${face(g.hero)}<b></b></div>
-   <div class="hud-bars"><label><b></b>${lifeBar('체력','health')}</label>
-    <label><b></b><progress aria-label="${g.weekly?'회피 횟수':'경험치'}"></progress></label></div>
+   <div class="hud-bars"><label><b></b>${lifeBar('체력','health')}</label></div>
    <div class="hud-supply"></div>
   </div>
+  <div class="hud-xp"><b></b><progress aria-label="${g.weekly?'회피 횟수':'경험치'}"></progress><small></small></div>
   <em class="hud-shield" hidden></em>
   <div class="hud-relic" hidden></div>
   <div class="hud-clock"><small></small><b></b></div>
@@ -126,11 +126,11 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  write('.hud-bars label:first-child b',Math.ceil(Math.max(0,g.hp))+' / '+Math.ceil(g.max))
  const upcoming=g.reservedWeapon>=0?'예약':g.lv%2&&g.canTrain?'무기':g.bonusChoice?'스킬+1':'스킬'
  const progress=Math.min(100,Math.floor(g.xp*100/g.need))
- write('.hud-bars label:last-child b',g.weekly?'회피 '+g.trace.avoided+'/6':'XP '+progress+'%')
+ write('.hud-xp b',g.weekly?'회피 '+g.trace.avoided+'/6':'XP '+progress+'%')
  if(!g.weekly){
-  const kind=el('.hud-bars label:last-child b'),short=upcoming==='스킬+1'?'스킬+':upcoming
-  if(kind.dataset.next!==short)kind.dataset.next=short
-  const xp=bar('.hud-bars label:last-child progress')
+  const kind=el('.hud-xp b'),short=upcoming==='스킬+1'?'스킬+':upcoming
+  if(kind.dataset.next!==short){kind.dataset.next=short;write('.hud-xp small','다음 · '+short)}
+  const xp=bar('.hud-xp progress')
   const text='경험치 '+g.xp+' / '+g.need+' · 다음 '+(g.reservedWeapon>=0?items[g.reservedWeapon].name+' 강화 예약':upcoming)
   if(xp.title!==text){xp.title=text;xp.setAttribute('aria-valuetext',text)}
  }
@@ -143,7 +143,7 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  ],225)
  status.classList.toggle('critical',g.hp/g.max<=.25)
  meter(health,g.hp,g.max)
- meter(bar('.hud-bars label:last-child progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
+ meter(bar('.hud-xp progress'),g.weekly?g.trace.avoided:g.xp,g.weekly?6:g.need)
  const shield=el('.hud-shield')
  showRelicSignal(el('.hud-relic'),g)
  shield.hidden=!g.circuit.shield
@@ -156,11 +156,12 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
   if(g.relayCount>Number(hud.dataset.cuts))celebrate(el('.hud-power'),'',aqua)
   hud.dataset.cuts=String(g.relayCount)
  }
- const final=g.t>=30*WAVE_SECONDS,boss=g.boss
- write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
+ const final=g.t>=30*WAVE_SECONDS,boss=g.boss,heat=g.duel?.heat(g.t)
+ write('.hud-clock small',g.weekly?.ranked?'검증전':g.weekly?g.weekly.config.name:heat?'과열 +'+heat+'%':final?'최종 보스':'웨이브 '+(1+Math.floor(g.t/WAVE_SECONDS))+'/30')
  const end=g.weekly?g.timeLimit:final?RUN_LIMIT_SECONDS:30*WAVE_SECONDS
- const left=Math.max(0,Math.ceil(end-g.t))
+ const left=Math.max(0,Math.ceil(end-g.t-1e-8))
  const timer=el('.hud-clock')
+ timer.classList.toggle('overheat',!!heat)
  if(timer.dataset.seconds!==String(left)){
   timer.dataset.seconds=String(left)
   timer.classList.toggle('last-seconds',left<=10)
@@ -172,18 +173,23 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
  const bossBar=el('.hud-boss')
  if(boss&&bossBar.hidden){
-  play(bossBar,[{opacity:.25,translate:'12px 0'},{opacity:1,translate:'0 0'}],230)
+  play(bossBar,[{opacity:.25,translate:'-7px 0'},{opacity:1,translate:'0 0'}],230)
   pop(bossBar.querySelector('.hud-guardian'),1.19,95)
  }
  bossBar.hidden=!boss
  if(boss){
-  write('.hud-boss strong',g.foeName(boss.id)+(boss.id===10?' '+Math.ceil(Math.max(0,boss.hp)*100/boss.max)+'%':''))
+  const phase=g.duel&&boss.id===10?g.duel.phase:0
+  if(bossBar.dataset.stage!==String(phase)){
+   bossBar.dataset.stage=String(phase)
+   if(phase>1)pop(bossBar.querySelector('.hud-guardian'),1.22,80)
+  }
+  write('.hud-boss strong',(phase?['','Ⅰ','Ⅱ','Ⅲ'][phase]+' ':'')+g.foeName(boss.id)+(boss.id===10?' '+Math.ceil(Math.max(0,Math.min(1,boss.hp/boss.max))*100)+'%':''))
   bossBar.classList.toggle('exposed',!!g.counterBonus)
   meter(bar('.hud-boss progress'),boss.hp,boss.max)
  }
  fragment(el('.hud-warning'),castLabel(boss?.guardian?.cast,g.t)||traceLabel(g.trace.mark,g.t))
  const zone=el('.hud-zone')
- zone.classList.toggle('boss-hint',!!boss&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
+ zone.classList.toggle('boss-hint',!!boss&&!g.duel?.busy(g.t)&&!g.relay&&!g.power.route&&!g.power.finish&&g.t>=Math.max(g.cutUntil,g.power.noticeUntil))
  fragment(zone,cutMission(g))
  const inventory=el('.hud-items'),key=g.levels.join(',')+'|'+g.reservedWeapon+'|'+Array.from(g.evolutions).join(',')+'|'+g.circuit.evo.size
  if(inventory.dataset.load!==key){

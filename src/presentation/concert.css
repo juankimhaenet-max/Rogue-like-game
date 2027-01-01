@@ -1,0 +1,222 @@
+#rush :is(.debut-hook,.album-dialog,.entry-post,.power-invite) span{
+ width:auto;margin:0;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit
+}
+#rush :is(.album-dialog,.entry-post,.power-invite) :is(b,strong,small,em){color:inherit;font:inherit;letter-spacing:inherit}
+#rush .album-dialog :is(nav,header,footer) button{
+ display:flex;align-items:center;justify-content:center;min-height:42px;background:none;border:none;text-align:center;letter-spacing:-.03em;
+ text-shadow:none;margin:0;color:white;font:700 14px var(--nr-font)
+}
+#rush .album-dialog button:active{filter:brightness(.86)}
+#rush .album-dialog footer{letter-spacing:normal}
+#rush .album-dialog .chap-copy strong,#rush .album-dialog .push-slip strong{font-weight:750}
+#rush .album-dialog .push-slip small{font-weight:600;font-size:13px}
+#rush .album-dialog .opening-print span{font-size:14px}
+#rush .album-dialog .concert-frame :is(span,b){align-self:flex-end}
+#rush .album-dialog .concert-frame>span{font-size:14px;color:var(--nr-gold)}
+#rush .album-dialog .concert-frame{overflow:hidden}
+#rush .city-run .ticket-tab{width:clamp(44px,12cqw,58px);margin:0;top:2%;background:none!important;box-shadow:none!important;border:none!important}
+#rush .entry-post .post-details small{color:#a8c7e5;font-size:12px}
+#rush .entry-post .post-details b{font-size:14px;color:white}
+#rush .welcome-actions :is(.debut-hook,.entry-info){width:100%;text-align:center}
+#rush .welcome-actions .debut-hook span{width:100%;font-size:clamp(12px,3.61cqw,17px);color:#d5e3f7}
+#rush .welcome-actions .debut-hook em{font:inherit;color:#ffda72}
+#rush .welcome-actions .debut-hook b{color:white}
+#rush .welcome-actions .entry-google{background:linear-gradient(#223e60,#1a3050)!important;border:1px solid #466286!important;color:#f6faff!important;box-shadow:0 3px #040b17!important}
+#rush .welcome-actions .entry-guest{background:var(--nr-tap)!important;border:1px solid #ffec97!important;box-shadow:inset 0 2px #fff4c2,0 3px #ac6022!important}
+#rush .welcome-actions :is(.entry-guest,.entry-google) svg{position:relative;left:auto;transform:none;width:22px;margin-right:11px}
+#rush .album-dialog .chap-copy h2,#rush .album-dialog .opening-print h2{font-family:var(--nr-font)!important;font-weight:800!important}
+#rush .album-dialog .chap-copy p{font-weight:500!important}
+#rush .album-dialog .chap-copy p small{font-size:13px;color:var(--nr-aqua)}
+/* 001. The ticket remains a way back into the story, independent of rewards. */
+#rush {
+ --nr-canvas:#080f1e;--nr-paper:#101f36;--nr-layer:#172b46;--nr-edge:#314967;
+ --nr-type:#f3f8ff;--nr-soft:#adc2dd;--nr-aqua:#61ecd0;--nr-gold:#ffd56a;--nr-rose:#ff8495;
+ --nr-tap:linear-gradient(180deg,#ffe797,#ffbc46);
+ --nr-title:700 clamp(19px,5.1cqw,25px)/1.2 'Pretendard',sans-serif;
+ --nr-font:'Pretendard','Malgun Gothic',sans-serif;
+ background:radial-gradient(ellipse at 50% 28%,#15243e,#060b16 72%);
+}
+#rush .welcome{background:linear-gradient(180deg,#100d48,#10104b 51%,#08152b 76%)}
+#rush .welcome .rush-sky{inset:0 0 auto;width:100%;height:76%;mask-image:linear-gradient(black 74%,#000c 84%,transparent 100%)}
+#rush .rush-sky img{object-fit:cover;object-position:50% 48%}
+#rush .welcome .sky-trails{display:none}
+#rush .welcome h1{top:max(env(safe-area-inset-top),1.9cqh);width:58%;left:21%}
+#rush .welcome-actions{width:88%;font-family:var(--nr-font);gap:min(1.6cqh,3cqw);bottom:max(2.7cqh,env(safe-area-inset-bottom))}
+#rush .welcome-actions:before{background:linear-gradient(transparent,#08152b9c 22%,#08152b 46%);inset:-9cqh -10cqw -12cqh}
+#rush .debut-hook{display:grid;gap:.9cqh;padding:0 0 1.3cqh;text-shadow:0 2px 5px #050a1d;color:white}
+#rush .debut-hook b{font:normal clamp(18px,min(5.9cqw,3cqh),30px)/1.24 'Black Han Sans',sans-serif;letter-spacing:-.04em}
+#rush .debut-hook em{color:var(--nr-gold);font-style:normal}
+#rush .debut-hook span,#rush .welcome .entry-info{font:500 clamp(12px,3.4cqw,17px)/1.38 var(--nr-font);color:#c7d6eb}
+#rush .welcome-actions :is(.entry-guest,.entry-google){width:100%;height:clamp(44px,6.15cqh,66px);background:#1b3150;color:white;border:1px solid #435b7e;border-radius:13px;box-shadow:inset 0 2px #ffffff10,0 3px #030a18;font:700 clamp(15px,4.3cqw,20px)/1.2 var(--nr-font);text-shadow:none}
+#rush .welcome-actions .entry-guest{grid-row:2;background:var(--nr-tap);border-color:#ffe797;color:#301d12;box-shadow:inset 0 2px #fff5bd,0 3px #bc691e}
+#rush .welcome-actions .entry-google{grid-row:3}
+#rush .welcome-actions .entry-google svg{background:white;padding:2px;border-radius:100%}
+#rush .welcome .entry-info.entry-error{color:#ffd4cf;font-size:13px}
+#rush .welcome-actions .entry-error:not(.entry-info){order:3}
+#rush .pass-stub{display:block;width:49px;max-width:none;transform:rotate(-8deg);filter:drop-shadow(0 2px 1px #060e22a8)}
+#rush .concert-place{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#rush .concert-place:not(.place-0):before{content:'';position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);aspect-ratio:3/2;min-height:100%;background:url('./district-scenes.webp') var(--pos)/303% 303% no-repeat}
+#rush .concert-place.place-0{background:url('./power-street.webp') center 66%/cover}
+#rush .place-0.lights-on{background-image:url('./lit-street.webp')}
+#rush .concert-place.lights-on:not(.place-0){filter:saturate(1.17) brightness(1.12)}
+#rush .lights-on:not(.place-0):after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 44% 30% at 30% 25%,#ffcd6175,transparent),radial-gradient(circle,#ffea90 2px,#ffc74a6e 4px,transparent 7px) 50% 17% / 25px 150% repeat-x;mix-blend-mode:screen}
+#rush .street-set{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;background:#0b182d}
+#rush .street-set .concert-place{height:102%;width:105%;transform:translateX(var(--travel,0));will-change:transform}
+#rush .city-run .trackway{background:linear-gradient(#182642aa,#0b162e 55%);height:21%;box-shadow:none;border:0}
+#rush .city-run .trackway:after{opacity:.72}
+#rush .ticket-tab{display:grid;place-content:center;justify-items:center;position:absolute;top:5%;right:1.4cqw;z-index:8;min-width:44px;min-height:44px;height:auto;padding:0;border:none;box-shadow:none;background:none;gap:0}
+#rush .ticket-tab .pass-stub{width:clamp(33px,10.2cqw,52px)}
+#rush .ticket-tab small{font:700 clamp(10px,2.65cqw,14px)/1.2 var(--nr-font);color:white;text-shadow:1px 1px #060e24;margin-top:-2px;background:#07142cc4;padding:1px 5px;border-radius:6px}
+#rush .ticket-tab.new-page small{color:#ffe183}
+#rush .ticket-tab.new-page:after{content:"";width:10px;height:10px;border:2px solid white;background:#f54a69;border-radius:50%;position:absolute;top:0;right:0}
+#rush .home .entry-post{position:relative;grid-area:6/1;z-index:3;display:flex;align-items:center;gap:1cqw;padding:1.3cqw;background:#0a152df5;border:1px solid #85dcd4;border-radius:14px;box-shadow:0 5px 18px #05092277;font-family:var(--nr-font)}
+#rush .entry-post button,#rush .album-dialog button{border:0;box-shadow:none;margin:0;min-height:44px;background:none;color:var(--nr-type);text-shadow:none;font:700 clamp(13px,3.6cqw,17px)/1.2 var(--nr-font)}
+#rush .entry-post .post-details{flex:1;display:flex;align-items:center;text-align:left;gap:2cqw;padding:0 1cqw}
+#rush .post-details span{display:grid;gap:3px}
+#rush .post-details small{color:#9dc3eb;font-size:.88em}
+#rush .entry-post .post-go{width:auto;padding:0 4cqw;color:#201926;background:var(--nr-tap);border-radius:10px}
+#rush dialog.album-dialog[open]{--chapter:var(--nr-aqua);position:fixed;inset:max(9px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));margin:auto;z-index:910;width:min(calc(100% - 24px),468px);max-width:calc(100vw - 24px);height:min(93dvh,872px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px);padding:0;border:1px solid #577093;border-radius:21px;display:flex;flex-direction:column;text-align:left;overflow:hidden;background:linear-gradient(156deg,#152a48,#0b162b 40%);color:var(--nr-type);box-shadow:0 0 0 100vmax #030812c4;font:500 15px/1.55 var(--nr-font);letter-spacing:-.025em;word-break:keep-all;container-type:inline-size}
+#rush .album-dialog :is(h2,blockquote,p){margin:0;text-align:left;max-width:none;white-space:normal;letter-spacing:-.028em;text-shadow:none}
+#rush .album-dialog :is(header,footer){position:static;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:6px 12px;background:#12213b;border:0;border-bottom:1px solid #334967}
+#rush .album-dialog header strong{font:700 clamp(15px,4.6cqw,19px) var(--nr-font)}
+#rush .album-dialog header select{margin-left:auto;color:#ffde7c;border-radius:8px;background:#0b1931;border:1px solid #344f72;padding:0 6px;font-weight:700;height:37px;width:auto}
+#rush .album-dialog header button{padding:0 6px;width:auto;color:var(--nr-soft)}
+#rush .album-dialog nav{display:flex;padding:4px 2cqw;gap:.5cqw;overflow-x:auto;flex:none;scrollbar-width:none;background:#0b182d}
+#rush .album-dialog nav button{font:700 clamp(12px,3.76cqw,15px) var(--nr-font);min-height:41px;min-width:26px;flex:1;border-radius:8px;padding:0;color:var(--nr-type)}
+#rush .album-dialog nav button:disabled{opacity:.34}
+#rush .album-dialog nav button[aria-current=step]{background:#205652;color:#81ffdd}
+#rush .album-dialog .story-pages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#355374 transparent;scrollbar-width:thin}
+#rush .album-dialog footer{border:0;border-top:1px solid #334967;background:#0c192f;padding:10px}
+#rush .album-dialog footer button{background:#213856;border-radius:11px;flex:1;min-height:47px}
+#rush .album-dialog footer [data-onward]{flex:1 1 auto;white-space:nowrap}
+#rush .concert-frame{width:100%;aspect-ratio:2;position:relative;display:flex;justify-content:space-between;align-items:flex-end;isolation:isolate;padding:14px}
+#rush .concert-frame .concert-place{z-index:-2}
+#rush .concert-frame:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 45%,#0b162b)}
+#rush .concert-frame>b{font-size:16px;color:#fff}
+#rush .concert-frame>span{color:#ffdf8c;font-weight:700;font-size:13px}
+#rush .chap-copy{display:grid;padding:3px 17px 22px;gap:12px}
+#rush .chap-copy small,#rush .opening-print>b{color:var(--nr-aqua);font:700 clamp(12px,3.38cqw,15px)/1.3 var(--nr-font)}
+#rush .chap-copy h2,#rush .opening-print h2{color:white;font:var(--nr-title);letter-spacing:-.04em}
+#rush .chap-copy p,#rush .opening-print p{font:500 clamp(14px,3.95cqw,17px)/1.58 var(--nr-font);color:#dceafa}
+#rush .chap-copy :is(.cast-note,blockquote,.op-copy){background:#172b49;padding:12px 14px;border-radius:12px;color:#fff}
+#rush .chap-copy blockquote b{color:var(--nr-gold)}
+#rush .chap-copy .next-id{color:#ffe095;border-top:1px solid #304665;padding-top:12px}
+#rush .chap-copy :is(.switch-note,.chap-foe,.souvenir){display:flex;gap:14px;align-items:center}
+#rush .chap-copy :is(.switch-note,.chap-foe,.souvenir)>:first-child{position:static;width:60px;min-width:60px;height:auto;max-height:68px}
+#rush .chap-copy .souvenir{padding:13px 16px;background:linear-gradient(104deg,#ffd780,#fff3c3);color:#2e1e33;border-radius:13px;box-shadow:0 3px #b0793a}
+#rush .souvenir div{border-left:2px dashed #a6603e;padding-left:14px;display:grid}
+#rush .souvenir div small{color:#83422a}
+#rush .souvenir div strong{font-size:clamp(15px,4.86cqw,20px);letter-spacing:-.04em}
+@container(max-width:348px){
+ #rush .chap-copy .souvenir{padding:11px 12px;gap:10px}
+ #rush .chap-copy .souvenir>:first-child{min-width:45px;width:45px}
+ #rush .souvenir div{padding-left:10px}
+ #rush .album-dialog .concert-frame>span{font-size:12px}
+}
+#rush .souvenir span{font-size:13px}
+#rush .opening-print{padding:0 16px 16px;display:grid;gap:13px}
+#rush .debut-art{background:url('./concert.webp') 87% 53%/cover;aspect-ratio:1.72;margin:0 -16px;mask-image:linear-gradient(black 70%,transparent 100%)}
+#rush .opening-print h2{font-size:clamp(23px,6.8cqw,31px)}
+#rush .album-dialog .opening-print h2 em{color:var(--nr-gold);font-style:normal}
+#rush .push-slip{padding:12px 15px;border:1px solid #385577;background:#152946;border-radius:12px;display:grid;gap:3px}
+#rush .push-slip small{color:#a7bdd7}
+#rush .push-slip span{font-size:13px;color:#cbd8e9}
+#rush .push-slip.sold{background:#123637;border-color:#348680}
+#rush .push-slip.sold small{color:#6af5d4}
+#rush .end-print .debut-art{background-image:url('./gig.webp');background-position:50% 50%;aspect-ratio:1.8}
+#rush .playbill{transform:rotate(-2deg);padding:15px 18px;background:#fff0be;color:#3e2134;border-radius:13px;margin:8px;display:grid;gap:7px;font-size:14px}
+#rush .playbill strong{border-bottom:1px dashed #9b5761;padding-bottom:7px}
+#rush .playbill span{display:flex;justify-content:space-between}
+#rush .album-link{width:100%;color:var(--nr-gold)}
+@media(max-height:620px){
+ #rush .welcome .rush-sky{height:70%}
+ #rush .welcome h1{top:1.5%;width:48%;left:26%}
+ #rush .welcome-actions{bottom:max(9px,env(safe-area-inset-bottom));gap:7px}
+ #rush .debut-hook{gap:3px;padding-bottom:3px}
+ #rush .welcome-actions .entry-info{font-size:11px}
+}
+
+/* Show ticket with a torn stub. Same treatment for arrival and the chapter exit. */
+#rush .welcome-actions{gap:clamp(9px,1.46cqh,16px);bottom:max(calc(env(safe-area-inset-bottom) + 11px),3.4cqh)}
+#rush .welcome-actions .debut-hook{padding:0 0 .95cqh}
+#rush .welcome-actions .debut-hook b{font-size:clamp(20px,5.9cqw,28px);letter-spacing:-.05em}
+#rush .welcome-actions .debut-hook b em{color:#ffda68;font-weight:inherit!important}
+#rush .album-dialog .first-line{display:flex;align-items:center;gap:13px}
+#rush .first-line p small{color:var(--nr-aqua);font-size:.86em}
+#rush .album-dialog footer{padding:11px;gap:8px;justify-content:center}
+#rush .album-dialog footer [data-prev]{flex:0 0 29%;min-width:74px;padding-inline:2px;border-radius:13px;border:1px solid #3c5879;background:#192f4b;color:#d6e8ff}
+#rush .album-dialog footer button{height:clamp(47px,6dvh,56px)}
+#rush .album-dialog footer .pass-action,#rush .welcome-actions .pass-action{
+ --perf:clamp(36px,12cqw,62px);position:relative;isolation:isolate;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;min-height:46px;
+ padding:0 var(--perf) 1px 0;gap:2cqw;
+ background:radial-gradient(ellipse farthest-side at 20% 0,#fff6ca8f,transparent),
+ linear-gradient(126deg,transparent 10%,#fff9d44d 10% 15%,transparent 15% 17%,#fff9d426 17% 19%,transparent 19%),
+ linear-gradient(#ffdf75,#ffbd40)!important;border:1px solid #ffde85!important;border-radius:13px;
+ color:#311932!important;font-size:clamp(15px,4.25cqw,20px);font-weight:800!important;letter-spacing:-.04em;
+ text-shadow:0 1px #fff29f;box-shadow:inset 0 1px #fff6c3,inset 0 -4px #e88d2c!important;
+ mask:radial-gradient(circle at calc(100% - var(--perf)) top,transparent 4px,#000 4.6px) top / 100% 51% no-repeat,
+ radial-gradient(circle at calc(100% - var(--perf)) bottom,transparent 4px,#000 4.6px) bottom / 100% 51% no-repeat
+}
+#rush .album-dialog footer [data-prev]+.pass-action{--perf:clamp(32px,10cqw,46px);font-size:clamp(13px,4.05cqw,18px)}
+#rush .album-dialog footer .pass-action:before,#rush .welcome-actions .pass-action:before{
+ content:'';position:absolute;right:0;top:14%;height:72%;width:var(--perf);border-left:1.5px dashed #7b43237a;background:none
+}
+#rush .album-dialog footer .pass-action:after,#rush .welcome-actions .pass-action:after{
+ content:'';position:absolute;right:calc(var(--perf)/2 - 10px);top:calc(50% - 10px);width:19px;height:18px;background:#482331;
+ clip-path:polygon(0 40%,62% 40%,36% 13%,51% 0,100% 50%,51% 100%,36% 87%,62% 60%,0 60%)
+}
+#rush .welcome-actions .pass-action{--perf:clamp(50px,14cqw,72px);height:clamp(49px,6.8cqh,65px);font-size:clamp(16px,4.6cqw,23px)}
+#rush .welcome-actions .pass-action svg{left:auto;margin:0;width:clamp(23px,6.25cqw,32px);transform:rotate(-9deg)}
+#rush .welcome-actions .entry-google{height:clamp(44px,5.85cqh,59px);font-size:clamp(14px,4cqw,19px);background:linear-gradient(125deg,#1a3355,#152b48)!important;color:#ebf2ff!important}
+#rush .welcome-actions .entry-info{font-size:clamp(11px,3.14cqw,14px);color:#a6b7cd}
+@media(max-height:590px){
+ #rush .welcome-actions{bottom:max(env(safe-area-inset-bottom),8px);gap:6px}
+ #rush .welcome-actions .debut-hook{padding:0}
+ #rush .welcome-actions .entry-info{min-height:0;line-height:1.28}
+ #rush .welcome-actions .pass-action{height:46px}
+ #rush .welcome-actions .debut-hook b{font-size:18px}
+}
+
+/* A short guest notification leaves the map, shortcuts and every dock action live. */
+#rush .home .entry-post{margin:0 1.75cqw 4px;padding:0 1.6cqw;border-radius:13px}
+#rush .home .entry-post .post-details{padding:0}
+#rush .home .entry-post .post-details .pass-stub{width:11cqw}
+#rush .home .entry-post .post-go{background:#264762;color:var(--nr-aqua);font-size:13px}
+#rush .home .entry-post .post-go{min-height:40px}
+#rush .entry-post span{gap:1px}
+#rush .home .power-invite:has(+.entry-post){visibility:hidden}
+@media(max-height:670px){
+ #rush .home .entry-post{margin-bottom:1px}
+ #rush .home .entry-post .post-details .pass-stub{display:none}
+ #rush .home .entry-post :is(.post-details,.post-go){min-height:40px}
+ #rush .home .entry-post .post-details small{font-size:10px}
+ #rush .home .entry-post .post-details b{font-size:12px}
+}
+#rush section.album-shelf>article .story-shelf{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;text-align:left;padding:0 0 1cqw;scrollbar-width:none}
+#rush .story-shelf .album-print{
+ position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;
+ width:100%;height:auto;aspect-ratio:2.7;margin:1.75cqw 0;border:1px solid #385878;
+ border-radius:14px;overflow:hidden;padding:3cqw;text-align:left;background:#102139;color:#fff
+}
+#rush .story-shelf .album-print:first-child{aspect-ratio:1.91;margin-top:0}
+#rush .album-print .concert-place{z-index:-2}
+#rush .story-shelf .album-print:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 14%,#03112125 37%,#081728f0 83%)}
+#rush .album-print .pass-stub{position:absolute;width:21cqw;right:4.5%;top:9%;transform:rotate(9deg)}
+#rush .album-print .album-status{position:absolute;left:3%;top:7%;color:#88ffdf;background:#082337e8;border-radius:7px;padding:.52em .88em;font-size:clamp(11px,3cqw,15px)}
+#rush .story-shelf .album-print:disabled{opacity:1;filter:none}
+#rush .album-print:disabled .concert-place{filter:grayscale(.58) brightness(.68)}
+#rush .album-print:disabled .album-status{color:#a8bed4}
+#rush .album-label{display:grid;width:100%;gap:1cqw;color:#e5edfc;text-shadow:0 1px 3px #020914}
+#rush .album-label b{font-size:clamp(17px,5.3cqw,25px);color:white}
+#rush .album-label small{font-size:clamp(11px,3.1cqw,15px);color:var(--chapter);letter-spacing:0}
+#rush .album-label>div{display:flex;align-items:center;gap:2cqw;font-size:clamp(11px,3.15cqw,15px)}
+#rush .album-label progress{position:static;height:1.25cqw;flex:1;accent-color:var(--nr-aqua)}
+#rush .story-shelf .album-note{width:100%;margin:1.6cqw 0;display:flex;text-align:left;align-items:center;padding:2.4cqw 3cqw;gap:2.5cqw;background:#162a43;box-shadow:none;border:1px solid #334e69;border-radius:12px;color:#bad3e7;font-size:17px}
+#rush .story-shelf .album-note svg{max-width:12cqw;width:12cqw;flex:none}
+#rush .story-shelf .album-note div{display:grid;flex:1;gap:1cqw;white-space:normal;word-break:keep-all;font-size:clamp(14px,3.96cqw,19px)}
+#rush .story-shelf .album-note b{color:white}
+#rush .story-shelf .album-note small{color:var(--nr-soft);letter-spacing:-.025em;font-size:.88em;line-height:1.38}
+#rush .story-shelf h3{color:white;margin:3.8cqw 0 1.9cqw;font-size:clamp(14px,4.25cqw,19px);display:flex;align-items:center;gap:2cqw}
+#rush .story-shelf h3:before{content:"";width:4px;height:1em;border-radius:1px;transform:skew(-10deg);background:#50ddb7}
+#rush .story-shelf button:enabled:active{filter:brightness(1.22)}

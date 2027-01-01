@@ -1,14 +1,14 @@
 [
  {"id":0,"name":"창세의 푸른 지평","alias":"Windaw XP","short":"창세의 푸른 지평","desc":"부팅음 한 번에 세상이 열렸다. 언덕에 오른 자는 모두 배경화면이 되었다.","color":"#65efae","grade":"S","stat":"hp","label":"최대 체력","start":2,"step":2,"sign":"+","unit":""},
  {"id":1,"name":"만계를 잇는 성좌침","alias":"인턴넷 탐험가","short":"만계의 성좌침","desc":"모든 세계로 통하는 항로를 찾았다. 페이지를 표시할 수 없습니다.","color":"#55caff","grade":"S","stat":"attack","label":"공격력","start":1,"step":1,"sign":"+","unit":"%"},
- {"id":2,"name":"최초의 연산을 품은 심장","alias":"내 콤퓨타","short":"태초의 연산핵","desc":"인류 최초의 연산을 기억한다. 본체를 한 대 쳐야 깨어난다.","color":"#7deafa","grade":"SSR","stat":"relicCore","label":"위기 보호막","start":12,"step":2,"sign":"","unit":"%"},
- {"id":3,"name":"영겁의 망각을 담은 성배","alias":"휴식통","short":"망각의 성배","desc":"모든 기억이 잠드는 심연. 비우기 전까지는 되살릴 수 있다.","color":"#50ebcb","grade":"SR","stat":"relicRecycle","label":"처치 회복","start":1.5,"step":0.5,"sign":"","unit":"%"},
- {"id":4,"name":"천지에 색을 내린 칠휘의 원반","alias":"그림팡","short":"칠휘의 원반","desc":"세계의 일곱 빛을 다스린다. 채우기를 잘못 누르면 온 세상이 한 색이 된다.","color":"#ffc465","grade":"SSR","stat":"relicPrism","label":"물감 폭발","start":45,"step":8,"sign":"","unit":"%"},
- {"id":5,"name":"운명을 고쳐 쓰는 청람의 깃펜","alias":"한글자 97","short":"청람의 깃펜","desc":"천명을 고칠 수 있는 신필. 폰트가 없으면 운명이 깨진다.","color":"#70adff","grade":"SR","stat":"relicPen","label":"치명 피해","start":10,"step":5,"sign":"+","unit":"%p"},
+ {"id":2,"name":"최초의 연산을 품은 심장","alias":"내 콤퓨타","short":"태초의 연산핵","desc":"인류 최초의 연산을 기억한다. 본체를 한 대 쳐야 깨어난다.","color":"#7deafa","grade":"SSR","stat":"relicCore","label":"위기 보호막","start":20,"step":2.5,"sign":"","unit":"%"},
+ {"id":3,"name":"영겁의 망각을 담은 성배","alias":"휴식통","short":"망각의 성배","desc":"모든 기억이 잠드는 심연. 비우기 전까지는 되살릴 수 있다.","color":"#50ebcb","grade":"SR","stat":"relicRecycle","label":"처치 회복","start":2,"step":0.5,"sign":"","unit":"%"},
+ {"id":4,"name":"천지에 색을 내린 칠휘의 원반","alias":"그림팡","short":"칠휘의 원반","desc":"세계의 일곱 빛을 다스린다. 채우기를 잘못 누르면 온 세상이 한 색이 된다.","color":"#ffc465","grade":"SSR","stat":"relicPrism","label":"물감 폭발","start":85,"step":13,"sign":"","unit":"%"},
+ {"id":5,"name":"운명을 고쳐 쓰는 청람의 깃펜","alias":"한글자 97","short":"청람의 깃펜","desc":"천명을 고칠 수 있는 신필. 폰트가 없으면 운명이 깨진다.","color":"#70adff","grade":"SR","stat":"relicPen","label":"치명 피해","start":15,"step":5,"sign":"+","unit":"%p"},
  {"id":6,"name":"초승달을 봉인한 황금 경전","alias":"달집","short":"봉월의 경전","desc":"달 하나를 접어 넣었다. 암호는 전대 계승자의 생일이라는데.","color":"#ffca44","grade":"S","stat":"gold","label":"골드 획득","start":1.5,"step":1.5,"sign":"+","unit":"%"},
- {"id":7,"name":"만독을 삼킨 붉은 성흔","alias":"별약","short":"적성의 성흔","desc":"천 가지 독을 봉했다. 정밀 검사까지 99시간 남았다.","color":"#ff7188","grade":"SR","stat":"relicScan","label":"피해 차단","start":20,"step":5,"sign":"","unit":"%"},
- {"id":8,"name":"차원을 넘어 속삭이는 쌍옥","alias":"네온온","short":"공명의 쌍옥","desc":"두 영혼의 교신을 잇는다. 한쪽은 늘 자리 비움이다.","color":"#74eb83","grade":"SSR","stat":"relicEcho","label":"추가 타격","start":40,"step":5,"sign":"","unit":"%"},
- {"id":9,"name":"천년의 추억이 잠든 공중성","alias":"따이홈피","short":"추억의 공중성","desc":"만인의 기억으로 지은 성. 입장료는 도토리 세 알이다.","color":"#f691ea","grade":"L","stat":"relicRestore","label":"부활 체력","start":18,"step":3,"sign":"","unit":"%"},
- {"id":10,"name":"시간을 멈추는 황혼의 호안석","alias":"냥플레이어","short":"황혼의 호안석","desc":"세계의 시간을 멈춘다. 다시 흐르게 하려면 코덱이 필요하다.","color":"#ffa04d","grade":"L","stat":"relicPlayback","label":"공격 대기","start":18,"step":3,"sign":"−","unit":"%"},
- {"id":11,"name":"종말의 서곡을 울리는 뇌제의 성물","alias":"윈앵콜","short":"뇌제의 성물","desc":"마왕 AI의 최후를 예언한 곡이 담겼다. 재생 목록은 무한 반복이다.","color":"#a5dbff","grade":"L","stat":"relicEncore","label":"보스 처형","start":3,"step":1,"sign":"","unit":"%"}
+ {"id":7,"name":"만독을 삼킨 붉은 성흔","alias":"별약","short":"적성의 성흔","desc":"천 가지 독을 봉했다. 정밀 검사까지 99시간 남았다.","color":"#ff7188","grade":"SR","stat":"relicScan","label":"피해 차단","start":25,"step":5,"sign":"","unit":"%"},
+ {"id":8,"name":"차원을 넘어 속삭이는 쌍옥","alias":"네온온","short":"공명의 쌍옥","desc":"두 영혼의 교신을 잇는다. 한쪽은 늘 자리 비움이다.","color":"#74eb83","grade":"SSR","stat":"relicEcho","label":"추가 타격","start":54,"step":6,"sign":"","unit":"%"},
+ {"id":9,"name":"천년의 추억이 잠든 공중성","alias":"따이홈피","short":"추억의 공중성","desc":"만인의 기억으로 지은 성. 입장료는 도토리 세 알이다.","color":"#f691ea","grade":"L","stat":"relicRestore","label":"부활 체력","start":44,"step":4,"sign":"","unit":"%"},
+ {"id":10,"name":"시간을 멈추는 황혼의 호안석","alias":"냥플레이어","short":"황혼의 호안석","desc":"세계의 시간을 멈춘다. 다시 흐르게 하려면 코덱이 필요하다.","color":"#ffa04d","grade":"L","stat":"relicPlayback","label":"공격 대기","start":30,"step":3,"sign":"−","unit":"%"},
+ {"id":11,"name":"종말의 서곡을 울리는 뇌제의 성물","alias":"윈앵콜","short":"뇌제의 성물","desc":"마왕 AI의 최후를 예언한 곡이 담겼다. 재생 목록은 무한 반복이다.","color":"#a5dbff","grade":"L","stat":"relicEncore","label":"보스 처형","start":7,"step":0.8,"sign":"","unit":"%"}
 ]

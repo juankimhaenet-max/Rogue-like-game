@@ -73,7 +73,7 @@ try{
  await loc('.salvage-row').first().locator('[data-pick]').tap()
  await check('targeted dismantle');await shot('targeted')
  await take();await check('targeted review')
- assert.match(await loc('.salvage-receipt').innerText(),/손도구\s*\+2/)
+ assert.match(await loc('.salvage-receipt').innerText(),/무기\s*\+2/)
  await take();await step(90)
  const split=await saved()
  assert.deepEqual([split.gold,split.alloy,split.smith.scrolls[0],split.armory.parts],[265,70,5,1])

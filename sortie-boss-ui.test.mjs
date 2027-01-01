@@ -82,7 +82,7 @@ try{
    continue
   }
   await p.locator('[data-improve]').tap();await step(180)
-  assert.match(await p.locator('.slot-head strong').innerText(),/손도구 \+0 → \+1/)
+  assert.match(await p.locator('.slot-head strong').innerText(),/무기 \+0 → \+1/)
   assert.equal(await p.locator('.tune-stage').getAttribute('aria-label'),'폭주엔터 +0')
   assert.deepEqual(await p.locator('.slot-cost b').allInnerTexts(),['10','2','1'])
   await shot('item')
@@ -93,7 +93,7 @@ try{
   await p.locator('.back-report').tap();await step(200)
   assert.match(await card.innerText(),/\+14%/)
   assert.match(await card.innerText(),/재도전 시 장비 보너스 \+15%/)
-  assert.match(await p.locator('[data-improve]').innerText(),/손도구 \+1 → \+2/)
+  assert.match(await p.locator('[data-improve]').innerText(),/무기 \+1 → \+2/)
   assert.deepEqual(await state(),{...start,gold:start.gold-10,alloy:start.alloy-2,lv:1})
   await tap('다시 전투');await step(140)
   await tap('일시 정지');await step(130)

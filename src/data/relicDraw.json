@@ -3,10 +3,10 @@
  "batch":10,
  "refund":100,
  "grades":[
-  {"code":"S","chance":50,"color":"#69ebc1"},
-  {"code":"SR","chance":30,"color":"#6ac5ff","maxPower":100},
-  {"code":"SSR","chance":15,"color":"#d7a1ff","maxPower":150},
-  {"code":"L","chance":5,"color":"#ffce56","maxPower":200}
+  {"code":"S","chance":50,"color":"#69ebc1","force":0.5,"step":0.2,"firstPower":0,"maxPower":0},
+  {"code":"SR","chance":30,"color":"#6ac5ff","force":2,"step":0.5,"firstPower":32,"maxPower":120},
+  {"code":"SSR","chance":15,"color":"#d7a1ff","force":6,"step":1.5,"firstPower":96,"maxPower":360},
+  {"code":"L","chance":5,"color":"#ffce56","force":18,"step":4,"firstPower":288,"maxPower":1080}
  ],
  "offers":[
   {"id":"ticket-red-10","name":"유물 티켓 10장","tickets":10,"diamonds":2000,"legacyDiamonds":27,"won":0},

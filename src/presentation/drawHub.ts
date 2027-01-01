@@ -10,6 +10,7 @@ import {gearArt} from '../gearArt'
 import {portrait} from '../render'
 import {moveArt} from './autoArt'
 import {destination,drawHint,inspectPrize,price,rateStrip,redIcon,report,showcase,showPoolHistory,showPoolOdds,status} from './drawCatalog'
+import {connectHighlight} from './highlight'
 import './drawHub.css'
 
 export type DrawVisit={tab:DrawTab;receipt?:DrawReceipt}
@@ -59,6 +60,7 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
   syncWallet(panel,s)
   panel.querySelector('.menu-caption')!.textContent=status(s,k)
   body.innerHTML=report(s,k,r)
+  connectHighlight(body,'[data-award]')
   body.scrollTop=0
   const joined=r.items.find(p=>p.level===1&&!p.refund)
   click('collection',()=>actions.collection(k,k==='crew'?joined?.id:undefined))
@@ -78,12 +80,15 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
   panel.querySelector('.menu-caption')!.textContent=status(s,k)
   const complete=!canProgress(s,k)
   const button=(n:number)=>`<button class="roll-button" data-draw="${n}" aria-label="${title} ${n}회, 레드다이아 ${n*cost}개" ${complete||s.core<n*cost?'disabled':''}>
-    <b>${n}회 뽑기</b><span>${redIcon} ${price(n*cost)}</span></button>`
+    <b>${n}회</b><span>${redIcon} ${price(n*cost)}</span></button>`
   const note=complete?'모두 최고 단계에 도달했어요.':s.core<cost?'1회에 레드다이아 '+price(cost-s.core)+'개 부족':drawHint(s,k)
   body.innerHTML=`<div class="draw-tools">
     <button data-collection>${destination[k]}</button><button data-odds>확률 정보</button><button data-log>뽑기 내역</button>
    </div>
-   <div class="pool-show">${showcase(s,k)}</div>
+   <div class="pool-show">
+    <div class="pool-head"><small>${k==='crew'?'동료 영입':k==='skill'?'로비 자동 스킬':'하이그레이드'}</small>
+     <b>${k==='crew'?'함께 무대에 설 사람들':k==='skill'?'혼자서도 계속 싸우도록':'가방을 빛낼 SR 이상 장비'}</b></div>
+    ${showcase(s,k)}</div>
    <div class="pool-odds-line">${rateStrip(k)}</div>
    <div class="draw-bottom">
     <div class="ticket-balance"><span>${redIcon} 레드다이아 <b>${price(s.core)}</b></span>

@@ -21,7 +21,7 @@ const stage=(d,n)=>m.sector(profile(d,n).run)
 // Preserve the original tutorial, fifth chapter and final gate. Chapter bosses
 // should keep growing more dangerous even as the rebirth curve takes effect.
 assert.equal(stage(0,1).required,425)
-assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[2382,12624,113739])
+assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[2382,13633,141036])
 assert.equal(stage(0,150).bossDamage,1)
 assert.equal(stage(0,300).bossDamage,1)
 assert.equal(stage(0,240).bossDamage,.65)
@@ -65,7 +65,7 @@ assert.equal(c.equipmentPower,0)
 assert(m.fuseOne(s,[base,material]))
 for(let i=0;i<4;i++)m.refreshEquipment(s)
 assert.equal(m.encounter(s),f)
-close(hit(),first*1.06)
+close(hit(),first*1.06*1.05/1.045)
 close(f.g.hp/f.g.max,.55)
 close(e.hp/e.max,.6)
 for(let j=1;j<8;j++)s.load[j]=m.give(s,m.regular[j][j],6+j%3).uid

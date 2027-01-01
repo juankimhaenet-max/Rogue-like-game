@@ -1,6 +1,6 @@
 import relics from '../data/relics.json'
 import type {Profile} from '../meta'
-import {byGrade,effectText,maxTier,progressOf,thresholds,valueText,statGain,relicBand,drawChance,refund} from '../domain/relics'
+import {byGrade,effectText,relicForce,maxTier,progressOf,thresholds,valueText,statGain,relicBand,drawChance,refund} from '../domain/relics'
 import rules from '../data/relicSkills.json'
 import {openDetail} from './dock'
 
@@ -64,16 +64,17 @@ export function inspectRelic(s:Profile,id:number){
  const {level,maxed,need,filled}=progressOf(copies)
  const current=level?effectText(id,level):'미보유'
  const table=thresholds.map((n,i)=>`<div class="tier-row" data-tier="${i+1}" data-state="${level===i+1?'here':level>i?'done':level===i?'next':'later'}">
-  <b>${i+1}단계</b>${stars(i+1)}<span>누적 ${n}개</span><strong>${valueText(id,i+1)}</strong></div>`).join('')
+  <b>${i+1}단계</b>${stars(i+1)}<span>누적 ${n}개</span><strong>${valueText(id,i+1)}</strong><strong>+${relicForce(id,i+1)}%</strong></div>`).join('')
  detailSheet('유물 정보',`<div class="specimen" data-rarity="${item.grade}" style="${gradeStyle(id)}">
    <div class="relic-podium">${gradeBadge(id)}${exhibit(id)}</div><small>${item.alias}</small>
    <h3>${item.name}</h3>${stars(level)}
    <div class="specimen-bonus">${level?current:'첫 획득 시 '+effectText(id,1)}</div>
+   <div class="relic-force">최종 피해 +${relicForce(id,level||1)}%${!maxed&&level?' → +'+relicForce(id,level+1)+'%':''}</div>
    <p class="relic-rule">${traitText(id,level)}</p></div>
    <div class="tier-data"><div class="tier-head"><b>${level?level+'단계':'미보유'}</b><small>누적 ${copies}개</small></div>
    <progress max="${maxed?1:need}" value="${maxed?1:filled}" aria-label="다음 단계 진행도"></progress>
    <div class="tier-caption">${stepText(copies)}${!maxed?' · '+filled+'/'+need:''}</div>
-   <h4>${item.label} <span>로비 · 전투 자동 적용</span></h4>${table}
+   <h4>로비 · 전투 자동 적용 <span>${item.label}　/　최종 피해</span></h4>${table}
    <p>개별 등장 확률 ${drawChance(id).toFixed(2)}% · 6단계부터 빨간 별로 바뀌어요.<br>${maxTier}단계 완성 후 중복은 레드다이아 ${refund}개로 돌려드려요.</p><p class="relic-lore">${item.desc}</p></div>`,'relic-spec')
 }
 export function collectionStatus(s:Profile){

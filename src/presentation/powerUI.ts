@@ -1,4 +1,7 @@
 import {guideMission} from './firstCut'
+import {breakChapters} from '../domain/bossDuel'
+import {duel as duelRules} from '../data/sortieBoss.json'
+import {guardianMoves,movesAt} from '../domain/bossSkills'
 import type {Game} from '../game'
 import {sector,endStage,difficulties,type Run} from '../domain/campaign'
 import {traceRules} from '../domain/serverTrace'
@@ -23,11 +26,24 @@ export function cutMeter(g:Game){
 const powerIcon='<svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round"><circle cx="24" cy="24" r="22" fill="#171537" stroke="#fec656" stroke-width="2"/><path d="M16 13A14 14 0 1 0 32 13 M24 9V23" stroke="#ffdd55" stroke-width="5"/></svg>'
 const routeIcon='<svg aria-hidden="true" viewBox="0 0 52 48"><g stroke="#1a1138" stroke-width="2.6" stroke-linejoin="round"><path fill="#ff8554" d="M4 34L4 5L11 6L36 30L27 39Z"/><path fill="white" d="M6 8L31 33L12 24Z" stroke="none"/><path fill="#ffd361" d="M17 35L34 18L39 23L33 29L43 39L37 45L27 35L22 40Z"/><path fill="#43c3ff" d="M36 5L51 11L49 26L36 37L23 26L21 11Z"/><path fill="#d2ffff" d="M36 9V32L26 24L25 14Z" stroke="none"/></g></svg>'
 function routeMission(g:Game){
- const power=g.power,r=power.route
+ const power=g.power,r=power.route,duel=g.duel
  const panel=(title:string,tag:string,tip:string,state:string,progress=1)=>
-  '<div class="grid-guide route-guide '+state+'">'+(state==='terminate'?powerIcon:routeIcon)+
+  '<div class="grid-guide route-guide '+state+'">'+(state==='terminate'?powerIcon:state.startsWith('node')||state==='broken'?stationArt(g.mission.chapter):routeIcon)+
   '<div><strong>'+title+'</strong><b>'+tag+'</b><span>'+tip+'</span></div><i style="width:'+Math.round(progress*100)+'%"></i></div>'
  if(power.finish)return panel('서버 셧다운','지금!','금색 전원 스위치를 밟으면 승리!','terminate')
+ if(duel){
+  const task=duel.task
+  if(task){
+   const left=Math.max(0,task.leftAt-g.t)
+   const progress=task.holdTime&&task.hold?Math.round(task.hold/task.holdTime*100)+'%':task.path.length>1?(task.step+1)+'/'+task.path.length:''
+   return panel((duel.lastBreak?'마지막 약점':task.rule.name)+(progress?'　'+progress:''), (Math.ceil(left*10)/10).toFixed(1)+'초',task.hint,'node'+(left<=1.5?' urgent':''),left/task.rule.seconds)
+  }
+  if(duel.bonus(g.t)){
+   const left=duel.exposedUntil-g.t
+   return panel('약점 노출　+'+g.counterBonus+'%',(Math.ceil(left*10)/10).toFixed(1)+'초',
+    '보스 HP −'+duel.fracture+'% · 내 체력 +'+duel.recovery+'%', 'broken',left/(duelRules.expose+(g.relayCount>=2?duelRules.extra:0)))
+  }
+ }
  if(r){
   const left=Math.ceil(r.until-g.t)
   const tip=r.returning?r.hint:'<mark>칼날 · 보스 +'+routing.attack+'%</mark>　<mark>방패 · 보호막 '+routing.shield+'%</mark>'
@@ -54,12 +70,19 @@ export function cutMission(g:Game){
    const hint=alert?'지금 방향을 바꿔요!':g.boss?g.objective:!Number.isFinite(event)?'마지막까지 생존하세요':(relay&&event===g.nextRelay?'전원 가동':'예측탄')+' '+Math.max(0,Math.ceil(event-g.t))+'초 전'
    return (g.weekly.ranked?'': '주간 서버 · ')+g.weekly.label+'<div>'+hint+'</div>'
   }
-  const route=(g.t>=3?guideMission(g):'')||routeMission(g)
+  const route=(g.duel?'':g.t>=3?guideMission(g):'')||routeMission(g)
   if(route)return route
   const boss=g.boss,opening=g.finalRules?.opening
+  if(g.duel&&boss&&!boss.guardian?.cast){
+   const duel=g.duel
+   if(g.t<duel.missedUntil)return '연결 시간 초과<div>'+(duel.lastBreak?'남은 체력을 직접 깎으세요!':'다음 표식에서 재도전')+'</div>'
+   if(duel.next-g.t<=4&&duel.ready(g.t,boss.hp/boss.max))return '약점 공략 준비<div>'+breakChapters[duel.chapter].hint+'</div>'
+   if(duel.heat(g.t)&&g.t>=g.openingUntil)return '서버 과열 · 피해 +'+duel.heat(g.t)+'%<div>'+g.objective+'</div>'
+   if(g.t-duel.started<12)return '보스전 4분 · '+movesAt(duel.chapter,duel.difficulty).length+'개 패턴<div>청록색 표식으로 약점 공략</div>'
+  }
   if(boss?.id===10&&opening&&g.relayCount>=opening.cuts&&g.t>=300+opening.after-10){
    const left=Math.ceil(300+opening.after-g.t)
-   const hint=g.counterBonus?'반격 +'+g.counterBonus+'% · '+Math.ceil(g.openingUntil-g.t)+'초':
+   const hint=g.t<g.openingUntil?'반격 +'+g.counterBonus+'% · '+Math.ceil(g.openingUntil-g.t)+'초':
     left>0?'반격 해금 '+left+'초 전':'패턴 회피 시 반격 +'+opening.bonus+'%'
    return hint+'<div>'+g.objective+'</div>'
   }
@@ -124,9 +147,13 @@ export function cutSummary(g:Game,paused=false){
 export function powerDetails(r:Run){
  const stage=sector(r)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
- return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 2분 · 30초부터 장비</p>'+objectiveCard(r)+
+ return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>5분 생존 · 최종 보스 최대 4분 · 30초부터 장비</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
   cards[stage.chapter]+
+  '<p><b>최종 보스 · '+movesAt(stage.chapter,r.difficulty).length+'개 패턴</b>'+
+  (r.difficulty?' · 추가 공격 「'+guardianMoves[stage.chapter][3+r.difficulty].name+'」':'')+
+  '<br>'+breakChapters[stage.chapter].name+' · '+breakChapters[stage.chapter].hint+
+  '<br>성공 시 보스 체력 −'+duelRules.fracture+'%, 내 체력 +'+duelRules.heal+'%<br>약점 노출 '+duelRules.expose+'초 동안 공격 +'+duelRules.bonus+'% · 전원을 2개 이상 끄면 '+duelRules.extra+'초 연장<br>보스전 2분 경과 시 서버 과열 · 피해 +'+duelRules.heat+'%<br>약점을 '+duelRules.lastBreakAfter+'번 공략하면 과열 후 보스 체력 '+duelRules.fracture*2+'% 이하에서 마지막 기회가 한 번 더 열려요.</p>'+
   (traceRules.interval[r.difficulty]?'<p>AI 예측탄 · 이동 경로에 붉은 원이 표시돼요.<br>'+traceRules.wind+'초 안에 피하면 원 안의 일반 적이 '+traceRules.stun+'초 동안 기절해요.<br>체력 피해를 받으면 '+traceRules.disrupt[r.difficulty]+'초간 회복과 주기적 보호막 −'+traceRules.reduction+'%. 전원을 차단하면 해제돼요.</p>':'')+
   '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+
   '<div class="route-summary">'+routeIcon+'<div><b>보너스 · 전력 회로</b><span>차단 후 '+routing.seconds+'초 안에 한쪽을 밟으세요.</span></div></div>'+

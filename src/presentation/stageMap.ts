@@ -3,6 +3,8 @@ import type {Profile} from '../meta'
 import {chapterGift,crewGates} from '../domain/crewAccess'
 import {portrait} from '../render'
 import {sprite} from './monsters'
+import {concertScene,stub} from './concertBook'
+import {chapters} from '../domain/concert'
 
 
 // Route and station buttons have one source of coordinates. The chapter art
@@ -36,7 +38,8 @@ export function stageMap(dialog:HTMLDialogElement,s:Profile,go:(d:number,n:numbe
   const gate=crewGates[pilot]
   const title=gate&&(s.run.best>=gate.required?'✓ '+gate.name+' 합류 완료':(chapter+1)+'-'+rules.length+' '+gate.name+' '+chapterGift(s,pilot).replace('레드다이아','레드'))
   const badge=gate?'<div class="map-recruit"><img alt="" src="'+portrait(pilot)+'">'+title+'</div>':''
-  view.innerHTML=`<div class="map-summary landscape" data-area="${chapter}"><span>${difficulties[d].name}　${cleared} / ${endStage}${gate?'':' 구역 해방'}</span>${badge}</div>
+  view.innerHTML=`<div class="map-summary landscape" data-area="${chapter}">${concertScene(chapter,count===rules.length)}
+    <div class="map-marquee"><small>${difficulties[d].name}　${cleared} / ${endStage} 구역 해방</small><strong>${chapters[chapter].title}</strong></div>${badge||stub}</div>
    <div class="difficulty-list">${difficulties.map((item,i)=>'<button data-d="'+i+'" aria-pressed="'+(i===d)+'" '+(canEnter(run,i,1)?'':'disabled')+'>'+item.name+'</button>').join('')}</div>
    <div class="map-title"><button aria-label="이전 챕터">‹</button><select aria-label="챕터 선택">${rules.chapters.map(([title],i)=>'<option value="'+i+'" '+(i===chapter?'selected':'')+'>'+(i+1)+'장 · '+title+'</option>').join('')}</select><button aria-label="다음 챕터">›</button></div>
    <div class="map-key">${count}/30 해방 · 첫 돌파 보상 ×${d+1} · 구역을 눌러 이동</div>

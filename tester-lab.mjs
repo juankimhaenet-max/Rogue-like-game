@@ -58,7 +58,7 @@ for(const treatment of ['noGear','auto','upgrade','upgrade+train']){
 }
 
 // Isolate the reward clock from the final kill payout and random extra items.
-for(const [t,won] of [[301,true],[419,true],[420,false]]){
+for(const [t,won] of [[301,true],[539,true],[540,false]]){
  const s=m.initial(),g=new m.Game(s.up,()=>{},0,0,s)
  Object.assign(g,{sortieId:'1-sample',t,won,elite:5,bossKills:5,kills:2300})
  seed=455

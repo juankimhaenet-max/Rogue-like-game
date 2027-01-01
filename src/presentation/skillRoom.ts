@@ -25,7 +25,8 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
-  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article>'
+  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article><button class="to-draw-skill footer-jump">자동 스킬 뽑기　›</button>'
+ panel.querySelector<HTMLButtonElement>('.to-draw-skill')!.onclick=drawSkill
  panel.querySelector('nav button:last-child')!.addEventListener('click',()=>open(4))
  const feedback=panel.querySelector<HTMLElement>('.move-feedback')!
  const root=panel.querySelector<HTMLElement>('.move-book')!
@@ -61,7 +62,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
    ${crew.lv<20&&!canLevel(s,h)?'<button class="move-funds" aria-haspopup="dialog">재화 얻기 ›<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span></button>':''}
    <button class="move-level primary" ${canLevel(s,h)?'':'disabled'}>${crew.lv>=20?'최고 레벨':'대원 성장<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span>'}</button>
   </div>
-  <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><button class="to-draw-skill">스킬 뽑기 ›</button></div>
+  <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><small class="auto-only">로비에서 자동 발동</small></div>
   <div class="move-grid">${kit.map((spec,i)=>{
    const on=autoOpen(s,h,i,milestones[i])
    const missing=[crew.lv<milestones[i]?'Lv.'+milestones[i]:'',!reached(s,gates.auto[i])?stageName(gates.auto[i])+' 돌파':''].filter(Boolean).join(' · ')
@@ -94,7 +95,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
   root.querySelectorAll<HTMLButtonElement>('.move-cell').forEach((b,i)=>b.onclick=()=>{selected=i;feedback.replaceChildren();draw(true)})
   const click=(c:string,fn:()=>void)=>root.querySelector(c)?.addEventListener('click',fn)
   click('.move-profile',crewPopup)
-  click('.to-draw-skill',drawSkill)
+
   click('.move-funds',()=>ask(pilotGoal(s,hero.name)))
   click('.to-gear',()=>{updateTuning=openBlacksmith(s,{tab:'salvage',save,ask,change:msg=>{notice=msg;draw()}})})
   click('.move-converted',()=>{arm.converted=0;save();draw()})

@@ -51,7 +51,7 @@ assert.equal(m.settleSortie(after,g),undefined)
 assert.equal(m.encode(after),before)
 for(const outcome of ['won','timeout','quit']){
  const next=launch(s)
- next.t=outcome==='timeout'?420:outcome==='won'?340:90
+ next.t=outcome==='timeout'?next.timeLimit:outcome==='won'?340:90
  next.won=outcome==='won';next.relayCount=1
  assert(m.settleSortie(s,next))
  assert.equal(s.run.outage.count,2)

@@ -49,6 +49,7 @@ try{
  }
  await q('.lobby-back').tap()
  await tap('전투 도감')
+ await tap('무기')
  const names=async()=>q('.note-path strong').allTextContents()
  const expected=recipes.map(r=>r.name).sort()
  assert.deepEqual((await names()).sort(),expected)

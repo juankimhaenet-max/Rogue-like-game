@@ -289,7 +289,7 @@ try{
  }
  await p.setViewportSize({width:320,height:568})
  await tap('[data-relic="10"]')
- assert.match(await l('.specimen-bonus').innerText(),/공격 대기 −45%/)
+ assert.match(await l('.specimen-bonus').innerText(),/공격 대기 −57%/)
  assert.match(await l('.relic-rule').innerText(),/무기 공격 대기시간/)
  await back()
  await tap('[data-open-draw]')
@@ -392,7 +392,9 @@ try{
  // is disposed on clear, but the award must still show the relic that fired.
  const execution=m.initial()
  execution.run.best=execution.run.cleared=4
- execution.run.xp=7385000
+ // Lv.60 leaves a real finishing hit under the L threshold. A Lv.272
+ // strike with the new +54% bonus one-shots it, bypassing the proc.
+ execution.run.xp=348100
  execution.vault[11].copies=55
  await fixture(execution)
  const award=l('.city-run [data-award=boss]')

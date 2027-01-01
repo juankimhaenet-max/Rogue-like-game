@@ -38,7 +38,8 @@ try{
     const box=report.getBoundingClientRect()
     return buttons.map(b=>{
      const r=b.getBoundingClientRect()
-     if(r.height<42||r.bottom>box.top||r.y<0||r.x<0||r.right>innerWidth+1||
+     const below=el.closest('section').classList.contains('debrief')
+     if(r.height<42||(below?r.top<box.bottom:r.bottom>box.top)||r.y<0||r.bottom>innerHeight+1||r.x<0||r.right>innerWidth+1||
         !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))return null
      return r.y
     })

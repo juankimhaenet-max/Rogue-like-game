@@ -132,6 +132,13 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
    '<div class="stock">'+(tab==='currency'?currencyStock(s):tab==='tickets'?ticketStock(s):tab==='pass'?passPage():tab==='looks'?displayLook(s,h,on):tab==='history'?receiptHistory(s):shop())+'</div>'
   panel.innerHTML='<article>'+menuHeader('shop','베타 상점','베타 무료 · 실결제 0원',s)+(message?'<div role="status">'+message+'</div>':'')+content+'</article>'
   if(!order){
+   // The bottom shortcut remains reachable while viewing the lowest offers.
+   if(tab==='tickets'&&!g){
+    const jump=panel.querySelector<HTMLButtonElement>('.ticket-account [data-to-draw]')!
+    jump.classList.add('footer-jump')
+    jump.textContent='유물 뽑기로　›'
+    panel.append(jump)
+   }
    attachReport(panel,visit.report)
    if(readyPass(s))panel.querySelectorAll<HTMLElement>('[data-tab=pass],[data-show-pass],[data-claim-beta]:enabled')
     .forEach(b=>dot(b,'받을 러시 패스 보상 있음'))

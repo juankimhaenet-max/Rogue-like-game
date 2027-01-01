@@ -97,7 +97,7 @@ console.log('PASS · atomic draws and rollback, both recruitment routes, first c
  for(const [i,v] of m.moveCatalog.entries()){
   const r=draw(s,'skill',(i+.5)/18,10)
   assert.deepEqual(r.items.map(p=>p.level),[1,2,3,4,5,6,7,8,9,10])
-  assert.equal(m.moveMultiplier(s,v.hero,v.slot),i===0?1.3:1)
+  assert.equal(m.moveMultiplier(s,v.hero,v.slot),i===0?1.7:1)
   if(i!==17)assert.equal(draw(s,'skill',(i+.5)/18).items[0].refund,skill.refund)
  }
  const original=s.core
@@ -107,9 +107,9 @@ console.log('PASS · atomic draws and rollback, both recruitment routes, first c
  s.crew[1].lv=20;s.run.best=60
  assert.equal(m.moveMultiplier(s,1,2),1)
  draw(s,'crew',.7)
- assert.equal(m.moveMultiplier(s,1,2),1.3)
+ assert.equal(m.moveMultiplier(s,1,2),1.7)
  assert.equal(m.moveMultiplier(s,1,5),1)
- s.run.best=180;assert.equal(m.moveMultiplier(reload(s),1,5),1.3)
+ s.run.best=180;assert.equal(m.moveMultiplier(reload(s),1,5),1.7)
 }
 function cast(h,slot,upgraded,manual=false){
  const s=ready()
@@ -141,7 +141,7 @@ function cast(h,slot,upgraded,manual=false){
  return hits.reduce((a,b)=>a+b)
 }
 for(let hero=0;hero<3;hero++){
- for(let slot=0;slot<6;slot++)close(cast(hero,slot,true)/cast(hero,slot,false),1.30)
+ for(let slot=0;slot<6;slot++)close(cast(hero,slot,true)/cast(hero,slot,false),1.70)
  close(cast(hero,0,true,true),cast(hero,0,false,true))
 }
 console.log('PASS · actual damage for all 18 lobby skills, stage/owner gates, manual signatures and base power unchanged')

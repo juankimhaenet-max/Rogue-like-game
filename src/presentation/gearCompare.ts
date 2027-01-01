@@ -22,7 +22,7 @@ export function gearComparison(s:Profile,hero:number,g:Gear){
  load[slot]=wear?0:g.uid
  const a=measure(s,hero),b=measure(s,hero,load)
  const old=calc(s,hero),next=calc({...s,load},hero)
- const priority=['attack','hp','haste','crit','power','armor','evade','boss','speed','range','magnet']
+ const priority=['gearForce','attack','hp','haste','crit','power','armor','evade','boss','speed','range','magnet']
  const keys=new Set([...priority,...Object.keys(old),...Object.keys(next)])
  const rows=Array.from(keys,k=>{
   const name=statNames[k]||k

@@ -1,0 +1,62 @@
+[
+ [
+  {"id":"blastDoor","name":"화로 셔터","hint":"가운데를 비우고 양옆이 닫히면 복귀","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"kiln","name":"용광로 집게","hint":"사선의 틈으로 들어가 바깥으로","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"backdraft","name":"불티 역풍","hint":"도끼 등 뒤로 돌고 불티 피하기","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"eruption","name":"노심 분화","hint":"떨어져서 틈으로, 마지막 발밑 주의","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"railGate","name":"건널목 경보","hint":"가로 선로를 피한 뒤 중앙으로","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"hailStop","name":"빙판 급정거","hint":"돌진 옆으로, 정지 지점과 거리 두기","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"railFrost","name":"서리 환승","hint":"점선 열차를 따라 첫 선로로","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"terminal","name":"종착역 봉쇄","hint":"양옆을 피하고 돌아오는 열차 넘기기","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"blind","name":"사각 감시","hint":"광선 반대쪽으로 돌아 뒤를 잡기","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"forecast2","name":"경로 연산","hint":"표적이 멈추면 반대로 꺾기","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"parallax","name":"시차 감지","hint":"실선 렌즈에서 멀어져 회전 따라가기","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"panopticon","name":"전방위 감시","hint":"예측탄을 흘리고 광선 사이로","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"breakwater","name":"방파제","hint":"방향을 바꾸며 두 파도 통과","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"spiral","name":"해류 나선","hint":"좁아지는 원 안으로, 이어서 옆으로","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"maelstrom","name":"심해 폭풍","hint":"물살과 함께 돌다가 바깥으로","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"tsunami","name":"대해일","hint":"틈을 두 번 지나고 물기둥 피하기","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"conveyor","name":"불량품 선별","hint":"찍힌 칸으로 이동하고 세로 선 피하기","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"solder","name":"납땜 불꽃","hint":"삼거리에서 옆으로, 불꽃 틈으로","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"reject","name":"역방향 프레스","hint":"압착이 끝난 줄로 건너가기","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"circuit","name":"회로 단락","hint":"빈 모서리를 찾고 중앙에서 이탈","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"shred","name":"파쇄기","hint":"가위 반대 방향으로 돌아가기","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"retake","name":"문장 되감기","hint":"발밑 표시를 한쪽에 몰아 놓기","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"ash","name":"재가 된 행간","hint":"불기둥 사이로 빠져나가 대각선으로","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"ellipsis","name":"말줄임표","hint":"점 셋을 흘리고 긴 칼날 피하기","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"eclipse","name":"기억 상실","hint":"지워지는 원 밖에서 틈 찾기","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"falseGrave","name":"가짜 비석","hint":"점선 쪽으로 움직인 뒤 중앙 복귀","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"funeral","name":"장송 행렬","hint":"먼저 지나간 유령 뒤로 이동","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"whiteout","name":"백야의 묘지","hint":"안쪽에서 대기한 뒤 열린 틈으로","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"meteor","name":"별똥비","hint":"낙뢰가 떨어진 자리 뒤로","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"pulse","name":"쌍극 반전","hint":"첫 돌진을 피한 뒤 궤도 밖으로","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"pulsar","name":"맥동성","hint":"세 광선과 함께 돌며 거리 유지","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"blackout","name":"개기 일식","hint":"돌진을 유도한 뒤 위성 반대쪽으로","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"retweet","name":"복제 전송","hint":"첫 실선 반대쪽으로, 잔상 주의","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"split","name":"분열 화면","hint":"점선 쪽으로 이동 후 옆줄 피하기","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"rewind","name":"역재생","hint":"복제탄을 지나 돌아오는 길 피하기","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"ovation","name":"기립 박수","hint":"첫 박을 피한 뒤 늦은 박에 중앙으로","wind":1.26,"damage":21,"cycle":4.56}
+ ],
+ [
+  {"id":"decree","name":"추방 명령","hint":"왕관 앞을 비우고 빈 틈으로","wind":1.11,"damage":18,"cycle":3.91},
+  {"id":"throne","name":"옥좌 봉인","hint":"십자 밖에서 출발해 빈 쪽으로","wind":1.14,"damage":19,"cycle":4.11},
+  {"id":"usurp","name":"왕위 찬탈","hint":"가운데로 파고들었다가 뒤쪽으로","wind":1.19,"damage":20,"cycle":4.31},
+  {"id":"lastWord","name":"제로 데이","hint":"칼날과 함께 돌고 마지막 원을 탈출","wind":1.26,"damage":21,"cycle":4.56}
+ ]
+]

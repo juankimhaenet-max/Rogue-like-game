@@ -23,7 +23,7 @@ function buildGame(auto,id,copies,hero=0){
  return {s,g,c,add,hit,hurt}
 }
 for(const auto of [false,true])for(const [copies,level] of [[1,1],[15,5],[55,10]]){
- const value=id=>m.statGain(id,level)
+ const value=id=>m.statGain(id,level),boost=id=>1+m.relicForce(id,level)/100
  const base=buildGame(auto,-1,0)
  near(buildGame(auto,0,copies).g.max,base.g.max+2*level)
  near(buildGame(auto,1,copies).c.attack,base.c.attack+level)
@@ -44,8 +44,8 @@ for(const auto of [false,true])for(const [copies,level] of [[1,1],[15,5],[55,10]
  {
   const {c,add,hit}=buildGame(auto,5,copies),e=add()
   for(let i=0;i<5;i++)hit(e)
-  near(e.hp,950);hit(e)
-  near(e.hp,950-10*(1.55+value(5)/100))
+  near(e.hp,1000-50*boost(5));hit(e)
+  near(e.hp,1000-(50+10*(1.55+value(5)/100))*boost(5))
   assert.equal(c.relics.latest.id,5)
  }
  {
@@ -66,17 +66,17 @@ for(const auto of [false,true])for(const [copies,level] of [[1,1],[15,5],[55,10]
   const {g,c,add,hit}=buildGame(auto,4,copies),e=add()
   const victims=Array.from({length:7},(_,i)=>add(0,15+i)),far=add(0,130)
   hit(e,100)
-  near(e.hp,900-value(4))
+  near(e.hp,1000-(100+value(4))*boost(4))
   assert.equal(victims.filter(v=>v.hp<1000).length,4)
-  near(victims[0].hp,1000-value(4));near(far.hp,1000)
-  g.t=3.99;hit(e,100);near(victims[0].hp,1000-value(4))
-  g.t=4;hit(e,100);near(victims[0].hp,1000-value(4)*2)
+  near(victims[0].hp,1000-value(4)*boost(4));near(far.hp,1000)
+  g.t=3.99;hit(e,100);near(victims[0].hp,1000-value(4)*boost(4))
+  g.t=4;hit(e,100);near(victims[0].hp,1000-value(4)*boost(4)*2)
   assert.equal(c.shots,3)
  }
  {
   const {c,add,hit}=buildGame(auto,8,copies),e=add()
   for(let j=0;j<10;j++)hit(e)
-  near(e.hp,900-value(8)*.2)
+  near(e.hp,1000-(100+value(8)*.2)*boost(8))
   assert.equal(c.shots,10)
  }
  {
@@ -120,7 +120,7 @@ for(const auto of [false,true])for(const [copies,level] of [[1,1],[15,5],[55,10]
  const fight=m.encounter(s),c=fight.g.circuit
  c.v.revive=1;c.hurt(9999)
  assert.equal(c.spent,1);assert.equal(c.relics.restored,false)
- fight.g.inv=0;c.hurt(9999);near(fight.g.hp,fight.g.max*.18)
+ fight.g.inv=0;c.hurt(9999);near(fight.g.hp,fight.g.max*.44)
  s.vault[9].copies=55;m.refreshEquipment(s)
  assert.equal(m.encounter(s),fight)
  fight.g.inv=0;c.hurt(9999);assert(fight.g.hp<=0)
@@ -143,7 +143,7 @@ for(const copies of m.thresholds){
 for(const hero of [0,1,2]){
  const s=m.initial(),score=m.rating(s,hero)
  for(const v of s.vault)v.copies=55
- assert.equal(m.rating(s,hero)-score,1580)
+ assert.equal(m.rating(s,hero)-score,4910)
  assert(!m.gearSpecs(s,hero).extra.some(k=>k.startsWith('relic')))
  for(const auto of [true,false]){
   const g=new m.Game(s.up,()=>{},hero,0,s,auto)

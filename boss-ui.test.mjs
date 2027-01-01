@@ -25,7 +25,9 @@ try{
  await p.locator('.field-guide').tap();await tap('적과 보스')
  assert.equal(await p.locator('.guardian-note').count(),10)
  assert(await p.locator('.pauseBtn').isHidden())
- assert.equal(await p.locator('.guardian-note .guardian-skill').count(),20)
+ assert.equal(await p.locator('.guardian-note .guardian-skill').count(),90)
+ assert.equal(await p.locator('.guardian-note .break-key').count(),10)
+ assert.equal(await p.locator('.advanced-skills .guardian-skill').count(),40)
  assert(await p.locator('.guardian-note').evaluateAll(cards=>cards.every(card=>{
   const header=card.querySelector('header').getBoundingClientRect(),r=card.getBoundingClientRect()
   return header.top>=r.top&&header.bottom<r.bottom&&card.scrollWidth<=card.clientWidth+1

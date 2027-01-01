@@ -1,7 +1,14 @@
+import mastery from '../data/bossMastery.json'
+import {masteryPattern} from './bossMastery'
+import duels from '../data/bossDuels.json'
 import skills from '../data/bossSkills.json'
 import {bossStreak} from '../data/fieldBalance.json'
 export {skills as bossSkills}
 export type BossSkill=typeof skills[number][number]
+export type Attack=Pick<BossSkill,'id'|'name'|'hint'|'wind'|'damage'|'cycle'>
+export const guardianMoves:Attack[][]=skills.map((basic,i)=>[...basic,...duels[i].moves,...mastery[i]])
+export const moveTier=(slot:number)=>Math.max(0,slot-3)
+export const movesAt=(chapter:number,tier:number)=>guardianMoves[chapter].filter((_,i)=>moveTier(i)<=tier)
 export type Position={x:number,y:number}
 type Body=Position&{hp:number,max:number,id:number}
 type Shape='disc'|'lane'|'fan'|'wave'|'dart'|'rush'|'sweep'
@@ -10,7 +17,7 @@ export type Strike=Position&{
  inner:number,arc:number,turn:number,fake:boolean,hit:boolean,tracking:boolean
 }
 export type Cast={
- skill:BossSkill,chapter:number,origin:Position,target:Position,started:number,
+ skill:Attack,slot:number,chapter:number,origin:Position,target:Position,started:number,
  strikes:Strike[],rage:boolean,mini:boolean,wind:number,ends:number,lockedUntil:number,
  nextSound:number,lastHit:number,led?:boolean
 }
@@ -52,10 +59,10 @@ export function within(s:Strike,age:number,p:Position){
  return along>=0&&along<=s.length&&Math.abs(dy*c-dx*v)<=s.r
 }
 
-export function choreography(chapter:number,index:number,boss:Body,player:Position,velocity:Position,t:number,lockRadius?:number):Cast{
+export function choreography(chapter:number,index:number,boss:Body,player:Position,velocity:Position,t:number,lockRadius?:number,slot=index%2,difficulty=0):Cast{
  const mini=boss.id===9,rage=!mini&&boss.hp<=boss.max*.5
- const skill=skills[chapter][index%2],origin=copy(boss)
- const wind=skill.wind+(mini?.13:rage?-.08:0)
+ const skill=guardianMoves[chapter][slot],origin=copy(boss)
+ const wind=skill.wind+(mini?.13:(rage?-.08:0)-.022*difficulty)
  // The warning is locked at cast time. A turn can dodge the predicted hit.
  const speed=lockRadius!==undefined&&!mini?Math.hypot(velocity.x,velocity.y):0
  const advance=speed?Math.min(225,speed*(lockRadius?wind*.97:.91))/speed:0
@@ -188,12 +195,135 @@ export function choreography(chapter:number,index:number,boss:Body,player:Positi
    if(rage)disc(target,1.42,107)
    break
   }
-  default:throw Error('Unknown guardian skill '+skill.id)
+  case 'anvil':
+   for(const k of [-1,1])create('fan',origin,0,.38,Math.max(270,d+76),a+k*.95).arc=.56
+   line(target,a,.85,rage?62:49)
+   if(rage)disc(origin,1.32,78)
+   break
+  case 'brand':{
+   const arm=create('sweep',origin,0,1.56,24,a-sign*1.18,414)
+   arm.turn=sign*2.72
+   disc(origin,0,64,.92)
+   if(rage)disc(target,1.42,74)
+   break
+  }
+  case 'express':
+   line(target,a,0,50,740,.46)
+   for(const k of [-1,1])line(at(target,side,k*132),a,.86,54,740,.54)
+   if(rage)line(target,a,1.64,46)
+   break
+  case 'shatter':
+   for(const k of [-1,1]){
+    const hub=at(target,side,k*102),beat=k===sign?0:.41
+    disc(hub,beat,80)
+    for(let j=-1;j<2;j++)dart(hub,direction(hub,target)+j*.79,beat+.28,360,248,18)
+   }
+   if(rage)line(target,side,1.54,30)
+   break
+  case 'offset':
+   for(let i=0;i<(rage?4:3);i++){
+    const mark=disc(target,i*.58,76)
+    mark.tracking=i>0
+   }
+   line(target,a,.28,32)
+   break
+  case 'iris':
+   disc(target,0,236,.7).inner=92
+   line(target,side,1.12,52)
+   if(rage)line(target,a,1.67,44)
+   break
+  case 'undertone':
+   for(const k of [0,1]){
+    const ray=create('sweep',origin,0,1.62,21,a+pi*k-.96*sign,410)
+    ray.turn=sign*(rage?2.36:1.93)
+   }
+   break
+  case 'sonar':{
+   const out=create('wave',origin,0,1.25,19,a+sign*.5,386)
+   out.inner=40;out.arc=.48
+   const back=create('wave',origin,1.34,1.28,21,a-sign*.6,-386)
+   back.inner=426;back.arc=rage?.37:.5
+   break
+  }
+  case 'etch':{
+   const elbow=at(target,side,sign*84)
+   create('lane',at(elbow,a,-425),0,.51,42,a,462)
+   create('lane',elbow,.43,.46,42,a-sign*pi/2,470)
+   if(rage)disc(elbow,1.17,118)
+   break
+  }
+  case 'rivet':
+   for(let k=0;k<6;k++)disc(at(target,sign*k*pi/3,129),k*.23,74,.31)
+   disc(target,rage?.46:.68,78)
+   if(rage)disc(target,1.72,78)
+   break
+  case 'trim':
+   line(target,0,0,32,610,.48)
+   line(target,pi/2,.31,32,610,.48)
+   if(rage)for(const k of [-1,1])line(target,pi*k/4,1.24,31)
+   break
+  case 'cinder':
+   for(let j=0;j<5;j++)disc(at(target,a,j*74-106),j*.17,55,.3)
+   for(let j=3;j>=0;j--)disc(at(target,a,j*74-106),.93+(3-j)*.17,rage?74:58,.28)
+   break
+  case 'lantern':
+   for(let k=-1;k<=1;k++)line(at(target,side,k*114),a,0,52,512,.78).fake=k===sign
+   if(rage)line(at(target,side,sign*114),a,1.48,52,512)
+   break
+  case 'wake':
+   for(const k of [-1,1])line(at(target,side,k*124),a,0,52,508,1)
+   for(let k=-1;k<=1;k++)dart(at(origin,side,k*48),a,.35,486,267,15)
+   if(rage)disc(target,1.7,88)
+   break
+  case 'binary':
+   for(const k of [-1,1]){
+    const hub=at(target,side,k*167)
+    const ray=create('sweep',hub,0,1.74,20,direction(hub,target)-sign*.94,297)
+    ray.turn=sign*(rage?2.46:1.94)
+   }
+   break
+  case 'comet':{
+   const beyond=at(target,a,134)
+   rush(origin,beyond,0,.46)
+   disc(beyond,.46,84)
+   rush(beyond,origin,.98,.52)
+   if(rage)spread(origin,a,3,.55,1.54)
+   break
+  }
+  case 'mirrorball':
+   for(const k of [-1,1]){
+    const twin=at(origin,side,k*155)
+    line(twin,a,0,63,530,.58).fake=k!==sign
+    if(k===sign)spread(twin,direction(twin,target),rage?5:3,.39,.42)
+   }
+   break
+  case 'sync':
+   line(target,side,0,55,570,.27)
+   for(const k of [-1,1])line(at(target,a,k*122),side,k===sign?.76:1.02,66,570,.33)
+   if(rage)line(target,side,1.84,53)
+   break
+  case 'corona':{
+   const count=rage?8:6
+   for(let i=0;i<count;i++){
+    const dir=a+i*tau/count
+    create('lane',at(origin,dir,58),i%2*.33,.46,21,dir,398)
+   }
+   disc(origin,1.17,138)
+   break
+  }
+  case 'reboot':{
+   for(const k of [0,1])line(target,a+k*pi/2,0,30,595,.34)
+   const ring=create('wave',target,.88,1.53,24,a+pi/4*sign,481)
+   ring.arc=rage?.46:.65;ring.inner=30
+   if(rage)disc(target,1.24,91)
+   break
+  }
+  default:masteryPattern(skill.id,{origin,target,a,side,d,sign,rage,at,create,disc,line,dart,rush,spread})
  }
  if(forecast&&lockRadius)disc(forecast,0,lockRadius,.24)
  const ends=Math.max(...strikes.map(s=>s.start+s.duration))
  const lockedUntil=Math.max(wind+.18,...strikes.filter(s=>s.shape==='sweep'||s.shape==='rush').map(s=>s.start+s.duration))
- return {skill,chapter,origin,target,started:t,strikes,rage,mini,led:!!forecast,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
+ return {skill,slot,chapter,origin,target,started:t,strikes,rage,mini,led:!!forecast,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
 }
 
 // One cast owns its hazards. The encounter discards them on death, seek or a boss change.
@@ -205,8 +335,8 @@ export class GuardianBrain{
  get danger(){return this.successiveHits*bossStreak.step}
  index=0
  next=0
- constructor(readonly chapter:number,readonly leadEvery=0,readonly lockRadius=0){}
- tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void){
+ constructor(readonly chapter:number,readonly leadEvery=0,readonly lockRadius=0,readonly difficulty=0){}
+ tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void,slot=this.index%2){
   if(this.cast&&t-this.cast.started>this.cast.ends+.18){
    // A skill with several strikes still counts as a single pattern.
    if(!this.cast.mini&&!this.connected)this.dodges++
@@ -216,8 +346,8 @@ export class GuardianBrain{
   }
   if(canCast&&!this.cast&&t>=this.next&&distance(boss,p)<(boss.id===9?368:402)){
    const predict=boss.id===10&&this.leadEvery>0&&(this.index+1)%this.leadEvery===0
-   const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t,predict?this.lockRadius:undefined)
-   this.next=t+cast.skill.cycle+(cast.mini?.8:cast.rage?-.52:0)
+   const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t,predict?this.lockRadius:undefined,slot,this.difficulty)
+   this.next=t+cast.skill.cycle+(cast.mini?.8:(cast.rage?-.52:0)-this.difficulty*.065)
    sound(294+this.chapter*17)
   }
   const cast=this.cast

@@ -1,0 +1,281 @@
+/* A committed receipt is a static stage, with one award in focus. */
+#rush .draw-room :is(.prize-report,.summon){min-height:0;min-width:0}
+#rush .draw-room .prize-report{gap:clamp(4px,1.6cqw,9px);width:100%;overflow:hidden}
+#rush .draw-room .prize-title{padding-block:.7cqw}
+#rush .prize-title b{color:var(--nr-type);font-size:clamp(16px,4.75cqw,23px);letter-spacing:-.04em}
+#rush .prize-title small{font-size:clamp(11px,3.17cqw,17px);color:var(--nr-soft)}
+#rush .prize-report button.star-prize{
+ --shine:color-mix(in srgb,var(--lit) 20%,#0d1c33);
+ display:grid;place-items:center;grid-template-columns:35% 1fr;position:relative;
+ isolation:isolate;overflow:hidden;flex:0 0 clamp(104px,min(36cqw,17dvh),172px);
+ padding:0;margin:0;width:100%;min-height:0;max-height:none;height:auto;border-radius:17px;
+ background:radial-gradient(ellipse 56% 140% at 16% 70%,var(--shine),transparent),#152942;
+ box-shadow:inset 0 0 0 1px #ebfaff16;border:1px solid color-mix(in srgb,var(--lit) 60%,#203f5d);
+ text-align:left;text-shadow:none;white-space:nowrap;transition:filter .16s
+}
+#rush .star-prize .star-art{display:grid;place-items:center;position:relative;width:100%;height:100%;max-height:100%;min-height:0}
+#rush .star-prize .star-art>:is(svg,img,.relic-art,.gear-art,.ability){
+ position:absolute;inset:0;margin:auto;width:83%;height:auto;max-width:92%;max-height:86%;aspect-ratio:1;
+ object-fit:contain;filter:drop-shadow(0 4px 0 #070b1d88) drop-shadow(0 0 9px color-mix(in srgb,var(--lit) 40%,transparent))
+}
+#rush .star-prize .star-art>:is(.ability,svg){width:72%;max-height:73%}
+#rush .star-prize .star-art:before{content:"";position:absolute;width:89%;aspect-ratio:1;z-index:-1;opacity:.9;border-radius:50%;
+ background:radial-gradient(circle,color-mix(in srgb,var(--lit),transparent) 10%,transparent 70%)}
+#rush .prize-report .star-prize[data-tier="2"]{background:radial-gradient(ellipse at 20% 55%,#7e57df,#202d56 69%,#162849);border-color:#c7a2ff;--lit:#e4c1ff!important}
+#rush .prize-report .star-prize[data-tier="3"]{
+ --lit:#ffe384!important;
+ background:linear-gradient(107deg,transparent 52%,#ffa42b13 52% 61%,transparent 61% 63%,#ffba390c 63% 67%,transparent 67%),
+ radial-gradient(ellipse 91% 150% at 7% 56%,#ff9c33,#7a3943 36%,#281d36 72%,#1b1e35 100%);
+ border-color:#ffd777;box-shadow:inset 0 0 22px #ff9a433d,inset 0 2px #fff4b746,0 1px #ff8e4235
+}
+#rush .prize-report .star-prize:is([data-tier="2"],[data-tier="3"]):before{
+ content:"";position:absolute;inset:-42% 42% -42% -22%;pointer-events:none;z-index:-2;
+ background:repeating-conic-gradient(from 2deg,var(--lit) 0deg 2deg,transparent 3deg 15deg,var(--lit) 17deg 25deg,transparent 26deg 36deg);
+ opacity:.46;mask-image:radial-gradient(circle closest-side,black 28%,transparent 99%)
+}
+#rush .star-prize:is([data-tier="2"],[data-tier="3"]) .star-art:after{
+ content:"";position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(circle at 18% 78%,#fffcde 1px,transparent 2px),
+ radial-gradient(circle at 83% 18%,white 2px,#fff9d675 3px,transparent 6px),
+ radial-gradient(circle at 9% 28%,#fffcc6 1px,transparent 3px),
+ radial-gradient(circle at 85% 72%,white 1px,transparent 3px)
+}
+#rush .star-prize .star-copy{display:flex;gap:.75cqw;flex-direction:column;align-items:flex-start;justify-content:center;width:100%;min-width:0;padding:1.5cqw 2.1cqw 1.5cqw .7cqw}
+#rush .star-copy :is(small,strong,em,b){text-shadow:none;letter-spacing:-.035em;font:700 clamp(12px,3.4cqw,18px)/1.25 var(--nr-font);color:var(--lit);max-width:100%}
+#rush .star-copy small{background:var(--lit);color:#172239;font-size:clamp(10px,2.9cqw,15px);padding:.19em .7em;border-radius:6px;--ui-weight:700}
+#rush .star-copy b{color:white;font-size:clamp(18px,5cqw,26px);margin-block:.14em}
+#rush .star-copy strong{font-size:clamp(14px,4.04cqw,20px);letter-spacing:-.04em}
+#rush .star-copy em{--ui-weight:500;color:#dee9f5;font-size:clamp(10.3px,2.92cqw,15px);white-space:normal;word-break:keep-all}
+#rush .star-prize:active{filter:brightness(1.16)}
+#rush .draw-room :is(.roll-results.multi,.prize-grid){gap:1.15cqw;grid-auto-rows:minmax(0,1fr);padding:1px 0 2px}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button{
+ --edge:var(--glow,var(--tone));position:relative;gap:1.55cqw;padding:.4cqw 1.5cqw;border:1px solid #344b6a;
+ border-radius:11px;box-shadow:none;background:linear-gradient(114deg,color-mix(in srgb,var(--edge) 14%,#0d1e33),#13243a 60%);
+ min-height:0;min-width:0;height:100%;margin:0;text-align:left;overflow:hidden
+}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button:is([data-tier="3"],[data-rarity=L],.featured-pick){border-color:#f3bf61;box-shadow:inset 0 0 10px #ffc3502b}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button:is([data-tier="2"],[data-rarity=SSR]){border-color:#aa85da}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button.featured-pick{order:-1}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button.featured-pick:after{content:"";position:absolute;top:0;right:0;border:solid #ffe186;border-width:0 11px 11px 0;border-bottom-color:transparent}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button>div{min-width:0;line-height:1.12;gap:.35cqw}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button :is(b,em,small){width:auto;min-width:0;max-width:100%;font-size:clamp(10.5px,2.82cqw,15px);white-space:nowrap;letter-spacing:-.045em}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button b{font-size:clamp(12px,3.4cqw,17px);color:#f7faff}
+#rush .draw-room :is(.roll-results.multi,.prize-grid) button em{color:#c0d8f0;font-style:normal}
+#rush .draw-room .roll-results.multi .roll-object,#rush .draw-room .prize-grid :is(.relic-art,.prize-art){width:min(12.4cqw,6.7dvh);flex:none}
+#rush .draw-room .prize-grid .relic-stars{font-size:clamp(10px,2.8cqw,15px)}
+#rush .draw-room .prize-report p{font-size:clamp(11px,3.18cqw,16px);color:#bbcee5}
+#rush .draw-room .one-prize button.relic-podium{width:auto;display:grid;place-items:center;position:relative;background:none;padding:0;border:none;box-shadow:none}
+#rush .prize-report:has(.solo,.one-prize) .star-prize{
+ grid-template-columns:1fr;flex-basis:clamp(89px,11.8dvh,126px);margin-top:calc(-1 * clamp(4px,1.6cqw,9px));
+ background:linear-gradient(123deg,color-mix(in srgb,var(--lit) 10%,#14243c),#091629);
+ box-shadow:inset 0 1px #091627;border-radius:0 0 16px 16px;border-top:1px dashed color-mix(in srgb,var(--lit) 41%,#10263b)
+}
+#rush .prize-report:has(.solo,.one-prize) .star-prize:before{display:none}
+#rush .prize-report:has(.solo,.one-prize) :is(.one-prize,.roll-results.solo button){
+ border-bottom:none;border-radius:16px 16px 0 0;overflow:hidden;isolation:isolate;position:relative
+}
+#rush .draw-room .roll-results.solo{display:flex;align-items:stretch;justify-content:stretch;min-height:0;padding:0}
+#rush .draw-room .roll-results.solo button{flex:1;gap:2.4cqw}
+#rush .draw-room .roll-results.solo button .roll-object{width:min(51cqw,28dvh);max-height:48%;min-height:0}
+#rush .draw-room .roll-results.solo button .roll-object :is(svg,img){max-height:24dvh}
+#rush .prize-report:has(.solo,.one-prize)[data-tier="3"] .star-prize{border-color:#d3a45d;border-top-color:#825937}
+#rush .prize-report:has(.solo,.one-prize)[data-tier="2"] :is(.one-prize,.roll-results.solo button){background:radial-gradient(ellipse at 50% 38%,#8654de80,#222849 55%,#101d32 89%);border-color:#c7a2ff}
+#rush .prize-report:has(.solo,.one-prize)[data-tier="3"] :is(.one-prize,.roll-results.solo button):before{
+ content:'';position:absolute;z-index:-1;inset:0;background:
+  radial-gradient(circle at 18% 25%,#ffe798 1.2px,transparent 2px),
+  radial-gradient(circle at 79% 21%,#fffec8 1.2px,transparent 3px),
+  radial-gradient(circle at 69% 37%,white 1.5px,#ffd77995 2px,transparent 6px),
+  radial-gradient(circle at 27% 46%,#fff1ac 1.5px,#ffce6785 2px,transparent 6px)
+}
+@media(max-height:720px){
+ #rush .prize-report:has(.solo,.one-prize) .star-prize{margin-top:-3px}
+}
+#rush .prize-report:has(.solo,.one-prize) .star-art,#rush .prize-report:has(.solo,.one-prize) .star-copy b{display:none}
+#rush .prize-report:has(.solo,.one-prize) .star-copy{padding:0 2cqw;align-items:center;gap:1cqw;text-align:center}
+#rush .prize-report:has(.solo,.one-prize) .star-copy strong{font-size:clamp(18px,5cqw,26px)}
+#rush .prize-report[data-tier="3"] :is(.one-prize,.roll-results.solo button){
+ border:1px solid #d3a45d;box-shadow:inset 0 0 45px #ffb21f25;
+ background:radial-gradient(circle at 50% 34%,#f5b13d 1%,#79364aae 29%,#0f1e36 54%),
+ repeating-conic-gradient(from 26deg at 50% 34%,#eed66f 0 2deg,#643142 2deg 15deg)
+}
+#rush .draw-room .roll-results.solo button{height:100%;min-height:0}
+@media(max-height:720px){
+ #rush .draw-room .prize-report{gap:3px}
+ #rush .prize-report button.star-prize{flex-basis:clamp(75px,15.4dvh,107px);grid-template-columns:28% 1fr}
+ #rush .star-prize .star-copy{gap:.32cqw;padding-block:.5cqw}
+ #rush .star-copy b{font-size:15px;margin:0}
+ #rush .star-copy strong{font-size:14px}
+ #rush .star-copy small{font-size:10px}
+ #rush .draw-room .prize-grid .relic-stars{display:none}
+}
+@media(max-height:585px){
+ #rush .draw-room .prize-title{padding:0}
+ #rush .prize-report button.star-prize{flex-basis:64px;grid-template-columns:22% 1fr}
+ #rush .star-prize .star-copy{display:grid;grid-template-columns:auto 1fr;align-items:center;row-gap:0;column-gap:1cqw}
+ #rush .star-copy strong,#rush .star-copy em{grid-column:1/-1}
+ #rush .star-copy strong{font-size:13px}
+ #rush .draw-room :is(.roll-results.multi,.prize-grid) button small{display:none}
+ #rush .draw-room :is(.roll-results.multi,.prize-grid) button{gap:.85cqw;padding:0 .9cqw}
+ #rush .draw-room .roll-results.solo button{gap:3px;padding:3px}
+ #rush .prize-report:has(.solo,.one-prize) .star-prize{flex-basis:63px}
+ #rush .prize-report:has(.solo,.one-prize) .star-copy{display:flex;gap:1px}
+ #rush .prize-report:has(.solo,.one-prize) .star-copy strong{font-size:15px}
+ #rush .draw-room .roll-results.solo button :is(small,em){font-size:12px}
+ #rush .draw-room .roll-results.solo button b{font-size:15px}
+ #rush .draw-room .roll-results.solo button .roll-object{width:min(38cqw,20dvh)}
+}
+
+/* Glass cases keep a stable 3 × 4 grid. Wear tiers share their bar with the ticket. */
+#rush .vault article .showcase{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;gap:1cqw;background:transparent;padding:0;border:0;border-radius:9px;box-shadow:none;grid-template-rows:repeat(4,minmax(86px,1fr))}
+#rush .vault article .showcase .display-piece{
+ border:1px solid color-mix(in srgb,var(--tone) 39%,#16314e);border-radius:11px;
+ background:radial-gradient(ellipse at 50% 27%,color-mix(in srgb,var(--tone) 19%,#16243d),#111d31 72%);
+ box-shadow:inset 0 1px #ffffff0d,0 1px #040a19;padding:1.15cqw 0 1.05cqw
+}
+#rush .vault article .display-piece[data-state=missing]{background:linear-gradient(125deg,#17283e,#101b31);border-color:#304363}
+#rush .vault article .display-piece[data-rarity=L]:not([data-state=missing]){border-color:#dab45d;background:radial-gradient(ellipse at center 30%,#68522d,#211f2e 65%,#22273c)}
+#rush .vault article .display-piece:before,#rush .vault article .display-piece:after{display:none}
+#rush .vault article .display-piece .nameplate{height:clamp(53px,15cqw,76px);padding-top:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:0;background:none}
+#rush .vault article .display-piece .glass-case:before{bottom:1%;opacity:.6}
+#rush .vault article .display-piece .relic-grade{left:.8cqw;top:.8cqw}
+#rush .vault article .plate-progress{margin:0;padding:0;display:flex;gap:1cqw;align-items:center;width:87%;background:none;line-height:1;height:auto}
+#rush .vault article .plate-progress progress{
+ position:static;width:auto;flex:1;min-width:0;max-width:100%;height:4px;appearance:none;border:0;background:#30435b;border-radius:12px;overflow:hidden
+}
+#rush .plate-progress progress::-webkit-progress-bar{background:#30435b}
+#rush .plate-progress progress::-webkit-progress-value{background:var(--tone);border-radius:5px}
+#rush .plate-progress progress::-moz-progress-bar{background:var(--tone);border-radius:5px}
+#rush .plate-progress small{font-size:clamp(9px,2.59cqw,13px);letter-spacing:0;line-height:1;color:#c9daee}
+#rush .vault article .display-piece .relic-stars{line-height:1;margin:0}
+#rush .vault article .display-piece[data-state=missing] .plate-effect{color:#adbbce}
+#rush .vault .archive-counter b{font-size:clamp(12px,3.48cqw,17px);color:var(--nr-aqua)}
+#rush .vault .archive-counter>span{font-size:clamp(10px,2.96cqw,14px);color:var(--nr-soft)}
+#rush .vault .archive-counter button{color:var(--nr-aqua);border:1px solid #34526e;box-shadow:none;background:#18314b}
+#rush .specimen .relic-force{color:var(--tone);font-size:16px;margin:.5em 0}
+#rush .tier-data .tier-row{display:grid;align-items:center;gap:3px;grid-template-columns:.88fr 1.5fr 1.2fr 1.15fr 1fr;padding:8px 5px;font-size:clamp(11px,3.33cqw,14px);white-space:nowrap}
+#rush .tier-data .tier-row :is(b,strong){min-width:0}
+#rush .tier-data .tier-row strong:last-child{color:#6df3d3}
+#rush .tier-row .relic-stars{font-size:clamp(8px,2.95cqw,13px)}
+@media(max-height:690px){
+ #rush .vault article .display-piece .nameplate{height:46px}
+ #rush .vault article .plate-progress{height:9px}
+ #rush .vault article .display-piece .nameplate small{line-height:1}
+}
+@media(max-height:535px){
+ #rush .vault article .display-piece .nameplate{height:36px}
+ #rush .vault article .display-piece .plate-progress{display:none}
+ #rush .vault article .showcase{grid-template-rows:repeat(4,minmax(74px,1fr))}
+}
+
+/* Posters and action tray. Leave space for the actual previous-screen control. */
+#rush main section.draw-room.rush-panel[data-primary][data-dock]{padding-bottom:var(--bottom)!important;background:#091325}
+#rush main section.draw-room[data-dock]>article[data-draw-tab]{padding-bottom:0!important;background:#0b1528!important}
+#rush .draw-room .draw-tabs button[data-pool]{background:#152842!important;border:1px solid #304967!important;box-shadow:none!important;color:#bfd5ee!important;border-radius:12px;gap:.7cqw}
+#rush .draw-room .draw-tabs button[data-pool][aria-pressed=true]{background:linear-gradient(#17485a,#123841)!important;color:#89ffe4!important;border-color:#55ebd0!important;box-shadow:inset 0 -2px #45d6b4!important}
+#rush .draw-room .draw-tabs button b{color:inherit;text-shadow:none}
+#rush .draw-room :is(.pool-show,.vault-poster){
+ flex:1;min-height:0;max-height:none;overflow:hidden;position:relative;isolation:isolate;
+ background:linear-gradient(120deg,#112b48,#12233e);box-shadow:inset 0 0 0 1px #476788;
+ border-radius:15px 15px 0 0;margin:0;padding:0
+}
+#rush .draw-room .pool-show:before{background:radial-gradient(ellipse at 50% 75%,#23aca135,transparent 62%),linear-gradient(120deg,#142d49,#10203a)}
+#rush .draw-room article[data-draw-tab=crew] .pool-show:before{background:radial-gradient(ellipse at 66% 72%,#ee8ea739,#182c52 65%,#142445)}
+#rush .draw-room article[data-draw-tab=gear] .pool-show:before{background:radial-gradient(ellipse at 62% 64%,#846feb6e,transparent 63%),linear-gradient(135deg,#142e50,#1d2146)}
+#rush .draw-room .pool-head{
+ position:absolute;inset:0 0 auto;height:23%;z-index:1;display:flex;justify-content:center;align-items:center;
+ flex-direction:column;text-align:center;gap:1.5cqw;pointer-events:none
+}
+#rush .pool-head b{font-size:clamp(17px,5cqw,26px);letter-spacing:-.04em;color:#f7faff}
+#rush .pool-head small{--ui-weight:700;font-size:clamp(12px,3.1cqw,16px);color:#ffda75}
+#rush [data-draw-tab=crew] .pool-head small{color:#ff9dcb}
+#rush [data-draw-tab=skill] .pool-head small{color:var(--nr-aqua)}
+#rush [data-draw-tab=gear] .pool-head small{color:#c6acff}
+#rush .draw-room .vault-poster:before{
+ content:"";position:absolute;inset:14% 0 0;z-index:-1;
+ background:url('./relic-vault.webp') 50% 56%/auto 109% no-repeat;
+ mask-image:linear-gradient(transparent,black 17%,black 89%,transparent),linear-gradient(90deg,transparent,black 23%,black 77%,transparent);mask-composite:intersect
+}
+#rush .poster-samples{position:absolute;inset:0;pointer-events:none}
+#rush .poster-samples .relic-art{position:absolute;width:min(16cqw,8dvh);height:auto;filter:drop-shadow(0 3px 2px #060b19) drop-shadow(0 0 10px #ffaf4c52)}
+#rush .poster-samples .relic-art:nth-child(1){left:7%;top:27%;width:min(13cqw,7dvh);transform:rotate(-12deg)}
+#rush .poster-samples .relic-art:nth-child(2){left:8%;bottom:7%;transform:rotate(6deg)}
+#rush .poster-samples .relic-art:nth-child(3){right:6%;bottom:10%;transform:rotate(8deg)}
+#rush .pool-show :is(.skill-lines,.roster-art,.gear-signal){margin:0;position:absolute;inset:22% 2% 3%;width:auto;height:auto;min-height:0;max-height:none;padding:0}
+#rush .pool-show .roster-art{inset:25% 2% 6%;gap:1cqw}
+#rush .draw-room .roster-art button{border:0;background:none;border-radius:10px;box-shadow:none;max-height:none;min-height:0;gap:1.45cqw;padding:1cqw 0}
+#rush .draw-room .roster-art button em{font-size:3.3cqw}
+#rush .draw-room .roster-art button img{height:min(31cqw,22dvh);max-height:56%;width:100%;object-fit:contain}
+#rush .draw-room .roster-art button strong{background:none;border:none;font-size:clamp(13px,3.7cqw,21px);padding:0}
+#rush .draw-room .roster-art button b{width:100%;padding-top:1cqw;border-top:1px solid var(--glow);background:linear-gradient(color-mix(in srgb,var(--glow) 12%,transparent),transparent);font-size:clamp(14px,4.3cqw,21px);color:var(--glow)}
+#rush .draw-room .skill-lines{align-content:center;gap:2.3cqw;grid-template-rows:repeat(3,minmax(0,1fr));inset:26% 3% 7%}
+#rush .draw-room .skill-lines>div{border-color:#324869;background:#0f2137;width:100%;border-radius:11px;padding:1.3cqw}
+#rush .draw-room .gear-signal>b{display:none}
+#rush .draw-room .gear-signal{gap:3cqw}
+#rush .draw-room .gear-signal>small{font-size:clamp(11px,3.19cqw,16px);color:#bcd5ee}
+#rush .draw-room .summon{gap:var(--gap);padding:0;overflow-x:hidden}
+#rush .draw-room :is(.relic-rates,.pool-odds-line){
+ order:1;margin-top:calc(-1 * var(--gap) - 1px);padding:.6cqw 1cqw;
+ min-height:clamp(35px,10cqw,52px);background:#0c1c32;border:1px solid #324c69;
+ border-top:0;border-radius:0 0 14px 14px;color:var(--nr-soft)
+}
+#rush .draw-room .draw-tools{order:2;gap:1.5cqw}
+#rush .draw-room .draw-tools button{border:1px solid #304c69;border-radius:10px;background:#182d48;box-shadow:none;font-size:clamp(12px,3.52cqw,16px);color:#d4e3f5}
+#rush .draw-room .draw-tools button:after{content:"›";color:#83a4c8;margin-left:1.5cqw}
+#rush .draw-room .draw-bottom{order:3;gap:1.45cqw}
+#rush .draw-room .draw-bottom [role=status]{
+ order:-1;text-align:left;padding:2.25cqw 2.6cqw;font-size:clamp(11px,3.12cqw,16px);letter-spacing:-.045em;
+ background:linear-gradient(95deg,#142e42,#13243e);border:1px solid #2b455f;color:#bfdaed;border-radius:10px
+}
+#rush .draw-room .ticket-balance{background:none;border:0;padding:0 .5cqw}
+#rush .draw-room .ticket-balance button{background:none;box-shadow:none;color:#6bf2d6;border:0;min-height:41px;width:auto;padding:0 1cqw 0 3cqw}
+#rush .draw-room :is(.draw-actions,.prize-actions){
+ align-items:center;gap:2cqw;padding:0 calc(var(--return-width) + 1.35cqw) .4cqw 0;
+ height:var(--rail);border-top:1px solid #36516d
+}
+#rush .draw-room :is(.draw-actions,.prize-actions) button,#rush .vault .archive-foot button[data-open-draw]{
+ height:var(--return-height);min-height:0;background:linear-gradient(#244261,#193150);color:#e7f3ff;border:1px solid #436282;
+ border-radius:12px;box-shadow:inset 0 1px #ffffff19,0 2px #030818;gap:1cqw;margin:0;text-shadow:none;font-size:clamp(13px,3.84cqw,18px)
+}
+#rush .draw-room :is(.draw-actions,.prize-actions) button:last-child,#rush .vault .archive-foot button[data-open-draw]{
+ flex:1.25;background:var(--nr-tap);border-color:#ffde7f;color:#331d29;box-shadow:inset 0 1px #fff6b1,inset 0 -2px #dc8325,0 2px #020d1b
+}
+#rush .draw-room .draw-actions .roll-button span{border:0;background:#0d162dc4;color:#fffbef;gap:.8cqw;padding:.18em .36em;border-radius:7px;font-size:clamp(11px,3.43cqw,16px)}
+#rush .draw-room .draw-actions button:disabled{background:#18273b;color:#8297ae;box-shadow:none;border-color:#354562;opacity:1}
+#rush .draw-room .draw-actions button:disabled span{color:#a3b9d5}
+#rush .draw-room .draw-actions button:disabled :is(svg,i){opacity:.6}
+#rush .draw-room .prize-report button.star-prize:focus-visible{outline-color:#fff8c7}
+#rush .draw-room .prize-report .star-copy b{color:white}
+#rush .draw-room .prize-report .star-copy em{letter-spacing:-.04em}
+@media(max-height:740px){
+ #rush .draw-room .pool-head{gap:.65cqw}
+ #rush .draw-room .draw-bottom [role=status]{padding:.95cqw 1.6cqw;font-size:clamp(10px,3cqw,13px)}
+ #rush .draw-room .gear-signal{gap:1cqw}
+ #rush .draw-room .draw-bottom{gap:.5cqw}
+ #rush .draw-room .pool-show .roster-art{inset:22% 2% 3%}
+ #rush .draw-room .roster-art button{gap:.8cqw}
+ #rush .draw-room .roster-art button img{min-height:0;height:auto}
+ #rush .draw-room .skill-lines{inset:23% 1.8% 1.5%;gap:1.15cqw}
+ #rush .draw-room .skill-lines>div{display:flex;align-items:center;justify-content:space-between;padding:0 .8cqw;gap:.6cqw}
+ #rush .draw-room .skill-lines .roll-byline{display:grid;align-content:center;justify-items:center;width:15%;gap:2px;line-height:1.12;align-self:stretch}
+ #rush .draw-room .skill-lines .roll-byline img{display:none}
+ #rush .draw-room .skill-lines .roll-byline :is(b,small){margin:0;white-space:nowrap}
+ #rush .draw-room .skill-lines>div>:last-child{flex:1}
+}
+@media(max-height:590px){
+ #rush .draw-room .draw-tabs button[data-pool]{min-height:44px;gap:.3cqw}
+ #rush .draw-room .pool-show .pool-head,#rush .draw-room .vault-poster .pool-head{display:none}
+ #rush .draw-room .pool-show :is(.roster-art,.gear-signal,.skill-lines){inset:2%}
+ #rush .draw-room .draw-bottom{display:flex;gap:.75cqw}
+ #rush .draw-room article[data-draw-tab] .ticket-balance{display:flex}
+ #rush .draw-room article[data-draw-tab] .ticket-balance>span{display:flex}
+ #rush .draw-room .ticket-balance button,#rush .draw-room .draw-tools button{min-height:35px}
+ #rush .draw-room .draw-bottom [role=status]{font-size:10px;letter-spacing:-.05em;padding:2px 5px}
+ #rush .draw-room .roster-art button em{display:none}
+ #rush .draw-room .roster-art button img{height:40%}
+ #rush .draw-room .gear-samples{height:21cqw}
+ #rush .draw-room .skill-lines button{min-height:0}
+ #rush .draw-room .vault-poster:before{inset:0}
+ #rush .draw-room .poster-samples .relic-art:nth-child(1){top:5%}
+ #rush .draw-room article[data-draw-tab] .summon{gap:1cqw;--gap:1cqw}
+ #rush .draw-room :is(.relic-rates,.pool-odds-line){min-height:29px}
+}

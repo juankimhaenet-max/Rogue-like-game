@@ -1,3 +1,4 @@
+import {readability} from './readability'
 import {autoHitInterval} from '../domain/autoSkills'
 import type {Encounter} from '../domain/encounter'
 import type {Cast} from '../domain/signature'
@@ -489,7 +490,7 @@ export function paintDamage(c:C,f:Encounter,view:Street,x:number,reduced:boolean
  const rows:{left:number,right:number,y:number}[]=[]
  c.save();c.setTransform(2,0,0,640/height,0,0)
  c.font=size+'px "Black Han Sans", sans-serif';c.textAlign='center';c.lineJoin='round'
- for(let i=f.numbers.length-1;i>=0&&rows.length<10;i--){
+ for(let i=f.numbers.length-1;i>=0&&rows.length<(readability.simple?1:10);i--){
   const hit=f.numbers[i],age=.52-hit.life,str=String(Math.round(hit.value))
   if(str==='0')continue
   const half=Math.min(68,c.measureText(str).width/2)+5

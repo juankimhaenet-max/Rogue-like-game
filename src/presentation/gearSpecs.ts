@@ -19,6 +19,7 @@ import {equipmentDialog} from './gearStudio'
 import {openDetail} from './dock'
 import './gearSpecs.css'
 
+import {totalImpact} from '../domain/spotlight'
 const num=(n:number)=>Number(n.toFixed(2)).toLocaleString('ko-KR')
 const pct=(n:number)=>num(n)+'%'
 const plus=(n:number,suffix='%')=>(n>0?'+':'')+num(n)+suffix
@@ -102,10 +103,13 @@ export function showGearSpecs(s:Profile,h:number,fromLobby=false){
    '<p>권장 전투력은 참고치예요. 스킬과 장비 조합에 따라 결과가 달라져요.</p>')+lobbyBoss,'map')
  const pages=[
   fromLobby?targets:'',
+  section('등급 · 대원 · 유물',pair('착용 등급',plus(a.v.gearForce||0))+pair('합류 · 선택 대원 승성',plus(a.v.teamForce||0))+
+   pair('유물 진열장',plus(a.v.relicForce||0))+pair('최종 피해 합계',plus(totalImpact(a.v)))+
+   '<p>세 보너스를 더해 로비와 직접 전투의 모든 타격에 한 번씩 적용해요.</p>','cross'),
   section('기본 능력치',common+'<p>현재 장비와 각 모드의 유물·강화를 반영했어요. 전투 중 선택하는 스킬과 일시 효과는 제외해요.</p>','cross'),
   section('전투 · 최종 보스',pair('장비 평균 강화','+'+num(boss.average)+' / 권장 +'+boss.recommended)+
    pair('최종 보스 강화 보너스',plus(c.final))+pair('최종 보스 피해 합계',plus(c.boss))+
-   '<p>장비 추가 피해, 보스 특화 피해, 최종 보스 강화 보너스를 곱한 결과예요.</p>'+
+   '<p>등급·대원·유물의 최종 피해와 장비 추가 피해, 보스 특화 피해, 최종 보스 강화 보너스를 곱한 결과예요.</p>'+
    pair('입장 보호막',pct(entryShield))+pair('이동 속도',plus(speed))+pair('공격 범위',plus(Math.min(24,f.v.range||0)))+
    pair('수집 범위',plus(f.v.magnet||0))+pair('시작 재추첨',f.rolls+'회'),'shield'),
   section('착용 장비 '+pieces.filter(Boolean).length+' / '+slots.length,appearance+equipped+active,'bag'),

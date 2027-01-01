@@ -12,12 +12,16 @@ function award(s:Profile,k:Pool,random:()=>number):DrawItem|undefined{
   return id<0?undefined:grantPilot(s,id)
  }
  if(k==='skill'){
-  const id=Math.floor(sample*moveCatalog.length),{maxLevel,refund}=drawConfig.skill
-  const before=s.draws.levels[id],level=Math.min(maxLevel,before+1)
+  // Equal-size intervals preserve the original 1/18 chance. The last 5% of
+  // each interval is a five-level reward, never a second purchase or reroll.
+  const index=sample*moveCatalog.length,id=Math.floor(index)
+  const {maxLevel,refund,overclock,bonusLevels}=drawConfig.skill
+  const before=s.draws.levels[id],boost=before<maxLevel&&sample>=(id+(100-overclock)/100)/moveCatalog.length
+  const level=Math.min(maxLevel,before+(boost?bonusLevels:1))
   s.draws.levels[id]=level
   const rebate=before===maxLevel?refund:0
   s.core+=rebate
-  return {id,level,refund:rebate}
+  return boost?{id,level,refund:rebate,overclock:true,previous:before}:{id,level,refund:rebate}
  }
  const {ranks}=drawConfig.gear
  const rank=ranks[weightedIndex(sample,ranks.map(r=>r.chance))]?.rank

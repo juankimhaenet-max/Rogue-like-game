@@ -18,7 +18,7 @@ const policies=['flex','random','explore','combo','rare','survive']
 const movement=['casual','touch','orbit','touch','casual']
 const list=(key,values)=>process.env[key]?.split(',').map(Number)??values
 const stages=Array.from({length:10},(_,c)=>c+1)
-function sample(m,d,c,part,i,gear,hero,enhancement){
+export function sample(m,d,c,part,i,gear,hero,enhancement){
  const s=m.initial(),pilotLevel=d?15:Math.ceil((c+1)*1.6)
  const cleared=c*m.rules.length+part-1
  Object.assign(s.run,{best:d*m.endStage+cleared,cleared,difficulty:d,pilot:hero})

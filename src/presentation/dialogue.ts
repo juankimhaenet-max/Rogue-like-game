@@ -1,3 +1,4 @@
+import {storyLine} from '../domain/concert'
 import {clearMoment} from './celebrations'
 import {chatterRandom,makeDeck,voices} from '../domain/dialogue'
 import {play} from './motion'
@@ -27,7 +28,9 @@ export function dialogueControl(){
 // The deck and quiet interval belong to the pilot, not to a short-lived menu.
 // Only the foreground lobby advances them. No timers or player-save mutations.
 const speakers=voices.map((voice,id)=>({voice,next:makeDeck(id),wait:2.4+chatterRandom()}))
-export function mountDialogue(panel:HTMLElement,id:number){
+import type {Profile} from '../meta'
+export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
+ let storyIndex=-1
  const speaker=speakers[id]
  const street=panel.querySelector<HTMLElement>('.city-run')!
  const actor=street.querySelector<HTMLElement>('.pilot-unit')!
@@ -46,7 +49,10 @@ export function mountDialogue(panel:HTMLElement,id:number){
  street.append(bubble)
  let hold=0,animation:Animation|undefined
  function say(manual:boolean){
-  const line=speaker.next()
+  const point=s?s.run.difficulty*300+s.run.cleared:0
+  const story=s&&!manual&&point!==storyIndex&&(point%30===0||point%30===14||s.run.stuck)
+  const line=story?storyLine(s):speaker.next()
+  if(story)storyIndex=point
   bubble.setAttribute('aria-live',manual?'polite':'off')
   bubble.textContent=line
   bubble.hidden=false
@@ -55,8 +61,8 @@ export function mountDialogue(panel:HTMLElement,id:number){
   speaker.wait=hold+12+chatterRandom()*8
   animation?.cancel()
   animation=play(bubble,[
-   {opacity:.6,scale:'.95',translate:'0 4px'},
-   {opacity:1,scale:'1.02',translate:'0 -1px',offset:.65},
+   {opacity:.6,scale:'.95',translate:'0 2px'},
+   {opacity:1,scale:'1.015',translate:'0 0',offset:.65},
    {scale:'1',translate:'0 0'}
   ],210)
  }

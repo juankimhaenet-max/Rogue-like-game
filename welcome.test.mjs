@@ -48,8 +48,8 @@ try{
   await p.setViewportSize({width,height})
   const logo=await title.boundingBox(),g=await google.boundingBox(),b=await guest.boundingBox()
   const note=await p.locator('.entry-info').boundingBox()
-  assert(logo.y>=0&&logo.x>=0&&logo.x+logo.width<=width&&logo.y+logo.height<g.y,'title '+width)
-  assert(g.height>=44&&b.height>=44&&g.y+g.height<=b.y&&b.y+b.height<=note.y&&note.y+note.height<=height,'buttons '+width)
+  assert(logo.y>=0&&logo.x>=0&&logo.x+logo.width<=width&&logo.y+logo.height<b.y,'title '+width)
+  assert(g.height>=44&&b.height>=44&&b.y+b.height<=g.y&&g.y+g.height<=note.y&&note.y+note.height<=height,'buttons '+width)
   assert(await p.locator('.welcome-actions button').evaluateAll(rows=>rows.every(b=>b.clientWidth>=b.scrollWidth-1)))
   if([320,390,844].includes(width))await screenshot('entry-'+width)
  }

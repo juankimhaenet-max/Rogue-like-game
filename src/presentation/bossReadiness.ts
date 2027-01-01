@@ -40,7 +40,7 @@ function retryTip(g:Game,recommended:number,average:number){
 export function bossDebrief(g:Game){
  const r=g.finalRules,boss=g.boss
  if(!r||g.won||!boss||boss.id!==10||!(g.timedOut||g.hp<=0))return ''
- const left=Math.ceil(100*boss.hp/boss.max)
+ const left=Math.ceil(Math.max(0,Math.min(1,boss.hp/boss.max))*100)
  const current=bossLoadout(g.circuit.profile)
  const changed=current.percent!==r.percent?'<small>재도전 시 장비 보너스 +'+current.percent+'%</small>':''
  return '<div class="boss-rematch"><b>최종 보스 체력 '+left+'% 남음</b>'+readiness(r)+changed+
