@@ -76,6 +76,14 @@ async function inspect(name,selector='#economy-sheet'){
  const [left,top,right,bottom]=result.bounds
  assert(left>=-2&&top>=-2&&right<=result.w+2&&bottom<=result.h+2&&result.bodyWidth<=result.w+2,id+' outside viewport '+JSON.stringify(result))
  assert.deepEqual(result.outside,[],id+' controls clip')
+ assert.deepEqual(result.tiny,[],id+' touch target smaller than 30px')
+ if(selector==='.home'){
+  const [toggle,spend]=await Promise.all([l('.home .tactic-page').boundingBox(),l('.home .train-all').boundingBox()])
+  if(toggle&&spend){
+   assert(toggle.height>=36&&spend.height>=36,id+' training touch targets')
+   assert(spend.y-toggle.y-toggle.height>=3,id+' adjacent training actions')
+  }
+ }
 }
 try{
  await boot(m.encode(first(m.initial())),sizes[1],true)
