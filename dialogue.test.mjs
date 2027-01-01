@@ -33,12 +33,18 @@ try{
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
 
- const bubble=p.locator('.pilot-bubble'),talk=p.locator('.pilot-talk')
+ const fresh=await saved(),bubble=p.locator('.pilot-bubble'),talk=p.locator('.pilot-talk')
  assert(await bubble.isHidden())
  await step(3450)
  assert(await bubble.isVisible())
  const font=await bubble.evaluate(el=>[getComputedStyle(el).fontFamily,getComputedStyle(el).fontWeight])
  assert.match(font[0],/Pretendard/);assert.equal(font[1],'500')
+ assert(await p.evaluate(async()=>{
+  await document.fonts.ready
+  return [['.pilot-line','Gowun Dodum'],['.map-open h2','Jua']].every(([q,font])=>
+   getComputedStyle(document.querySelector(q)).fontFamily.includes(font)&&
+   [...document.fonts].some(f=>f.family.replaceAll('"','')===font&&f.status==='loaded'))
+ }))
  const first=await bubble.textContent()
  assert.equal(first,JSON.parse(read('src/data/concert.json')).voices[0][0])
  await tap('키온에게 말 걸기')
@@ -115,8 +121,9 @@ try{
   assert.equal(await p.locator('.pilot-talk').count(),1)
  }
  // Leader name sits beneath the enemy on both short and tall phones.
- for(const [cleared,width,height] of [[0,320,568],[4,360,640],[29,412,702],[299,430,932]]){
+ for(const [cleared,width,height,label] of [[0,320,568,'보스까지 4구역'],[4,360,640,'보스전'],[29,412,702,'챕터 보스'],[299,430,932,'챕터 보스']]){
   await p.setViewportSize({width,height});await stage(0,cleared);await step(cleared?1180:600)
+  assert.equal(await p.locator('.gate-boss span').textContent(),label)
   await talk.tap()
   const ok=await p.evaluate(()=>{
    const title=document.querySelector('.unit:not([data-motion="death"]) b:not(:empty)')
@@ -149,6 +156,51 @@ try{
    assert.notEqual(manual,msg.reply)
   }
  }
- console.log('300 original lines, 2 shuffled cycles per pilot, auto, touch, mute, equipment swaps and enemy labels passed')
+ // The longest chapter title, a two-sentence line and live reward notices
+ // share a very small street. Exercise the same controls a player uses.
+ await p.emulateMedia({reducedMotion:'no-preference'})
+ await fixture({...fresh,characters:crew.map(c=>c.name),cutGuide:true,lesson:'done',album:{intro:true},gold:100000,up:[9,99,0,0,0,0],
+  run:{xp:9000,cleared:88,best:1288,difficulty:4,pilot:0}})
+ await step(3780)
+ const line=await bubble.textContent()
+ assert.equal(line,JSON.parse(read('src/data/concert.json')).chapters[2].encore[0])
+ assert.equal(await p.locator('.gate-step.passed').count(),3)
+ assert.equal(await p.locator('.gate-step.here').count(),1)
+ assert.equal(await p.locator('.gate-boss span').textContent(),'다음은 보스')
+ for(const [width,height] of [[320,568],[390,844],[512,910],[1440,900]]){
+  await p.setViewportSize({width,height})
+  const clear=await p.evaluate(()=>{
+   const bounds=q=>document.querySelector('.city-run '+q).getBoundingClientRect()
+   const header=bounds('.map-open'),bubble=bounds('.pilot-bubble'),line=bounds('.pilot-line')
+   const title=bounds('h2'),number=bounds('.map-open small')
+   return header.height>=44&&number.right<title.left&&title.right<header.right-6&&
+    header.bottom<bubble.top&&bubble.bottom<bounds('.pilot-unit').top&&
+    line.top>=bubble.top&&line.bottom<=bubble.bottom&&
+    bounds('.field-guide').right<=header.left&&header.right<=bounds('.ticket-tab').left
+  })
+  assert(clear,'stage and dialogue overlap at '+width)
+ }
+ await p.setViewportSize({width:320,height:568})
+ const train=async i=>{
+  await p.locator('.training-row[data-stat="'+i+'"] [data-count="1"]').tap()
+  await step(180)
+ }
+ await train(0)
+ const small=p.locator('.rush-award.beside-dialogue')
+ assert(await small.isVisible()&&await bubble.isVisible())
+ const speech=await bubble.boundingBox(),toast=await small.boundingBox()
+ assert(speech.x+speech.width<toast.x)
+ await step(3600)
+ await train(1)
+ assert(await p.locator('.rush-award[data-size="1"]').isVisible())
+ assert(await bubble.isHidden())
+ await step(1760)
+ assert(await bubble.isVisible())
+ assert.equal(await bubble.textContent(),line)
+ await step(1000)
+ assert(await bubble.isVisible(),'give the interrupted line time to finish')
+ await tap('스테이지 맵')
+ assert(await p.locator('.stage-map').isVisible())
+ console.log('300 original lines, 2 shuffled cycles per pilot, radio, touch, mute, stage progress, award interruptions and map passed')
  assert.deepEqual(errors,[])
 }finally{await b.close()}

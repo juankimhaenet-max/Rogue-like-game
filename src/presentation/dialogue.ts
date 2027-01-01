@@ -32,6 +32,26 @@ const speakers=voices.map((voice,id)=>({voice,next:makeDeck(id),wait:2.4+chatter
 const aired=new WeakMap<Profile,string>()
 const heard=new WeakMap<Profile,string>()
 import type {Profile} from '../meta'
+
+// Keep sentences (then comma-separated phrases) intact. At 320px the unlabelled
+// bubble has just over 14em per row. Longer thoughts use normal word wrapping.
+function setLine(copy:HTMLElement,line:string,incoming:boolean){
+ const stop=line.search(/[.!?…] /)
+ const end=(stop>=0?stop:line.indexOf(', '))+1
+ const parts=[line.slice(0,end),line.slice(end+1)]
+ const fits=(part:string)=>part.length-(part.split(' ').length-1)*.7<=14
+ if(incoming||end<4||!parts.every(fits)){
+  copy.textContent=line
+  return
+ }
+ const [first,second]=parts.map(part=>{
+  const phrase=document.createElement('span')
+  phrase.textContent=part
+  return phrase
+ })
+ copy.replaceChildren(first,' ',second)
+}
+
 export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
  const speaker=speakers[id]
  const street=panel.querySelector<HTMLElement>('.city-run')!
@@ -47,6 +67,9 @@ export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
  bubble.hidden=true
  bubble.id='lobby-dialogue'
  bubble.setAttribute('aria-atomic','true')
+ const byline=document.createElement('b'),copy=document.createElement('span')
+ byline.className='radio-name';copy.className='pilot-line'
+ bubble.append(byline,copy)
  actor.append(talk)
  street.append(bubble)
  let hold=0,animation:Animation|undefined
@@ -71,20 +94,33 @@ export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
   bubble.setAttribute('aria-live',manual?'polite':'off')
   bubble.dataset.pilot=String(who)
   bubble.classList.toggle('incoming',who!==id)
-  bubble.textContent=who===id?line:voices[who].name+'  ·  '+line
+  byline.textContent=who===id?'':voices[who].name+' '
+  setLine(copy,line,who!==id)
   bubble.hidden=false
   talk.setAttribute('aria-describedby',bubble.id)
   hold=answer?3.6+line.length*.045:4.9+line.length*.05
   speaker.wait=answer?hold+.25:hold+12+chatterRandom()*8
   animation?.cancel()
   animation=play(bubble,[
-   {opacity:.6,scale:'.95',translate:'0 2px'},
-   {opacity:1,scale:'1.015',translate:'0 0',offset:.65},
-   {scale:'1',translate:'0 0'}
+   {opacity:.35,scale:'.94'},
+   {opacity:1,scale:'1'}
   ],210)
  }
- talk.onclick=()=>{clearMoment();say(true)}
- return (dt:number,notice:boolean)=>{
+ talk.onclick=()=>{
+  clearMoment()
+  street.querySelector('.away-rewards')?.remove()
+  say(true)
+ }
+ return (dt:number)=>{
+  // A large celebration pauses both ends of the conversation. Leave enough
+  // time to finish reading a line even if only its final instant was hidden.
+  if((hold>0||speaker.wait<=dt)&&street.querySelector('.rush-award:not(.beside-dialogue),.away-rewards')){
+   if(hold>0&&hold<2.25){
+    speaker.wait+=2.25-hold
+    hold=2.25
+   }
+   return
+  }
   speaker.wait=Math.max(0,speaker.wait-dt)
   if(hold>0){
    hold-=dt
@@ -93,6 +129,6 @@ export function mountDialogue(panel:HTMLElement,id:number,s?:Profile){
     talk.removeAttribute('aria-describedby')
    }
   }
-  if(automatic&&!notice&&speaker.wait===0)say(false)
+  if(automatic&&speaker.wait===0)say(false)
  }
 }

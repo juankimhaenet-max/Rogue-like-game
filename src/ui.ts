@@ -380,7 +380,7 @@ function idle(dt:number,now:number){
  if(lobby&&pilot>0)showRecruit()
  else if(lobby&&(save.run.best>oldBest||oldXP!==save.run.xp||save.next!==nextItem))streetHighlights(save,oldBest,oldXP,oldGold,oldRed,nextItem,finisher)
  announce(finisher!==undefined?'L 유물 · 보스 처형!　'+message:message)
- if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta,now<until)}
+ if(lobby){if(awayReceipts.has(save))displayAway();paintLane(panel,save);updateDialogue?.(delta)}
  if(refresh){
   const tasks=goals(save)
   if(lobby){update(panel,save,now<until?banner:'');syncStrip();syncTraining();updateDebut?.()
@@ -1331,3 +1331,4 @@ import './presentation/motionComic.css'
 import './presentation/neon.css'
 import './presentation/spotlight.css'
 import './presentation/encore.css'
+import './presentation/streetHud.css'

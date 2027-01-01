@@ -86,57 +86,10 @@ body main .home[data-dock] .city-run{
 body main .home[data-dock] .city-run:before{
  height:48%;background:linear-gradient(#0c0d42ed,#15155390 39%,transparent)
 }
-body main .home[data-dock] .city-run header{padding-top:1.25cqw}
-body main .home[data-dock] .city-run header .map-open{
- overflow:visible;gap:1cqw 1.15cqw;justify-items:center
-}
-body main .home[data-dock] .city-run header .map-open h2{
- line-height:1.15;font-size:clamp(17px,5.5cqw,26px);text-shadow:0 3px #524eb0,0 5px #090a2c
-}
-body main .home[data-dock] .city-run .map-open small{font-size:max(13.4px,3.8cqw)}
-.gate-track{
- position:relative;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;
- width:clamp(103px,34cqw,162px);height:5cqw;min-height:18px;
- margin-top:.25cqw;filter:drop-shadow(0 1px #080726)
-}
-.gate-track:before{
- position:absolute;content:"";height:4px;left:1px;right:4px;
- border:1.5px solid #0a0828;border-radius:6px;background:#585a9e
-}
-.gate-track>div{position:relative;width:2.4cqw;aspect-ratio:1;isolation:isolate}
-.gate-track>div:not(:last-child):after{
- content:"";position:absolute;inset:0;rotate:45deg;border-radius:.65cqw;
- background:linear-gradient(145deg,#bfc5ec,#6969a4);box-shadow:0 0 0 1.6px #090727
-}
-.gate-track>div.passed:not(:last-child):after{background:linear-gradient(150deg,white,#65fff5 38%,#24a6ff)}
-.gate-track>div.passed:not(:last-child):before{
- position:absolute;content:"";background:linear-gradient(90deg,#5dfdfd,#52adff);height:4px;left:50%;top:calc(50% - 2px);
- width:8cqw;z-index:-1
-}
-.gate-track>div.here:not(:last-child):after{
- inset:-.53cqw;border:1.5px solid #fff7c3;background:linear-gradient(150deg,#ffec88,#ffaf17 68%);
- box-shadow:0 0 0 1.6px #1f0b26,0 0 7px #ffcb3b
-}
-.gate-track svg{
- position:absolute;left:50%;top:50%;translate:-50% -54%;width:clamp(22px,6.5cqw,31px);height:auto;
- color:#ff799d;filter:drop-shadow(0 1px #0c0827)
-}
-.gate-track .here svg{color:#ffdc42;filter:drop-shadow(0 0 3px #ff3949)}
 body main .home[data-dock] .city-run.boss:before{background:linear-gradient(#540f43,#50155197 50%,transparent)}
 body main .home[data-dock] .city-run .history-key .lobby-icon{filter:drop-shadow(0 2px #0d0b30) drop-shadow(0 0 4px #b5dfff60)}
 @container street (height < 290px) or (aspect-ratio >= 13/10){
- body main .home[data-dock] .city-run header{padding-top:1cqw}
- body main .home[data-dock] .city-run header .map-open{gap:.42cqw 1cqw}
- .gate-track{min-height:13px;height:4cqw}
  body main .home .city-run .city-notice:not(:empty){top:31%}
-}
-@container street (height < 220px){
- body main .home[data-dock] .city-run header{padding-top:.25cqw}
- body main .home[data-dock] .city-run header .map-open{gap:0 1cqw}
- .gate-track{min-height:11px;height:3cqw;width:27cqw}
- .gate-track>div{width:2cqw}
- .gate-track>div.passed:not(:last-child):before{width:6.5cqw}
- .gate-track svg{width:5.2cqw}
 }
 body main .home .operation .meter,body main .home .route .meter{
  border:1px solid #110f39;overflow:hidden;background:#070a2d;border-radius:9px

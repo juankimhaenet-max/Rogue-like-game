@@ -69,12 +69,16 @@ export function rewardMoment(options:Moment){
  root.className='rush-award'
  root.dataset.area=area;root.dataset.award=key;root.dataset.size=String(size)
  root.style.setProperty('--sun',tone)
+ // Pick a position once. A toast must not jump across the lane when a line ends.
+ const beside=area==='street'&&size===0&&!!host.querySelector('.pilot-bubble:not([hidden])')
+ const lines=`<div class="rush-lines"><b></b>${detail?'<small></small>':''}</div>`
  const label=title.length>13?'sm':title.length>9?'md':'lg'
- root.innerHTML=`<div class="rush-focus">${rays}
+ if(beside)root.classList.add('beside-dialogue')
+ root.innerHTML=beside?lines:`<div class="rush-focus">${rays}
   <div class="rush-banner" data-label="${label}">
    ${wing}${wing}
    <div class="rush-face">${art}</div>
-   <div class="rush-lines"><b></b>${detail?'<small></small>':''}</div>
+   ${lines}
    ${chevron}
   </div></div>`
  const find=(q:string)=>root.querySelector<HTMLElement>(q)!
@@ -94,6 +98,10 @@ export function rewardMoment(options:Moment){
  owner?.addEventListener('close',release,{once:true})
  const fade=play(root,[{opacity:1},{opacity:1,offset:.8},{opacity:0}],duration,0,'linear')
  if(fade){fade.onfinish=release;fade.oncancel=release}
+ if(beside){
+  play(root,[{translate:'8px 0'},{translate:'0 0'}],165)
+  return
+ }
  const box=find('.rush-banner')
  play(box,[
   {opacity:0,transform:'translateY(14px) scale(.45) rotate(-6deg)'},

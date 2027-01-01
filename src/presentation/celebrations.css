@@ -83,10 +83,28 @@ body .rush-award .rush-face>:is(img,svg,i,div){
 .rush-award[data-size="0"] :is(.rush-wing,.rush-notch){display:none}
 .rush-award:is([data-size="0"],[data-area=fight]) .rush-rays{width:62cqw}
 .rush-award[data-area=street][data-size="0"] .rush-focus{scale:.81}
-@container street (height < 290px){
- .city-run .rush-award .rush-focus{scale:.81;top:40%}
+/* Fit large lobby awards between the stage control and the running crew. */
+#rush .city-run:has(.rush-award:not(.beside-dialogue)) header{z-index:12}
+#rush .city-run .rush-award .rush-focus{
+ --space:calc(100cqh - var(--street-caption) - var(--street-feet) - var(--street-actor));
+ top:calc(var(--street-caption) + var(--space) * .5);scale:.81
 }
+#rush .city-run .rush-banner{padding-block:min(1.55cqw,var(--space) * .06)}
+#rush .city-run .rush-face{width:min(14cqw,var(--space) * .84);height:auto;aspect-ratio:1}
+#rush .city-run .rush-banner .rush-lines b{font-size:max(15px,min(6.2cqw,var(--space) * .46,31px))}
+#rush .city-run .rush-banner .rush-lines small{font-size:max(11.5px,min(3.7cqw,var(--space) * .31,18px))}
 main:has(>.rush-award[data-area=fight]) #hud h3:is([data-skill],.opener){visibility:hidden}
-.city-run:has(.rush-award) :is(.city-notice,.pilot-bubble){visibility:hidden}
+.city-run:has(.rush-award) :is(.city-notice,.pilot-skill,.lane-skill),
+.city-run:has(.rush-award:not(.beside-dialogue)) .pilot-bubble{visibility:hidden}
+#rush .city-run .rush-award.beside-dialogue{
+ inset:var(--street-caption) 1.3cqw auto auto;width:31.5cqw;contain:layout paint;container-type:normal;
+ padding:.9cqw .65cqw;background:linear-gradient(120deg,#142e46,#0a102f);
+ border:1px solid var(--sun);border-radius:2.2cqw;box-shadow:0 2px 0 #040b20
+}
+#rush .beside-dialogue .rush-lines{text-align:center;gap:1px}
+#rush .beside-dialogue .rush-lines b{font-size:clamp(11px,min(3.35cqw,6.8cqh),15px);text-shadow:none}
+#rush .beside-dialogue .rush-lines small{
+ font-size:clamp(9px,min(2.75cqw,5.6cqh),13px);line-height:1.12;letter-spacing:-.02em;text-wrap:balance
+}
 html[data-rush-motion=quiet] .rush-award{display:none}
 @media(prefers-reduced-motion:reduce){.rush-award{display:none}}

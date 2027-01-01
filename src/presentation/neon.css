@@ -11,28 +11,6 @@
 #rush .home .operation{background:#0c172a;box-shadow:0 1px #334e70}
 #rush .home .lobby-top [data-recharge]:before{background:#091425;box-shadow:0 1px #2d4463;border:1px solid #354e6b}
 #rush .home .city-run{grid-area:3/1}
-#rush .home .city-run header{padding-top:1.45cqw;align-content:start;height:auto;grid-template-columns:minmax(calc(2 * var(--shortcut-size) + 2cqw),1fr) max-content 1fr}
-#rush .city-run header button.map-open{
- zoom:1;position:relative;width:auto;min-height:44px;align-content:center;grid-template-columns:auto auto auto;grid-template-rows:1fr auto;
- gap:2px 1.35cqw;padding:.82cqw 2cqw 1.15cqw 1cqw;border:1px solid #4788a9;
- border-radius:12px;background:linear-gradient(115deg,#153755fb,#0b1631f2);box-shadow:0 2px #060c23ad,inset 0 1px #72ffff21
-}
-#rush .home .city-run .map-open small{
- align-self:stretch;grid-area:1/1;border-radius:7px;padding:3px 1.45cqw;color:#72f6dc;font:750 clamp(11px,3.27cqw,17px)/1.1 var(--nr-font)!important;
- background:#103f4e;border:1px solid #327883;letter-spacing:-.025em;text-shadow:none;-webkit-text-stroke:0
-}
-#rush .home .city-run .map-open small:before,#rush .home .city-run .map-open small:after{display:none}
-#rush .home .city-run .map-open h2{
- grid-area:1/2;align-self:center;color:white;font:750 clamp(12px,3.75cqw,19px)/1.14 var(--nr-font)!important;
- letter-spacing:-.046em;text-shadow:0 1px 2px #040d20;-webkit-text-stroke:0
-}
-#rush .home .city-run .map-open .art-map{display:none}
-#rush .home .city-run .map-open:after{content:"";grid-area:1/3;transform:rotate(45deg);border:solid #acdeef;border-width:2px 2px 0 0;width:6px;height:6px}
-#rush .city-run .map-open .gate-track{grid-area:2/1/3/4;height:10px;min-height:0;align-self:center;justify-self:center;width:82%;margin:0 auto;position:relative}
-#rush .city-run .gate-track>div{width:6px}
-#rush .city-run .gate-track>div.passed:not(:last-child):before{width:450%}
-#rush .city-run .gate-track svg{width:17px;max-width:none}
-#rush .home .city-run .map-open:active{background:linear-gradient(#205969,#103957)}
 #rush .town-dock .launch.center-key{
  grid-template-rows:minmax(0,1fr) auto;position:relative;padding:2px 0 4px;gap:1px;
  background:linear-gradient(122deg,transparent 22%,#fff5d940 23% 34%,transparent 35%),linear-gradient(#ffe58a,#ffbd42 86%,#ffad32 87%);
@@ -43,11 +21,6 @@
 #rush .town-dock .launch.center-key span{font-size:clamp(12px,3.4cqw,16px);letter-spacing:.03em;text-shadow:none}
 #rush .town-dock .launch.center-key[data-supported]:after{content:"";position:absolute;top:3px;right:3px;width:6px;aspect-ratio:1;border-radius:50%;background:#72ffec;border:1px solid #145369}
 #rush .town-dock .launch.center-key:active{filter:brightness(.9)}
-@media(max-width:350px){
- #rush .home .city-run .map-open h2{font-size:12.2px!important}
- #rush .home .city-run .map-open small{font-size:10.7px!important}
- #rush .city-run header button.map-open{gap:2px 4px}
-}
 /* Compensate for the compact header. Keep the hit area inside the safe top edge. */
 #rush .home .lobby-top [data-recharge]{
  height:calc(41px / var(--ui-scale));top:-1cqw;
@@ -164,7 +137,6 @@
 @media(max-height:590px){
  #rush .home .city-run .history-key:not(.field-guide,.reserved-rank){bottom:7px}
  #rush .home .city-run .mobs small{font-size:9px}
- #rush .home .city-run header{padding-top:1.1cqw}
 }
 @media(prefers-reduced-motion:no-preference){
  html:not([data-rush-motion=quiet]) #rush .home .ticket-tab.new-page svg{animation:ticket-tilt 3.2s ease-in-out infinite}
@@ -253,15 +225,6 @@
 #rush :is(.combat-book,.rank-room) .menu-art .wallet-line{right:max(68px,19cqw)}
 #rush .combat-book .menu-art:has(.wallet-line) h2{font-size:clamp(15px,4.75cqw,22px)!important}
 
-#rush .city-run:has(.pilot-bubble:not([hidden])) :is(.lane-skill,.pilot-skill){
- left:auto;right:1.5cqw;max-width:31cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
-}
-@container street (max-height: 188px){
- #rush .home .city-run :is(.pilot-unit,.unit){bottom:clamp(24px,7.2cqw,26px)}
- #rush .home .city-run .pilot-unit{height:29.5%}
- #rush .city-run.boss .mob-hp{top:0}
- #rush .home .city-run .pilot-bubble{max-width:62cqw;padding:1px 1.7cqw;line-height:1.12;font-size:12px;letter-spacing:-.025em;bottom:calc(clamp(24px,7.2cqw,26px) + 29.5cqh + 3px)}
-}
 
 /* The map is a route diagram. The illustration and title belong to its selected chapter. */
 #rush dialog.stage-map.menu-detail[open]{background:#0b182c;border-color:#446385}

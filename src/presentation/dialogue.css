@@ -5,57 +5,97 @@ body main .home[data-dock] .city-run .pilot-unit button.pilot-talk{
  border:0;background:transparent;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent
 }
 .city-run .pilot-talk:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:25%}
-body main .home[data-dock] .city-run :is(.pilot-unit,.unit){
- bottom:max(12cqh,7.2cqw,24px)
+/* Use the same baseline for the sprite, the tail and the two lines above it.
+   cqh is the actual street height, including on a short desktop viewport. */
+#rush .home .city-run{
+ --street-feet:max(12cqh,7.2cqw,24px);
+ --street-actor:min(36cqh,23.5cqw);
+ --speech-gap:clamp(4px,calc(12cqh - 16px),12px)
 }
-.city-run .pilot-bubble{
- --ink:#141235;--accent:#59efff;--base:#e2faff;
- --drift:calc(33cqw - var(--speaker-x,22cqw));
- position:absolute;bottom:calc(max(12cqh,7.2cqw,24px) + min(27cqw,34cqh) + 3cqw);left:33cqw;
- z-index:5;transform:translateX(-50%);transform-origin:calc(50% - var(--drift)) bottom;
- width:max-content;max-width:61cqw;min-width:39cqw;box-sizing:border-box;
- padding:1.75cqw 2.6cqw 1.45cqw;border:2px solid var(--ink);border-radius:4cqw;
- color:var(--ink);background:linear-gradient(175deg,white 35%,var(--base));
- box-shadow:inset 0 0 0 1.5px white,0 2px var(--accent),0 4px var(--ink);
- font-size:clamp(13px,3.7cqw,18px);line-height:1.26;font-weight:400;
- text-shadow:none;letter-spacing:0;word-break:keep-all;overflow-wrap:anywhere;
- text-align:center;text-wrap:balance;pointer-events:none;user-select:none
-}
-.city-run .pilot-bubble[data-pilot="1"]{--base:#fff3ce;--accent:#ffba26}
-.city-run .pilot-bubble[data-pilot="2"]{--base:#ffe5f6;--accent:#ff6cb5}
-.city-run .pilot-bubble.incoming{background:#0d1937f5;color:#fff;border-color:var(--accent);box-shadow:0 2px #060d24}
-.city-run .pilot-bubble.incoming:before,.city-run .pilot-bubble.incoming:after{display:none}
-.city-run .pilot-bubble:after{
- content:'';position:absolute;top:100%;left:calc(50% - var(--drift));
- width:2.65cqw;height:2.65cqw;transform:translate(-50%,-45%) rotate(45deg);
- background:var(--base);border:solid var(--ink);border-width:0 2px 2px 0;
- border-radius:0 0 3px 0;box-shadow:1.5px 1.5px var(--accent),3px 3px var(--ink)
-}
-.city-run .pilot-bubble:before{
- content:'';position:absolute;width:2.4cqw;height:2.4cqw;right:1.2cqw;top:-1.35cqw;
- background:var(--accent);border:1.7px solid var(--ink);transform:rotate(45deg);border-radius:2px
-}
+#rush .home .city-run :is(.pilot-unit,.unit){bottom:var(--street-feet)}
+#rush .home .city-run .pilot-unit{height:var(--street-actor)}
 @container street (height < 290px) or (aspect-ratio >= 13/10){
- body main .home[data-dock] .city-run .pilot-unit{height:min(31%,22cqw)}
+ #rush .home .city-run :is(.pilot-unit,.pilot-bubble,.rush-award){--street-actor:min(31cqh,22cqw)}
  body main .home[data-dock] .city-run.boss .unit{max-height:29.5cqh}
- .city-run .pilot-bubble{bottom:calc(max(12cqh,7.2cqw,24px) + min(31cqh,22cqw) + 1.8cqw)}
- .city-run .pilot-bubble{font-size:clamp(12px,min(3.5cqw,6.9cqh),16px);line-height:1.17;padding:1.1cqw 2cqw .8cqw;word-break:normal}
 }
+@container street (max-height:188px){
+ #rush .home .city-run :is(.pilot-unit,.unit,.pilot-bubble,.rush-award){
+  --street-feet:clamp(24px,7.2cqw,26px);--street-actor:29.5cqh
+ }
+ #rush .city-run.boss .mob-hp{top:0}
+}
+#rush .city-run .pilot-bubble{
+ --ink:#0d1830;--accent:#43e8da;--quote:#138d95;--paper:#f1fffc;
+ --anchor:calc(34cqw - var(--speaker-x,22cqw));
+ --tip:clamp(14px,calc(50% - var(--anchor)),calc(100% - 14px));
+ --floor:calc(var(--street-feet) + var(--street-actor) + var(--speech-gap));
+ --room:calc(100cqh - var(--floor) - var(--street-caption));
+ --pad:clamp(1px,calc(var(--room) * .18 - 5px),7px);
+ --line:clamp(13.85px,min(4.6cqw,(var(--room) - 2 * var(--pad) - 2px) / 2),22px);
+ position:absolute;z-index:5;bottom:var(--floor);left:1.75cqw;right:33.75cqw;
+ margin-inline:auto;transform:none;transform-origin:var(--tip) bottom;
+ width:max-content;min-width:36cqw;max-width:64.5cqw;box-sizing:border-box;
+ padding:var(--pad) 2.2cqw var(--pad) 5.45cqw;
+ background:linear-gradient(180deg,#fff 5%,var(--paper) 84%);color:var(--ink);
+ border:1px solid var(--ink);border-radius:clamp(10px,3.45cqw,18px);
+ box-shadow:inset 0 1px white,0 2px var(--accent),0 3px 0 1px var(--ink),0 4px 7px #060c2140;
+ font-size:clamp(12.6px,calc(var(--line) * .86),18px);
+ line-height:var(--line);text-align:center;letter-spacing:-.025em;
+ pointer-events:none;text-shadow:none;user-select:none
+}
+#rush .city-run .pilot-bubble:not([hidden]){display:flex;align-items:center;justify-content:center}
+#rush .city-run .pilot-bubble[data-pilot="1"]{--accent:#ffbf40;--quote:#c0660b;--paper:#fff7df}
+#rush .city-run .pilot-bubble[data-pilot="2"]{--accent:#ff79b9;--quote:#c93c89;--paper:#fff0f6}
+#rush .city-run .pilot-line{
+ display:block;flex:0 1 auto;width:auto;min-width:0;margin:0;border:none;background:none;
+ font-family:"Gowun Dodum","Pretendard",sans-serif!important;font-weight:400!important;
+ line-height:inherit;letter-spacing:inherit;font-size:inherit;color:inherit;
+ text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;
+ -webkit-text-stroke:.024em currentColor
+}
+#rush .city-run .pilot-line span{
+ all:unset;display:inline-block;max-width:100%;font:inherit!important
+}
+#rush .city-run .pilot-bubble:not(.incoming) .pilot-line:before{
+ content:"";position:absolute;left:1.85cqw;top:calc(var(--pad) + .25em);
+ width:2.9cqw;height:2.3cqw;background:var(--quote);
+ clip-path:polygon(0 52%,9% 23%,36% 0,44% 15%,23% 45%,43% 45%,43% 100%,0 100%,0 52%,57% 52%,66% 23%,93% 0,100% 15%,80% 45%,100% 45%,100% 100%,57% 100%,57% 52%)
+}
+#rush .city-run .pilot-bubble:not(.incoming):before,#rush .city-run .pilot-bubble:not(.incoming):after{
+ content:"";position:absolute;left:var(--tip);top:100%;transform:translateX(-50%);
+ width:clamp(13px,4.2cqw,21px);height:calc(var(--speech-gap) + 5px);background:var(--ink);
+ clip-path:polygon(0 0,100% 0,37% 100%,22% 100%)
+}
+#rush .city-run .pilot-bubble:not(.incoming):after{
+ margin-top:-1px;height:calc(var(--speech-gap) + 3px);background:var(--paper);
+ clip-path:polygon(5% 0,94% 0,33% 96%,27% 96%)
+}
+#rush .city-run .pilot-bubble.incoming{
+ padding-inline:1cqw 2cqw;gap:1.3cqw;background:linear-gradient(122deg,#173447,#0b1630 70%);color:#fff;
+ border-color:var(--accent);box-shadow:0 1px 0 1px var(--ink),0 3px 7px #02091c7a
+}
+#rush .city-run .radio-name{flex:none;padding:.2em .42em;border-radius:5px;background:var(--accent);color:#09182f;font-size:.86em;line-height:1.15;letter-spacing:-.02em}
+#rush .city-run .radio-name:empty{display:none}
+#rush .city-run:has(.away-rewards) .pilot-bubble{visibility:hidden}
 body main .home .city-run .unit b{
  top:calc(100% + 1px);bottom:auto;line-height:1.1;
  font-size:clamp(9px,2.45cqw,12px);padding:.4cqw 1.35cqw .22cqw;
  border:0;background:#120f39dd;text-shadow:0 1px #080626;color:#fff3e7
 }
 body main .home .city-run.boss .unit b{color:#ffdea8;box-shadow:inset 0 0 0 1px #ff885f6b}
-body main .home .city-run:has(.pilot-bubble:not([hidden])) .pilot-skill{
- top:max(24%,16.35cqw,53px)
+#rush .city-run:has(.pilot-bubble:not([hidden])) :is(.lane-skill,.pilot-skill,.city-notice:not(:empty)){
+ zoom:1;top:calc(var(--street-caption) + 1px);left:auto;right:1.3cqw;
+ max-width:31.5cqw;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ transform:none;font-size:clamp(9.8px,min(2.8cqw,5.6cqh),14px);line-height:1.14;padding:.45cqw 1.2cqw
 }
-body main .home .city-run:has(.pilot-bubble:not([hidden])) .lane-skill{
- left:auto;right:2cqw;top:max(calc(24% + 10cqw),30.5cqw,80px)
+#rush .city-run:has(.pilot-bubble:not([hidden])) .pilot-skill .skill-mark{
+ width:clamp(14px,min(4.6cqw,9cqh),21px);height:auto
 }
-body main .home .city-run:has(.pilot-bubble:not([hidden])) .city-notice:not(:empty){
- top:max(24%,20.5cqw,54px);left:auto;right:1.5cqw;transform:none;
- max-width:40cqw;padding-inline:1.4cqw;overflow-wrap:anywhere;text-wrap:balance;text-align:center
+#rush .city-run:has(.pilot-bubble:not([hidden])):has(.pilot-skill:not([hidden])) .lane-skill{
+ top:calc(var(--street-caption) + clamp(24px,min(7.8cqw,13cqh),34px))
+}
+#rush .city-run:has(.pilot-bubble:not([hidden])) .city-notice:not(:empty){
+ white-space:normal;text-wrap:balance;text-align:center;overflow-wrap:anywhere
 }
 body main .preferences button.chat-option span{text-align:left}
 body main .preferences button.chat-option small{

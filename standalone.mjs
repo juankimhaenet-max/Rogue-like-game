@@ -13,5 +13,5 @@ const shell=readFileSync('index.html','utf8')
  .replace(/\s*<link rel="preload" as="image"[^>]*>/,'')
  .replace('/neon-mark.svg','data:image/svg+xml;base64,'+readFileSync('public/neon-mark.svg').toString('base64'))
  .replace('/neon-touch.png','data:image/png;base64,'+readFileSync('public/neon-touch.png').toString('base64'))
-writeFileSync('Afterglow.html',shell.replace(/<script.*?<\/script>/,()=>'<!-- Black Han Sans '+readFileSync('public/OFL.txt','utf8')+'\nPretendard '+readFileSync('public/Pretendard-OFL.txt','utf8')+' --><style>'+css+'</style><script type="module">'+code+'</script>'))
+writeFileSync('Afterglow.html',shell.replace(/<script.*?<\/script>/,()=>'<!-- Black Han Sans '+readFileSync('public/OFL.txt','utf8')+'\nPretendard '+readFileSync('public/Pretendard-OFL.txt','utf8')+'\nJua '+readFileSync('public/Jua-OFL.txt','utf8')+'\nGowun Dodum '+readFileSync('public/GowunDodum-OFL.txt','utf8')+' --><style>'+css+'</style><script type="module">'+code+'</script>'))
 

@@ -20,8 +20,17 @@ import {lobbyIcon} from './lobbyArt'
 
 import {play,pop} from './motion'
 
-const crown='<svg viewBox="0 0 36 32" aria-hidden="true"><path d="M2 7 11 12 18 2 25 12 34 7 30 25 25 30H11L6 25Z" stroke="#110c32" stroke-width="3" stroke-linejoin="round" fill="currentColor"/><path d="M8 16H28L26 25H10Z" fill="#221438"/><path fill="#fff" d="m10 18 6 1v3l-5-1zm16 0-1 3-5 1v-3z"/></svg>'
-const gateTrack='<div class="gate-track" aria-hidden="true">'+Array.from({length:bossInterval},(_,i)=>'<div>'+(i===bossInterval-1?crown:'')+'</div>').join('')+'</div>'
+// Four street encounters lead into a crowned server guard. Its visor stays
+// legible even at the compact height of the map shortcut.
+const guard=`<svg viewBox="0 0 36 32" aria-hidden="true">
+ <path d="M5 12 2 3l10 4 6-6 6 6 10-4-3 10" fill="#ffcd5d" stroke="#170e29" stroke-width="2.4" stroke-linejoin="round"/>
+ <path d="M3 15 0 12v11l4 1m29-9 3-3v11l-4 1" fill="#f7476e"/>
+ <rect x="3" y="9" width="30" height="22" rx="8" fill="currentColor" stroke="#0a1026" stroke-width="2"/>
+ <path d="M10 11h15" stroke="#fff4d5" stroke-width="2" stroke-linecap="round"/>
+ <rect x="7" y="14" width="22" height="13" rx="5" fill="#260d29"/>
+ <path d="m10 17 6 2v4l-5-1zm16 0-1 5-5 1v-4z" fill="#fff4c7"/>
+</svg>`
+const gateTrack='<div class="gate-track" aria-hidden="true">'+'<div class="gate-step"></div>'.repeat(bossInterval-1)+'<div class="gate-boss">'+guard+'<span></span></div></div>'
 
 
 
@@ -29,7 +38,7 @@ export function city(){
  return `<div class="operation"><div class="identity"><b></b><div class="combat-power">${lobbyIcon('cross')}<strong></strong></div><small></small></div><div class="meter"><div></div></div></div>
  <div class="city-run">
  <div class="trackway"></div>
- <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small></small><h2></h2>${lobbyIcon('map')}${gateTrack}</button><p></p></header>
+ <header><button class="map-open" data-action="map" aria-label="스테이지 맵"><small><span></span> <strong></strong></small><h2></h2>${gateTrack}</button><p></p></header>
  <div class="pilot-unit"><img alt=""><div class="pilot-life"><div class="life-fill"></div></div></div>
  <canvas width="1280" height="640" class="lane-trails" aria-hidden="true"></canvas>
  <div class="mobs"></div><canvas width="1280" height="640" class="battle-layer"></canvas>
@@ -65,21 +74,29 @@ export function update(root:HTMLElement,s:Profile,message:string){
  setText(find('.combat-power strong'),'전투력 '+(t.power>=1000000?short(t.power):num(t.power)))
  setText(find('.identity small'),'EXP '+(t.need>=100000?short(t.xp)+' / '+short(t.need):num(t.xp)+' / '+num(t.need)))
  find('.operation .meter div').style.width=100*t.xp/t.need+'%'
- setText(find('.city-run header small'),t.difficulty.name+(done?' 완료':' '+(t.chapter+1)+'-'+t.part))
- setText(find('.city-run h2'),done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0])
+ const stage=done?'완료':(t.chapter+1)+'-'+t.part
+ const title=done?(difficulties[r.difficulty+1]?.name||'전 구역')+(difficulties[r.difficulty+1]?' 진입':' 정복'):t.story[0]
+ setText(find('.map-open small span'),t.difficulty.name)
+ setText(find('.map-open small strong'),stage)
+ setText(find('.city-run h2'),title)
  setText(find('.city-run header p'),done?'무대의 주인은 우리가 정한다.':t.story[2])
  const track=find('.gate-track'),index=(t.n-1)%bossInterval
  const active=done?bossInterval:index
- if(track.dataset.progress!==String(active)){
+ const place=t.difficulty.name+' '+stage
+ if(track.dataset.place!==place){
   const advance=track.dataset.progress!==undefined
+  track.dataset.place=place
   track.dataset.progress=String(active)
   Array.from(track.children).forEach((step,i)=>{
    step.classList.toggle('passed',i<active)
    step.classList.toggle('here',i===active)
   })
-  track.parentElement!.setAttribute('aria-description',done?'모든 구역 완료':t.boss?'보스전 진행 중':'보스까지 '+(bossInterval-1-index)+'구역')
+  const remaining=bossInterval-1-index
+  const label=done?'돌파 완료':t.boss?(t.part===rules.length?'챕터 보스':'보스전'):remaining===1?'다음은 보스':'보스까지 '+remaining+'구역'
+  setText(find('.gate-boss span'),label)
+  track.parentElement!.setAttribute('aria-description',place+' · '+title+' · '+label)
   if(advance){
-   pop(track.children[Math.min(active,bossInterval-1)],1.45)
+   pop(track.children[Math.min(active,bossInterval-1)],1.09)
    play(find('.city-run h2'),[{opacity:.45,translate:'-5px 0'},{opacity:1,translate:'0 0'}],235)
   }
  }

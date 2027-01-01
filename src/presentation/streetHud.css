@@ -1,0 +1,81 @@
+/* The stage shortcut, crew and radio share the same lane coordinates. */
+@font-face{
+ font-family:"Jua";src:url("../Jua-Street.woff2") format("woff2");font-weight:400;font-display:swap
+}
+@font-face{
+ font-family:"Gowun Dodum";src:url("../GowunDodum-Street.woff2") format("woff2");font-weight:400;font-display:swap
+}
+#rush .home .city-run{
+ --street-top:clamp(2px,calc(8cqh - 10px),6px);
+ --street-head:clamp(44px,min(12cqw,22cqh),54px);
+ --street-caption:calc(var(--street-top) + var(--street-head) + 3px)
+}
+#rush .home .city-run header{
+ padding:var(--street-top) 0 0;height:auto;align-content:start;
+ grid-template-columns:minmax(calc(2 * var(--shortcut-size) + 2.75cqw),1fr)
+   min(54cqw,284px,calc(100cqw - 2 * var(--shortcut-size) - 5.35cqw - max(44px,12cqw))) minmax(calc(max(44px,12cqw) + 2.6cqw),1fr)
+}
+#rush .home .city-run .history-key,#rush .home .city-run .ticket-tab{height:var(--street-head)}
+#rush .home .city-run .history-key:is(.reserved-rank,.field-guide),#rush .home .city-run .ticket-tab{top:var(--street-top)}
+#rush .home .city-run header button.map-open{
+ zoom:1;position:relative;width:100%;height:var(--street-head);min-height:44px;box-sizing:border-box;
+ display:grid;align-items:center;justify-items:center;align-content:center;
+ grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:55% 45%;
+ gap:0 1.15cqw;padding:2px 1.85cqw 1px 1.4cqw;
+ border:1px solid #478aa9;border-radius:clamp(10px,2.8cqw,14px);
+ background:linear-gradient(116deg,#15354e 1%,#0d213a 52%,#0b1932 95%);
+ box-shadow:0 2px 0 #050d25b8,inset 0 1px #c1ffff26,inset 0 -2px #0514288c;
+ text-shadow:none
+}
+#rush .home .city-run .map-open small{
+ display:block;white-space:nowrap;align-self:center;grid-area:1/1;line-height:1;
+ padding:0;border:0;border-radius:0;background:transparent;text-shadow:none;letter-spacing:0
+}
+#rush .home .city-run .map-open small:before,#rush .home .city-run .map-open small:after{display:none}
+#rush .home .city-run .map-open span{width:auto;margin:0;border:0;background:none;text-shadow:none;-webkit-text-stroke:0}
+#rush .home .city-run .map-open small span{
+ display:inline-block;vertical-align:middle;background:#56f3d0;color:#082939;border-radius:5px;
+ font:700 clamp(10px,2.8cqw,14px)/1.08 var(--nr-font)!important;letter-spacing:0;--ui-weight:700;
+ padding:.18em .38em;box-shadow:inset 0 1px #c4fff8aa,0 1px #008d98
+}
+#rush .home .city-run .map-open small strong,#rush .home .city-run .map-open h2{
+ font:400 clamp(12px,min(3.88cqw,8cqh),20px)/1 "Jua","Pretendard",sans-serif!important;
+ letter-spacing:-.018em;text-shadow:0 1px #050c20;-webkit-text-stroke:0;
+ color:#fff;white-space:nowrap;margin:0;padding:0
+}
+#rush .home .city-run .map-open small strong{display:inline-block;vertical-align:middle;color:#ffdc71;letter-spacing:.005em}
+#rush .home .city-run .map-open h2{grid-area:1/2;min-width:0}
+#rush .home .city-run .map-open:after{
+ content:"";grid-area:1/3;width:clamp(4px,1.2cqw,6px);aspect-ratio:1;transform:rotate(45deg);
+ border:solid #a7d9ed;border-width:2px 2px 0 0;border-radius:1px
+}
+#rush .home .city-run .map-open:active{background:linear-gradient(#21536a,#103957)}
+#rush .home .city-run .gate-track{
+ display:grid;grid-area:2/1/3/4;grid-template-columns:repeat(4,minmax(0,1fr)) auto;align-items:center;
+ gap:clamp(2px,.8cqw,5px);width:100%;height:100%;box-sizing:border-box;padding:0 .3cqw
+}
+.gate-track .gate-step{
+ position:relative;height:clamp(5px,1.47cqw,8px);border-radius:3px;transform:skew(-12deg);
+ background:#324864;box-shadow:0 0 0 1px #081428,inset 0 1px #ffffff24
+}
+.gate-track .gate-step.passed{background:linear-gradient(#72f8f8,#18bcd3)}
+.gate-track .gate-step.here{
+ background:linear-gradient(#ffef90,#ffb62a);box-shadow:0 0 0 1px #542f19,0 0 7px #ffc03a78
+}
+.gate-track .gate-step.here:after{
+ content:"";position:absolute;width:clamp(5px,1.68cqw,9px);aspect-ratio:1;
+ left:50%;top:50%;transform:translate(-50%,-50%) skew(12deg) rotate(45deg);
+ border-radius:2px;background:#fffceb;border:1.4px solid #ed9714;box-shadow:0 0 0 1px #fff2a6
+}
+#rush .home .city-run .gate-boss{
+ display:flex;align-items:center;justify-content:center;gap:.8cqw;min-width:7.8em;
+ color:#fb6988;font-size:clamp(10px,min(2.86cqw,6cqh),14px);line-height:1;white-space:nowrap
+}
+#rush .home .city-run .gate-boss svg{width:clamp(15px,min(4.7cqw,9cqh),23px);height:auto;filter:drop-shadow(0 1px #050c1c)}
+#rush .home .city-run .gate-boss span{
+ color:#dcebf6;font:600 1em/1 var(--nr-font)!important;letter-spacing:-.02em
+}
+#rush .home .city-run .gate-boss.here{border-radius:1em;background:#fa577922;box-shadow:inset 0 0 0 1px #fa577944}
+#rush .home .city-run .gate-boss.here span{color:#ff9eab}
+#rush .home .city-run .gate-boss.here svg{filter:drop-shadow(0 0 4px #ff407bab)}
+#rush .home .city-run .gate-boss.passed,#rush .home .city-run .gate-boss.passed span{color:#66fce2}
