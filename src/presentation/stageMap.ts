@@ -1,6 +1,6 @@
 import {rules,sector,endStage,difficulties,clearedAt,canEnter} from '../domain/campaign'
 import type {Profile} from '../meta'
-import {crewGates} from '../domain/crewAccess'
+import {chapterGift,crewGates} from '../domain/crewAccess'
 import {portrait} from '../render'
 import {sprite} from './monsters'
 
@@ -34,7 +34,7 @@ export function stageMap(dialog:HTMLDialogElement,s:Profile,go:(d:number,n:numbe
   const frontier=Math.floor((next-1)/endStage)
   const pilot=d===0?crewGates.findIndex(g=>g.easyChapter===chapter+1):-1
   const gate=crewGates[pilot]
-  const title=gate&&(s.characters.includes(gate.name)?'✓ '+gate.name+' 합류 완료':(chapter+1)+'-'+rules.length+' '+gate.name+' 합류')
+  const title=gate&&(s.run.best>=gate.required?'✓ '+gate.name+' 합류 완료':(chapter+1)+'-'+rules.length+' '+gate.name+' '+chapterGift(s,pilot).replace('레드다이아','레드'))
   const badge=gate?'<div class="map-recruit"><img alt="" src="'+portrait(pilot)+'">'+title+'</div>':''
   view.innerHTML=`<div class="map-summary landscape" data-area="${chapter}"><span>${difficulties[d].name}　${cleared} / ${endStage}${gate?'':' 구역 해방'}</span>${badge}</div>
    <div class="difficulty-list">${difficulties.map((item,i)=>'<button data-d="'+i+'" aria-pressed="'+(i===d)+'" '+(canEnter(run,i,1)?'':'disabled')+'>'+item.name+'</button>').join('')}</div>

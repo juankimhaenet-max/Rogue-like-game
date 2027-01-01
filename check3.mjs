@@ -2,7 +2,7 @@ import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/game';export * from './src/domain/crewAccess'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports,s=m.initial()
@@ -34,8 +34,10 @@ m.loot(migrated,100)
 assert.equal(migrated.crew[3].frag,undefined);assert(migrated.alloy>=21)
 for(let i=0;i<m.heroes.length;i++){
  const p=m.initial();p.wild=p.gold=p.alloy=p.core=1e5
- if(i>=3)assert(m.train(p,i,'star'));else p.characters.push(m.heroes[i].name)
- while(m.train(p,i,'lv')){}while(m.train(p,i,'star')){}
+ if(!p.characters.includes(m.heroes[i].name))m.grantPilot(p,i)
+ while(m.train(p,i,'lv')){}
+ assert(!m.train(p,i,'star'))
+ for(let n=1;n<7;n++)assert.equal(m.grantPilot(p,i).level,n+1)
  assert(m.train(p,i,'awake'));assert(m.train(p,i,'awake'));assert.equal(p.crew[i].star,7)
 }
 for(const {id,stat,start} of m.relics){

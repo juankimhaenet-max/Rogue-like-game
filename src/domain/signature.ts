@@ -1,6 +1,7 @@
 import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
 import {weaponDamage} from './pilotGrowth'
+import {moveMultiplier} from './summons'
 import {canEquipWeapon} from './traits'
 import {bossPaintBonus,signature} from '../data/fieldBalance.json'
 import kits from '../data/signatures.json'
@@ -130,7 +131,8 @@ export class Signature{
    this.burstAt=g.t
    const c=g.circuit.c
    const power=(1+.12*(c.star-1)+c.awake*.25)*(1+bonus*.025)*(g.campaignMode?1+weaponDamage(g.circuit.profile.armory.levels[g.hero])/100:1)
-   this.cast(g,g.hero,first,3,[17,14,18][g.hero]*power,true)
+   const autoBoost=g.campaignMode?moveMultiplier(g.circuit.profile,g.hero,0):1
+   this.cast(g,g.hero,first,3,[17,14,18][g.hero]*power*autoBoost,true)
   }
  }
  advance(g:Game,dt:number){

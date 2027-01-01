@@ -34,7 +34,7 @@ export function describe(i:number,rank=0){
 }
 import type {Goal} from './domain/shopPlan'
 export const baseView=()=>({...defaultView(),scroll:0})
-type BaseOptions={tab:number,view:ReturnType<typeof baseView>,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void}
+type BaseOptions={tab:number,view:ReturnType<typeof baseView>,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void,draw?:()=>void}
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>boolean,launch:()=>void,options:BaseOptions){
  const {tab,onTab,skillsHome,ask,resume,report}=options
  const panel=document.querySelector('section')!
@@ -146,7 +146,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
   updateDialog=crewDialog(s,hero,(i,msg)=>{
    if(i!==hero)select(i)
    hero=i;notice=msg;save();render()
-  })
+  },hero,options.draw)
   return 'exit'
  },outfit)
  avatar.className='gear-hero'
@@ -306,8 +306,8 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  }
  render()
  if(target){
-  if(report&&!options.showTuning)inspect(target)
-  else smith(target)
+  if(options.showTuning)smith(target)
+  else inspect(target)
  }
  panel.querySelector('.last-talent')?.scrollIntoView({block:'nearest'})
  return ()=>{

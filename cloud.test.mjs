@@ -3,10 +3,10 @@ import {createRequire} from 'node:module'
 
 const require = createRequire(import.meta.url)
 const {build} = createRequire(require.resolve('vite'))('esbuild')
-const compiled = await build({stdin:{contents:"export * from './src/cloud';export {initial} from './src/meta'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs'})
+const compiled = await build({stdin:{contents:"export * from './src/cloud';export {initial} from './src/meta';export {summon} from './src/application/summon';export {drawRelics} from './src/application/relicDraw'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs'})
 const mod = {exports:{}}
 new Function('module', compiled.outputFiles[0].text)(mod)
-const {AccountSave, SaveConflict, initial} = mod.exports
+const {AccountSave, SaveConflict, initial, summon, drawRelics} = mod.exports
 
 const storage = new Map()
 globalThis.localStorage = {
@@ -62,4 +62,32 @@ assert.equal(JSON.parse((await resumed.read()).payload).gold,500)
 assert.equal(resumed.useRemote(await resumed.read()).gold,500)
 assert.equal(JSON.parse(localStorage.getItem(resumed.key+':backup')).gold,600)
 assert.equal(resumed.pending,null)
+// Reload a pre-draw account, queue four purchases while offline, then
+// recover the journal on a new client. Loading it twice must not re-award.
+const old=initial()
+delete old.draws
+old.core=4000;old.relicTickets=10
+await client.write('bob',0,JSON.stringify(old))
+const player=b.useRemote(await b.read())
+const stage=()=>{b.stage(player,b.revision);return true}
+offline=true
+assert(drawRelics(player,10,stage,()=>.995))
+assert(summon(player,'crew',10,stage,()=>.98))
+assert(summon(player,'skill',10,stage,()=>.64))
+assert(summon(player,'gear',10,stage,()=>.992))
+await assert.rejects(b.flush(),/offline/)
+offline=false
+const recovered=new AccountSave(client,{uid:'bob'})
+await recovered.flush()
+assert.equal(recovered.pending,null)
+for(let i=0;i<2;i++){
+ const other=new AccountSave(client,{uid:'bob'})
+ const restored=other.useRemote(await other.read())
+ for(const key of ['crew','characters','draws','bag','next','vault','relicLog','relicTickets','core'])
+  assert.deepEqual(restored[key],player[key],key)
+ assert.equal(restored.core,800)
+ assert.equal(restored.relicTickets,0)
+}
+assert.equal(resumed.useRemote(await resumed.read()).core,0)
+console.log('Four draw pools: old profile, offline journal, multiple clients, single grant and account isolation passed')
 console.log('Cloud save: queued changes, retry, multi-device conflict, account isolation and guest backup passed')

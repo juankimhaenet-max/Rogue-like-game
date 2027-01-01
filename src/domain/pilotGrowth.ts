@@ -1,4 +1,5 @@
 import {gates,reached} from './progression'
+import {autoBonus} from './summons'
 import config from '../data/autoSkills.json'
 import heroes from '../data/heroes.json'
 import type {Profile} from '../meta'
@@ -53,6 +54,8 @@ export function autoPeriod(s:Profile,h:number,index:number){
 }
 // This display multiplier never changes the highest recorded base power or drop tier.
 export function pilotRating(s:Profile){
- const h=s.run.pilot,n=s.armory.levels[h]
- return (1+weaponDamage(n)/100)*(1+.06*(unlockedCount(s,h)-1))/(1-hasteBonus(n)/100)
+ const h=s.run.pilot,n=s.armory.levels[h],count=unlockedCount(s,h)
+ let rating=1+.06*(count-1)
+ for(let i=0;i<count;i++)rating+=.06*autoBonus(s,h,i)/100
+ return (1+weaponDamage(n)/100)*rating/(1-hasteBonus(n)/100)
 }

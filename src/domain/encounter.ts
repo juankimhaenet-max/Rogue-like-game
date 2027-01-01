@@ -236,8 +236,9 @@ export function simulate(s:Profile,dt:number){
   f.bank-=1/60
   if(f.tick(1/60)){
    if(f.cuts)r.outage=null
+   const previousBest=r.best
    r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
-   recruit(s)
+   recruit(s,previousBest)
    resetFight(s);return true
   }
   if(f.retry)break

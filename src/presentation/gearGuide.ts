@@ -27,7 +27,7 @@ export function gearRankPage(s:Profile){
   </div>
   <div class="drop-odds"><div>일반 · 정예<b>${pct(table.normal)}</b></div><div>중간 · 최종 보스<b>${pct(table.boss)}</b></div></div>
   <p>전투와 실시간 로비 사냥에서 적을 처치할 때마다 한 번 추첨해요. 획득한 신화는 자동으로 잠겨요. 해금에는 환생, 고유 무기, 자동 스킬 보정을 제외한 최고 기본 전투력을 써요.</p>
-  <p>상자와 방치 보상은 전설까지예요. 전투 정산 시 영웅 이하 장비는 ${pct(dropTable.manualUpgrade)} 확률로 한 등급 높아져요.</p>
+  <p>고급 장비 뽑기는 해금된 세트에서 SR~L만 나와요. 상자와 방치 보상도 전설까지예요. 전투 정산 시 영웅 이하 장비는 ${pct(dropTable.manualUpgrade)} 확률로 한 등급 높아져요.</p>
   ${legend()}
  </div>`
 }

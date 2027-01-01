@@ -10,6 +10,7 @@ import {ability} from '../ability'
 import weapons from '../data/weapons.json'
 import {encounter} from '../domain/encounter'
 import {autoOpen,gates,reached,stageGoal,stageName} from '../domain/progression'
+import {autoBonus,skillId,moveMultiplier} from '../domain/summons'
 import {autoKits,autoPeriod,canForge,canLevel,crewPrice,forgeWeapon,hasteBonus,milestones,unlockedCount,upcoming,weaponDamage,weaponPrice,weaponRules} from '../domain/pilotGrowth'
 
 export const levelHint=(s:Profile,h:number,i:number)=>{
@@ -20,7 +21,7 @@ export const levelHint=(s:Profile,h:number,i:number)=>{
 }
 
 import {pilotGoal,type Goal} from '../domain/shopPlan'
-export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void){
+export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void,drawSkill:()=>void){
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
@@ -60,15 +61,18 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
    ${crew.lv<20&&!canLevel(s,h)?'<button class="move-funds" aria-haspopup="dialog">재화 얻기 ›<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span></button>':''}
    <button class="move-level primary" ${canLevel(s,h)?'':'disabled'}>${crew.lv>=20?'최고 레벨':'대원 성장<span class="pay-row">'+payout(fee.gold,fee.blue,0)+'</span>'}</button>
   </div>
-  <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><span>${next?'잠긴 스킬을 눌러 보세요':'적이 사거리에 들면 자동 발동'}</span></div>
+  <div class="move-title"><b>자동 스킬 <em>${count}/${kit.length}</em></b><button class="to-draw-skill">스킬 뽑기 ›</button></div>
   <div class="move-grid">${kit.map((spec,i)=>{
    const on=autoOpen(s,h,i,milestones[i])
    const missing=[crew.lv<milestones[i]?'Lv.'+milestones[i]:'',!reached(s,gates.auto[i])?stageName(gates.auto[i])+' 돌파':''].filter(Boolean).join(' · ')
-   return '<button class="move-cell'+(on?'':' sealed')+(next?.index===i?' next':'')+'" style="--tone:'+spec.color+'" data-slot="'+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+spec.name+' · '+(on?'사용 중':levelHint(s,h,i))+'"><i>'+moveArt(h,i)+'</i>'+
+   const n=s.draws.levels[skillId(h,i)]
+   return '<button class="move-cell'+(on?'':' sealed')+(next?.index===i?' next':'')+'" style="--tone:'+spec.color+'" data-slot="'+i+'" aria-pressed="'+(selected===i)+'" aria-label="'+spec.name+' · '+(on?'사용 중':levelHint(s,h,i))+(n?' · 강화 +'+n:'')+'"><i>'+moveArt(h,i)+'</i>'+
+    (n?'<span class="move-boost">+'+n+'</span>':'')+
     (on?'':'<u>'+lockIcon+'</u>')+'<b>'+spec.name+'</b><small>'+(on?'준비':missing)+'</small></button>'
   }).join('')}</div>
   <div class="move-facts" style="--tone:${v.color}">
-   <b>${v.name}</b><small>${(v.power?v.power+'% × '+v.hits+'회  ·  ':'')+Number(autoPeriod(s,h,selected).toFixed(2))+'초마다'}</small>
+   <b>${v.name}</b><small>${(v.power?Number((v.power*moveMultiplier(s,h,selected)).toFixed(2))+'% × '+v.hits+'회  ·  ':'')+Number(autoPeriod(s,h,selected).toFixed(2))+'초마다'}</small>
+   ${autoBonus(s,h,selected)?'<div class="boost-readout">'+(ready?'로비 적용 중':'해금 후 적용')+' · 스킬 피해 +'+autoBonus(s,h,selected)+'%</div>':''}
    <div>${v.text}</div>${ready?'':'<em>'+lockIcon+' '+levelHint(s,h,selected)+' 필요</em>'}
   </div>
   <div class="move-title"><b>로비 고유 무기</b><button class="to-gear">장비 튜닝 · 분해 ›</button></div>
@@ -90,6 +94,7 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
   root.querySelectorAll<HTMLButtonElement>('.move-cell').forEach((b,i)=>b.onclick=()=>{selected=i;feedback.replaceChildren();draw(true)})
   const click=(c:string,fn:()=>void)=>root.querySelector(c)?.addEventListener('click',fn)
   click('.move-profile',crewPopup)
+  click('.to-draw-skill',drawSkill)
   click('.move-funds',()=>ask(pilotGoal(s,hero.name)))
   click('.to-gear',()=>{updateTuning=openBlacksmith(s,{tab:'salvage',save,ask,change:msg=>{notice=msg;draw()}})})
   click('.move-converted',()=>{arm.converted=0;save();draw()})

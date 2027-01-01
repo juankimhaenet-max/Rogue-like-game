@@ -13,6 +13,8 @@ import {trainingMax} from '../domain/training'
 import {packImpact,goalLink,passLink,walletChange} from './storeGuide'
 import {ticketOffer} from '../domain/relics'
 import {ticketStock,ticketCheckout,ticketSlip,ticketDelta} from './relicTickets'
+import {showRelicOdds} from './relicDrawRoom'
+import {titles,type DrawTab} from '../domain/summons'
 import {currencyStock,cashCheckout,cashDelta} from './currencyStore'
 import './betaStore.css'
 import './shopGuide.css'
@@ -53,7 +55,7 @@ function passValue(s:Profile){
  <div>전체 보상${value(preview.total)}</div>
  <small>즉시 지급분은 제외했어요. 달성한 구간은 직접 수령해요.</small></div>`
 }
-export type Visit={tab?:'shop'|'looks'|'pass'|'tickets'|'currency',offer?:string,goal?:Goal,frame?:number,report?:()=>void}
+export type Visit={tab?:'shop'|'looks'|'pass'|'tickets'|'currency',offer?:string,goal?:Goal,frame?:number,report?:()=>void,fromDraw?:DrawTab}
 type Navigation=Visit&{draw:()=>void,back:(g:Goal)=>void,editor:()=>void,wallet:()=>void,exit:()=>void}
 export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaReward|undefined,wear:(h:number,mode:'toggle'|'both')=>boolean,visit:Navigation){
  const {tab:initial='shop',goal:g,back,frame}=visit
@@ -85,7 +87,8 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
 
  function checkout(order:BetaReward,confirm:boolean){
   const cash=cashPack(order.id)
-  if(cash)return cashCheckout(cash,confirm,confirm?purse(s):receipt!,direct)
+  if(cash)return cashCheckout(cash,confirm,confirm?purse(s):receipt!,direct,
+   direct&&visit.fromDraw?titles[visit.fromDraw]+' 뽑기로 돌아가기':undefined)
   const ticket=ticketOffer(order.id)
   if(ticket)return ticketCheckout(s,ticket,confirm)
   const extra=looks.findIndex(l=>l.id===order.id),pass=order.id==='pass'
@@ -150,6 +153,7 @@ export function betaStore(panel:HTMLElement,s:Profile,buy:(id:string)=>BetaRewar
    const {tab:next,offer,claimBeta,look}=b.dataset
    if(stock)position=stock.scrollTop
    if(b.hasAttribute('data-wallet')){visit.wallet();return}
+   if(b.hasAttribute('data-ticket-odds')){showRelicOdds(s);return}
    if(b.hasAttribute('data-to-draw')){visit.draw();return}
    if(b.hasAttribute('data-editor')){visit.editor();return}
    if(b.hasAttribute('data-use')||b.hasAttribute('data-go-back')){

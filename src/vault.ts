@@ -4,7 +4,6 @@ import {byGrade,effectText,levelOf,maxCopies,totalOwned} from './domain/relics'
 import {exhibit,inspectRelic,stars,collectionStatus,gradeStyle,gradeBadge} from './presentation/relicExhibit'
 import {ticketIcon} from './presentation/relicTickets'
 import {menuHeader} from './presentation/menuHeader'
-export {drawRoom} from './presentation/relicDrawRoom'
 import './vault.css'
 import './presentation/relicGrades.css'
 

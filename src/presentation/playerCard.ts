@@ -82,7 +82,7 @@ export function playerCard(s:Profile,account:AccountSave|null,testing:boolean,ac
     const ok=avatarReady(s,names,i)
     const title=i<0?'대원 연동':titles[i]
     return `<button data-avatar="${i}" aria-label="${title}" ${ok?'':'disabled'}>${avatar(s,i,0)}
-     ${ok?'':lockIcon}<small>${ok?(i<0?'대원 연동':i>=6?(i-5)+'장 보스':title):i<3?crewGates[i].stage:(i-5)+'장 돌파'}</small></button>`
+     ${ok?'':lockIcon}<small>${ok?(i<0?'대원 연동':i>=6?(i-5)+'장 보스':title):i<3?crewGates[i].stage+' / 뽑기':(i-5)+'장 돌파'}</small></button>`
    }).join('')}</div>
    <div class="portrait-caption">테두리와 칭호</div>
    <div class="frame-list">${frames.map((f,i)=>{

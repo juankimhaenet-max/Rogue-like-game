@@ -69,9 +69,9 @@ export function cashDelta(p:Pack,balance:Funds){
  return `<div class="cash-delta"><span>구매 전<b>${num(before)}</b></span><i>→</i><span>구매 후<b>${num(before+p[key])}</b></span></div>`
 }
 
-export function cashCheckout(p:Pack,confirm:boolean,before:Funds,direct:boolean){
+export function cashCheckout(p:Pack,confirm:boolean,before:Funds,direct:boolean,returnLabel?:string){
  const title=confirm?'구매 확인':'구매 완료'
- const next=p.red?'<button class="primary" data-tab="tickets">유물 티켓 보기</button>':
+ const next=returnLabel?'':p.red?'<button class="primary" data-tab="tickets">유물 티켓 보기</button>':
   direct?'<button class="primary" data-tab="currency">다른 재화 보기</button>':''
  return `<div class="checkout cash-order" data-state="${confirm?'review':'earned'}" data-money="${kind(p)}" role="region" aria-label="${p.name} ${title}">
   <div class="order-body">
@@ -84,6 +84,6 @@ export function cashCheckout(p:Pack,confirm:boolean,before:Funds,direct:boolean)
   <div class="order-actions"><div class="total">베타 무료 · 실결제 0원</div>
    <p>${confirm?'결제 수단을 등록하거나 비용을 지불할 필요가 없어요.':'구매한 재화를 보유 잔액에 더했어요.'}</p>
    ${confirm?'<button class="primary" data-confirm>0원 구매</button><button data-cancel>취소</button>':
-     next+'<button '+(next?'':'class="primary"')+' data-cancel>확인</button>'}
+     next+'<button '+(next?'':'class="primary"')+' data-cancel>'+(returnLabel??'확인')+'</button>'}
   </div></div>`
 }

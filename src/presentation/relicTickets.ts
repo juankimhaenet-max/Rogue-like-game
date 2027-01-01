@@ -40,7 +40,7 @@ export function ticketStock(s:Profile){
   ${offers.filter(o=>o.diamonds).map(pack).join('')}
   <h3>0원 구매 <small>레드다이아 소모 없음</small></h3>
   ${offers.filter(o=>!o.diamonds).map(pack).join('')}
-  <p>${maxTier}단계 유물 중복 시 레드다이아 ${refund}개 페이백</p></div>`
+  <p>${maxTier}단계 유물 중복 시 레드다이아 ${refund}개 페이백</p><button data-ticket-odds>유물 확률 정보</button></div>`
 }
 export function ticketDelta(s:Profile,o:TicketPack,confirm:boolean){
  const delta=(name:string,n:number,change:number)=>`<div><span>${name}</span><b>${num(n)} → <strong>${num(n+change)}</strong></b></div>`
@@ -56,6 +56,7 @@ export function ticketCheckout(s:Profile,o:TicketPack,confirm:boolean){
   <div class="order-body">
    <div class="ticket-award">${ticketIcon}</div><h3>${title}</h3><b>${o.name}</b>
    ${ticketDelta(s,o,confirm)}
+   ${confirm?'<button data-ticket-odds>유물 확률 정보 ›</button>':''}
    <small>${cash?'실제 청구와 레드다이아 차감이 없어요.':'보유한 레드다이아만 사용해요.'}</small>
    ${confirm&&!unfilled(s)?'<small>모든 유물이 완성되어 뽑기 시 레드다이아 '+num(o.tickets*refund)+'개만 받아요.</small>':''}
   </div>

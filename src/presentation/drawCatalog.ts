@@ -1,0 +1,186 @@
+import {colors,gear,grades,heroes,sets,slots,type Profile} from '../meta'
+import {crewGates} from '../domain/crewAccess'
+import {gates,itemPool,stageGoal} from '../domain/progression'
+import {milestones} from '../domain/pilotGrowth'
+import {activeMove,drawConfig as config,equipmentOdds,moveCatalog,skillId,titles,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
+import {gearArt} from '../gearArt'
+import {gearPortrait,portrait} from '../render'
+import {gearRanks} from './gearMarks'
+import {moveArt} from './autoArt'
+import {detailSheet} from './relicExhibit'
+import {walletGem} from './lobbyArt'
+
+export const price=(n:number)=>n.toLocaleString('ko-KR')
+export const redIcon=`<i class="crimson-gem" aria-hidden="true">${walletGem}</i>`
+const percent=(n:number)=>Number(n.toFixed(4))+'%'
+const badge=(title:string,tone:string)=>`<span class="roll-chip" style="--glow:${tone}">${title}</span>`
+const face=(i:number)=>`<img alt="" src="${portrait(i)}">`
+const gearLabel=(r:number)=>badge(gearRanks[r],colors[r])
+const owned=(s:Profile,h:number)=>s.characters.includes(heroes[h].name)
+const crewState=(s:Profile,h:number)=>owned(s,h)?'★'+s.crew[h].star+' · Lv.'+s.crew[h].lv:'첫 합류 Lv.'+crewGates[h].startLevel
+const allSkills=moveCatalog.length
+const skillMark=(id:number)=>moveArt(moveCatalog[id].hero,moveCatalog[id].slot)
+const activeLabel=(s:Profile,h:number)=>s.run.pilot===h?'사용 중':'선택 시'
+function pending(s:Profile,id:number){
+ const {hero,slot}=moveCatalog[id],gate=gates.auto[slot]
+ const goals=[]
+ if(!owned(s,hero))goals.push(heroes[hero].name+' 합류')
+ const level=owned(s,hero)?s.crew[hero].lv:Math.max(s.crew[hero].lv,crewGates[hero].startLevel)
+ if(level<milestones[slot])goals.push('Lv.'+milestones[slot])
+ if(s.run.best<gate)goals.push(stageGoal(gate))
+ return goals.join(' · ')
+}
+
+export function status(s:Profile,k:Pool){
+ if(k==='crew')return '합류 '+s.characters.length+' / '+heroes.length
+ if(k==='skill')return '강화 '+s.draws.levels.filter(Boolean).length+' / '+allSkills
+ return '장비 '+s.bag.length+'개'
+}
+export function drawHint(s:Profile,k:Pool){
+ if(k==='crew')return '중복 시 ★+1 · 최고 ★'+config.crew.maxStars+' 중복 시 '+config.crew.refund+'개 환급'
+ if(k==='skill')return '피해 +'+config.skill.damage+'%씩 · 잠긴 스킬은 해금 후 적용'
+ return '해금한 '+itemPool(s)+'세트 · 부위 강화 유지 · 가방에 지급'
+}
+
+// Static catalog art. No preview here samples a roll or preselects a reward.
+export function showcase(s:Profile,k:Pool){
+ if(k==='crew')return `<div class="roster-art">${heroes.map((hero,i)=>`<button type="button" data-info="${i}" style="--glow:${hero.color}">
+   <em>${hero.job}</em><img alt="" src="${gearPortrait(i)}"><b>${hero.name}</b><small>${crewState(s,i)}</small>
+   <strong>${config.crew.chances[i]}%</strong></button>`).join('')}</div>`
+ if(k==='skill')return `<div class="skill-lines">${heroes.map((hero,h)=>`<div style="--glow:${hero.color}">
+   <div class="roll-byline">${face(h)}<b>${hero.name}</b><small>${owned(s,h)?'Lv.'+s.crew[h].lv:'합류 전'}</small></div>
+   <div class="roll-moves">${milestones.map((_,i)=>{
+    const id=skillId(h,i),m=moveCatalog[id],n=s.draws.levels[id],ready=activeMove(s,h,i)
+    return `<button data-info="${id}" data-ready="${ready}" style="--glow:${m.color}" aria-label="${hero.name} ${m.name} +${n} ${ready?activeLabel(s,h):'해금 전'}">
+     ${moveArt(h,i)}<span>${n?(ready?'+':'보관 +')+n:ready?activeLabel(s,h):'잠김'}</span></button>`
+   }).join('')}</div></div>`).join('')}</div>`
+ const examples=equipmentOdds(s),pool=itemPool(s)
+ const samples=[2,5,0,3,6].map((slot,i)=>examples.find(d=>d.slot===slot&&d.set===i%pool)!)
+ return `<div class="gear-signal"><b>SR 이상 확정</b>
+  <div class="gear-samples">${samples.map(({id,name})=>`<button type="button" data-info="${id}" aria-label="${name} 장비 예시">${gearArt(id)}</button>`).join('')}</div>
+  <small>등장 예시 · 현재 ${examples.length}종</small></div>`
+}
+
+export function rateStrip(k:Pool){
+ if(k==='crew')return '<b>첫 획득 즉시 합류</b><span>·</span>이지 5장 · 10장에서도 합류'
+ if(k==='skill')return `<b>로비 자동 스킬</b> ${allSkills}종 · 각 ${percent(100/allSkills)}`
+ return config.gear.ranks.map(r=>`<span>${gearLabel(r.rank)} ${r.chance}%</span>`).join('')
+}
+
+function explain(k:Pool){
+ if(k==='crew')return `처음 뽑은 대원은 바로 선택할 수 있어요. 중복은 자동 승성하며 최고 ★${config.crew.maxStars}에서 또 나오면 레드다이아 ${config.crew.refund}개로 바뀌어요. 이지 5-30과 10-30 최초 돌파 보상에도 같은 규칙이 적용돼요.`
+ if(k==='skill')return `같은 스킬마다 로비 피해 +${config.skill.damage}%씩 최대 +${config.skill.damage*config.skill.maxLevel}%까지 올라요. 해금 전에는 보관하고, +${config.skill.maxLevel} 이후 중복은 레드다이아 ${config.skill.refund}개로 바뀌어요. 직접 전투의 스킬과 별도예요.`
+ return '한 번에 장비 한 개를 얻어요. 등급을 뽑고, 부위와 해금한 세트를 균등하게 정해요. 같은 세트·부위 안의 장비는 확률이 같아요. 신화 이상은 나오지 않아요.'
+}
+function rateRow(art:string,name:string,info:string,rate:string){
+ return `<div class="roll-odds-line">${art}<div><b>${name}</b><small>${info}</small></div><strong>${rate}</strong></div>`
+}
+export function showPoolOdds(s:Profile,k:Pool){
+ let rows=''
+ if(k==='crew')rows=heroes.map((h,i)=>rateRow(face(i),h.name,crewState(s,i),config.crew.chances[i]+'%')).join('')
+ if(k==='skill')rows=moveCatalog.map(({hero,slot,name},id)=>rateRow(moveArt(hero,slot),name,heroes[hero].name+' · +'+s.draws.levels[id]+' '+(activeMove(s,hero,slot)?activeLabel(s,hero):'해금 대기'),percent(100/allSkills))).join('')
+ if(k==='gear'){
+  const choices=equipmentOdds(s)
+  rows=`<div class="roll-odds-grades">${rateStrip(k)}</div>
+   <p>현재 ${choices.length}종 · 아래는 장비 한 종류를 해당 등급으로 뽑을 1회 확률이에요.</p>
+   <div class="roll-table"><div><b>장비명</b>${config.gear.ranks.map(r=>gearLabel(r.rank)).join('')}</div>
+    ${choices.sort((a,b)=>a.slot-b.slot||a.set-b.set).map(g=>`<div><span>${gearArt(g.id)}<b>${g.name}<small>${slots[g.slot]} · ${sets[g.set].name}</small></b></span>${config.gear.ranks.map(r=>`<strong>${percent(g.share*r.chance)}</strong>`).join('')}</div>`).join('')}
+   </div>`
+ }
+ detailSheet(titles[k]+' 뽑기 확률',`<p>1회당 레드다이아 ${config[k].price}개 · 10회도 매번 같은 확률로 독립 추첨해요. 회차별 추가 보장은 없어요.</p>
+   <p>${explain(k)}</p>${rows}
+   <p>표시한 개별 확률은 반올림해 합계가 100%와 조금 다를 수 있어요.</p>`,'pool-odds')
+}
+
+export function inspectPrize(s:Profile,k:Pool,id:number,p?:DrawItem){
+ let art='',title='',body='',sub='',tone=''
+ if(k==='crew'){
+  const h=heroes[id],gate=crewGates[id]
+  title=h.name+' · '+h.job
+  art=`<img alt="" src="${gearPortrait(id)}">`
+  sub=crewState(s,id)
+  tone=h.color
+  body=`<b>${h.skill}</b> · ${gate.desc}<p>${h.story}</p>`
+  if(id)body+=`<p>${gate.stage} 최초 돌파 또는 뽑기로 합류해요. 먼저 뽑았다면 최초 돌파 때 중복 보상을 받아요.</p>`
+  body+=`<p>중복 시 ★+1 · ★${config.crew.maxStars} 이후 레드다이아 +${config.crew.refund}</p>`
+ }else if(k==='skill'){
+  const m=moveCatalog[id],bonus=config.skill.damage,now=s.draws.levels[id],wait=pending(s,id)
+  art=skillMark(id);title=m.name;tone=m.color
+  sub=heroes[m.hero].name+' · 로비 자동 스킬'
+  body=`<b>강화 +${now} · 피해 +${now*bonus}%</b><p>${m.text}</p>
+    <p>${wait?'해금 후 자동 적용 · '+wait:s.run.pilot===m.hero?'로비 전투에 적용 중':heroes[m.hero].name+' 선택 시 로비에서 자동 적용'}</p>
+    <p>${explain(k)}</p>`
+ }else{
+  const g=gear[id]
+  title=g.name;art=gearArt(id);tone=colors[p?.level??4]
+  sub=slots[g.slot]+' · '+sets[g.set].name+' 세트'
+  body=`<b>부위 강화 +${s.smith.levels[g.slot]}</b><p>${sets[g.set].desc}</p><div class="roll-odds-grades">${rateStrip(k)}</div><p>같은 장비도 각각 가방에 들어가요. 같은 부위·등급의 장비 두 개를 합성할 수 있어요.</p>`
+ }
+ detailSheet(title,`<div class="roll-focus" style="--glow:${tone}"><div>${art}</div><strong>${sub}</strong>${body}</div>`)
+}
+
+function result(s:Profile,k:Pool,p:DrawItem){
+ const {id,level,refund}=p
+ let name='',art='',note='',tag='',tone=''
+ if(k==='crew'){
+  const h=heroes[id]
+  name=h.name;tone=h.color;art=`<img alt="" src="${gearPortrait(id)}">`
+  tag=level===1?'첫 합류':'승성'
+  note=level===1?'Lv.'+crewGates[id].startLevel+' · 선택 가능':'★'+(level-1)+' → ★'+level
+ }else if(k==='skill'){
+  const m=moveCatalog[id],open=activeMove(s,m.hero,m.slot)
+  art=skillMark(id);name=m.name;tone=m.color
+  tag=heroes[m.hero].name+' · '+(open?'강화':'보관')
+  note='+'+level+' · 피해 +'+level*config.skill.damage+'%'
+ }else{
+  name=gear[id].name;art=gearArt(id);tag=gearRanks[level]+' · '+grades[level];tone=colors[level]
+  note=sets[gear[id].set].name
+ }
+ if(refund){tag='최고 단계 중복';note='레드다이아 +'+refund}
+ return {name,art,note,tag,tone}
+}
+export const refundTotal=(r:DrawReceipt)=>r.items.reduce((a,p)=>a+p.refund,0)
+export function showPoolHistory(s:Profile,k:Pool){
+ const entries=s.draws.history[k].map(r=>{
+  const when=new Date(r.at).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
+  const rebate=refundTotal(r)
+  return `<div class="roll-log"><div><strong>${r.items.length}회 · −${price(r.paid)}</strong><small>${when}</small></div>
+   ${rebate?'<p>레드다이아 +'+price(rebate)+' 환급</p>':''}
+   ${r.items.map(p=>{
+    const a=result(s,k,p)
+    const label=p.refund?a.note:k==='skill'?heroes[moveCatalog[p.id].hero].name+' +'+p.level:k==='crew'?a.tag+' ★'+p.level:gearRanks[p.level]
+    return `<div>${a.art}<b>${a.name}</b><span style="color:${a.tone}">${label}</span></div>`
+   }).join('')}</div>`
+ }).join('')
+ detailSheet(titles[k]+' 뽑기 내역',entries?'<p>최근 20건 · 레드다이아 사용과 환급 내역</p>'+entries:'<div class="archive-empty">아직 뽑기 내역이 없어요.</div>')
+}
+export const destination:Record<Pool,string>={crew:'대원 선택',skill:'자동 스킬',gear:'장비 가방'}
+export function report(s:Profile,k:Pool,r:DrawReceipt){
+ const rebate=refundTotal(r),single=r.items.length===1
+ const cards=r.items.map((p,i)=>{
+  const a=result(s,k,p)
+  let hint=''
+  if(single){
+   if(p.refund)hint='환급액을 잔액에 반영했어요.'
+   else if(k==='skill'){
+    const wait=pending(s,p.id)
+    const h=moveCatalog[p.id].hero
+    hint=wait?'해금 조건 · '+wait:s.run.pilot===h?'로비에서 자동 적용':heroes[h].name+' 선택 시 로비에서 자동 적용'
+   }else if(k==='gear')hint=slots[gear[p.id].slot]+' · 가방에 지급했어요'
+   else hint=heroes[p.id].job+' · '+heroes[p.id].skill
+  }
+  return `<button data-award="${i}" style="--glow:${a.tone}">
+    <span class="roll-object">${a.art}</span><div><small>${a.tag}</small><b>${a.name}</b><em>${a.note}</em></div>
+    ${hint?'<span class="award-hint">'+hint+'</span>':''}
+   </button>`
+ }).join('')
+ const totals=k==='crew'?'합류 '+r.items.filter(p=>p.level===1).length+'명 · 승성 '+r.items.filter(p=>p.level>1&&!p.refund).length+'회':
+  k==='gear'?'가방에 '+r.items.length+'개 지급':
+   '강화 '+r.items.filter(p=>!p.refund&&!pending(s,p.id)).length+'회 · 해금 대기 '+r.items.filter(p=>!p.refund&&!!pending(s,p.id)).length+'회'
+ return `<div class="prize-report" role="region" aria-label="뽑기 결과">
+  <div class="prize-title"><b>${titles[k]} 뽑기 결과</b><small>레드다이아 −${price(r.paid)}</small></div>
+  ${single?'':`<p class="roll-totals">${totals}${rebate?' · 환급 +'+price(rebate):''}</p>`}
+  <div class="roll-results ${single?'solo':'multi'}">${cards}</div>
+  <div class="prize-actions"><button data-collection>${destination[k]}</button><button class="vault-goto" data-dismiss>확인</button></div>
+ </div>`
+}

@@ -4,14 +4,14 @@ import type {Prize} from '../application/relicDraw'
 import {batch,drawChance,effectText,maxCopies,maxTier,progressOf,relicBands,refund,totalOwned,unfilled} from '../domain/relics'
 import {exhibit,inspectRelic,stars,stepText,detailSheet,gradeBadge,gradeStyle,traitText} from './relicExhibit'
 import {ticketIcon} from './relicTickets'
-import {menuHeader,syncWallet} from './menuHeader'
+import {syncWallet} from './menuHeader'
 import {walletGem} from './lobbyArt'
 import './relicDrawRoom.css'
 
 const num=(n:number)=>n.toLocaleString('ko-KR')
 const backText=(amount:number)=>`<span class="relic-rebate"><i class="crimson-gem" aria-hidden="true">${walletGem}</i>+${num(amount)}</span>`
 const rates=()=>relicBands.map(g=>`<span style="--tone:${g.color}">${gradeBadge(g.items[0].id)}${g.chance}%</span>`).join('')
-function showOdds(s:Profile){
+export function showRelicOdds(s:Profile){
  const lines=relicBands.map(({code,chance,items})=>{
   const head=`<div class="chance-head" style="${gradeStyle(items[0].id)}">${gradeBadge(items[0].id)}<b>${code} 등급 합계</b><strong>${chance}%</strong></div>`
   return head+items.map(({id,short})=>{
@@ -20,7 +20,7 @@ function showOdds(s:Profile){
      <strong>${drawChance(id).toFixed(2)}%</strong></div>`
   }).join('')
  }).join('')
- detailSheet('뽑기 확률',`<p>1회와 10회 모두 매번 아래 확률을 적용해요. 같은 등급의 3종은 등장 확률이 같아요. ${maxTier}단계 유물을 다시 뽑으면 한 개당 레드다이아 ${refund}개를 받아요.</p>${lines}
+ detailSheet('뽑기 확률',`<p>티켓 1장당 유물 1개를 뽑아요. 10회도 매번 독립 추첨하며 확정 등급은 없어요. 같은 등급의 3종은 등장 확률이 같아요. ${maxTier}단계 유물을 다시 뽑으면 한 개당 레드다이아 ${refund}개를 받아요.</p>${lines}
   <p>개별 확률은 소수점 셋째 자리에서 반올림해 합계가 100%와 조금 다를 수 있어요.</p>`)
 }
 function drawHistory(s:Profile){
@@ -61,11 +61,7 @@ function results(prizes:Prize[]){
  </div>`
 }
 
-export function drawRoom(panel:HTMLElement,s:Profile,collection:()=>void,store:()=>void,roll:(n:number)=>Prize[]|undefined){
- panel.hidden=false
- panel.className='draw-room archive-room rush-panel'
- // Keep outcomes immediate. Only the content below the header changes after a draw.
- panel.innerHTML='<article>'+menuHeader('vault','유물 뽑기','수집 '+totalOwned(s)+' / '+relics.length,s)+'<div class="summon"></div></article>'
+export function relicPane(panel:HTMLElement,s:Profile,collection:()=>void,store:()=>void,roll:(n:number)=>Prize[]|undefined){
  const body=panel.querySelector<HTMLElement>('.summon')!
  let busy=false
  const button=(key:string,fn:()=>void)=>{
@@ -116,7 +112,7 @@ export function drawRoom(panel:HTMLElement,s:Profile,collection:()=>void,store:(
     <div role="status">${message||(full?'전부 완성 · 1회당 레드다이아 '+refund+'개만 지급':maxTier+'단계 중복 시 레드다이아 '+refund+'개 페이백')}</div>
     <div class="draw-actions">${action(1)+action(batch)}</div>
    </div>`
-  button('odds',()=>showOdds(s))
+  button('odds',()=>showRelicOdds(s))
   button('log',()=>drawHistory(s))
   button('collection',collection)
   button('shop',store)

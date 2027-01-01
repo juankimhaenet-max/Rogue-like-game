@@ -1,6 +1,7 @@
 import {restoreTimes} from './domain/clearTimes'
 import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from './run'
 import {recruit} from './domain/crewAccess'
+import {emptyDraws,restoreDraws} from './domain/summons'
 import {defaultIdentity,normalizeIdentity} from './domain/identity'
 import {emptyWeekly,restoreWeekly} from './domain/weekly'
 import {emptyLog,restoreLog} from './domain/evolutionGoals'
@@ -43,7 +44,7 @@ export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379'
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
 export function initial(){return {lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
- next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
+ draws:emptyDraws(),next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
 export function migrate(raw:string|null){
@@ -96,6 +97,7 @@ export function migrate(raw:string|null){
  s.unseen=restoreUnseen(s)
  s.evolutionLog=restoreLog(s,old.evolutionLog)
  s.beta=restoreBeta(old.beta)
+ s.draws=restoreDraws(old.draws)
  s.times=restoreTimes(old.times)
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
@@ -220,9 +222,7 @@ export function train(s:Profile,i:number,action:string){
  const fee=crewPrice(c.lv)
  if(action==='lv'&&owned&&c.lv<balance.maxHero&&pay(s,fee.gold,fee.blue)){c.lv++;return true}
  if(action==='awake'&&owned&&c.awake<2&&c.lv>=10*(c.awake+1)&&c.star>=4+c.awake*3&&pay(s,250,20,3)){c.awake++;return true}
- if(action!=='star'||!owned||c.star>=7||!pay(s,0,c.star*3))return false
- c.star++
- return true
+ return false
 }
 export function talent(s:Profile,i:number){
  if(i<0){s.tree.forEach(n=>s.gold+=50*n*(n+1));s.tree.fill(0);return true}

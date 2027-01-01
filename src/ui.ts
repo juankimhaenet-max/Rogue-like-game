@@ -49,7 +49,10 @@ export {Game}
 export {app} from './render'
 import './style.css'
 import './arcade.css'
-import {vault,drawRoom} from './vault'
+import {vault} from './vault'
+import {drawHub,type DrawVisit} from './presentation/drawHub'
+import type {DrawTab} from './domain/summons'
+import {summon} from './application/summon'
 import {drawRelics} from './application/relicDraw'
 import {icon} from './lobby'
 const $=(s:string)=>document.querySelector<HTMLElement>(s)!
@@ -416,7 +419,7 @@ installTapFeedback()
 panel.addEventListener('click',e=>{
  const target=e.target as Element
  const offer=target.closest<HTMLElement>('[data-recharge]')?.dataset.recharge
- if(offer)openShop({tab:'currency',offer})
+ if(offer)openShop({tab:'currency',offer,fromDraw:panel.querySelector<HTMLElement>('[data-draw-tab]')?.dataset.drawTab as DrawTab|undefined})
  else if(target.closest('.gear-stock'))openWallet()
 })
 panel.addEventListener('keydown',e=>{
@@ -486,7 +489,7 @@ function openBase(tab:number,item?:number,report?:()=>void,showTuning=false,orig
   dress(save)
   syncPage=base(save,hero,i=>{
    save.run.pilot=hero=i
-  },saveBuild,start,{tab,view,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning})
+  },saveBuild,start,{tab,view,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning,draw:drawCrew})
  }
  trail.enter(tab===4?'talents':'gear',show,report??origin)
  show()
@@ -545,8 +548,8 @@ function openSkills(origin?:()=>void){
   crewDialog(save,hero,i=>{
    save.run.pilot=hero=i
    saveBuild();openSkills()
-  })
- },openWallet)
+  },hero,drawCrew)
+ },openWallet,()=>openDraw(undefined,'skill'))
  menu(4)
 }
 function openVault(){
@@ -555,14 +558,27 @@ function openVault(){
  vault(panel,save,()=>openDraw())
  menu(5)
 }
-function openDraw(origin?:()=>void){
- trail.enter('draw',()=>openDraw(),origin)
- syncPage=undefined
- drawRoom(panel,save,openVault,()=>openShop({tab:'tickets'}),n=>{
-  if(blocked||accountBusy||account?.conflict)return
-  return drawRelics(save,n,saveBuild)
- })
- menu(7)
+function drawCrew(){openDraw(undefined,'crew')}
+function openDraw(origin?:()=>void,tab:DrawTab='relic'){
+ const visit:DrawVisit={tab}
+ const ready=()=>!blocked&&!accountBusy&&!account?.conflict
+ const show=()=>{
+  dress(save)
+  syncPage=drawHub(panel,save,visit,{
+   shop:k=>openShop(k==='relic'?{tab:'tickets'}:{tab:'currency',offer:'cash-red',fromDraw:k}),
+   collection:(k,id)=>{
+    if(k==='relic')return openVault()
+    if(k==='skill')return openSkills()
+    if(k==='gear')return openBase(0,id)
+    crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild()},id??hero)
+   },
+   relic:n=>ready()?drawRelics(save,n,saveBuild):undefined,
+   roll:(k,n)=>ready()?summon(save,k,n,saveBuild):undefined
+  })
+  menu(7)
+ }
+ trail.enter('draw',show,origin)
+ show()
 }
 function menu(active:number,returnFromShop?:()=>void){
  const lobby=active===3
@@ -724,7 +740,7 @@ function openGuide(){
    const focus=pilot??crewGates.indexOf(nextRecruit(save)!)
    arrivals.delete(save)
    home()
-   crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero)
+   crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild();home()},focus>=0?focus:hero,drawCrew)
   }
   else if(action==='train')returnToGoal(trainingGoal(save,step.row??0,1))
   else if(action==='gear')openBase(0,undefined,undefined,false,guide)

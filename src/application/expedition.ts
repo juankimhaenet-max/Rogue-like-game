@@ -5,6 +5,7 @@ import {pilotRating} from '../domain/pilotGrowth'
 import {bonus} from '../domain/training'
 import {refreshEquipment,simulate} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
+import {chapterGift,crewGates} from '../domain/crewAccess'
 import {calc,gearDrop,gear,rating,type Profile} from '../meta'
 import {rules,elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
@@ -47,6 +48,9 @@ export function advance(s:Profile,dt:number){
  const r=s.run,target=sector(r)
  accrue(s,dt)
  const previousBest=r.best,first=previousBest<=position(r)
+ const pilot=first&&target.part===rules.length&&r.difficulty===0
+  ?crewGates.findIndex(g=>g.required===previousBest+1&&s.characters.includes(g.name)):-1
+ const gift=pilot>0&&chapterGift(s,pilot)
  const cut=activeCuts(r)
  const next=s.next,cleared=simulate(s,dt)
  const mythic=s.next>next?'★ 신화 '+gear[s.bag[s.bag.length-1].id].name+' 자동 잠금':''
@@ -57,7 +61,9 @@ export function advance(s:Profile,dt:number){
   if(first&&target.boss)s.core++
   if(first&&r.best===rules.length*4)markPace(s,'chapterFive')
   if(first&&r.best===rules.length*5)markPace(s,'clearedFive')
-  if(r.cleared===endStage&&first)return (mythic?mythic+' · ':'')+(difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!')
+  const recruit=gift?crewGates[pilot].name+' '+gift:''
+  if(r.cleared===endStage&&first)return (recruit?recruit+' · ':'')+(mythic?mythic+' · ':'')+(difficulties[r.difficulty+1]?.name?difficulties[r.difficulty+1].name+' 해금! 지도를 열어 진입하세요':'AGI 정복 완료!')
+  if(recruit)return recruit+(mythic?' · '+mythic:'')
   if(mythic)return mythic
   const unlocked=stageReward(s,previousBest)
   if(unlocked)return (cut?'약화된 보스 격파!　':'')+unlocked

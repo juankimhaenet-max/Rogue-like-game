@@ -28,7 +28,7 @@ function nextGoal(g:Game){
  const s=g.circuit.profile
  if(g.t<30)return '다음 목표 · 한 판에 30초 생존하면 장비 획득'
  const next=nextRecruit(s)
- if(next)return '다음 대원 · 로비에서 '+next.stage+' 돌파 시 '+next.name+' 합류'
+ if(next)return '다음 대원 · '+next.name+'은 '+next.stage+' 돌파 또는 캐릭터 뽑기로 합류'
  return '계정 성장과 장비는 유지돼요. 전투 스킬은 매 판 새로 골라요.'
 }
 

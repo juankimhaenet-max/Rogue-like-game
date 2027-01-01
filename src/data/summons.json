@@ -1,0 +1,5 @@
+{
+ "crew":{"price":200,"refund":100,"maxStars":7,"chances":[65,25,10]},
+ "skill":{"price":50,"refund":25,"maxLevel":10,"damage":3},
+ "gear":{"price":100,"ranks":[{"rank":2,"chance":75},{"rank":3,"chance":22},{"rank":4,"chance":3}]}
+}

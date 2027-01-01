@@ -55,7 +55,7 @@ export function nextStep(s:Profile,fight?:Encounter,arrival=-1):Shortcut{
  const next=upcoming(s)
  if(next?.left&&canLevel(s))return {action:'skills',icon:'bolt',title:'대원 성장',hint:'Lv.'+next.level+' · '+next.name}
  const member=nextRecruit(s)
- if(member&&s.best>=30)return {action:'crew',icon:'bag',title:member.name+' 합류 조건',hint:member.stage+' 완료'}
+ if(member&&s.best>=30)return {action:'crew',icon:'bag',title:member.name+' 합류 조건',hint:member.stage+' 또는 뽑기'}
  return {action:'power',icon:'cross',title:'5분 전투 안내',hint:s.best<30?'30초 생존 시 장비':'전원 차단 · 장비 획득'}
 }
 
