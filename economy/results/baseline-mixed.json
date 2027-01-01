@@ -1,0 +1,68 @@
+{
+ "commit": "4efce9f",
+ "seeds": 8,
+ "minutes": 30,
+ "sessions": 2,
+ "rows": [
+  {
+   "day": 1,
+   "best": 111.3,
+   "train": 2581.1,
+   "level": 28.3,
+   "grade": 7.6,
+   "gear": 104.5,
+   "power": 12864.5,
+   "failed": 0,
+   "gold": 19.8,
+   "blue": 15,
+   "red": 112,
+   "runs": 2,
+   "wins": 1
+  },
+  {
+   "day": 3,
+   "best": 262.6,
+   "train": 13470.5,
+   "level": 65.5,
+   "grade": 8,
+   "gear": 187.6,
+   "power": 40950.9,
+   "failed": 0,
+   "gold": 135,
+   "blue": 45.8,
+   "red": 362.4,
+   "runs": 6,
+   "wins": 5
+  },
+  {
+   "day": 7,
+   "best": 559.5,
+   "train": 18000,
+   "level": 120.5,
+   "grade": 8,
+   "gear": 241.3,
+   "power": 81309.5,
+   "failed": 0,
+   "gold": 1278652.4,
+   "blue": 159.5,
+   "red": 839.5,
+   "runs": 14,
+   "wins": 13
+  },
+  {
+   "day": 14,
+   "best": 1061.6,
+   "train": 18000,
+   "level": 205.6,
+   "grade": 8,
+   "gear": 286.6,
+   "power": 136745.4,
+   "failed": 0,
+   "gold": 6084864.5,
+   "blue": 169.4,
+   "red": 1663.3,
+   "runs": 28,
+   "wins": 26.5
+  }
+ ]
+}

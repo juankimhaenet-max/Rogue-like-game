@@ -1,3 +1,4 @@
+import {dayKey} from '../domain/growth'
 import {rewardFrom} from './feedback'
 import {dot} from './actionDots'
 import {goals,groups} from '../domain/goals'
@@ -11,6 +12,7 @@ import {destination,enough,need,purse,type Goal} from '../domain/shopPlan'
 type Task=ReturnType<typeof goals>[number]
 const medals=['#77e6ff','#52ffb3','#b493ff','#ffd752','#ff8da7','#ee9aff']
 function taskArt(t:Task){
+ if(t.id>=200)return lobbyIcon(t.id>=230?'cup':t.id>=220?'heart':'bolt')
  if(!t.group)return lobbyIcon((['cross','clock','bolt','cup'] as const)[t.id-10])
  if(t.group===1){
   if(t.id===2)return lobbyIcon('heart')
@@ -25,7 +27,7 @@ function medal(icon:string,i:number){
  const tint=medals[Math.min(medals.length-1,i)]
  return '<div class="goal-emblem" style="--award:'+tint+'">'+icon+'<small>'+(i+1)+'</small></div>'
 }
-const shortcut=(t:Task)=>t.id===10||t.group===2?'로비로':t.id===13?'진행 중':'전투 시작'
+const shortcut=(t:Task)=>t.id===10||t.group===2||t.id>=200?'로비로':t.id===13?'진행 중':'전투 시작'
 function claimSummary(tasks:Task[]){
  if(!tasks.length)return '<strong>수령할 보상이 없어요</strong>'
  const sum=(key:'gold'|'blue'|'red'|'boxes')=>tasks.reduce((n,t)=>n+t[key],0)
@@ -41,7 +43,7 @@ export function achievements(panel:HTMLElement,s:Profile,claim:(ids:number[]|'al
   panel.querySelectorAll<HTMLElement>('[data-claim]').forEach(b=>dot(b,available.some(t=>t.id===Number(b.dataset.claim))&&message))
  }
  const render=(message='',offset=0)=>{
-  panel.dataset.goalDay=new Date().toDateString()
+  panel.dataset.goalDay=dayKey()
   const all=goals(s),available=all.filter(t=>t.ready)
   const rows=all.filter(t=>t.group===group).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(a.paid)-Number(b.paid))
   panel.innerHTML=`<article>

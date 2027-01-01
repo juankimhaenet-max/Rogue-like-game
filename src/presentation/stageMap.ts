@@ -4,6 +4,7 @@ import {chapterGift,crewGates} from '../domain/crewAccess'
 import {portrait} from '../render'
 import {sprite} from './monsters'
 import {concertScene,stub} from './concertBook'
+import {routeSummary,scout} from './scout'
 import {chapters} from '../domain/concert'
 
 
@@ -42,7 +43,7 @@ export function stageMap(dialog:HTMLDialogElement,s:Profile,go:(d:number,n:numbe
     <div class="map-marquee"><small>${difficulties[d].name}　${cleared} / ${endStage} 구역 해방</small><strong>${chapters[chapter].title}</strong></div>${badge||stub}</div>
    <div class="difficulty-list">${difficulties.map((item,i)=>'<button data-d="'+i+'" aria-pressed="'+(i===d)+'" '+(canEnter(run,i,1)?'':'disabled')+'>'+item.name+'</button>').join('')}</div>
    <div class="map-title"><button aria-label="이전 챕터">‹</button><select aria-label="챕터 선택">${rules.chapters.map(([title],i)=>'<option value="'+i+'" '+(i===chapter?'selected':'')+'>'+(i+1)+'장 · '+title+'</option>').join('')}</select><button aria-label="다음 챕터">›</button></div>
-   <div class="map-key">${count}/30 해방 · 첫 돌파 보상 ×${d+1} · 구역을 눌러 이동</div>
+   <button class="map-key" data-scout aria-label="구역 난이도와 돌파 보상">${routeSummary(s,d,start+Math.min(count+1,rules.length))}</button>
    <div class="trail" style="--sector-x:${chapter%5*25}%;--sector-y:${Math.floor(chapter/5)*100}%">${district(nodes.map(p=>p.x+','+p.y),Math.min(rules.length,count+1))}
    ${nodes.map(({id,x,y},i)=>{
     const state=d===run.difficulty&&id===current.n&&run.cleared<endStage?'현재':id<=cleared?'해방':canEnter(run,d,id)?'도전':'잠김'
@@ -50,6 +51,7 @@ export function stageMap(dialog:HTMLDialogElement,s:Profile,go:(d:number,n:numbe
    }).join('')}</div>
    <div class="map-boss">${sprite(chapter,false,color)}${sprite(chapter,true,color)}<div>${name}<br>보스 · ${boss}</div><button data-here>내 위치</button></div>
    <button class="frontier">${next===run.best?'마지막 구역 재도전':'최고 도전 구역'} · ${difficulties[frontier].name} ${Math.floor((next-1)%endStage/rules.length)+1}-${(next-1)%rules.length+1}</button>`
+  view.querySelector<HTMLButtonElement>('[data-scout]')!.onclick=()=>scout(s,d,start+Math.min(count+1,rules.length))
   if(gate)view.querySelector('[data-node="'+gate.required+'"]')!.setAttribute('aria-description',title)
   const [prev,after]=view.querySelectorAll<HTMLButtonElement>('.map-title button')
   prev.disabled=chapter===0;after.disabled=chapter===rules.chapters.length-1

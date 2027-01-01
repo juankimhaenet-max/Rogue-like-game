@@ -135,7 +135,7 @@ export function cutSummary(g:Game,paused=false){
  const power=g.power
  const route=power.route
  const status=power.fired?'서버 셧다운 성공':power.armed&&paused?'셧다운 준비 · 최종 보스 HP '+routing.finish+'% 이하':'전력 회로 '+power.count+'/3'
- const disrupted=paused&&g.trace.disruptedUntil>g.t?'<div class="trace-help">회복 교란 '+Math.ceil(g.trace.disruptedUntil-g.t)+'초 · 회복량과 주기적 보호막 −'+traceRules.reduction+'%<br>전원을 차단하면 즉시 해제돼요.</div>':''
+ const disrupted=paused&&g.trace.disruptedUntil>g.t?'<div class="trace-help">회복 교란 '+Math.ceil(g.trace.disruptedUntil-g.t)+'초 · 회복량과 주기적 보호막 −'+traceRules.reduction+'%<br>전원 차단이나 보스 약점 공략에 성공하면 해제돼요.</div>':''
  const extra=disrupted+(power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
   (power.count?'<span>'+power.label+'</span>':'')+
   (paused&&route?'<span>'+route.hint+'</span>':'')+'</div></div>':'')

@@ -1,4 +1,7 @@
 import {temper,totalLevels,wornPieces} from './gearCatalog'
+import {unlockTraining} from './training'
+import {bossIntel} from './growth'
+import {income} from './economy'
 import {recruit} from './crewAccess'
 import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
@@ -79,6 +82,7 @@ export class Encounter{
    // Rebuild from the unmodified values on every equipment change. The
    // chapter assist remains a separate multiplier on Circuit.incoming.
    g.circuit.equipmentPower+=(100+g.circuit.equipmentPower)*bonus.damage/100
+   if(position(r)===r.best)g.circuit.equipmentPower+=(100+g.circuit.equipmentPower)*bossIntel(s)/100
    this.bossDamage=this.stage.bossDamage*(1-bonus.guard/100)
   }
   g.circuit.outfitRank=build.outfitRank
@@ -141,13 +145,13 @@ export class Encounter{
     pose.attack=g.t;pose.charging=false
     e.dash=2.1
     if(e.x-g.x>48&&(e.id===1||g.hero!==0||g.levels[1]))g.hostile.push({x:e.x,y:0,vx:-145,vy:0,ttl:3})
-    else g.circuit.hurt((5+this.stage.chapter)*this.stage.difficulty.damage)
+    else g.circuit.hurt((5+this.stage.chapter)*this.stage.monsterDamage)
    }
   }
   g.hostile=g.hostile.filter(p=>{
    p.x+=p.vx*dt
    if(p.x>g.x+10)return true
-   g.circuit.hurt((4+this.stage.chapter)*this.stage.difficulty.damage);return false
+   g.circuit.hurt((4+this.stage.chapter)*this.stage.monsterDamage);return false
   })
   const close=first&&first.x-g.x<=this.reach+.01
   if(!close)this.windup=0
@@ -234,17 +238,24 @@ export function stepEncounter(s:Profile,dt:number):RoundEnd|undefined{
   }
   return
  }
- f.bank+=dt*(position(r)<r.best?Math.min(8,2+Math.floor(r.cycles/2)):1)
+ const replay=position(r)<r.best
+ const extra=replay?0:Math.min(r.rush,dt*(income.rush.speed-1))
+ f.bank+=dt*(replay?Math.min(8,2+Math.floor(r.cycles/2)):1)+extra
+ r.rush=Math.max(0,r.rush-extra)
  while(f.bank>=1/60){
   f.bank-=1/60
   if(f.tick(1/60)){
    if(f.cuts)r.outage=null
    const previousBest=r.best
    r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
+   if(previousBest!==r.best){unlockTraining(s.up,r.best);s.growth.failures=0;s.growth.scoutSeconds=0}
    recruit(s,previousBest)
    resetFight(s);return 'clear'
   }
-  if(f.retry)return f.lastFailure
+  if(f.retry){
+   if(f.stage.boss&&position(r)===r.best)s.growth.failures=Math.min(100000,s.growth.failures+1)
+   return f.lastFailure
+  }
  }
 }
 export const simulate=(s:Profile,dt:number)=>stepEncounter(s,dt)==='clear'

@@ -1,3 +1,4 @@
+import {dayKey} from '../domain/growth'
 import {goals} from '../domain/goals'
 import {loot,type Profile} from '../meta'
 
@@ -8,7 +9,7 @@ export function claimGoals(s:Profile,ids:number[]|'all'){
  let boxes=0
  for(const t of tasks){
   if(t.id<4)s.ach.push(t.id)
-  else if(t.id===13)s.free=new Date().toDateString()
+  else if(t.id===13)s.free=dayKey()
   else if(t.group===0)s.goals.daily.push(t.id)
   else s.goals.claimed.push(t.id)
   s.gold+=t.gold;s.alloy+=t.blue;s.core+=t.red

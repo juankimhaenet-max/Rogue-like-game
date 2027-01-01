@@ -92,7 +92,7 @@ const m=mod.exports
  const battle=(enhance,train)=>{
   seed=12
   const s=m.initial(),piece=m.give(s,0)
-  s.load[0]=piece.uid;s.run.cleared=s.run.best=14;s.run.xp=1300
+  s.load[0]=piece.uid;s.run.cleared=s.run.best=14;s.run.xp=10000
   s.gold=100;s.alloy=10;s.smith.scrolls[0]=1
   const f=m.encounter(s)
   if(enhance)assert(m.upgrade(s,piece,1))
@@ -119,7 +119,7 @@ const m=mod.exports
  s.run.cleared=9;assert.equal(m.encounter(s).failures,0)
 }
 {
- const s=m.initial(),more=()=>m.goals(s).filter(t=>t.ready&&t.id>=100)
+ const s=m.initial(),more=()=>m.goals(s).filter(t=>t.ready&&t.id>=100&&t.id<200)
  for(const [best,count] of [[300,0],[301,1],[449,1],[450,2],[600,3],[1200,9],[1499,11],[1500,12]]){
   s.run.best=best;assert.equal(more().length,count)
  }
@@ -127,7 +127,7 @@ const m=mod.exports
  m.claimGoals(s,ids)
  s.run.cycles++;s.run.cleared=0
  const r=m.migrate(m.encode(s)),before=r.gold
- m.claimGoals(r,ids);assert.equal(r.gold,before);assert(m.goals(r).filter(t=>t.id>=100).every(t=>t.paid))
+ m.claimGoals(r,ids);assert.equal(r.gold,before);assert(m.goals(r).filter(t=>t.id>=100&&t.id<200).every(t=>t.paid))
  console.log('Third setback coaching, 12 difficulty milestones and no repeat after rebirth')
 }
 
@@ -149,8 +149,8 @@ const m=mod.exports
  const s=m.initial(),now=Date.UTC(2026,11,30)
  s.run.last=now-3600000;s.run.cleared=s.run.best=5
  const msg=m.resume(s,now)
- assert.match(msg,/42분 적용.*구역 유지.*골드 \+504.*다이아 \+42.*레드다이아 \+2.*EXP \+4200.*장비 14개/)
- assert.deepEqual([s.gold,s.alloy,s.core,s.bag.length,s.run.cleared],[504,42,2,14,5])
+ assert.match(msg,/42분 적용.*구역 유지.*골드 \+554.*다이아 \+42.*레드다이아 \+2.*EXP \+4200.*장비 14개/)
+ assert.deepEqual([s.gold,s.alloy,s.core,s.bag.length,s.run.cleared],[554,42,2,14,5])
  assert.equal(m.resume(s,now),'')
  const more=m.resume(s,now+86400000)
  assert.match(more,/504분 적용/)
@@ -222,13 +222,15 @@ const m=mod.exports
 }
 // Every wearable upgrade uses three exact resources, never red or weapon parts.
 const costs=JSON.parse((await import('node:fs')).readFileSync('src/data/forge.json','utf8'))
+const {slotCostFactor:factors,fusionGold}=JSON.parse((await import('node:fs')).readFileSync('src/data/economy.json','utf8')).gear
 assert.equal(costs.levelCosts.length,45)
 for(let rank=0;rank<m.grades.length;rank++){
  const s=m.initial(),g=m.give(s,0,rank),cap=m.balance.gearCaps[rank]
- s.gold=100000;s.alloy=100000;s.armory.parts=92;s.core=0;s.smith.scrolls[0]=9999
+ s.gold=10000000;s.alloy=100000;s.armory.parts=92;s.core=0;s.smith.scrolls[0]=9999
  const other=m.give(s,1),unrelated=m.give(s,6)
  for(let t=1;t<=cap;t++){
-  const c=m.upgradeCost(g,t),{gold,blue,scrolls}=costs.levelCosts[t-1]
+  const c=m.upgradeCost(g,t),{gold:base,blue,scrolls}=costs.levelCosts[t-1]
+  const gold=Math.round(base*factors[m.balance.gearCaps.findIndex(level=>t<=level)])
   assert.deepEqual(c,{gold,alloy:blue,scrolls})
   assert(gold>0&&blue>0&&scrolls>0)
   const before=[s.gold,s.alloy,s.smith.scrolls[0]]
@@ -238,7 +240,7 @@ for(let rank=0;rank<m.grades.length;rank++){
  }
  for(const n of [NaN,Infinity,cap+1,-1,1.5,cap,cap-1])assert(!m.upgrade(s,g,n))
  assert(m.upgrade(s,g,0))
- assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts,s.smith.scrolls[0]],[100000,100000,0,92,9999])
+ assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts,s.smith.scrolls[0]],[10000000,100000,0,92,9999])
  s.core=5000;s.smith.scrolls[1]=999
  for(const [gold,blue,scroll] of [[9,2,1],[10,1,1],[10,2,0]]){
   s.gold=gold;s.alloy=blue;s.smith.scrolls[0]=scroll
@@ -259,6 +261,8 @@ for(let rank=0;rank<m.maxRank;rank++){
  rejected([g]);rejected([g,material,no[1]]);rejected([material,g])
  const choose=[g,material]
  assert.deepEqual(m.fusionQuote(s,choose),{rank:rank+1,lv:5})
+ if(fusionGold[rank]){s.gold=fusionGold[rank]-1;rejected(choose)}
+ s.gold=fusionGold[rank]
  assert(m.consume(s,choose))
  assert.deepEqual([s.gold,s.alloy,s.core,s.armory.parts],[0,0,0,0])
  assert.deepEqual(s.bag,[g,...no]);assert.equal(s.load[0],g.uid)
@@ -283,7 +287,11 @@ for(let rank=0;rank<m.maxRank;rank++){
   assert.equal(pairs.length,2**(m.maxRank-1-r))
   assert.equal(new Set(pairs.flatMap(p=>[p.base.uid,p.material.uid])).size,2*pairs.length)
   assert.equal(pairs[0].base,base)
+  const totalCost=fusionGold[r]*pairs.length
+  if(totalCost){s.gold=totalCost-1;const before=JSON.stringify(s);assert(!m.applySet(s,plan));assert.equal(JSON.stringify(s),before)}
+  s.gold=totalCost
   assert(m.applySet(s,plan))
+  assert.equal(s.gold,0)
   assert(!m.applySet(s,plan))
   for(const g of s.bag)assert(g.rank-originals.get(g.uid)<=1)
   assert.equal(base.rank,r+1);assert.equal(base.lv,4)
@@ -371,7 +379,9 @@ for(let rank=0;rank<m.maxRank;rank++){
  assert(m.applySet(s,reduced,{omit}))
  assert.deepEqual([left.rank,right.rank,left.fresh,right.fresh],[0,3,true,false])
  assert.equal(run({kept:omit}).pairs.length,1)
+ s.gold=fusionGold[3]
  assert(m.applySet(s,run()))
+ assert.equal(s.gold,0)
  assert.deepEqual([left.rank,right.rank,run().ready,run().pairs.length],[1,4,2,0])
  assert(shelf.every(g=>s.bag.includes(g)))
  const last=m.give(s,12)

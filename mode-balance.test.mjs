@@ -69,13 +69,13 @@ equipped.load[0]=m.give(equipped,0,1).uid
 const initial=compare(structuredClone(equipped))
 equipped.bag[0].lv=5
 assert(compare(structuredClone(equipped))[2]>initial[2])
-assert.equal(m.trainingMax,3000)
+assert.equal(m.trainingMax,12000)
 assert.deepEqual(m.trainingOrder.map(i=>m.training[i].name),['공격력','최대 체력','공격 속도','골드 수급','보스 피해','피해 감소'])
 for(let k=0;k<6;k++){
  const {price,stepEvery,gain,late}=m.training[k]
  assert(m.bonus(k,3000)>m.bonus(k,2999))
- assert.equal(m.bonus(k,3001),m.bonus(k,3000))
- assert(Math.abs(m.bonus(k,3000)-(5*gain+late))<1e-10)
+ assert(m.bonus(k,3001)>m.bonus(k,3000))
+ assert(Math.abs(m.bonus(k,3000)-(5*gain+late)*1.045)<1e-10)
  let total=0
  for(let lv=0;lv<3000;lv++){
   assert(m.bonus(k,lv+1)>m.bonus(k,lv))
@@ -87,7 +87,7 @@ for(let k=0;k<6;k++){
  for(const lv of [0,1,45,49,50,94,997,1950,2951,2997,2999,3000]){
   for(const count of [1,10,50]){
    const q=m.quote(lv,count,k)
-   assert.equal(q.n,Math.min(count,3000-lv))
+   assert.equal(q.n,Math.min(count,m.statCap(k)-lv))
    assert.equal(q.price,Array.from({length:q.n},(_,i)=>m.quote(lv+i,1,k).price).reduce((a,b)=>a+b,0))
   }
  }
@@ -104,10 +104,13 @@ for(const up of [zeros,[0,50,2,1,204,3000],[2999,3000,2997,2998,2999,3000],[50,5
   assert.equal(plan.price,plan.levels.reduce((n,v,i)=>n+m.quote(up[i],v-up[i],i).price,0))
   assert(plan.price<=gold)
   plan.levels.forEach((lv,i)=>{
-   assert(lv>=up[i]&&lv<=3000)
-   if(lv<3000)assert(m.quote(lv,1,i).price>gold-plan.price)
+   assert(lv>=up[i]&&lv<=m.statCap(i))
+   if(lv<m.statCap(i))assert(m.quote(lv,1,i).price>gold-plan.price)
   })
-  if(up===zeros)assert(Math.max(...plan.levels)-Math.min(...plan.levels)<=1)
+  if(up===zeros){
+   const uncapped=plan.levels.filter((l,i)=>l<m.statCap(i))
+   assert(Math.max(...uncapped)-Math.min(...uncapped)<=(Math.max(...uncapped)<=3000?1:2))
+  }
  }
 }
 for(const previous of [[1,2,3,4,5,6],[50,99,500,3000,9998,9999]]){

@@ -32,8 +32,10 @@ export function canForge(s:Profile,h=s.run.pilot){
  const cost=weaponPrice(s.armory.levels[h])
  return reached(s,gates.forge)&&!!heroes[h]&&s.characters.includes(heroes[h].name)&&cost>0&&s.armory.parts>=cost
 }
+import {track} from './growth'
 export function forgeWeapon(s:Profile,h=s.run.pilot){
  if(!canForge(s,h))return false
+ track(s,'growth',1)
  s.armory.parts-=weaponPrice(s.armory.levels[h])
  s.armory.levels[h]++
  return true

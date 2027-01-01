@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>네온러시 · 성장 실험실</title>
+<style>
+:root{color-scheme:dark;--bg:#091022;--pane:#111d35;--line:#273852;--ink:#f2f7ff;--quiet:#a2bbd6;--gold:#ffd76a;--green:#55ead0;--orchid:#c2a5ff;--sky:#7bbdff;--red:#ff979e}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:75px}
+body{margin:0;color:var(--ink);font:15px/1.62 Pretendard,"Malgun Gothic",system-ui,sans-serif;background:radial-gradient(ellipse 72% 500px at top right,#14334c00,#091022),linear-gradient(165deg,#12213e,#0b3f4c 42%,#091022 75%) no-repeat,var(--bg);font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+main,.nav{max-width:1200px;margin:auto;padding-inline:clamp(14px,4vw,52px)}
+a{color:inherit;text-decoration:none}
+nav{position:sticky;top:0;z-index:10;background:#091022f2;backdrop-filter:blur(15px);border-bottom:1px solid #32455999}
+.nav{display:flex;align-items:center;gap:25px;padding-block:12px;overflow:auto;scrollbar-width:none}
+.wordmark{font-size:19px;font-style:italic;white-space:nowrap;font-weight:950;letter-spacing:-1px;color:var(--green)}
+.wordmark em{color:var(--gold)}
+nav a{font-weight:700;white-space:nowrap;color:#c6dbef;font-size:14px}
+nav a:hover,.nav a:focus{color:var(--green)}
+header{padding:39px 0 23px}
+.eyebrow,small,.sub,.eyebrow b{font-size:13px;color:var(--quiet)}
+.eyebrow{letter-spacing:.05em;color:var(--green);font-weight:750}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.24;letter-spacing:-.05em;margin:8px 0 12px}
+h2{letter-spacing:-.035em;font-size:clamp(22px,3vw,28px);line-height:1.36}
+h3{font-size:17px;letter-spacing:-.02em}
+h1 strong,.teal{color:var(--green)}
+p{color:#c4d5e7}
+.gold{color:var(--gold)}
+section{margin-bottom:26px}
+details,.tile,.box{background:linear-gradient(135deg,#162641,#101c33);border:1px solid var(--line);border-radius:18px;padding:clamp(15px,2.4vw,24px);min-width:0;box-shadow:0 10px 45px #0408151c}
+.grid,.grid4,.split,.readouts{display:grid;gap:14px}
+.grid4{grid-template-columns:repeat(4,1fr)}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.split{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:18px 20px}
+.tile strong{font-size:clamp(25px,3.3vw,36px);letter-spacing:-.05em;line-height:1.4;white-space:nowrap}
+.tile span{font-size:14px;font-weight:700}
+.tile.bright{background:radial-gradient(ellipse at 100% 0,#23605f,#143044 90%);border-color:#337870}
+header p{max-width:870px}
+.row,.tools,.legend,.bar-title,.level{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.row,.bar-title{justify-content:space-between}
+.row+.sub,h3+.sub,h2+.sub,.level+.sub{margin-top:5px}
+.tools{margin:15px 0}
+button,select,input{font:inherit;font-weight:680;color:var(--ink);background:#223651;border:1px solid #425c7e;border-radius:10px;padding:7px 12px;min-height:42px}
+button,select,input[type=range],summary{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:hover{border-color:#81d4c9}
+button[aria-pressed=true]{color:#082b31;background:var(--green);border-color:#80ffe9}
+input[type=range]{margin:0;accent-color:var(--green);padding:0;min-height:30px;flex:1;min-width:80px;max-width:100%}
+input[type=number]{width:92px;text-align:center}
+label{font-size:13px;color:var(--quiet);font-weight:700}
+select{margin-left:4px;font-size:14px}
+.badge{display:inline-block;color:var(--green);border-radius:8px;background:#124645;padding:3px 10px;font-size:13px;font-weight:700}
+.legend{gap:16px}
+.legend b{font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.legend b:before{content:"";display:inline-block;width:11px;height:11px;background:currentColor;border-radius:4px}
+#chart{margin:6px 0 3px;display:block;width:100%;height:286px;overflow:visible;touch-action:pan-y}
+#chart text{font-size:12px;fill:#a3bcd6;font-weight:550}
+.level{gap:12px}
+.level button{padding:5px 12px}
+.level output{min-width:65px;color:white;font-weight:760;text-align:right}
+.readouts{margin-top:13px;grid-template-columns:1fr 1fr}
+.readout{border:1px solid #31455e;background:#0b162b87;border-radius:12px;padding:14px}
+.readout strong{font-size:24px;display:block;letter-spacing:-.035em}
+.readout small{display:block}
+.contain{max-width:100%;overflow:auto;margin-top:12px;scrollbar-color:#466184 #16233b;scrollbar-width:thin}
+table{white-space:nowrap;width:100%;font-size:14px;border-collapse:collapse;text-align:right}
+th,td{padding:10px 11px;border-bottom:1px solid var(--line)}
+th{color:var(--quiet);font-size:13px;font-weight:600}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#15233e;z-index:1}
+td:first-child{font-weight:700}
+tr:last-child td{border:0}
+td button{font-size:14px;padding:5px 10px;min-height:36px}
+td b{color:var(--green)}
+#wall tr[data-now] td,#compare tr[data-now] td{background:#194143}
+#summary{line-height:1.7;margin-top:16px;border-left:3px solid var(--green);padding:3px 14px;font-size:14px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #30455c;border-radius:14px;padding:14px 12px;gap:13px;background:#0a172cb3;margin-top:17px}
+.metrics strong{display:block;color:var(--gold);font-size:18px}
+.metrics span{color:var(--quiet);font-size:13px}
+.hint{padding:12px 15px;background:#123546;border:1px solid #276070;border-radius:12px;font-size:14px;color:#e5f7fa;margin-top:16px}
+aside{margin:2px 0;color:var(--quiet);font-size:13px}
+.breakdown{margin:12px 0 6px}
+.bar-title{font-size:14px}
+.bar-title strong{font-size:14px;font-weight:700}
+.track{height:9px;border-radius:10px;overflow:hidden;background:#233956;margin-top:6px}
+.track i{height:100%;display:block;background:linear-gradient(90deg,#28b8b1,#60f2cb);border-radius:10px}
+.spending i{background:linear-gradient(90deg,#e79a54,#ffdc70)}
+details{margin-top:14px}
+details p{font-size:14px;margin-top:12px}
+summary{font-size:16px;font-weight:700}
+.links{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.links a{font-size:14px;padding:9px 13px;border:1px solid #40536d;color:#e2effe;border-radius:11px;background:#1e3450}
+.links a:hover{border-color:var(--green);color:var(--green)}
+footer{margin:30px 0 55px;font-size:13px;color:var(--quiet)}
+@media(max-width:880px){.split{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:560px){.nav{gap:15px}.wordmark{font-size:17px}nav a{font-size:13px}main{padding-inline:11px}.tile{padding:13px}.tile>span,.tile small{font-size:12px}.grid4,.grid,.split,.readouts{gap:8px}.legend b{font-size:13px}header{padding-top:24px}.row,.tools,.level{gap:7px}.box{padding:14px}#chart{height:246px}.metrics{grid-template-columns:1fr 1fr}td,th{padding:9px 6px;font-size:13px}.tools label{flex:1}.tools label select{display:block;margin:3px 0 0;max-width:100%;width:100%;padding:7px 6px}.readout{padding:10px}.readout strong{font-size:21px}.readout small{font-size:12px}#stageRange{flex-basis:100%;order:4}.tools button{font-size:13px}.tile strong{font-size:24px}.level button{min-width:44px}section{margin-bottom:16px}.level output{min-width:55px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:610px){
+ .nav{gap:8px;justify-content:space-between;padding:0 12px}
+ .nav .wordmark{display:none}
+ nav a{padding:11px 0;font-size:clamp(12px,3.7vw,14px)}
+ h1{font-size:clamp(26px,7.6vw,34px)}
+ h1 .when{display:block;font-size:.8em;line-height:1.56;font-weight:650}
+}
+</style>
+<nav><div class="nav"><a class="wordmark" href="#">NEON <em>RUSH</em></a><a href="#pace">성장 곡선</a><a href="#stage">구역 정찰</a><a href="#boss">보스 분석</a><a href="#ledger">경제</a><a href="#data">결과 파일</a></div></nav>
+<main>
+<header><div class="eyebrow">성장 밸런스 연구 · 실제 게임 엔진 시뮬레이션</div>
+<h1><span class="when">하루 30분,</span> <strong>직접 전투 두 판</strong>의 차이</h1>
+<p id="lead"></p></header>
+<section class="grid4" id="cards"></section>
+<section class="box" id="pace">
+<div class="row"><h2>어느 구간에서 차이가 벌어질까?</h2><span id="count" class="badge"></span></div>
+<p class="sub">그래프 위를 누르거나 아래 날짜를 조절해 비교하세요. 최고 구역 그래프의 색 띠는 각 그룹의 10~90백분위 범위입니다.</p>
+<div class="tools"><label>그룹 A<select id="a"></select></label><label>그룹 B<select id="b"></select></label><label>지표<select id="metric"><option value="best">최고 구역</option><option value="rate">분당 골드</option><option value="train">로비 강화 합</option><option value="gear">부위 강화 합</option><option value="failed">누적 패배</option><option value="vault">유물 누적 보유</option></select></label></div>
+<div class="legend"><b class="gold" id="nameA"></b><b class="teal" id="nameB"></b></div>
+<svg id="chart" role="img" aria-label="접속 일차에 따른 두 그룹의 성장 곡선"></svg>
+<div class="level"><button id="prevDay" aria-label="전날">−</button><input type="range" id="day" min="1" max="90" value="30" aria-label="일차"><button id="nextDay" aria-label="다음 날">＋</button><output id="dayLabel"></output></div>
+<div id="picked" aria-live="polite" class="readouts"></div><p id="summary"></p>
+</section>
+<section class="box">
+<h2>플레이 방식별 진행도</h2>
+<p class="sub">누적 최고 구역의 평균입니다. 완주일까지는 첫 접속부터 AGI 10-30을 처음 깰 때까지 자리를 비운 시간도 셉니다.</p>
+<div id="compare" class="contain"></div>
+<details><summary>이전 버전과 비교하기</summary><div class="contain" id="legacy"></div><p>두 버전에서 접속 시간과 조작 정책을 동일하게 적용했습니다. 이전 버전에는 새 성장 보상과 가속이 없습니다.</p></details>
+</section>
+<section class="box" id="stage">
+<div class="row"><h2>1,500개 구역 정찰</h2><span class="badge" id="route"></span></div>
+<div class="tools" id="milestones"></div>
+<div class="level"><button id="minus" aria-label="이전 구역">−</button><input type="number" id="stageNumber" min="1" max="1500" aria-label="구역 번호" value="300"><button id="plus" aria-label="다음 구역">＋</button><input type="range" id="stageRange" min="1" max="1500" value="300" aria-label="구역 조절"></div>
+<div class="metrics" id="info"></div><div id="pair" class="contain"></div>
+<p class="hint" id="advice"></p><p class="sub">권장 전투력은 장비를 고를 때 참고하는 기준입니다. 공격·체력·방어는 그 구역을 넘긴 계정의 중앙값입니다. 장비 관리와 선택창을 누르는 시간은 제외했습니다.</p>
+</section>
+<section class="grid" id="boss">
+<div class="box"><h2>가장 오래 걸린 보스</h2>
+<p class="sub">방치 중심 그룹의 평균 체류 시간순입니다. 구역을 누르면 해당 전투와 투자 내역을 봅니다.</p><div id="wall" class="contain"></div></div>
+<div class="box"><h2>전원 차단과 보스 분석</h2>
+<p class="sub">같은 장비·대원·난수로 보스별 48번씩 다시 싸웠습니다. 각 칸은 승리 횟수입니다.</p><div id="control" class="contain"></div><p class="hint">차단은 직접 전투에서 전원 3개를 끈 조건입니다. 분석은 패배 보너스를 최대로 쌓은 조건입니다. 실제 계정에 기능을 강제로 해금하지 않습니다.</p></div>
+</section>
+<section class="box" id="ledger"><div class="row"><h2>90일간의 재화 흐름</h2><div class="tools"><label>유형<select id="walletGroup"></select></label><label>재화<select id="asset"></select></label></div></div>
+<div class="grid"><div><h3>획득</h3><div id="source"></div></div><div><h3>소비</h3><div id="sink"></div></div></div>
+<p class="hint" id="balance"></p></section>
+<section class="box"><h2>시간을 줄이는 선택지</h2>
+<p class="sub">같은 난수의 계정끼리 비교했습니다. 배율은 같은 목표까지 걸린 기준 시간 ÷ 선택 후 시간입니다. 실제 결제와 광고는 실행하지 않았습니다.</p>
+<div id="paid" class="contain"></div>
+<details><summary>접속이 짧거나 구매를 반복할 때</summary><div id="other" class="contain"></div><p>시간 상품은 각각 별도 계정에서 하루 한 번씩 30일 동안만 사용했습니다. 미도달 계정이 있는 목표는 가속 배율에서 제외합니다.</p></details>
+</section>
+<section class="box" id="data"><h2>결과 파일과 분석 기준</h2>
+<p id="size" class="sub"></p><div class="links" id="downloads"></div>
+<details><summary>모의 플레이의 가정과 한계</summary><p id="notes"></p>
+<p>가격과 성공률은 구현된 엔진과 정책을 적용한 관측값입니다. 실제 이용자 유지율, 매출, 기기 성능은 측정하지 않았습니다. 5,000·10,000구역은 수식의 정밀도만 점검한 가상 구간입니다.</p></details>
+</section>
+<footer>NEON RUSH · 개발용 오프라인 보고서 · 개인 계정과 외부 서버에 연결하지 않습니다.</footer></main>
+<script id="dataset" type="application/json">__DATA__</script>
+<script>
+'use strict'
+const R=JSON.parse(document.querySelector('#dataset').textContent)
+const $=id=>document.getElementById(id),C=R.main,I=C.idle,M=C.mixed
+const N=(x,p=1)=>x==null?'—':x.toLocaleString('ko-KR',{maximumFractionDigits:p})
+const dur=n=>n>=86400?N(n/86400,2)+'일':n>=3600?N(n/3600)+'시간':n>=60?N(n/60)+'분':N(n)+'초'
+const pct=x=>N(x)+'%'
+const tag=(t,c='')=>'<b class="'+c+'">'+t+'</b>'
+const tab=(id,head,body)=>{$(id).innerHTML='<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function options(id,rows,cur){
+ $(id).innerHTML=rows.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')
+ $(id).value=cur
+}
+const at=(r,day)=>r.curve[day-1],finish=r=>r.goals.at(-1)
+const optionNames=Object.entries(C).map(([k,v])=>[k,v.name])
+const gap=finish(I).days-finish(M).days
+$('lead').textContent='자동전투만 돌린 그룹과 하루 두 번 직접 전투를 섞은 그룹 모두 15분씩 두 번 접속했습니다. 직접 전투를 섞은 그룹이 마지막 보스를 평균 '+N(gap,2)+'일 먼저 넘었습니다.'
+$('count').textContent='유형별 '+I.n+'계정 · 90일'
+$('cards').innerHTML=[
+ ['방치 중심',N(finish(I).days,2)+'일',N(finish(I).hours)+'시간 접속','gold'],
+ ['직접 전투 병행',N(finish(M).days,2)+'일',N(finish(M).hours)+'시간 접속','teal'],
+ ['완주 시간 단축',pct(gap/finish(I).days*100),N(finish(I).days/finish(M).days,2)+'배 빠른 진행','teal'],
+ ['무과금 완주',finish(I).count+finish(M).count+' / '+(I.n+M.n),'두 기준 그룹 합계','']
+].map(([a,b,c,d],i)=>'<div class="tile '+(i===2?'bright':'')+'"><span>'+a+'</span><strong class="'+d+'">'+b+'</strong><small>'+c+'</small></div>').join('')
+options('a',optionNames,'idle');options('b',optionNames,'mixed');options('walletGroup',optionNames,'mixed')
+options('asset',R.currencies.map((n,i)=>[i,n]),'0')
+const colors=['#ffd76a','#55ead0']
+let pointer={left:0,width:1}
+function draw(){
+ const d=Number($('day').value),metric=$('metric').value
+ const groups=[C[$('a').value],C[$('b').value]]
+ const svg=$('chart'),W=svg.clientWidth,H=svg.clientHeight
+ const Y=metric==='best'?1500:Math.max(1,...groups.flatMap(g=>g.curve.map(a=>a[metric])))
+ const left=Y>10000?53:42,width=W-left-8,top=16,height=H-44
+ pointer={left,width}
+ const x=n=>left+width*(n-1)/89,y=n=>top+height*(1-n/Y)
+ const pts=(arr,key)=>arr.map(t=>x(t.day).toFixed(1)+','+y(t[key]).toFixed(1)).join(' ')
+ let output=''
+ const lines=metric==='best'?5:4
+ for(let k=0;k<=lines;k++){
+  const v=k*Y/lines,t=y(v)
+  output+='<line x1="'+left+'" y1="'+t+'" x2="'+(W-8)+'" y2="'+t+'" stroke="#34506c" stroke-dasharray="3 4"/><text text-anchor="end" x="'+(left-7)+'" y="'+(t+4)+'">'+N(v,0)+'</text>'
+ }
+ for(const i of (W<460?[1,30,60,90]:[1,7,14,30,45,60,75,90]))output+='<text text-anchor="'+(i===90?'end':'middle')+'" x="'+x(i)+'" y="'+(H-5)+'">'+i+'일</text>'
+ groups.forEach((g,k)=>{
+  const c=colors[k]
+  if(metric==='best')output+='<polygon fill="'+c+'" opacity=".105" points="'+pts(g.curve,'low')+' '+pts(g.curve.slice().reverse(),'high')+'"/>'
+  output+='<polyline fill="none" points="'+pts(g.curve,metric)+'" stroke="'+c+'" stroke-linejoin="round" stroke-linecap="round" stroke-width="3" '+(k?'':'stroke-dasharray="7 4"')+'/>'
+ })
+ output+='<line x1="'+x(d)+'" x2="'+x(d)+'" y1="'+top+'" y2="'+(H-28)+'" stroke="#edf6ff" stroke-width="1.2"/>'
+ groups.forEach((g,k)=>{output+='<circle cx="'+x(d)+'" cy="'+y(at(g,d)[metric])+'" r="'+(k?4:6)+'" stroke="#101f34" stroke-width="2" fill="'+colors[k]+'"/>'})
+ svg.innerHTML=output
+ $('dayLabel').textContent=d+'일차'
+ $('picked').innerHTML=groups.map((g,k)=>{
+  const r=at(g,d),label=g.name+' · '+g.policy.minutes+'분'
+  $(k?'nameB':'nameA').textContent=label
+  return '<div class="readout"><small>'+label+'</small><strong style="color:'+colors[k]+'">'+N(r[metric])+'</strong><small>'+(metric==='best'?'P10~90 · '+N(r.low)+' ~ '+N(r.high):'최고 구역 '+N(r.best))+'</small></div>'
+ }).join('')
+ const delta=at(groups[1],d)[metric]-at(groups[0],d)[metric]
+ const same=groups[0].policy.minutes===groups[1].policy.minutes
+ $('summary').textContent=d+'일차 평균 차이 '+(delta>0?'+':'')+N(delta)+' (B − A). '+(same?'두 그룹의 하루 총 접속 시간은 같습니다.':'하루 접속 시간도 다릅니다. 결과를 상품이나 플레이 방식 하나의 효과로 해석하기 어렵습니다.')
+}
+function changeDay(d){$('day').value=d;draw()}
+$('prevDay').onclick=()=>changeDay(+$('day').value-1)
+$('nextDay').onclick=()=>changeDay(+$('day').value+1)
+for(const id of ['a','b','day','metric'])$(id).oninput=draw
+$('chart').onpointerdown=e=>changeDay(Math.round(1+89*(e.clientX-$('chart').getBoundingClientRect().left-pointer.left)/pointer.width))
+new ResizeObserver(draw).observe($('chart'));draw()
+tab('compare',['유형','일일 접속',...I.snaps.map(v=>v.day+'일'),'완주 평균','느린 쪽 P90'],Object.values(C).map(g=>[g.name,g.policy.minutes+'분',...g.snaps.map(s=>N(s.best)),N(finish(g).days,2)+'일',N(finish(g).p90)+'일']))
+tab('legacy',['버전 · 유형','1일','3일','7일','14일','7일 강화 합'],[R.old.idle,I,R.old.mixed,M].map((g,k)=>[(k%2?'현재':'이전')+' · '+g.name,...g.snaps.slice(0,4).map(s=>N(s.best)),N(g.snaps[2].train,0)]))
+
+const levels=[1,30,150,300,600,900,1200,1500]
+$('milestones').innerHTML=levels.map(v=>'<button data-jump="'+v+'">'+N(v)+'</button>').join('')
+function choose(n){
+ n=Math.round(Math.min(1500,Math.max(1,Number(n)||1)))
+ $('stageNumber').value=$('stageRange').value=n
+ const s=R.stages[n-1]
+ $('route').textContent=s.name+' · '+s.area+' · '+(s.boss?'보스':'일반')
+ for(const btn of $('milestones').children)btn.setAttribute('aria-pressed',String(+btn.dataset.jump===n))
+ const stats=[[s.boss?'보스 체력':'첫 몬스터 체력',N(s.hp)],['기본 공격력',N(s.hit)],['권장 전투력',N(s.required)],['권장 장비',s.pieces+' +'+s.lv],['돌파 후 기본 수입',N(s.base,2)+' G/분'],['1시간 방치 기본값',N(s.hour,0)+' G']]
+ $('info').innerHTML=stats.map(([key,v])=>'<div><span>'+key+'</span><strong>'+v+'</strong></div>').join('')
+ const detail=[
+  ['첫 승리 전투력','power',v=>N(v,0)],['승리 시 공격 보너스','attack',pct],['체력 / 방어',null,(v,a)=>N(a.hp)+' / '+N(a.armor,2)],
+  ['계정 Lv / 대원 Lv',null,(v,a)=>N(a.level)+' / '+N(a.hero)],['부위 강화 합','tuned',v=>N(v)],['실제 분당 골드','rate',v=>N(v)+' G'],
+  ['공격 +1 가격','next',v=>N(v)+' G'],['공격 +1 수입 환산','minutes',v=>dur(v*60)],['승리 전투 시간','fight',dur],
+  ['구간 평균 체류','seconds',dur],['느린 쪽 P90','p90',dur],['구간 평균 접속','online',dur],['평균 패배 횟수','failures',v=>N(v)+'회'],
+  ['전원 차단 / 분석',null,(v,a)=>N(a.cuts)+' / '+pct(a.intel)],['구간 투자 골드','gold',v=>N(v,0)+' G'],['누적 접속','timeTotal',dur]
+ ]
+ tab('pair',['관측 항목','방치 중심','직접 전투 병행'],detail.map(([label,key,format])=>[label,...[s.idle,s.mixed].map(a=>format(a[key],a))]))
+ $('advice').textContent='권장 강화 다음 단계 +'+(s.lv+1)+'에 골드 '+N(s.changes.gold)+'개, 다이아 '+N(s.changes.alloy)+'개, 부위 스크롤 '+N(s.changes.scrolls)+'장이 듭니다. '+(s.nextNeedsFusion?'먼저 장비 등급을 올리세요. ':'')+'방치 그룹의 분당 수입으로 '+dur(s.gearMinutes*60)+'에 해당하는 골드입니다. 재료 수급 시간은 별도입니다.'
+}
+$('stageNumber').onchange=e=>choose(e.target.value)
+$('stageRange').oninput=e=>choose(e.target.value)
+$('minus').onclick=()=>choose(+$('stageNumber').value-1)
+$('plus').onclick=()=>choose(+$('stageNumber').value+1)
+document.addEventListener('click',e=>{
+ const go=e.target.closest('[data-jump]')
+ if(!go)return
+ choose(go.dataset.jump)
+ if(go.closest('#wall'))$('stage').scrollIntoView()
+})
+tab('wall',['구역','평균 체류','실제 접속','패배'],R.walls.idle.slice(0,6).map(y=>['<button data-jump="'+y.n+'">'+y.name+'</button>',dur(y.seconds),dur(y.online),N(y.failures)]))
+tab('control',['구역','기본','차단','분석','둘 다'],R.control.outcomes.map(a=>[a.stage,a.base.wins,a.cuts.wins,a.learn.wins,tag(a.both.wins)]))
+choose(300)
+function breakdown(){
+ const g=C[$('walletGroup').value],asset=+$('asset').value
+ const pairs=['source','sink'].map((key,k)=>{
+  const rows=Object.entries(g[key]).map(([id,values])=>[R.labels[id]||id,values[asset]]).filter(y=>y[1]>0).sort((a,b)=>b[1]-a[1])
+  const sum=rows.reduce((n,r)=>n+r[1],0)
+  $(key).innerHTML=rows.map(([label,value])=>'<div class="breakdown"><div class="bar-title"><span>'+label+'</span><strong>'+N(value)+' · '+pct(100*value/sum)+'</strong></div><div class="track '+(k?'spending':'')+'"><i style="width:'+100*value/sum+'%"></i></div></div>').join('')||'<small>기록 없음</small>'
+  return sum
+ })
+ const last=g.curve.at(-1).after[asset]
+ $('balance').textContent=g.name+' · '+R.currencies[asset]+' 평균 '+N(pairs[0])+' 획득, '+N(pairs[1])+' 사용, 90일차 보유량 '+N(last)+'. 각 계정의 일별 원장에서 수량이 맞는지 검사했습니다.'
+}
+for(const k of ['walletGroup','asset'])$(k).oninput=breakdown
+breakdown()
+tab('paid',['비교','기준','300구역','600구역','900구역','1,200구역','1,500구역'],Object.entries(R.comparisons).map(([k,rows])=>[R.names[k],k==='mixed'?'방치':'병행',...rows.map(y=>y.speed?tag(N(y.speed,3)+'×'):y.matched+'/'+y.total+' 도달')]))
+tab('other',['유형','하루','30일','90일','완주 수','평균 완주'],[...Object.values(R.short),...Object.values(R.hours)].map(g=>[g.name,g.policy.minutes+'분',N(at(g,30).best),N(at(g,90)?.best),finish(g).count+'/'+g.n,finish(g).count===g.n?N(finish(g).days,2)+'일':'측정 종료']))
+$('size').textContent='가상 계정 '+N(R.cases)+'개 · '+N(R.days)+'일분 · 자동전투 '+N(R.rounds)+'라운드 · 직접 전투 '+N(R.runs)+'판. 별도 조건 비교 전투 1,704회.'
+$('downloads').innerHTML=Object.entries({'REPORT.md':'전체 분석','stages.csv':'구역별 밸런스','curves.csv':'기간별 성장','days.csv':'일자별 잔액','sorties.csv':'직접 전투 기록','training.csv':'강화 가격표','controls.csv':'동일 조건 전투','ledger.csv':'재화 원장','migration.csv':'이전 저장 검증','endgame.csv':'540일 실험','summary.json':'요약 JSON','stages.json':'구역 JSON'}).map(([f,n])=>'<a href="'+f+'" download>'+n+' ↗</a>').join('')
+$('notes').textContent='로비는 키온을 기준으로 측정했습니다. 자동 장착, 같은 부위 합성, 여분 분해, 장비와 스탯 투자를 규칙적으로 수행합니다. 플레이어 조작은 두 가지 회피 수준과 여섯 가지 선택 정책을 섞었습니다. 30분 중 직접 전투에 사용한 시간만큼 로비에서 싸울 시간도 줄어듭니다. 전투에 들어가면 두 모드가 동시에 진행되지 않습니다. 메뉴 조작은 즉시 끝나는 것으로 가정합니다. 접속 중 획득한 방치 보상은 수령한 날에 합산했습니다.'
+</script></html>

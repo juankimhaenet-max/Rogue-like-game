@@ -54,7 +54,7 @@ try{
  assert.match(await p.locator('.trace-debuff').innerText(),/회복 −80%/)
  await shot('trace-injury')
  await p.locator('.pauseBtn').tap()
- assert.match(await p.locator('.trace-help').innerText(),/전원을 차단/)
+ assert.match(await p.locator('.trace-help').innerText(),/전원(?:을)? 차단/)
  assert.equal(await p.locator('.trace-label').isVisible(),false)
  await shot('trace-pause')
  assert.deepEqual(errors,[])

@@ -9,6 +9,9 @@ import {recordChapter} from '../domain/progression'
 import {awardMythic,gear,settleRewards,type Profile} from '../meta'
 import {level} from '../domain/campaign'
 import {recordOutage} from '../domain/outage'
+import {track} from '../domain/growth'
+import {boostCredit,income,sumSafe} from '../domain/economy'
+import {RUN_LIMIT_SECONDS,rewardSeconds} from '../run'
 
 // Secure extremely rare drops as soon as a kill happens, even on a farming map.
 // Settlement also calls this for a kill that ended the run on the very same frame.
@@ -48,7 +51,7 @@ function credit(s:Profile,a:InterruptedRun,won:boolean){
  for(const id of a.first??[])known.delete(id)
  const {gold,alloy,core,next}=s,before=level(s.run)
  const amount=a.gold
- s.gold+=amount;s.best=Math.max(s.best,a.t)
+ s.gold=sumSafe(s.gold,amount);s.best=Math.max(s.best,a.t)
  if(won)s.wins++
  const unlocked=newlyOpen(s,a.t),prior=growthMilestones(s)
  s.unseen=awaitingDraft(s,a.t,new Set(a.presented))
@@ -57,6 +60,18 @@ function credit(s:Profile,a:InterruptedRun,won:boolean){
  let state=(parseInt(a.id.split('-')[1],36)^Math.imul(a.index,2654435761))>>>0
  const roll=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)
  const {rewards:regular,xp,items:count,fused,special}=settleRewards(s,a.t,a.elite,a.boss,won,a.hero,a.kills,roll)
+ // The reserve contains extra seconds of real combat, not simulated income.
+ // Draw from it only at a fresh frontier and never while the app is closed.
+ const t=Math.min(a.t,RUN_LIMIT_SECONDS),credit=rewardSeconds(t,won),field=income.field
+ track(s,'boss',a.boss+Number(won));track(s,'time',Math.floor(t))
+ const boost=Math.min(Math.floor(income.rush.maxSeconds-s.run.rush),boostCredit(credit,a.cuts||0,won))
+ s.run.rush+=boost
+ const scrolls=Math.floor(credit/field.scrollSeconds)+a.boss*field.bossScrolls+Number(won)*field.winScrolls
+ const bag=s.smith.scrolls,start=Math.floor(roll()*bag.length)
+ for(let i=0;i<scrolls;i++){
+  const slot=(start+i)%bag.length
+  bag[slot]=sumSafe(bag[slot],1)
+ }
  const secured=new Set(a.secured)
  const drops=s.bag.filter(g=>secured.has(g.uid)).map(g=>'신화 '+gear[g.id].name)
  special.unshift(...drops)
@@ -65,7 +80,7 @@ function credit(s:Profile,a:InterruptedRun,won:boolean){
  s.run.lastSortie=a.id
  const systems=growthMilestones(s).filter(name=>!prior.includes(name))
  const found=s.bag.filter(piece=>piece.uid>=next||secured.has(piece.uid)).sort((a,b)=>b.rank-a.rank)
- const gains={unlocked,systems,gold:s.gold-gold,blue:s.alloy-alloy,red:s.core-core,xp,before,after:level(s.run),items,fused,special,
+ const gains={unlocked,systems,boost,scrolls,gold:s.gold-gold,blue:s.alloy-alloy,red:s.core-core,xp,before,after:level(s.run),items,fused,special,
   report:items?lootReport(s,a.hero,found,known):undefined,gear:found.slice(0,3)}
  return {amount,rewards,gains}
 }

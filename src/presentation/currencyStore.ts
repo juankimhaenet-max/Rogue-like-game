@@ -1,4 +1,5 @@
-import {cashPacks,rewardFor} from '../application/betaShop'
+import {mockEnabled} from '../application/growth'
+import {cashPacks,priced,rewardFor} from '../application/betaShop'
 import {purse,type Funds} from '../domain/shopPlan'
 import {batch,offers} from '../domain/relics'
 import type {Profile} from '../meta'
@@ -46,11 +47,12 @@ const art=(key:keyof Funds)=>`<svg class="cash-art" viewBox="0 0 94 78" aria-hid
 
 export function currencyStock(s:Profile){
  const balance=purse(s)
- const rows=cashPacks.map(p=>{
+ const rows=cashPacks.map(v=>{
+  const p={...v,gold:priced(s,v.id)!.gold}
   const key=kind(p)
   return `<div class="cash-row" data-money="${key}">${art(key)}
-   <div><b>${p.name}</b><strong>${amount(p)}</strong><small>보유 ${num(balance[key])}</small></div>
-   <button class="primary" data-offer="${p.id}" aria-label="${p.name} ${amount(p)} 0원 구매" ${rewardFor(s,p.id)?'':'disabled'}>0원 구매</button>
+   <div><b>${p.name}</b><strong>${amount(p)}</strong><small>${p.gold?'수령 시 4시간 · ':''}보유 ${num(balance[key])}</small></div>
+   <button class="primary" data-offer="${p.id}" aria-label="${p.name} ${amount(p)} 0원 구매" ${rewardFor(s,p.id)?'':'disabled'}>${mockEnabled()?'0원 구매':'준비 중'}</button>
   </div>`
  }).join('')
  const pack=offers.find(o=>o.diamonds&&o.tickets===batch)!
@@ -58,9 +60,9 @@ export function currencyStock(s:Profile){
   <div class="cash-title"><h3>재화 충전</h3><button data-wallet>내 재화 보기 ›</button></div>
   ${rows}
   <button class="cash-tickets" data-tab="tickets">${ticketIcon}
-   <span><b>${pack.name}</b><small>레드다이아 ${num(pack.diamonds)}개 또는 0원</small></span><i>›</i>
+   <span><b>${pack.name}</b><small>레드다이아 ${num(pack.diamonds)}개 ${mockEnabled()?'또는 0원':''}</small></span><i>›</i>
   </button>
-  <p>베타 기간에는 실제 결제 없이 여러 번 구매할 수 있어요.</p>
+  <p>${mockEnabled()?'로컬 게스트 무료 체험 · 계정 이전 불가':'실결제는 아직 열리지 않았어요.'}</p>
  </div>`
 }
 

@@ -4,21 +4,25 @@ import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/domain/campaign';export * from './src/domain/encounter';export * from './src/application/expedition'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/domain/campaign';export * from './src/domain/encounter';export * from './src/domain/economy';export * from './src/application/expedition'",resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports,s=m.initial(),r=s.run
 let seed=73
 Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
 r.xp=1e8
-s.up.fill(3000)
+s.up.fill(7500)
+s.smith.levels.fill(45)
 s.crew[r.pilot].lv=20;s.armory.levels[r.pilot]=30
-for(let i=0;i<8;i++)s.load[i]=m.give(s,i*6,5).uid
+for(let i=0;i<8;i++)s.load[i]=m.give(s,i*6,8).uid
 for(let d=0;d<5;d++){
  assert(m.travel(r,d,1))
  assert(!m.travel(r,d,2))
  assert(!m.travel(r,d+1,1))
- for(let i=0;i<80000&&r.cleared<300&&!r.stuck;i++)m.advance(s,.25)
+ for(let i=0;i<80000&&r.cleared<300&&!r.stuck;i++){
+  if(s.up.length>6&&s.up.length<10||s.up.at(-1)===0)s.up=s.up.map((_,j)=>Math.min(7500,m.statRules.max[j]))
+  m.advance(s,.25)
+ }
  console.log(d,r.cleared,r.best,r.stuck)
  assert.equal(r.cleared,300)
  assert.equal(r.best,300*(d+1))

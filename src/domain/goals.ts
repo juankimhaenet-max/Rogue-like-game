@@ -1,10 +1,13 @@
-import {difficulties,endStage,rules} from './campaign'
+import {dayKey,recordedDay,validTime} from './growth'
+import {goldPerMinute} from './income'
+import {level,difficulties,endStage,rules} from './campaign'
 import type {Profile} from '../meta'
 
 export const freshGoals=()=>({day:'',daily:[] as number[],claimed:[] as number[],auto:0,time:0,kills:0,total:0,record:0})
 export function recordBattle(s:Profile,kills:number,seconds?:number){
- const g=s.goals,day=new Date().toDateString()
- if(day!==g.day)Object.assign(g,{day,daily:[],auto:0,time:0,kills:0})
+ const g=s.goals,day=dayKey()
+ if(!validTime(s)||recordedDay(g.day)>day){g.total+=kills;if(seconds!==undefined)g.record=Math.max(g.record,kills);return}
+ if(day!==recordedDay(g.day))Object.assign(g,{day,daily:[],auto:0,time:0,kills:0})
  if(seconds===undefined)g.auto+=kills
  else {g.time+=seconds;g.record=Math.max(g.record,kills)}
  g.kills+=kills
@@ -12,13 +15,15 @@ export function recordBattle(s:Profile,kills:number,seconds?:number){
 }
 export const groups=['일일','누적','돌파','처치','수집']
 export function goals(s:Profile){
- const g=s.goals,day=new Date().toDateString(),today=g.day===day
+ const g=s.goals,day=dayKey(),today=recordedDay(g.day)===day,active=validTime(s)&&recordedDay(g.day)<=day
+ const per=goldPerMinute(s),timeValue=(_:Profile,t:number)=>Math.floor(per*t/60)
  const seen=new Set(s.seen).size
  const tasks:{id:number,group:number,name:string,value:number,target:number,gold:number,blue:number,red:number,boxes:number,paid:boolean,ready:boolean}[]=[]
  function add(id:number,group:number,name:string,value:number,target:number,gold=0,blue=0,red=0,boxes=0){
-  const paid=id<4?s.ach.includes(id):group===0?(id===13?s.free===day:today&&g.daily.includes(id)):g.claimed.includes(id)
+  const paid=id<4?s.ach.includes(id):group===0?(id===13?recordedDay(s.free)>=day:today&&g.daily.includes(id)):g.claimed.includes(id)
   value=paid?target:Math.min(target,Math.floor(value))
-  tasks.push({id,group,name,value,target,gold,blue,red,boxes,paid,ready:!paid&&value>=target})
+  if(group===0&&gold)gold=Math.max(gold,timeValue(s,id===10?240:360))
+  tasks.push({id,group,name,value,target,gold,blue,red,boxes,paid,ready:!paid&&value>=target&&(group!==0||active)})
  }
  add(10,0,'로비 사냥 20마리 처치',today?g.auto:0,20,100)
  add(11,0,'전투 누적 60초 생존',today?g.time:0,60,0,4)
@@ -39,5 +44,8 @@ export function goals(s:Profile){
  add(1,3,'한 번의 전투에서 3,500마리',g.record,3500,0,0,1,3)
  ;[500,2500,10000,50000,200000,1000000].forEach((n,i)=>add(50+i,3,'누적 '+n.toLocaleString('ko-KR')+'마리 처치',g.total,n,250*(i+1),5*(i+1)))
  ;[1,5,10,20,30,40,50,58,66,74,82].forEach((n,i)=>add(60+i,4,'장비 '+n+'종 발견',seen,n,100*(i+1),3+i,1))
+ ;[10,25,50,100,200,300,400,500,750,1000].forEach((n,i)=>add(200+i,1,'계정 Lv.'+n,level(s.run),n,timeValue(s,900),15,5))
+ ;[2,3].forEach((n,i)=>add(220+i,4,'대원 '+n+'명 합류',s.characters.length,n,timeValue(s,1200),30,15))
+ ;[3,6,9,12].forEach((n,i)=>add(230+i,4,'유물 '+n+'종 진열',s.vault.filter(v=>v.copies>0).length,n,timeValue(s,1200),25,10))
  return tasks
 }

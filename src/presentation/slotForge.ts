@@ -34,7 +34,7 @@ export function tuningStock(s:Profile,slot:number){
   ${row('scroll',scrollMark(slot),slots[slot]+' 스크롤',s.smith.scrolls[slot])}</div>`
 }
 export function upgradeLedger(s:Profile,g:Gear){
- const slot=gear[g.id].slot,c=upgradeCost(g,g.lv+1)
+ const slot=gear[g.id].slot,c=upgradeCost(g,g.lv+1,s)
  const row=(mark:string,label:string,held:number,required:number)=>
   `<div data-missing="${held<required}" aria-label="${label} ${required}${held<required?' · '+amount(required-held)+' 부족':''}">
     <div>${mark}${label}</div><b>${amount(required)}</b></div>`

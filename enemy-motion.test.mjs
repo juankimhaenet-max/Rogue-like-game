@@ -10,7 +10,7 @@ try{
  p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(({cleared,size})=>{
  // Four-star crew supply a periodic shield independently of retired relics.
- localStorage.ag1=JSON.stringify({run:{cleared,best:cleared},crew:[{lv:1,star:4,awake:0}]})
+ localStorage.ag1=JSON.stringify({run:{cleared,best:cleared,xp:cleared>4?70000:10000},cutGuide:true,up:cleared>4?[60,80]:[],crew:[{lv:1,star:4,awake:0}]})
  window.seen=new Set()
  const watch=()=>{
   document.querySelectorAll('.foe[data-size='+size+']').forEach(u=>{

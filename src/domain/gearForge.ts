@@ -1,6 +1,14 @@
 import type {Gear,Profile} from '../meta'
 import gear from '../data/gear.json'
 import rules from '../data/campaign.json'
+import {track} from './growth'
+import {fusionFee,whole} from './economy'
+
+export function payFusion(s:Profile,cost:number){
+ if(!whole(cost)||!whole(s.gold)||s.gold<cost)return false
+ s.gold-=cost
+ return true
+}
 
 export const spare=(s:Profile,g:Gear)=>!g.lock&&!s.load.includes(g.uid)
 
@@ -29,10 +37,11 @@ export function fusionQuote(s:Profile,arr:Gear[]){
 // The base UID and its equipped slot survive. Consume the catalyst only after every check passes.
 export function fuseOne(s:Profile,arr:Gear[]){
  const quote=fusionQuote(s,arr)
- if(!quote)return false
+ if(!quote||!payFusion(s,fusionFee(arr[0].rank)))return false
  const used=new Set(arr.slice(1))
  s.bag=s.bag.filter(x=>!used.has(x))
  const base=arr[0]
+ track(s,'fusion',1)
  base.rank=quote.rank;base.fresh=false
  if(base.rank===rules.fusion.length)s.weekly.unlocked=true
  return true

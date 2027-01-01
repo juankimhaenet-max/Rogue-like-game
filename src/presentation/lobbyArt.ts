@@ -26,7 +26,15 @@ export function lobbyIcon(name:LobbyIcon){
  const n=cells.indexOf(name)
  return '<i aria-hidden="true" class="lobby-icon art-'+name+'" style="background-position:'+n%4*100/3+'% '+Math.floor(n/4)*100/3+'%"></i>'
 }
-export const upgradeIcon=(n:number)=>lobbyIcon(training[n].icon as LobbyIcon)
+const trainingArt:Record<string,string>={
+ crit:'<circle cx="24" cy="24" r="17" fill="#ff5789"/><circle cx="24" cy="24" r="11" fill="#fff6bf"/><circle cx="24" cy="24" r="4" fill="#ff3f76"/><path stroke="#fee867" d="M24 1v10M24 37v10M1 24h10M37 24h10"/>',
+ restore:'<path fill="#56f0af" d="M16 5h16v11h11v16H32v11H16V32H5V16h11z"/><path stroke="#dcffdc" d="M22 11v11H11"/><path fill="#ffdc54" d="m38 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',
+ armor:'<path fill="#83b7ff" d="M15 4q9 12 18 0l12 10-7 10v17H10V24L3 14z"/><path fill="#4678cf" d="M11 24h26v9H11z"/><path fill="#9ff8ff" d="m24 15 9 8-9 15-9-15z"/>'
+}
+export const upgradeIcon=(n:number)=>{
+ const icon=training[n].icon,art=trainingArt[icon]
+ return art?'<i class="lobby-icon" aria-hidden="true" style="background:none"><svg class="rush-badge" viewBox="0 0 48 48" stroke="#10112b" stroke-width="3" stroke-linejoin="round">'+art+'</svg></i>':lobbyIcon(icon as LobbyIcon)
+}
 export function railIcon(tab:number,ready:boolean){
  if(tab===7)return '<i class="lobby-icon draw-machine" aria-hidden="true"></i>'
  if(tab===3&&ready)return keyboardHit

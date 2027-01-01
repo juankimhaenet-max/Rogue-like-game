@@ -392,9 +392,9 @@ try{
  // is disposed on clear, but the award must still show the relic that fired.
  const execution=m.initial()
  execution.run.best=execution.run.cleared=4
- // Lv.60 leaves a real finishing hit under the L threshold. A Lv.272
+ // Lv.70 leaves a real finishing hit under the L threshold. A Lv.272
  // strike with the new +54% bonus one-shots it, bypassing the proc.
- execution.run.xp=348100
+ execution.run.xp=476100
  execution.vault[11].copies=55
  await fixture(execution)
  const award=l('.city-run [data-award=boss]')

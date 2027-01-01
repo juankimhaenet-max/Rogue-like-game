@@ -10,21 +10,21 @@
   {"id":"pass","name":"러시 패스 플러스","description":"러시 크루 테두리 · 16단계 추가 보상","daily":false,"gold":30,"blue":5,"red":1}
  ],
  "steps":[
-  {"name":"전투 30초 생존","stat":"best","target":30,"free":[25,3,0],"plus":[50,5,1]},
-  {"name":"로비 1-5 돌파","stat":"stage","target":5,"free":[40,5,0],"plus":[60,10,1]},
-  {"name":"전투 2분 생존","stat":"best","target":120,"free":[60,8,1],"plus":[80,12,2]},
-  {"name":"로비 1-15 돌파","stat":"stage","target":15,"free":[80,10,1],"plus":[120,16,2]},
-  {"name":"최종 보스 첫 처치","stat":"wins","target":1,"free":[100,15,2],"plus":[160,20,3]},
-  {"name":"1장 해방","stat":"stage","target":30,"free":[150,18,2],"plus":[220,24,4]},
-  {"name":"전투 누적 15분","stat":"seconds","target":900,"free":[180,20,3],"plus":[270,30,5]},
-  {"name":"3장 해방","stat":"stage","target":90,"free":[250,25,4],"plus":[360,40,6]},
-  {"name":"5장 해방","stat":"stage","target":150,"free":[350,28,5],"plus":[400,40,7]},
-  {"name":"이지 돌파","stat":"stage","target":300,"free":[500,40,6],"plus":[600,55,8]},
-  {"name":"노말 5장 해방","stat":"stage","target":450,"free":[650,55,7],"plus":[780,60,9]},
-  {"name":"노말 돌파","stat":"stage","target":600,"free":[800,70,8],"plus":[950,80,10]},
-  {"name":"하드 돌파","stat":"stage","target":900,"free":[1200,100,10],"plus":[1400,120,12]},
-  {"name":"헬 돌파","stat":"stage","target":1200,"free":[1600,120,12],"plus":[1850,150,15]},
-  {"name":"AGI 5장 해방","stat":"stage","target":1350,"free":[2100,160,15],"plus":[2400,200,18]},
-  {"name":"AGI 돌파","stat":"stage","target":1500,"free":[3200,250,20],"plus":[3600,300,25]}
+  {"name":"전투 30초 생존","stat":"best","target":30,"free":[25,3,0],"plus":[50,5,10],"plusMinutes":120},
+  {"name":"로비 1-5 돌파","stat":"stage","target":5,"free":[40,5,0],"plus":[60,10,10],"plusMinutes":120},
+  {"name":"전투 2분 생존","stat":"best","target":120,"free":[60,8,1],"plus":[80,12,15],"plusMinutes":120},
+  {"name":"로비 1-15 돌파","stat":"stage","target":15,"free":[80,10,1],"plus":[120,16,15],"plusMinutes":120},
+  {"name":"최종 보스 첫 처치","stat":"wins","target":1,"free":[100,15,2],"plus":[160,20,20],"plusMinutes":120},
+  {"name":"1장 해방","stat":"stage","target":30,"free":[150,18,2],"plus":[220,24,25],"plusMinutes":120},
+  {"name":"전투 누적 15분","stat":"seconds","target":900,"free":[180,20,3],"plus":[270,30,25],"plusMinutes":120},
+  {"name":"3장 해방","stat":"stage","target":90,"free":[250,25,4],"plus":[360,40,40],"plusMinutes":180},
+  {"name":"5장 해방","stat":"stage","target":150,"free":[350,28,5],"plus":[400,40,100],"plusMinutes":240},
+  {"name":"이지 돌파","stat":"stage","target":300,"free":[500,40,6],"plus":[600,55,150],"plusMinutes":360},
+  {"name":"노말 5장 해방","stat":"stage","target":450,"free":[650,55,7],"plus":[780,60,200],"plusMinutes":360},
+  {"name":"노말 돌파","stat":"stage","target":600,"free":[800,70,8],"plus":[950,80,200],"plusMinutes":480},
+  {"name":"하드 돌파","stat":"stage","target":900,"free":[1200,100,10],"plus":[1400,120,250],"plusMinutes":720},
+  {"name":"헬 돌파","stat":"stage","target":1200,"free":[1600,120,12],"plus":[1850,150,250],"plusMinutes":720},
+  {"name":"AGI 5장 해방","stat":"stage","target":1350,"free":[2100,160,15],"plus":[2400,200,300],"plusMinutes":720},
+  {"name":"AGI 돌파","stat":"stage","target":1500,"free":[3200,250,20],"plus":[3600,300,300],"plusMinutes":720}
  ]
 }

@@ -1,6 +1,7 @@
 import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 
 const browser=await chromium.launch({channel:'chrome'})
 try{
@@ -38,10 +39,10 @@ try{
  assert.equal((await stored()).beta.unlocked,false)
  await open()
  await get('starter')
- assert.deepEqual(await wallet(),[160,12,1])
+ assert.deepEqual(await wallet(),[720,12,1])
  assert(await p.locator(offer('starter')).isDisabled())
  await get('supplies')
- assert.deepEqual(await wallet(),[250,32,3])
+ assert.deepEqual(await wallet(),[1080,32,3])
  assert(await p.locator(offer('supplies')).isDisabled())
  await tap('[data-tab="pass"]')
  const reward=kind=>'[data-claim-beta="track-0-'+kind+'"]'
@@ -53,19 +54,22 @@ try{
  await tap('[data-tab="pass"]')
  assert(await p.locator(reward('plus')).isDisabled())
  await tap(reward('free'))
- assert.deepEqual(await wallet(),[275,35,3])
+ assert.deepEqual(await wallet(),[1224,35,3])
  await get('pass')
  assert.equal((await stored()).beta.unlocked,true)
  assert(await p.locator(reward('free')).isDisabled())
+ const first=JSON.parse(readFileSync('src/data/betaShop.json','utf8')).steps[0]
+ const rate=JSON.parse(readFileSync('src/data/economy.json','utf8')).income.start
+ const expected=[1464+first.plusMinutes*rate,40+first.plus[1],4+first.plus[2]]
  await tap(reward('plus'))
- assert.deepEqual(await wallet(),[355,45,5])
+ assert.deepEqual(await wallet(),expected)
  assert(await p.locator(reward('plus')).isDisabled())
  await p.reload()
  await open()
  for(const id of ['starter','supplies','pass'])assert(await p.locator(offer(id)).isDisabled())
  await tap('[data-tab="pass"]')
  for(const track of ['free','plus'])assert(await p.locator(reward(track)).isDisabled())
- assert.deepEqual(await wallet(),[355,45,5])
+ assert.deepEqual(await wallet(),expected)
  assert.deepEqual(errors,[])
  assert.deepEqual(outgoing,[],'Beta orders must stay local for guests')
  console.log('Beta UI passed · cancel, guest, daily, free/plus, reload, no checkout network')

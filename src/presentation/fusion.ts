@@ -1,3 +1,4 @@
+import {fusionFee} from '../domain/economy'
 import {balance,calc,pieceDamage,scrollYield,catalysts,colors,consume,fusionQuote,gear,sets,slots,spare,type Gear,type Profile} from '../meta'
 import {basePower,rules} from '../domain/campaign'
 import {setFusion} from './setFusion'
@@ -65,6 +66,7 @@ export function chooseFusion(box:HTMLElement,s:Profile,initial:Gear|undefined,ba
   const materialInfo=material&&gear[material.id]
   const last=material&&s.bag.filter(x=>x.id===material!.id).length===1
   const risk=[last?'마지막 1개':'',material&&material.rank>=5?'신화 이상':''].filter(Boolean)
+  const fee=base?fusionFee(base.rank):0,cost=fee?fee.toLocaleString('ko-KR')+' G'+(fee>s.gold?' 부족':''):'무료'
   const step=review?'합성 최종 확인':base?'재료 선택':'기준 장비 선택'
   const controls=base?'<button data-fill '+(!items.length?'disabled':'')+'>자동 선택</button><button data-clear>처음부터</button>':picker
   const details=base&&d&&out?
@@ -90,9 +92,9 @@ export function chooseFusion(box:HTMLElement,s:Profile,initial:Gear|undefined,ba
      <p>이 재료를 분해하면 ${slots[d.slot]} 스크롤 ${scrollYield(material.rank)}장을 얻어요. 합성하면 재료가 사라지고 스크롤은 받지 않아요.</p></div>`:
     groups.length?'<div class="forge-inventory">'+groups.map(option).join('')+'</div>':
     '<div class="salvage-empty">같은 부위와 등급의 장비가 더 필요해요.<br>착용·잠금 중인 재료는 보호돼요.</div>')+'</div>'+
-   '<div class="forge-cost" aria-live="polite">'+(review?'부위 강화 유지 · 추가 비용 없음':info)+'</div>'+
+   '<div class="forge-cost" aria-live="polite">'+(review?'부위 강화 유지 · '+cost:info+(base?' · '+cost:''))+'</div>'+
    '<div class="salvage-cta">'+(review?'<button data-cancel>다시 선택</button>':'<button data-bulk>'+stationArt.fusion+'일괄 합성</button>')+'<button data-take '+
-    (material?'':'disabled')+'>'+(review&&out?grades[out.rank]+' 합성 확정':material?'합성 결과 확인':base?'재료 1개 선택':'장비를 선택하세요')+'</button></div>'
+    (material&&fee<=s.gold?'':'disabled')+'>'+(review&&out?grades[out.rank]+' 합성 확정':material?'합성 결과 확인':base?'재료 1개 선택':'장비를 선택하세요')+'</button></div>'
   box.querySelector('.salvage-list')!.scrollTop=review?0:scroll
   if(review)guardConfirmation(box)
  }

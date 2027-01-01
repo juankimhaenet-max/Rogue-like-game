@@ -108,17 +108,19 @@ for(let rank=4;rank<m.maxRank;rank++){
  const stock=Array.from({length:m.rules.fusion[rank]},(_,i)=>give(b,i%6,rank))
  const saved=give(b,1,rank);saved.lock=true
  b.core=0
+ assert(!consume(b,stock),'insufficient gold must preserve both pieces')
+ b.gold=[1800,14800,94000,685000][rank-4]
  assert(!consume(b,stock.slice(1)));assert.equal(b.bag.length,stock.length+1)
- assert(consume(b,stock));assert.equal(b.core,0)
+ assert(consume(b,stock));assert.equal(b.gold,0);assert.equal(b.core,0)
  assert(b.bag.includes(saved))
  const out=b.bag[0];assert.equal(out,stock[0]);assert.equal(out.rank,rank+1)
- b.gold=b.alloy=100000;b.smith.scrolls[0]=5000
+ b.gold=b.alloy=500000;b.smith.scrolls[0]=5000
  const cap=m.balance.gearCaps[out.rank]
  for(let lv=out.lv+1;lv<=cap;lv++)assert(m.upgrade(b,out,lv));assert(!m.upgrade(b,out,cap+1))
  if(out.rank>5)assert.equal(m.itemStats(out).ascend,out.rank-5)
  if(out.rank===m.maxRank){assert.deepEqual(materials(b,out),[]);assert.equal(consume(b,[out]),false)}
 }
-const stock=initial();stock.core=100
+const stock=initial();stock.core=100;stock.gold=1800
 const first=give(stock,0,4)
 for(let i=1;i<12;i++)give(stock,i%6,4)
 const protectedGear=[give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,0,4),give(stock,48,4),awardMythic(stock,1)]
@@ -148,12 +150,13 @@ console.log('All grade costs, caps, locked items, batch exclusions, old +35 and 
 function grown(h,rank,level){
  const s=initial()
  Object.assign(s.run,{pilot:h,difficulty:4,cleared:299,best:1499,xp:(level-1)**2*100,cycles:2})
- s.armory.levels[h]=15
- // Lv.550 costs 25,850 gold across all six stats. One-time clears alone pay 95,300 before the last boss.
- s.up.fill(550);s.crew[h]={lv:15,star:3,awake:0};s.characters=m.heroes.map(x=>x.name)
+ s.armory.levels[h]=30
+ // Matched late-game builds. No legendary relic required for this sweep.
+ s.vault.forEach((v,i)=>v.copies=[9,10,2,6,2,7,10,6,2,0,0,0][i])
+ s.crew[h]={lv:20,star:3,awake:0};s.characters=m.heroes.map(x=>x.name)
  for(let i=0;i<s.load.length;i++){
   const g=give(s,i*6,rank)
-  g.lv=m.balance.gearCaps[rank];s.load[i]=g.uid
+  g.lv=s.smith.levels[i]=m.balance.gearCaps[rank];s.load[i]=g.uid
  }
  return s
 }
@@ -164,19 +167,20 @@ function tryBoss(s){
 }
 const results=[]
 for(const pilot of [0,1,2]){
- const test=(rank,cuts,level=57,assisted=false,training=550)=>{
+ const test=(rank,cuts,level=0,assisted=false,training=6900)=>{
   let wins=0
   for(let run=0;run<60;run++){
    seed=6501+run
-   const a=grown(pilot,rank,level);a.up.fill(training)
+   const a=grown(pilot,rank,level||300+run*5)
+   a.up=[12000,12000,8200,6400,9400,6200,5000,7200,6500,5200].map(n=>Math.min(n,training))
    if(cuts)assert(m.recordOutage(a.run,m.targetFor(a.run),cuts,'test'))
    if(assisted)assert(m.recordChapter(a,m.chapterIndex(a),cuts,true))
    if(tryBoss(a))wins++
   }
   return wins
  }
- const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,57,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
- const mature=test(8,0,70),undertrained=test(8,0,45,false,40)
+ const transcend=test(6,0),outage=test(6,3),assisted=test(6,3,0,true),immortal=test(7,0),eternal=test(8,0),cut=test(8,3)
+ const mature=test(8,0,600,false,7800),undertrained=test(8,0,450,false,40)
  for(const n of [transcend,outage,assisted,immortal,eternal,cut,mature])assert(Number.isInteger(n)&&n>=0&&n<=60)
  if(!process.argv.includes('--functional')){
   assert(transcend<immortal&&immortal<eternal,'higher fusion tiers should still matter')
@@ -187,4 +191,4 @@ for(const pilot of [0,1,2]){
  }
  results.push({pilot,transcend,outage,assisted,immortal,eternal,cut,mature,undertrained})
 }
-console.log('AGI 10-30, 60 matched seeds per hero at account Lv.57 / training 550 (mature Lv.70, undertrained Lv.45 / training 40)',results)
+console.log('AGI 10-30, 60 matched seeds per hero across Lv.300–595 / training 6900 (mature Lv.600, undertrained Lv.450 / training 40)',results)

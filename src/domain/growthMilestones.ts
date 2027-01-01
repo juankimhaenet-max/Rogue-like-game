@@ -1,3 +1,4 @@
+import {training,unlockAt} from './training'
 import type {Profile} from '../meta'
 import sets from '../data/sets.json'
 import {autoKits,unlockedCount} from './pilotGrowth'
@@ -7,6 +8,7 @@ import {canInvest,fieldShield,gates,itemPool,reached} from './progression'
 // (stage or accumulated play time) should never announce the unlock twice.
 export function growthMilestones(s:Profile){
  const list:string[]=[]
+ for(let i=6;i<training.length;i++)if(s.run.best>=unlockAt(i))list.push('전술 '+training[i].name)
  const h=s.run.pilot
  for(let i=1;i<unlockedCount(s,h);i++)list.push('자동 스킬 '+autoKits[h][i].name)
  if(reached(s,gates.forge))list.push('고유 무기 강화')

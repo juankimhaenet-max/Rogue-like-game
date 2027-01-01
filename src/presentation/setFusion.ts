@@ -1,6 +1,6 @@
 import {gear,slots,colors,maxRank,type Gear,type Profile} from '../meta'
 import {gearRanks,gearTile} from './gearMarks'
-import {planSet,applySet,pairIds,validGoals,validTargetRanks,type Pair} from '../domain/targetFusion'
+import {planSet,applySet,setFee,pairIds,validGoals,validTargetRanks,type Pair} from '../domain/targetFusion'
 import {pickFusionTargets,targetStrip} from './fusionTargets'
 import {stationArt} from './tuningArt'
 import type {SmithCommit} from '../application/smithing'
@@ -44,6 +44,7 @@ export function setFusion(box:HTMLElement,s:Profile,save:()=>boolean,commit:Smit
   for(const g of s.bag)if(!used.has(g))lost.delete(g.id)
   const high=plan.pairs.filter(p=>p.material.rank>=3).length
   const warning=[lost.size?'마지막 보유 장비 '+lost.size+'종':'',high?'SSR 이상 재료 '+high+'개':''].filter(Boolean).join(' · ')
+  const fee=setFee(plan)
   const label='일괄 합성'
   const empty=!plan.total?'위에서 원하는 부위를 눌러 주세요.':plan.ready===plan.total?'목표 등급을 모두 달성했어요.':
    plan.best.some((g,i)=>g&&g.rank<ranks[i]&&g.lock)?'잠긴 기준 장비를 확인하세요.':
@@ -60,8 +61,8 @@ export function setFusion(box:HTMLElement,s:Profile,save:()=>boolean,commit:Smit
    ${editing}
    <div class="salvage-list">${rows||(skipped.length?'<div class="salvage-empty"><b>남은 합성 조합이 없어요.</b>제외한 장비를 복원하거나 목표를 바꿔 보세요.</div>':'<div class="salvage-empty"><b>'+empty+'</b>목표와 같은 모델이 기준 장비로 필요해요.<br>착용·잠금 장비는 재료에서 제외해요.</div>')}</div>
    ${warning?'<div class="forge-alert">'+warning+' 소모</div>':''}
-   <div class="forge-cost">${n?'목표 승급 '+targets+'개 · 재료 준비 '+prepared+'개':'적용한 목표는 다음에도 유지돼요.'}<small>장비마다 한 단계씩 · 결과는 다음 합성부터 사용</small></div>
-   <div class="salvage-cta"><button data-cancel>${review?'돌아가기':'직접 합성'}</button><button data-take ${n?'':'disabled'}>${review?n+'회 합성 확정':n?n+'회 합성 확인':'합성할 장비 없음'}</button></div>`
+   <div class="forge-cost">${n?'목표 승급 '+targets+'개 · 재료 준비 '+prepared+'개 · '+fee.toLocaleString('ko-KR')+' G'+(fee>s.gold?' 부족':''):'적용한 목표는 다음에도 유지돼요.'}<small>장비마다 한 단계씩 · 결과는 다음 합성부터 사용</small></div>
+   <div class="salvage-cta"><button data-cancel>${review?'돌아가기':'직접 합성'}</button><button data-take ${n&&fee<=s.gold?'':'disabled'}>${review?n+'회 합성 확정':n?n+'회 합성 확인':'합성할 장비 없음'}</button></div>`
   if(review)guardConfirmation(box)
   else box.querySelector('.salvage-list')!.scrollTop=scroll
   box.onchange=null

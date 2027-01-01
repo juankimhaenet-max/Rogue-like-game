@@ -37,7 +37,7 @@ export function slotBench(pane:HTMLElement,s:Profile,focus:Gear|undefined,
   }
   const item=worn[slot],name=slots[slot],cap=balance.gearCaps[g.rank],capped=g.lv>=cap
   const target=capped?g.lv:g.lv+1
-  const cost=upgradeCost(g,target)
+  const cost=upgradeCost(g,target,s)
   const needScroll=cost.scrolls>s.smith.scrolls[slot],needFunds=cost.gold>s.gold||cost.alloy>s.alloy
   const shown=item||g,short=needScroll||needFunds
   const reset=g.lv?'<button class="slot-reset" aria-label="'+name+' 강화 초기화">초기화</button>':''
@@ -50,7 +50,7 @@ export function slotBench(pane:HTMLElement,s:Profile,focus:Gear|undefined,
     <b class="tune-name"><span>${gearRanks[shown.rank]}</span> ${gear[shown.id].name}</b>
    </div>
    <div class="slot-head">${scrollMark(slot)}<strong>${name} +${g.lv}${capped?'':' → <b>+'+target+'</b>'}</strong>
-    <span class="slot-cap">한도 +${cap}</span>${reset}</div>
+    <span class="slot-cap">${!capped&&target>20&&target<=s.growth.previousPrices[slot]?'이전 단가 · ':''}한도 +${cap}</span>${reset}</div>
    ${grid(slot)}
   </div>
   <div class="smith-bottom">
@@ -88,7 +88,7 @@ export function slotBench(pane:HTMLElement,s:Profile,focus:Gear|undefined,
   if(gold===s.gold&&blue===s.alloy)return false
   const changed=best.some(g=>{
    if(!g||g.lv>=balance.gearCaps[g.rank])return false
-   const c=upgradeCost(g,g.lv+1)
+   const c=upgradeCost(g,g.lv+1,s)
    return (gold>=c.gold)!==(s.gold>=c.gold)||(blue>=c.alloy)!==(s.alloy>=c.alloy)
   })
   gold=s.gold;blue=s.alloy

@@ -4,7 +4,9 @@ import type {WeeklyCourse} from './domain/weeklyCourse'
 import {found} from './domain/evolutionGoals'
 import {ServerTrace} from './domain/serverTrace'
 import {Signature,type Shot} from './domain/signature'
-import {sector,sortiePressure,rules as campaignRules} from './domain/campaign'
+import {looks as colourways} from './domain/identity'
+import {economy,fieldGoldFactor} from './domain/economy'
+import {sector,endStage,sortiePressure,sortieContact,rules as campaignRules} from './domain/campaign'
 import {targetFor,storedCuts} from './domain/outage'
 import {grid as powerGrid,PowerRelay} from './domain/powerGrid'
 import {chapterIndex,fieldShield} from './domain/progression'
@@ -159,7 +161,7 @@ export class Game{
  this.stage=Number(!!stage||m.chapter===3)
  this.trace=new ServerTrace(campaignMode?0:profile.run.difficulty,weekly?weeklyRules.traces:undefined)
  this.threat=weekly?.config.threat??sortiePressure(m)
- this.rewardBonus=(m.n-1)*.002+profile.run.difficulty*.25
+ this.rewardBonus=fieldGoldFactor(Math.min(profile.run.best,profile.run.difficulty*endStage+m.n-1))-1
  this.levels[heroes[hero].weapon]=weekly?3:1;this.circuit=new Circuit(profile,hero,this);this.hp=this.max=this.circuit.hp
  if(this.entryShield)this.circuit.protect(this.max*this.entryShield/100)
  }
@@ -380,9 +382,17 @@ export class Game{
   d*=1-tuning.contact.easyRelief*intro
   if(this.hp<this.max*tuning.contact.lowHealth)d*=1-tuning.contact.lowHealthRelief*intro
  }
- const before=this.circuit.lost,hit=this.circuit.hurt(d*Math.sqrt(this.threat))
+ let damage=d*Math.sqrt(this.threat)*(this.manual?sortieContact(this.mission):1)
+ if(this.manual&&source==='boss'&&this.duel)damage=Math.min(this.max*economy.sortie.strikeCap,damage*economy.sortie.finalHit[this.mission.difficultyIndex])
+ const before=this.circuit.lost,hit=this.circuit.hurt(damage)
  if(hit&&contact)this.inv+=this.circuit.profile.run.difficulty===4&&this.t<SURVIVAL_SECONDS?tuning.contact.agiGrace:tuning.contact.grace
-  if(this.circuit.lost>before)this.lastImpact=source
+  if(this.circuit.lost>before){
+   this.lastImpact=source
+   if(this.manual&&source==='boss'&&this.duel){
+    const span=economy.sortie.disrupt[this.mission.difficultyIndex]
+    if(span>0)this.trace.disruptedUntil=Math.max(this.trace.disruptedUntil,this.t+span)
+   }
+  }
   return hit
  }
  private routePower(){
@@ -509,6 +519,7 @@ export class Game{
    const result=duel.tick(this.t,dt,this,ratio,e.guardian.index,!!e.guardian.cast,!!this.power.finish,this.relayCount)
    if(result==='clear'){
     e.hp=Math.max(0,e.hp-e.max*duel.fracture/100)
+    this.trace.disruptedUntil=0
     this.circuit.heal(this.max*duel.recovery/100)
     this.ring(e,6,0x62ffe3,.7);this.ring(this,4,0xffda52,.6);this.sound(1140)
    }else if(result==='miss')this.sound(175)
@@ -572,7 +583,8 @@ export class Game{
  else if(e.id>=8)this.drops.push({x:e.x,y:e.y,chest:e.id===9?e.minute:0,value:0})
  else this.dropGem(e)
  }
- for(let j=0;j<3&&this.fx.length<240;j++)this.fx.push({x:e.x,y:e.y,a:rand()*6.28,w:8,c:0xff815b,life:.18})
+ const accent=this.circuit.profile.identity.effects[this.hero]?colourways[this.hero]:undefined
+ for(let j=0;j<3&&this.fx.length<240;j++)this.fx.push({x:e.x,y:e.y,a:rand()*6.28,w:accent?10:8,c:accent?parseInt((j?accent.tone:accent.shine).slice(1),16):0xff815b,life:.18})
  this.enemies[i]=this.enemies[this.enemies.length-1];this.enemies.pop()
  }
  this.pickupKits(dt)

@@ -3,6 +3,8 @@ import gear from '../data/gear.json'
 import slots from '../data/slots.json'
 import table from '../data/forge.json'
 import type {Gear,Profile} from '../meta'
+import {trackSlot} from './growth'
+import {gearRules,upgradeBracket} from './economy'
 
 export const scrollYield=(rank:number)=>table.salvageScrolls[rank]
 export const salvageGold=(rank:number)=>table.salvageGold[rank]
@@ -13,10 +15,14 @@ export function emptySmith(){
 }
 type Smith=ReturnType<typeof emptySmith>
 type Cost={gold:number,alloy:number,scrolls:number}
-const totals:Cost[]=[nothing()]
+const totals:Cost[]=[nothing()],originalGold=[0]
 for(const cost of table.levelCosts){
  const a=totals[totals.length-1]
- totals.push({gold:a.gold+cost.gold,alloy:a.alloy+cost.blue,scrolls:a.scrolls+cost.scrolls})
+ // Charge by the lowest grade that can reach the next slot level. Swapping
+ // a cheap item in and out must never change the bill for the same upgrade.
+ originalGold.push(originalGold[originalGold.length-1]+cost.gold)
+ const factor=gearRules.slotCostFactor[upgradeBracket(totals.length,balance.gearCaps)]
+ totals.push({gold:a.gold+Math.round(cost.gold*factor),alloy:a.alloy+cost.blue,scrolls:a.scrolls+cost.scrolls})
 }
 const max=totals.length-1
 const oldCost=(lv:number)=>({gold:5*lv*(lv+1),alloy:lv*(lv+1)/2})
@@ -52,12 +58,21 @@ export function restoreSmith(s:Profile,previous:Smith|undefined,legacy:boolean){
  for(const g of s.bag)g.lv=s.smith.levels[slotOf(g)]
 }
 export function price(lv:number){return {...totals[lv]}}
-export function upgradeCost(g:Gear,lv:number):Cost{
+// Existing high-tier slots retain the old schedule across resets, including
+// the next five upgrades. Never create a refund or a tradeable coupon.
+export function preserveTuning(s:Profile){
+ const old=s.smith.levels.map(n=>n>=20?Math.min(max,n+5):0)
+ if(old.some(Boolean))s.growth.previousPrices=old
+}
+export function upgradeCost(g:Gear,lv:number,s?:Profile):Cost{
  const a=totals[g.lv],b=totals[lv]
- return {gold:b.gold-a.gold,alloy:b.alloy-a.alloy,scrolls:b.scrolls-a.scrolls}
+ const until=s?.growth.previousPrices[slotOf(g)]??0
+ const prior=Math.min(g.lv,until),next=Math.min(lv,until)
+ const discount=(totals[next].gold-totals[prior].gold)-(originalGold[next]-originalGold[prior])
+ return {gold:b.gold-a.gold-discount,alloy:b.alloy-a.alloy,scrolls:b.scrolls-a.scrolls}
 }
 export function affordable(s:Profile,g:Gear,lv:number){
- const c=upgradeCost(g,lv)
+ const c=upgradeCost(g,lv,s)
  return s.gold>=c.gold&&s.alloy>=c.alloy&&s.smith.scrolls[slotOf(g)]>=c.scrolls
 }
 // Refund only the recorded spend. A future price table must not retroactively
@@ -75,11 +90,12 @@ export function upgrade(s:Profile,g:Gear,lv:number){
   s.gold+=c.gold;s.alloy+=c.alloy;a.scrolls[slot]+=c.scrolls;a.inherited[slot]=0;a.paid[slot]=nothing()
  }else{
   if(lv!==g.lv+1||!affordable(s,g,lv))return false
-  const c=upgradeCost(g,lv),p=a.paid[slot]
+  const c=upgradeCost(g,lv,s),p=a.paid[slot]
   if(!whole(p.gold+c.gold)||!whole(p.alloy+c.alloy)||!whole(p.scrolls+c.scrolls))return false
   p.gold+=c.gold;p.alloy+=c.alloy;p.scrolls+=c.scrolls
   s.gold-=c.gold;s.alloy-=c.alloy;a.scrolls[slot]-=c.scrolls
  }
+ trackSlot(s,slot,g.lv,lv)
  a.levels[slot]=lv
  for(const piece of s.bag)if(slotOf(piece)===slot)piece.lv=lv
  return true

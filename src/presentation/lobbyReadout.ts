@@ -1,3 +1,6 @@
+import {missionHelp} from './missionHelp'
+import {bossIntel} from '../domain/growth'
+import {lobbyIncome} from './lobbyIncome'
 import {type Profile} from '../meta'
 import {level} from '../domain/campaign'
 import {gearSpecs} from '../domain/gearSpecs'
@@ -10,12 +13,13 @@ const metrics=[
  ['keyboard','공격력'],['heart','최대 체력'],['clock','대기시간 감소'],
  ['critical','치명타 확률'],['boss','보스 피해'],['shield','피해 감소']
 ] as const
-const value=(n:number)=>Number(n.toFixed(2)).toLocaleString('ko-KR')
+import {amountLabel} from '../domain/amounts'
+const value=(n:number)=>amountLabel(n,'ko',n>=10000?1:2)
 const percent=(n:number)=>(n>0?'+':'')+value(n)+'%'
 
 // Gold and the on-screen kill count change continually. Rebuild the permanent
 // snapshot only on a change to the build, and the goal on a change of stage.
-export function lobbyReadout(host:HTMLElement,s:Profile){
+export function lobbyReadout(host:HTMLElement,s:Profile,open:(tab:number)=>void){
  const panel=document.createElement('div')
  panel.className='lobby-readout'
  panel.innerHTML=`<button type="button" class="readout-open" aria-haspopup="dialog" aria-label="내 스펙 및 권장 스펙 상세 보기">
@@ -29,11 +33,24 @@ export function lobbyReadout(host:HTMLElement,s:Profile){
  </button>`
  const btn=panel.querySelector('button')!
  btn.onclick=()=>showGearSpecs(s,s.run.pilot,true)
+ const income=lobbyIncome(s,panel,open)
+ const help=document.createElement('button')
+ help.className='coach-open';help.hidden=true
+ help.onclick=()=>missionHelp(s,open)
+ panel.append(help)
  host.append(panel)
  const el=(sel:string)=>btn.querySelector<HTMLElement>(sel)!
  const fields=btn.querySelectorAll<HTMLElement>('.readout-stats b')
- let buildKey='',routeKey='',power=0
- return ()=>{
+ let buildKey='',routeKey='',failureKey='',power=0
+ return (failure?:string)=>{
+  income()
+  const reason=failure==='time'?'시간 초과':'체력 소진'
+  const boost=bossIntel(s)
+  const hint=failure?reason+' · 돌파 방법 ›'+(boost?'<small>보스 분석 +'+boost+'%</small>':''):''
+  if(hint!==failureKey){
+   help.hidden=!failure
+   help.innerHTML=failureKey=hint
+  }
   const r=s.run,h=r.pilot
   const key=[h,level(r),r.cycles,s.crew[h].lv,s.armory.levels[h],...s.crew.map(c=>c.star),...s.vault.map(v=>v.copies),...s.draws.levels,s.characters.length,...s.up,...s.load].join('/')
   if(key!==buildKey){

@@ -20,11 +20,11 @@ const stage=(d,n)=>m.sector(profile(d,n).run)
 
 // Preserve the original tutorial, fifth chapter and final gate. Chapter bosses
 // should keep growing more dangerous even as the rebirth curve takes effect.
-assert.equal(stage(0,1).required,425)
-assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[2382,13633,141036])
-assert.equal(stage(0,150).bossDamage,1)
-assert.equal(stage(0,300).bossDamage,1)
-assert.equal(stage(0,240).bossDamage,.65)
+assert.equal(stage(0,1).required,500)
+assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[4482,395464,9819646])
+assert.equal(stage(0,150).bossDamage,1.4514)
+assert.equal(stage(0,300).bossDamage,1.728665)
+close(stage(0,240).bossDamage,1.0477428541781284)
 let last=0
 for(let n=30;n<=300;n+=30){
  const here=stage(0,n),threat=m.bossMaxHp(here)*here.bossDamage
@@ -45,7 +45,7 @@ for(let d=0;d<m.difficulties.length;d++){
  assert.equal(live.required,saved.bossTarget)
  assert.equal(live.cuts,3)
 }
-assert.equal(stage(4,300).required,48000)
+assert.equal(stage(4,300).required,2216829)
 
 // No boost from the bag, other difficulties, regular enemies, or manual play.
 // Use actual fusion in a live boss encounter with one slot of a different set.
@@ -62,6 +62,7 @@ const hit=()=>{
 }
 const first=hit()
 assert.equal(c.equipmentPower,0)
+s.gold=14800
 assert(m.fuseOne(s,[base,material]))
 for(let i=0;i<4;i++)m.refreshEquipment(s)
 assert.equal(m.encounter(s),f)
@@ -120,9 +121,9 @@ function wins(plus,cuts){
  for(const h of [0,1,2])for(const set of [0,1,2,3,4,5,6,7,8,null])for(let i=0;i<8;i++){
   seed=41331+i
   const a=profile(0,240,h)
-  a.run.xp=21**2*100;a.armory.levels[h]=6;a.crew[h].lv=8;a.up.fill(8)
+  a.run.xp=51**2*100;a.armory.levels[h]=15;a.crew[h].lv=20;a.up=Array(10).fill(1200)
   for(let j=0;j<8;j++){
-   const g=m.give(a,m.regular[set??j][j],2)
+   const g=m.give(a,m.regular[set??j][j],4)
    g.lv=a.smith.levels[j]=plus;a.load[j]=g.uid
   }
   if(cuts)assert(m.recordOutage(a.run,m.targetFor(a.run),cuts,'solo'))
@@ -131,9 +132,11 @@ function wins(plus,cuts){
  }
  return count
 }
-const bare=wins(0,0),partial=wins(3,0),outage=wins(3,3),trained=wins(5,0)
-console.log('Easy 8-30, Lv.22, 240 runs per build',{bare,partial,outage,trained})
+const bare=wins(0,0),partial=wins(12,0),outage=wins(12,3),trained=wins(15,0)
+console.log('Easy 8-30, Lv.52, 240 runs per build',{bare,partial,outage,trained})
 if(!process.argv.includes('--functional')){
  assert(bare<partial&&partial<trained&&partial<outage)
- assert(bare<24&&trained>180&&outage>210)
+ // At least three quarters of these matched builds can clear with cuts.
+ // A weak build can still fail. Keep the assisted lift at 15 points or more.
+ assert(bare<24&&trained>180&&outage>=180&&outage>=partial+36&&outage<240)
 }

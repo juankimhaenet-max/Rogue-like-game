@@ -17,7 +17,7 @@ try{
  const fixture=async s=>{await p.evaluate(v=>localStorage.ag1=JSON.stringify(v),s);await p.reload();await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(150)}
  await p.goto(url);await tap('게스트로 시작');await p.locator('.launch').waitFor();await p.evaluate(()=>document.fonts.ready);await step(250);
  const s=await p.evaluate(()=>JSON.parse(localStorage.ag1))
- s.gold=90000;s.core=500;s.alloy=20000;s.smith.scrolls[1]=4000;s.run.peak=9800
+ s.gold=1800000;s.core=500;s.alloy=20000;s.smith.scrolls[1]=4000;s.run.peak=9800
  s.bag=[8,7,7,6,5,5,4,3,2,6].map((rank,i)=>({uid:i+1,id:i===2?7:i===9?20:(i%8)*6,rank,lv:0,lock:i===4,fresh:true}));s.next=s.bag.length+1
  await fixture(s);await tap('설정');await tap('가이드')
  await tap('등급표');await step(100);await shot('endgame-ranks')
@@ -26,7 +26,8 @@ try{
  assert.match(await guide.innerText(),/신화 드롭 해금/)
  assert.match(await guide.innerText(),/0\.0001%/)
  assert.match(await guide.innerText(),/3%/)
- assert.equal(await guide.locator('.grade-table tbody tr').count(),9)
+ assert.equal(await guide.locator('.grade-table').first().locator('tbody tr').count(),9)
+  assert.equal(await guide.locator('.grade-table').nth(1).locator('tbody tr').count(),5)
  for(const size of [[320,568],[360,640],[390,844],[430,932]]){
   await p.setViewportSize({width:size[0],height:size[1]})
   await step(120)

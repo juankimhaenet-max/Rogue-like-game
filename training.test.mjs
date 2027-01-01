@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
 import {readFileSync} from 'node:fs'
 const stats=JSON.parse(readFileSync(new URL('./src/data/autoTraining.json',import.meta.url)))
-const price=stats.reduce((n,s)=>n+5*s.price,0)
+const {training:rules}=JSON.parse(readFileSync(new URL('./src/data/economy.json',import.meta.url)))
+const caps=rules.max.slice(0,6)
+const price=stats.slice(0,6).reduce((n,s)=>n+5*s.price,0)
 const browser=await chromium.launch({channel:'chrome'})
 try{
  const p=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true})
@@ -87,18 +89,31 @@ try{
  await recommend.tap()
  assert.deepEqual((await saved()).up,Array(6).fill(1))
  assert.equal((await saved()).gold,1)
+ // Passing the former cap is a step, not a disabled row.
  await load(10000000,Array(6).fill(2997))
+ await hold(0,520)
+ assert.equal((await saved()).up[0],3007)
+ assert(!await button(0).isDisabled())
+ const balance=20_000_000_000
+ await load(balance,caps.map(n=>n-3))
+ const cost=caps.map((n,i)=>{
+  const lv=n-rules.block,unit=stats[i].price+Math.floor(lv/stats[i].stepEvery)
+  // In the final band only the linear price grows. Verify against an independent quote.
+  const steps=lv<rules.linearAfter?lv-rules.legacy:rules.linearAfter-rules.legacy
+  return 3*Math.round(unit*Math.exp(steps*(i===4?1.04:i===1?.96:1)/rules.growthSteps))
+ })
  assert.equal(await button(0).locator('strong').innerText(),'강화')
  await hold(0,520)
  assert(await button(0).isDisabled())
- assert.equal((await saved()).up[0],3000)
- assert.equal((await saved()).gold,10000000-3*61)
+ assert.equal((await saved()).up[0],caps[0])
+ assert.equal(cost[0],3*1391947)
+ assert.equal((await saved()).gold,balance-cost[0])
  await recommend.tap()
  await p.reload();await ready()
- assert.deepEqual((await saved()).up,Array(6).fill(3000))
+ assert.deepEqual((await saved()).up,caps)
  assert.equal(await rows.locator('button:disabled').count(),6)
  assert(await recommend.isDisabled())
- assert.equal((await saved()).gold,10000000-3*(6*59+17))
+ assert.equal((await saved()).gold,balance-cost.reduce((a,b)=>a+b,0))
  assert.deepEqual(errors,[])
  await p.screenshot({path:'reports/training-max.png'})
  console.log('Six lobby rows, tap, accelerated hold, cap, balanced purchase, funds, partial cap and save round-trip')

@@ -97,3 +97,12 @@ body dialog.stage-map .map-recruit img{display:block;width:clamp(21px,3.8dvh,32p
  body dialog.stage-map .map-summary span{font-size:12px}
  body dialog.stage-map .map-key{font-size:11px}
 }
+
+body dialog.stage-map button.map-key[data-scout]{
+ font-size:clamp(11px,1.57dvh,14px);color:#87f6da;background:linear-gradient(110deg,#183d55,#152a44);
+ height:auto;width:100%;border-radius:9px;padding:6px 3px;min-height:31px;line-height:1.25;letter-spacing:-.035em;border:1px solid #377090;text-shadow:none;white-space:normal
+}
+#economy-sheet .scout-pick{display:grid;grid-template-columns:42px 1fr 42px;gap:6px;margin-bottom:12px}
+#economy-sheet .scout-pick select{width:100%;color:#9dffde;font-size:1.04em}
+#economy-sheet .scout-pick button{font-size:23px;padding:2px}
+@media(max-height:675px){body dialog.stage-map.menu-detail[open]{grid-template-rows:auto auto auto auto minmax(216px,1fr) auto auto}}

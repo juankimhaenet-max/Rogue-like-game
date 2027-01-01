@@ -15,7 +15,7 @@ function fight(pilot,weapon=-1,stage=4){
 }
 // The opening special often shares a tick with a basic attack. It needs one unambiguous pose,
 // and the next two attacks should swing in opposite directions without changing the combat clock.
-for(const [hero,first,next,third,hp] of [[0,71,104,137,740.6],[1,53,84,115,784.19],[2,47,97,147,736.62]]){
+for(const [hero,first,next,third,damage] of [[0,71,104,137,62.4],[1,53,84,115,18.81],[2,47,97,147,66.38]]){
  const f=fight(hero),g=f.g
  for(let i=1;i<first;i++)f.tick(dt)
  assert(!f.strike)
@@ -24,7 +24,7 @@ for(const [hero,first,next,third,hp] of [[0,71,104,137,740.6],[1,53,84,115,784.1
  assert.equal(f.strike.at,g.signature.burstAt)
  assert.equal(f.strike.special,true)
  assert.equal(f.strike.target,g.enemies[0].x)
- assert(Math.abs(g.enemies[0].hp-hp)<.01)
+ assert(Math.abs(g.enemies[0].max-g.enemies[0].hp-damage)<.01)
  const wind=f.strike
  for(let i=first;i<next-1;i++)f.tick(dt)
  assert.equal(f.strike,wind,'paint splatter and delayed echoes must not retrigger the actor')

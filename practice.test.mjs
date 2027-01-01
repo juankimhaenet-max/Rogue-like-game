@@ -42,10 +42,10 @@ assert.deepEqual(s.characters,['키온'])
 assert.equal(s.run.best,0)
 assert.equal(m.crewProgress(s,1).remaining,150)
 for(const [id,last,floor] of [[1,150,3],[2,300,6]]){
- const p=load({run:{best:last-1,cleared:last-1,xp:150000}})
- p.up.fill(16);p.crew[0].lv=16;p.armory.levels[0]=12
+ const p=load({run:{best:last-1,cleared:last-1,xp:1440000}})
+ p.up.fill(2450);p.crew[0].lv=20;p.armory.levels[0]=24;p.smith.levels.fill(20)
  for(let k=0;k<8;k++){
-  const v=m.give(p,k*6,4);v.lv=10;p.load[k]=v.uid
+  const v=m.give(p,k*6,5);p.load[k]=v.uid
  }
  const count=p.characters.length
  assert.equal(m.encounter(p).stage.part,30)

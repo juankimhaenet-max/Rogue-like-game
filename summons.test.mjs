@@ -70,9 +70,9 @@ for(const [h,required] of [[1,150],[2,300]]){
  for(const capped of [false,true]){
   const s=ready()
   draw(s,'crew',tierSamples[h],capped?10:1)
-  s.run.best=s.run.cleared=required-1;s.run.xp=150000
-  s.up.fill(16);s.crew[0].lv=16;s.armory.levels[0]=12;s.smith.levels.fill(10)
-  for(let k=0;k<8;k++){const g=m.give(s,k*6,4);s.load[k]=g.uid}
+  s.run.best=s.run.cleared=required-1;s.run.xp=1440000
+  s.up=Array(10).fill(2450);s.crew[0].lv=20;s.armory.levels[0]=24;s.smith.levels.fill(20)
+  for(let k=0;k<8;k++){const g=m.give(s,k*6,5);s.load[k]=g.uid}
   const before=s.core
   let note=''
   for(let i=0;i<30*60&&s.run.best<required;i++)note=m.advance(s,1/60)

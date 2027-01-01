@@ -1,5 +1,5 @@
 import {restoreTimes} from './domain/clearTimes'
-import {RUN_LIMIT_SECONDS,WAVE_SECONDS} from './run'
+import {rewardSeconds,SURVIVAL_SECONDS} from './run'
 import {recruit} from './domain/crewAccess'
 import {emptyDraws,restoreDraws} from './domain/summons'
 import {defaultIdentity,normalizeIdentity} from './domain/identity'
@@ -8,7 +8,7 @@ import {emptyLog,restoreLog} from './domain/evolutionGoals'
 import {emptyBeta,restoreBeta} from './application/betaShop'
 import {freshGoals,recordBattle} from './domain/goals'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
-import {restoreTraining} from './domain/training'
+import {restoreTraining,unlockTraining} from './domain/training'
 import {canEquipSkill} from './domain/traits'
 import {emptyAlbum,restoreAlbum} from './domain/concert'
 import {gearImpact,teamImpact} from './domain/spotlight'
@@ -19,11 +19,12 @@ import {fieldSkills,skillFamily,skillOffset,allCombos,comboRank} from './domain/
 export {fieldSkills,skillFamily,skillOffset,weaponIds} from './domain/arsenal'
 import {unpack} from './infrastructure/profileCodec'
 import {normalizeOutage} from './domain/outage'
-import {fresh,basePower,tier,rules,allStages,difficulties,position,level} from './domain/campaign'
+import {fresh,basePower,rules,allStages,difficulties,position,level} from './domain/campaign'
+import {rollGrade,gearRules,income} from './domain/economy'
 import slots from './data/slots.json'
 import {setsOn,activeSet,outfitRank} from './domain/gearCatalog'
 import {validGoals,validTargetRanks} from './domain/targetFusion'
-import {emptySmith,restoreSmith,scrollYield,salvageGold} from './domain/slotUpgrades'
+import {emptySmith,restoreSmith,preserveTuning,scrollYield,salvageGold} from './domain/slotUpgrades'
 export * from './domain/slotUpgrades'
 import {spare,fuseOne} from './domain/gearForge'
 export * from './domain/gearForge'
@@ -45,7 +46,8 @@ export const grades=['일반','고급','희귀','영웅','전설','신화','초�
 export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
-export function initial(){return {album:emptyAlbum(),lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
+import {newGrowth,restoreGrowth} from './domain/growth'
+export function initial(){return {growth:newGrowth(),album:emptyAlbum(),lesson:'new' as 'new'|'later'|'done',identity:defaultIdentity(),times:restoreTimes(),weekly:emptyWeekly(),evolutionLog:emptyLog(),cutGuide:false,journey:newJourney(),...emptyCollection(),armory:emptyArmory(),beta:emptyBeta(),goals:freshGoals(),run:fresh(),version:7,smith:emptySmith(),gold:0,up:[0,0,0,0,0,0],characters:[heroes[0].name],reserve:[] as string[],stages:['제7 발전지구'],best:0,wins:0,
  draws:emptyDraws(),next:1,bag:[] as Gear[],load:slots.map(()=>0),alloy:0,core:0,seen:[] as number[],known:[] as number[],unseen:[] as number[],fusionSet:-1,fusionRank:maxRank,fusionRanks:[] as number[],fusionGoals:[] as number[],
  crew:heroes.map(()=>({lv:1,star:1,awake:0})),tree:talents.map(()=>0),free:'',seconds:0,boxSeconds:0,ach:[] as number[],runs:0}}
 export type Profile=ReturnType<typeof initial>&{interrupted?:import('./application/interrupted').InterruptedRun}
@@ -85,7 +87,8 @@ export function migrate(raw:string|null){
  defaults.crew.forEach((d,i)=>s.crew[i]={...d,...s.crew[i]})
  if(!Array.isArray(s.vault)||!Array.isArray(s.up)||!Array.isArray(s.load))throw Error('보유 기록 손상')
  s.load=defaults.load.map((_,i)=>s.load[i]??0)
- if(!Number.isFinite(s.gold)||s.gold<0)throw Error('골드 기록 손상')
+ if(!Number.isSafeInteger(s.gold)||s.gold<0)throw Error('골드 기록 손상')
+ s.growth=restoreGrowth(old.growth)
  s.goals={...freshGoals(),...old.goals}
  if(![s.ach,s.goals.daily,s.goals.claimed].every(a=>Array.isArray(a)&&a.every(Number.isSafeInteger)))throw Error('업적 기록 손상')
  if(![s.goals.auto,s.goals.time,s.goals.kills,s.goals.total,s.goals.record].every(n=>Number.isFinite(n)&&n>=0))throw Error('업적 진행도 손상')
@@ -105,7 +108,9 @@ export function migrate(raw:string|null){
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
  s.run={...fresh(),...run}
- const trained=restoreTraining(s.up,(old.version??0)<6)
+ if(!Number.isSafeInteger(s.run.last)||s.run.last<0||!Number.isFinite(s.run.seconds)||s.run.seconds<0||s.run.seconds>Number.MAX_SAFE_INTEGER||
+    !Number.isSafeInteger(s.run.cycles)||s.run.cycles<0||!Number.isSafeInteger(s.run.xp)||s.run.xp<0)throw Error('성장 시간 기록 손상')
+ const trained=restoreTraining(s.up,(old.version??0)<6,s.run.best)
  if(s.gold+trained.refund>Number.MAX_SAFE_INTEGER)throw Error('로비 강화 반환액 초과')
  s.up=trained.levels
  s.gold+=trained.refund
@@ -125,14 +130,17 @@ export function migrate(raw:string|null){
  for(const id of ids)if(s.next<=id)s.next=id+1
  if(!Number.isSafeInteger(s.next))throw Error('장비 관리 번호 초과')
  restoreSmith(s,old.smith,(old.version??0)<5)
- if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length||!Number.isFinite(s.run.xp)||s.run.xp<0)throw Error('스테이지 기록 손상')
+ if(old.growth===undefined)preserveTuning(s)
+ if(!Number.isInteger(s.run.cleared)||s.run.cleared<0||s.run.cleared>rules.chapters.length*rules.length)throw Error('스테이지 기록 손상')
  s.weekly=restoreWeekly(old.weekly,s.bag.some(g=>g.rank===maxRank))
  s.seen=[...new Set([...s.seen,...s.bag.map(g=>g.id)])]
  const r=s.run
+ if(!Number.isSafeInteger(r.goldCarry)||r.goldCarry<0||r.goldCarry>=60000||!Number.isFinite(r.rush)||r.rush<0||r.rush>income.rush.maxSeconds)throw Error('수입 기록 손상')
  if(!Number.isFinite(r.peak)||r.peak<0)r.peak=0
  if(!Number.isInteger(r.difficulty)||!difficulties[r.difficulty]||!Number.isInteger(r.best)||r.best<0||r.best>allStages||
    (r.sinceRebirth!==null&&(!Number.isSafeInteger(r.sinceRebirth)||r.sinceRebirth<0)))throw Error('난이도 기록 손상')
  if(!r.difficulty)r.best=Math.max(r.best,r.cleared)
+ unlockTraining(s.up,r.best)
  if(position(r)>r.best)throw Error('미해금 난이도')
  recruit(s)
  if(!heroes[s.run.pilot]||!s.characters.includes(heroes[s.run.pilot].name))s.run.pilot=0
@@ -153,7 +161,7 @@ export function itemStats(x:Gear){
  add(v,d.base,1+.09*x.lv+.22*x.rank);add(v,d.pass)
  if(x.rank>=2||x.lv>=5)add(v,d.extra,1+Math.floor(x.lv/10))
  if(gearImpact(x.rank))v.gearForce=gearImpact(x.rank)
- if(x.rank>=4)add(v,d.pass,.5)
+ if(gearRules.eliteOptions[x.rank])add(v,d.pass,gearRules.eliteOptions[x.rank])
  if(x.rank>mythicRank)add(v,{ascend:x.rank-mythicRank})
  return v
 }
@@ -192,7 +200,7 @@ export function give(s:Profile,id:number,rank=0){
  s.bag.push(g);if(!s.seen.includes(id))s.seen.push(id);return g
 }
 export function pay(s:Profile,g:number,a=0,c=0){
- if(s.gold<g||s.alloy<a||s.core<c)return false
+ if(![g,a,c].every(n=>Number.isSafeInteger(n)&&n>=0)||s.gold<g||s.alloy<a||s.core<c)return false
  s.gold-=g;s.alloy-=a;s.core-=c;return true
 }
 export function salvageQuote(s:Profile,list:Gear[]){
@@ -257,8 +265,10 @@ export function awardMythic(s:Profile,id:number){
  return piece
 }
 export function gearDrop(s:Profile,manual:boolean,rand=Math.random){
- const rank=Math.min(mythicRank-1,tier(s.run.peak)),rare=manual&&rank<mythicRank-1&&rand()<dropTable.manualUpgrade
- const drop=give(s,gearFromRoll(s,rand()),rare?rank+1:manual?rank:Math.max(0,rank-Number(rand()<dropTable.idleLower)))
+ const boosted=manual&&rand()<dropTable.manualUpgrade
+ const id=gearFromRoll(s,rand()),rank=rollGrade(s.run.best,manual,rand())
+ const rare=boosted&&rank<mythicRank-1
+ const drop=give(s,id,rank+Number(rare))
  if(rare)drop.lock=true
  return rare?grades[drop.rank]+' '+gear[drop.id].name:''
 }
@@ -289,12 +299,12 @@ export function settle(...args:Parameters<typeof settleRewards>){return settleRe
 export function settleRewards(s:Profile,t:number,elite:number,boss:number,won:boolean,h:number,kills:number,rand=Math.random){
  // A quick clear pays the whole boss window. Actual play time still drives
  // unlocks, survival records and the pass. Stalling never adds time boxes.
- const survival=30*WAVE_SECONDS,old=Math.floor(s.boxSeconds/60/rewards.milestone)
- const credit=won&&t>=survival?RUN_LIMIT_SECONDS:Math.min(survival,t)
+ const survival=SURVIVAL_SECONDS,old=Math.floor(s.boxSeconds/60/rewards.milestone)
+ const credit=rewardSeconds(t,won)
  s.seconds+=t;s.boxSeconds+=credit;s.runs++
  const n=Math.floor(credit/60/rewards.minutes)+elite*rewards.elite+boss*rewards.boss+Number(won)*rewards.win+Math.floor(s.boxSeconds/60/rewards.milestone)-old
  recordBattle(s,kills,t)
- const xp=Math.floor(Math.min(t,300)*10)+Number(won)*2000
+ const xp=Math.floor(Math.min(t,survival)*income.field.xpPerSec)+Number(won)*income.field.winXp
  s.run.xp+=xp
  if(won)s.core++
  const extra=Math.min(10,Math.floor(kills/250))

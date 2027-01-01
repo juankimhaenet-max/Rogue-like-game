@@ -73,6 +73,7 @@ for(let chapter=0;chapter<10;chapter++){
  s.run.cleared=s.run.best=chapter*30+29
  // The ten districts test attainable post-progression builds, without idle boosts.
  s.seconds=4000;s.crew[hero].lv=20
+ s.vault.forEach((v,i)=>v.copies=[6,6,1,2,1,1,6,1,1,0,0,0][i])
  for(let k=0;k<8;k++){
   const piece=mod.exports.give(s,k*6+(k+1)%6,5)
   piece.lv=26;s.load[k]=piece.uid

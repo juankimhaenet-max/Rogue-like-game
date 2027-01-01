@@ -23,14 +23,14 @@ export function warmMenuArt(){
 }
 
 type Page='goals'|'equipment'|'skills'|'vault'|'shop'|'podium'|'challenge'|'codex'
-const compact=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
-export const amount=(n:number)=>n>=1000000?compact.format(n):n.toLocaleString('ko-KR')
+import {compactAmount,amountLabel} from '../domain/amounts'
+export const amount=(n:number)=>amountLabel(n)
 export function payout(gold:number,blue:number,red:number,boxes=0,balances:boolean|'wallet'=false){
  const part=(name:string,n:number,art:string,cls:string)=>{
   if(!balances&&!n)return ''
   const label=name+' '+n.toLocaleString('ko-KR')
   const buy=balances==='wallet'&&cls!=='box'?` role="button" tabindex="0" data-recharge="cash-${cls}" aria-label="${label} 보유 · ${name} 구매"`:''
-  return `<span class="pay-${cls}" title="${label}"${buy}>${art}<span class="unit-text">${name} </span>${balances&&n>=10000?compact.format(n):amount(n)}</span>`
+  return `<span class="pay-${cls}" title="${label}"${buy}>${art}<span class="unit-text">${name} </span>${balances&&n>=10000?compactAmount(n):amount(n)}</span>`
  }
  return part('골드',gold,icon('coin'),'gold')+part('다이아',blue,walletGem,'blue')+
   part('레드다이아',red,walletGem,'red')+(boxes?part('장비 상자',boxes,lobbyIcon('bag'),'box'):'')

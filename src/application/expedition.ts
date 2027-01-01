@@ -1,53 +1,102 @@
+import {income,milliMinute,timeGold,sumSafe} from '../domain/economy'
+import {growthRules,maxHours,record,track,startDay,bossIntel,scoutLimit} from '../domain/growth'
+import {ticketLimit} from '../domain/relics'
 import {recordDebut} from '../domain/concert'
 import {temper,wornLevels} from '../domain/gearCatalog'
 import {markPace} from './betaShop'
 import {stageReward} from '../domain/growthMilestones'
 import {pilotRating} from '../domain/pilotGrowth'
-import {bonus} from '../domain/training'
+import {incomeRate,hourly} from '../domain/income'
+export * from '../domain/income'
 import {refreshEquipment,stepEncounter,type RoundEnd} from '../domain/encounter'
 import {activeCuts} from '../domain/outage'
 import {chapterGift,crewGates} from '../domain/crewAccess'
-import {calc,gearDrop,gear,rating,type Profile} from '../meta'
-import {rules,elapsed,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
+import {gearDrop,gear,rating,type Profile} from '../meta'
+import {rules,level,output,sector,position,endStage,difficulties} from '../domain/campaign'
 
-const dropInterval=180
+const dropInterval=income.slotSeconds
 export const dropWait=(s:Profile)=>Math.ceil(dropInterval-s.run.seconds%dropInterval)
 
-export const incomeRate=(s:Profile)=>1+(bonus(2,s.up[2])+(calc(s,s.run.pilot).gold||0))/100
-export const goldPerMinute=(s:Profile)=>Math.floor((2+Math.floor(s.run.best/30))*6*incomeRate(s)+1e-7)
-export function accrue(s:Profile,seconds:number){
+export function accrue(s:Profile,seconds:number,refresh=true){
+ if(!Number.isFinite(seconds)||seconds<0||seconds>86400)throw Error('보상 시간 범위 오류')
  const r=s.run,before=r.seconds,previousLevel=level(r),blue=s.alloy,red=s.core,coins=s.gold
  r.seconds+=seconds
- const units=(period:number)=>Math.floor(r.seconds/period)-Math.floor(before/period)
- const xp=units(6)*(10+Math.floor(r.best/30))
- // Carry fractional gold across ten-second ticks. The cadence is identical offline.
- const value=units(10)?(2+Math.floor(r.best/30))*incomeRate(s):0
- const gold=Math.floor(Math.floor(r.seconds/10)*value+1e-7)-Math.floor(Math.floor(before/10)*value+1e-7)
- r.xp+=xp;s.gold+=gold;s.alloy+=units(60);s.core+=units(900)
+ const units=(period:number)=>Math.floor((r.seconds+1e-7)/period)-Math.floor((before+1e-7)/period)
+ const xp=units(income.xpTick)*(10+Math.floor(r.best/30))
+ // One ledger for foreground, away and timed rewards. A fractional coin
+ // at a stage or loadout change retains the rate under which it was earned.
+ const ticks=units(income.goldTick)
+ if(ticks){
+  const milliSeconds=sumSafe(r.goldCarry,ticks*income.goldTick*milliMinute(r.best,incomeRate(s)))
+  s.gold=sumSafe(s.gold,Math.floor(milliSeconds/60000))
+  r.goldCarry=milliSeconds%60000
+ }
+ r.xp=sumSafe(r.xp,xp)
+ s.alloy=sumSafe(s.alloy,units(income.blueSeconds))
+ s.core=sumSafe(s.core,units(income.redSeconds))
+ const {scrollSeconds,partSeconds,ticketSeconds,overflowRed}=growthRules.materials
+ const scrolls=units(scrollSeconds),parts=units(partSeconds),ticketCount=units(ticketSeconds)
+ const tickets=Math.min(ticketCount,ticketLimit(s))
+ s.relicTickets+=tickets
+ s.core=sumSafe(s.core,(ticketCount-tickets)*overflowRed)
+ s.armory.parts=sumSafe(s.armory.parts,parts)
+ for(let i=0;i<scrolls;i++){
+  const k=(Math.floor((before+1e-7)/scrollSeconds)+i)%s.smith.scrolls.length
+  s.smith.scrolls[k]=sumSafe(s.smith.scrolls[k],1)
+ }
  const drops=units(dropInterval)
  const fused=0
  if(drops){
   rating(s)
   for(let i=0;i<drops;i++)gearDrop(s,false)
  }
- if(previousLevel!==level(r))refreshEquipment(s)
- return {gold:s.gold-coins,xp,drops,fused,blue:s.alloy-blue,red:s.core-red}
+ if(refresh&&previousLevel!==level(r))refreshEquipment(s)
+ return {gold:s.gold-coins,xp,drops,fused,blue:s.alloy-blue,red:s.core-red,scrolls,parts,tickets}
 }
-export type Away={duration:string;detail:string;gear:string}
+export type Away={duration:string;detail:string;gear:string;seconds:number;actual:number;cap:number;hourly:number}
+export function awayTime(s:Profile,now:number){
+ const r=s.run,g=s.growth
+ const actual=r.last?Math.max(0,now-r.last-g.freezeMs):0
+ // An expiring membership preserves hours already accrued while active.
+ const extended=!!g.subEnd&&r.last>=startDay(g.subStart)&&r.last<startDay(g.subEnd)
+ const cap=extended?Math.min(income.memberHours*3600000,Math.max(income.awayCapHours*3600000,startDay(g.subEnd)-r.last)):maxHours(s,now)*3600000
+ const scaled=Math.round(Math.min(actual,cap)*income.awayRate*1000)+g.carry
+ return {actual:Math.floor(actual/1000),seconds:Math.floor(scaled/1000000),carry:scaled%1000000,cap:cap/3600000}
+}
 export function resume(s:Profile,now:number,notify?:(receipt:Away)=>void){
- const seconds=elapsed(s.run,now)
- if(seconds<6)return ''
+ if(!Number.isSafeInteger(now)||now<=s.run.last)return ''
+ const {actual,seconds,cap,carry}=awayTime(s,now)
+ s.run.last=now;s.growth.carry=carry;s.growth.freezeMs=0
+ // Reloading several times inside the receipt threshold must not lose earned time.
+ if(seconds<6){s.growth.carry+=seconds*1000000;return ''}
+ // Only a boss the player has actually fought qualifies. No purchases, quick
+ // hunts or extended member cap can advance this catch-up mechanic.
+ const prior=bossIntel(s)
+ if(s.growth.failures>0&&s.run.best===position(s.run)&&s.run.cleared<endStage&&sector(s.run).boss){
+  s.growth.scoutSeconds=Math.min(scoutLimit,s.growth.scoutSeconds+Math.min(actual,income.awayCapHours*3600))
+ }
+ const study=bossIntel(s)-prior
+ const perHour=hourly(s)
  const loot=accrue(s,seconds)
+ record(s,{id:'away',at:now,minutes:Math.floor(actual/60),gold:loot.gold,blue:loot.blue,red:loot.red,
+  items:loot.drops,tickets:loot.tickets,parts:loot.parts,scrolls:loot.scrolls})
  const min=Math.floor(seconds/60),sec=seconds%60
  const duration=(min?min+'분 ':'')+(sec?sec+'초':'')
- const detail='골드 +'+loot.gold+' · 다이아 +'+loot.blue+' · 레드다이아 +'+loot.red
- const gear='EXP +'+loot.xp+' · 장비 '+loot.drops+'개'+(loot.fused?' · 합성 '+loot.fused+'회':'')
- notify?.({duration:duration.trim(),detail,gear})
+ const detail='골드 +'+loot.gold+' · 다이아 +'+loot.blue+' · 레드다이아 +'+loot.red+(study?' · 보스 분석 +'+study+'%':'')
+ const gear='EXP +'+loot.xp+' · 장비 '+loot.drops+'개'+(loot.scrolls?' · 스크롤 '+loot.scrolls:'')+(loot.parts?' · 부품 '+loot.parts:'')+(loot.tickets?' · 유물 티켓 '+loot.tickets:'')
+ notify?.({duration:duration.trim(),detail,gear,actual,seconds,cap,hourly:perHour})
  return '방치 보상 · '+duration.trim()+' 적용 · 구역 유지 · '+detail+' · '+gear
+}
+export function firstPrize(s:Profile,target:ReturnType<typeof sector>){
+ const xp=(target.part===rules.length?1000:target.boss?250:40)*(1+target.difficultyIndex)
+ const time=target.part===rules.length?income.finalSeconds:target.boss?income.bossSeconds:income.firstSeconds
+ const zone=target.difficultyIndex*endStage+target.n,rate=incomeRate(s)
+ return {gold:Math.max(Math.floor(xp/5*rate+1e-7),timeGold(milliMinute(zone,rate),time)),xp,red:Number(target.boss)}
 }
 export function advance(s:Profile,dt:number,onEnd?:(result:RoundEnd)=>void){
  const r=s.run,target=sector(r)
  accrue(s,dt)
+ if(Math.floor(r.seconds)!==Math.floor(r.seconds-dt))track(s,'time',Math.floor(r.seconds)-Math.floor(r.seconds-dt))
  const previousBest=r.best,first=previousBest<=position(r)
  const pilot=first&&target.part===rules.length&&r.difficulty===0
   ?crewGates.findIndex(g=>g.required===previousBest+1&&s.characters.includes(g.name)):-1
@@ -56,10 +105,9 @@ export function advance(s:Profile,dt:number,onEnd?:(result:RoundEnd)=>void){
  const next=s.next,result=stepEncounter(s,dt)
  const mythic=s.next>next?'★ 신화 '+gear[s.bag[s.bag.length-1].id].name+' 자동 잠금':''
  if(result==='clear'){
-  const bonus=first?(target.part===30?1000:target.boss?250:40)*(1+r.difficulty):0
-  const gold=Math.floor(bonus/5*incomeRate(s)+1e-7)
-  r.xp+=bonus;s.gold+=gold
-  if(first&&target.boss)s.core++
+  if(target.boss)track(s,'boss',1)
+  const {xp:bonus,gold,red}=first?firstPrize(s,target):{xp:0,gold:0,red:0}
+  r.xp=sumSafe(r.xp,bonus);s.gold=sumSafe(s.gold,gold);s.core=sumSafe(s.core,red)
   if(first&&pilot>0)recordDebut(s,pilot)
   if(first&&r.best===rules.length*4)markPace(s,'chapterFive')
   if(first&&r.best===rules.length*5)markPace(s,'clearedFive')

@@ -1,3 +1,5 @@
+import {linkShop,rewardTransaction} from './application/growth'
+import {dayKey} from './domain/growth'
 import {Practice,finishPractice,practiceCard} from './application/practice'
 import {practiceChoice,practiceSummary,updatePractice} from './presentation/practice'
 import {frameReady} from './domain/identity'
@@ -12,7 +14,8 @@ import {betaStore,storefront,type Visit} from './presentation/betaStore'
 import {lobbyDots} from './presentation/actionDots'
 import {claimable,redeem} from './application/betaShop'
 import {bossInterval,sector} from './domain/campaign'
-import {bonus,recommendedTraining,trainingMax,training,trainingPlan} from './domain/training'
+import {bonus,recommendedTraining,statCap,training,trainingPlan} from './domain/training'
+import {supplyRoom} from './presentation/supplyRoom'
 import {lobbyTraining} from './presentation/lobbyTraining'
 import './presentation/lobbyTraining.css'
 import {paintLane} from './presentation/lane'
@@ -33,7 +36,7 @@ import {advance,resume,type Away} from './application/expedition'
 import {showReceipt} from './presentation/recovery'
 import {rememberRun} from './application/interrupted'
 import {checkpoint,recoverRun,settleSortie} from './application/sortie'
-import {readLocal,commitLocal} from './infrastructure/local'
+import {readLocal,commitLocal,protectEconomy} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
 import {fieldSkills,skillOffset,recipeFor,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
@@ -74,6 +77,7 @@ import {notice,verified} from './presentation/league'
 import {metric} from './presentation/weekly'
 import {displayOptions} from './presentation/readability'
 import {setSound,soundPanel,titleSwitch,pauseSwitch} from './presentation/preferences'
+import {gameTime,syncGameTime,localBuild} from './infrastructure/gameTime'
 let game:Game|null=null,speed=1,paused=false,keys=new Set<string>(),fps=0
 let bossMusic=false
 installSound(location.search.includes('bench'),()=>game?speed:1)
@@ -87,8 +91,16 @@ function read(key:string){
  const raw=readLocal(key)
  loadedSave=raw
  const s=migrate(raw)
- if(raw&&(JSON.parse(raw).version||0)<4&&!localStorage.getItem(key+'.pre4'))localStorage.setItem(key+'.pre4',raw)
- if(raw&&!JSON.parse(raw).version&&!localStorage.getItem(key+'.pre3'))localStorage.setItem(key+'.pre3',raw)
+ if(raw)try{
+  const old=JSON.parse(raw)
+  if(!old.growth)protectEconomy(key,raw)
+  if((old.version||0)<4&&!localStorage.getItem(key+'.pre4'))localStorage.setItem(key+'.pre4',raw)
+  if(!old.version&&!localStorage.getItem(key+'.pre3'))localStorage.setItem(key+'.pre3',raw)
+ }catch{
+  blocked=true
+  alert('기존 진행도는 그대로입니다. 백업 공간이 부족해 저장을 일시 중단했어요. 기기 공간을 확보한 뒤 다시 열어 주세요.')
+  return s
+ }
  blocked=false;return s
  }catch{blocked=true;alert('저장 형식 확인 필요 · 원본을 보호하기 위해 저장을 중단합니다.');return initial()}
 }
@@ -101,7 +113,7 @@ function backupRun(g:Game,force=false){
  if(g.t<=last||(!force&&g.t-last<15))return
  if(rememberRun(save,g)){
   checkpoint(save,g)
-  save.run.last=Math.max(save.run.last,Date.now())
+  save.run.last=Math.max(save.run.last,gameTime())
   persist()
  }
 }
@@ -120,7 +132,10 @@ function uploadPending(owner=account){
   retryDelay=Math.min(30000,retryDelay*2)
  })
 }
-window.addEventListener('online',()=>uploadPending())
+window.addEventListener('online',()=>{
+ uploadPending()
+ if(!localBuild&&!document.hidden)syncResume()
+})
 function persist(){return commitProfile(false)}
 function commitProfile(series:boolean){
  if(benchMode)return true
@@ -143,7 +158,7 @@ function commitProfile(series:boolean){
   if(account&&bytes>cloudLimit)alert(hint)
   else announce(hint)
  }else if(!hint)largeWarning=''
- if(account&&!testing&&bytes<=cloudLimit){
+ if(account&&!testing&&!save.growth.lab&&bytes<=cloudLimit){
   account.stagePayload(next)
   const owner=account
   window.clearTimeout(trainingFlush)
@@ -186,7 +201,7 @@ function entry(message=''){
   // Read again in case another tab made progress while the title was open.
   save=read('ag1')
   if(!loadedSave&&!blocked){
-   save.run.last=Date.now()
+   save.run.last=gameTime()
    if(!persist()){entry('브라우저 저장 공간을 확인해 주세요.');return}
   }
   localStorage.removeItem('neonrush:resume')
@@ -235,7 +250,7 @@ function accountMenu(message=''){
  })))
  actions.push(button('로그아웃',()=>accountTask(async()=>{
  await current.logout()
- account=null;hero=0;save=read('ag1')
+ account=null;linkShop(false);hero=0;save=read('ag1')
  localStorage.removeItem('neonrush:resume')
  if(loadedSave)home();else entry()
  })))
@@ -264,7 +279,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  if(signal.aborted)return
  const enter=()=>{
  if(signal.aborted)return
- account=current;hero=0
+ account=current;linkShop(true);hero=0
  localStorage.setItem('neonrush:resume',user.uid)
  save=read(current.key)
  if(current.conflict&&current.pending&&!current.localOnly){save=migrate(current.pending.payload)}
@@ -272,7 +287,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  }
  if(current.localOnly){enter();accountMenu('가방이 커서 최신 진행도는 이 기기에만 있어요. 장비를 정리하면 동기화를 다시 시도해요.');return}
  if(remote){
- if(!resume&&!current.conflict&&!blocked&&localStorage.getItem('ag1')&&!current.revision){
+ if(!resume&&!current.conflict&&!blocked&&localStorage.getItem('ag1')&&!migrate(localStorage.getItem('ag1')).growth.lab&&!current.revision){
  const guest=migrate(localStorage.getItem('ag1'))
  const existing=migrate(remote.payload)
  const details=(profile:Profile)=>'최고 구역 '+profile.run.best+' · 클리어 '+profile.wins+'회 · 골드 '+profile.gold+' · 대원 '+profile.characters.length+'명'
@@ -307,7 +322,7 @@ async function signIn(resume:boolean,signal:AbortSignal){
  current.useRemote(created)
  enter()
  }
- if(!resume&&!blocked&&localStorage.getItem('ag1')){
+ if(!resume&&!blocked&&localStorage.getItem('ag1')&&!migrate(localStorage.getItem('ag1')).growth.lab){
  accountSheet('<h2>첫 계정 저장</h2><p>이 기기의 게스트 진행도를 가져올 수 있습니다.</p>',
  button('게스트 진행도 가져오기',()=>accountTask(()=>create(migrate(localStorage.getItem('ag1')))),'primary'),
  button('새 진행도로 시작',()=>accountTask(()=>create(initial()))),
@@ -330,16 +345,29 @@ function displayAway(){
  panel.querySelector('.away-rewards')?.remove()
  const note=document.createElement('div')
  note.className='away-rewards';note.setAttribute('role','status')
- note.innerHTML='<b>방치 보상 · '+receipt.duration+' 적용 · 구역 유지</b><div>'+receipt.detail+'</div><div>'+receipt.gear+'</div>'
+ note.innerHTML='<b>방치 보상 · '+receipt.duration+' 적용 · 구역 유지</b><div>비운 시간 '+Math.floor(receipt.actual/3600)+'시간 '+Math.floor(receipt.actual/60%60)+'분 · 최대 '+Number(receipt.cap.toFixed(1))+'시간</div><div>'+receipt.detail+'</div><div>'+receipt.gear+'</div>'
  const close=button('×',()=>note.remove())
  close.setAttribute('aria-label','방치 보상 닫기')
  note.append(close)
  panel.querySelector('.city-run')?.append(note)
  window.setTimeout(()=>note.remove(),10000)
 }
+let resuming:Profile|undefined,retryClock=performance.now()+30000
+function syncResume(){
+ if(localBuild){if(!game&&attached===save)restoreIdle();return}
+ const owner=save
+ resuming=owner
+ void syncGameTime().then(()=>{
+  if(resuming!==owner)return
+  resuming=undefined
+  if(!game&&!document.hidden&&owner===save&&attached===owner)restoreIdle()
+ })
+}
 function restoreIdle(){
  if(testing||blocked||account?.conflict)return
- const msg=resume(save,Date.now(),receipt=>awayReceipts.set(save,receipt))
+ const now=gameTime()
+ if(!now){announce('서버 연결 후 방치 보상을 정산해요.');return}
+ const msg=resume(save,now,receipt=>awayReceipts.set(save,receipt))
  if(msg){persist();displayAway()}
 }
 let updateDebut:(()=>void)|undefined
@@ -355,7 +383,7 @@ function showRecruit(){
 }
 function idle(dt:number,now:number){
  const lobby=panel.classList.contains('home')
- if(blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
+ if(resuming===save||blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
     (!lobby&&!panel.classList.contains('rush-panel'))||panel.inert||document.querySelector('dialog[open]'))return
  elapsedIdle+=dt
  // Keep the fractional step. Resetting after a 16 ms frame pair would draw at 31 Hz.
@@ -363,12 +391,23 @@ function idle(dt:number,now:number){
  if(ticks<1)return
  const delta=ticks/60
  elapsedIdle=Math.max(0,elapsedIdle-delta)
+ // A clock lookup at startup may have failed. Retry online at a bounded
+ // frequency even when a connection error never caused an online event.
+ if(!localBuild&&!gameTime()&&navigator.onLine&&now>=retryClock){
+  retryClock=now+60000
+  const owner=save
+  void syncGameTime().then(ok=>{if(ok&&!game&&owner===save&&attached===owner&&!document.hidden)restoreIdle()})
+ }
  const oldBest=save.run.best,oldXP=save.run.xp,oldGold=save.gold,oldRed=save.core
  // The simulation releases a cleared encounter before the award is drawn.
  const boss=lobby&&(save.run.cleared+1)%bossInterval===0?encounter(save):undefined
  let ended=false
  const oldCount=save.characters.length,nextItem=save.next,message=advance(save,delta,()=>{ended=true})
- if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+ if(!testing){
+  const clock=gameTime()
+  if(clock)save.run.last=Math.max(save.run.last,clock)
+  else save.growth.freezeMs+=Math.ceil(delta*1000)
+ }
  const refresh=ended||message||Math.floor((autosave+delta)*5)!==Math.floor(autosave*5)
  autosave+=delta
  // Snapshot all rewards before a menu redraw can start the next encounter.
@@ -460,7 +499,9 @@ function returnToGoal(g:Goal){
  if(g.screen==='gear')return openBase(0,g.item,undefined,true)
  home()
  const list=panel.querySelector<HTMLElement>('.training')!
- const row=list.querySelector<HTMLElement>('[data-stat="'+(g.row??0)+'"]')
+ const id=g.row??0
+ if(list.classList.contains('is-tactics')!==(id>=6))list.querySelector<HTMLButtonElement>('.tactic-page')?.click()
+ const row=list.querySelector<HTMLElement>('[data-stat="'+id+'"]')
  if(!row)return
  const box=list.getBoundingClientRect()
  const y=(row.getBoundingClientRect().top-box.top)*list.offsetWidth/box.width
@@ -520,16 +561,9 @@ function openShop(visit:Visit={}){
  const editor=()=>{home();panel.querySelector<HTMLButtonElement>('.face')!.click()}
  const origin=visit.report??(visit.goal?()=>returnToGoal(visit.goal!):visit.frame?editor:undefined)
  trail.enter('store',()=>openShop(resume),origin)
- syncPage=betaStore(panel,save,id=>{
+ syncPage=betaStore(panel,save,(id,slot)=>{
   if(blocked||accountBusy||account?.conflict)return
-  const {gold,alloy,core,relicTickets}=save,previous=structuredClone(save.beta)
-  const reward=redeem(save,id)
-  if(!reward)return
-  if(!persist()){
-   Object.assign(save,{gold,alloy,core,relicTickets,beta:previous})
-   return
-  }
-  return reward
+  return rewardTransaction(save,()=>!!persist(),()=>redeem(save,id,undefined,slot))
  },(h,mode)=>{
   if(blocked||accountBusy||account?.conflict||!frameReady(save,h+1))return false
   const before=structuredClone(save.identity)
@@ -538,7 +572,7 @@ function openShop(visit:Visit={}){
   if(persist())return true
   save.identity=before
   return false
- },{...visit,draw:()=>{resume={...resume,tab:'tickets'};openDraw()},back:returnToGoal,editor,
+ },{...visit,commit:()=>!blocked&&!accountBusy&&!account?.conflict&&!!persist(),draw:()=>{resume={...resume,tab:'tickets'};openDraw()},back:returnToGoal,editor,
    wallet:()=>openWallet(),exit:()=>trail.previous()})
  menu(6)
 }
@@ -797,7 +831,7 @@ function mountTraining(){
    if(i!==undefined&&!held)openWallet(trainingGoal(save,i,count))
    return
   }
-  // Keep the array shared with the live encounter, and commit all six rows once.
+  // Keep the array shared with the live encounter, then commit all tracks once.
   const prev=save.up.slice(),gold=save.gold,peak=save.run.peak
   save.up.splice(0,prev.length,...plan.levels)
   save.gold-=plan.price
@@ -819,17 +853,25 @@ function mountTraining(){
    if(i!==undefined&&!held)celebrate(row.querySelector('.lobby-icon'),'Lv.'+save.up[i])
   })
   prizePulse(panel.querySelector('.readout-score b'),80)
-  if(held&&i!==undefined&&save.up[i]<trainingMax)return
+  if(held&&i!==undefined&&save.up[i]<statCap(i))return
   if(i===undefined){
    const changed=plan.levels.filter((v,k)=>v>prev[k]).length
    rewardMoment({area:'street',key:'training',title:'추천 강화 +'+plan.count.toLocaleString('ko-KR'),
     detail:changed+'개 능력치 · '+plan.price.toLocaleString('ko-KR')+' G 사용',art:lobbyIcon('bolt'),size:plan.count>=100?1:0,tone:aquaSky})
-  }else if(save.up[i]===trainingMax||Math.floor(prev[i]/10)<Math.floor(save.up[i]/10)){
-   const major=save.up[i]===trainingMax||Math.floor(prev[i]/100)<Math.floor(save.up[i]/100)
+  }else if(save.up[i]===statCap(i)||Math.floor(prev[i]/10)<Math.floor(save.up[i]/10)){
+   const major=save.up[i]===statCap(i)||Math.floor(prev[i]/100)<Math.floor(save.up[i]/100)
    rewardMoment({area:'street',key:'training',title:training[i].name+' Lv.'+save.up[i],
-    detail:save.up[i]===trainingMax?'최고 레벨 달성':'누적 효과 +'+Number(bonus(i,save.up[i]).toFixed(2))+training[i].unit,
+    detail:save.up[i]===statCap(i)?'최고 레벨 달성':'누적 효과 +'+Number(bonus(i,save.up[i]).toFixed(2))+training[i].unit,
     art:upgradeIcon(i),size:major?1:0,tone:major?undefined:aquaSky})
   }
+ },tab=>{
+  if(tab===2){openBase(0);return}
+  if(tab===3){start();return}
+  const owner=save
+  supplyRoom(owner,()=>owner===save&&!blocked&&!accountBusy&&!account?.conflict&&!!persist(),()=>{
+   update(panel,save,'');syncTraining()
+   prizePulse(panel.querySelector('.supply-open'))
+  },tab)
  })
  syncTraining()
 }
@@ -909,7 +951,7 @@ function closeWeekly(g:Game){
  }
  const result=finishWeekly(save,g)
  game=null;paused=false;resultSound(!!result?.card.cleared,g.hp<=0);hud.innerHTML='';debug.hidden=true
- if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+ if(!testing)save.run.last=Math.max(save.run.last,gameTime())
  const saved=persist()
  if(!result){openWeekly(g.hero,course.tier);return}
  const next=()=>openWeekly(g.hero,course.tier)
@@ -928,7 +970,7 @@ function finish(g:Game){
  const personalBest=g.t>save.best
  const result=settleSortie(save,g)
  if(!result)return
- if(!testing)save.run.last=Math.max(save.run.last,Date.now())
+ if(!testing)save.run.last=Math.max(save.run.last,gameTime())
  const saved=persist()
  game=null;paused=false;resultSound(g.won,g.hp<=0||g.timedOut);hud.innerHTML='';debug.hidden=true
  // Revisiting the receipt must never settle or credit the sortie twice.
@@ -1202,9 +1244,9 @@ canvas.onpointercancel=canvas.onlostpointercapture
 window.addEventListener('blur',()=>{keys.clear();releaseTouch()})
 document.addEventListener('visibilitychange',()=>{
  if(!testing&&!blocked&&!accountBusy&&!account?.conflict){
- if(document.hidden&&attached===save&&autosave>0){save.run.last=Math.max(save.run.last,Date.now());persist();autosave=0}
+ if(document.hidden&&attached===save&&autosave>0){save.run.last=Math.max(save.run.last,gameTime());persist();autosave=0}
  else if(!document.hidden){
-  if(!game&&attached===save)restoreIdle()
+  syncResume()
   uploadPending()
  }
  }
@@ -1231,7 +1273,7 @@ function frame(now:number){
  requestAnimationFrame(frame)
  let dt=Math.min(.15,(now-last)/1000);last=now
  if(!game)idle(dt,now)
- if(now-stamp>=500&&panel.classList.contains('achievements')&&panel.dataset.goalDay!==new Date().toDateString())openGoals()
+ if(now-stamp>=500&&panel.classList.contains('achievements')&&panel.dataset.goalDay!==dayKey())openGoals()
  if(now-stamp>=500){fps=Math.round(count*1000/(now-stamp));stamp=now;count=0}count++
  let g=game;pauseButton.hidden=!g||!panel.hidden;if(!g||paused||!panel.hidden)return
  acc+=dt*speed
@@ -1244,6 +1286,7 @@ function frame(now:number){
  const y=drive?Math.sin(g.t):moving?ty:held('S','Down')-held('W','Up')
  if(g.weekly?.ranked)leagueTick(g,x,y)
  else g.tick(1/60,x,y)
+ if(!testing&&!gameTime()&&!g.target)save.growth.freezeMs+=17
  acc-=1/60
  if(!!g.duel!==bossMusic){
   bossMusic=!!g.duel
@@ -1268,7 +1311,7 @@ function frame(now:number){
  }
  if(!g.weekly&&(g.relayCount!==cuts||g.mythicDrops.length!==secured)&&checkpoint(save,g)){
   if(!testing){
-   save.run.last=Math.max(save.run.last,Date.now())
+   save.run.last=Math.max(save.run.last,gameTime())
    if(!location.search.includes('bench'))rememberRun(save,g)
   }
   persist()
@@ -1285,9 +1328,13 @@ function frame(now:number){
  updateHud(hud,g,testing?'TEST ×'+speed+' · '+fps+' FPS · 적 '+g.enemies.length:'')
 }
 requestAnimationFrame(frame)
-if(!location.search.includes('bench')&&location.protocol!=='file:'&&localStorage.getItem('neonrush:resume'))entryLogin(true)
+function boot(){
+if(!benchMode&&location.protocol!=='file:'&&localStorage.getItem('neonrush:resume'))entryLogin(true)
 else if(loadedSave||blocked||location.search.includes('bench'))home()
 else entry()
+}
+if(localBuild||benchMode)boot()
+else void syncGameTime().then(boot)
 if(location.search.includes('bench')){
  Object.assign(window,{benchmark:(n:number,idle:boolean)=>{
  testing=true;save=initial();start();debug.hidden=true

@@ -91,7 +91,7 @@ try{
   const [width,height]=[[390,844],[320,568],[360,740],[430,932]][i%4]
   await p.setViewportSize({width,height})
   const cleared=30*i+29
-  await p.evaluate(cleared=>localStorage.agTest=JSON.stringify({run:{cleared,best:cleared}}),cleared)
+  await p.evaluate(cleared=>localStorage.agTest=JSON.stringify({run:{cleared,best:cleared},cutGuide:true,up:[0,200]}),cleared)
   await toggle()
   const city=p.locator('.city-run')
   await step(1420)

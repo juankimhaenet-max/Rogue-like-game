@@ -1,0 +1,27 @@
+{
+ "restoration":{"baseMinutes":3600,"giftAt":[1,5,10],"batchMax":10},
+ "recycle":{"scrolls":1800,"parts":650,"blue":1200,"minutes":10},
+ "materials":{"scrollSeconds":900,"partSeconds":3600,"ticketSeconds":259200,"overflowRed":100},
+ "quick":{"free":1,"extra":1,"ad":1,"adMinutes":45,"red":2,"redCost":55},
+ "daily":{"minutes":12,"diamonds":8,"red":5,"boxes":1,"scrolls":4,"cycle":7,"seventhTickets":1},
+ "weekly":[
+  {"key":"time","name":"누적 활동","target":3600,"minutes":50,"red":20,"scrolls":8,"tickets":0},
+  {"key":"growth","name":"부위 강화·무기 개조","target":5,"minutes":30,"red":15,"scrolls":8,"tickets":0},
+  {"key":"fusion","name":"장비 합성","target":12,"minutes":45,"red":20,"scrolls":12,"tickets":0},
+  {"key":"boss","name":"로비·전투 보스 처치","target":8,"minutes":60,"red":25,"scrolls":16,"tickets":1}
+ ],
+ "member":{"days":30,"dailyRed":60},
+ "goldMinutes":{"starter":60,"supplies":30,"cash-gold":240,"pass":20,"free":12,"plus":180},
+ "previousPlusRed":[1,1,2,2,3,4,5,6,7,8,9,10,12,15,18,25],
+ "starter":{"rank":1,"scrolls":8,"parts":8,"style":"style-key"},
+ "kit":{"scrolls":40,"parts":40,"blue":150,"tickets":2},
+ "packs":[
+  {"id":"member","name":"크루 멤버십","hours":0,"limit":"month"},
+  {"id":"growth","name":"장비 정비 키트","hours":4,"limit":"week"},
+  {"id":"skip","name":"광고 패스","hours":0,"limit":"once"},
+  {"id":"hour1","name":"1시간 자원","hours":1,"limit":"day"},
+  {"id":"hour2","name":"2시간 자원","hours":2,"limit":"day"},
+  {"id":"hour4","name":"4시간 자원","hours":4,"limit":"day"},
+  {"id":"hour8","name":"8시간 자원","hours":8,"limit":"day"}
+ ]
+}

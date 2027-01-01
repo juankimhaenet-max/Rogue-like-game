@@ -102,10 +102,16 @@ export function planSet(s:Profile,goal:number|number[],rank:number,{kept,omit,ra
  return plan
 }
 
+import {track} from './growth'
+import {fusionFee} from './economy'
+import {payFusion} from './gearForge'
+export const setFee=(plan:SetPlan)=>plan.pairs.reduce((n,p)=>n+fusionFee(p.base.rank),0)
 export function applySet(s:Profile,approved:SetPlan,exclude:Exclusions={}){
  const fresh=planSet(s,approved.goals,approved.rank,{...exclude,ranks:approved.ranks})
  if(!fresh.pairs.length||fresh.stamp!==approved.stamp||fresh.pairs.length!==approved.pairs.length||
   fresh.pairs.some((p,i)=>p.base!==approved.pairs[i].base||p.material!==approved.pairs[i].material))return false
+ if(!payFusion(s,setFee(fresh)))return false
+ track(s,'fusion',fresh.pairs.length)
  const used=new Set(fresh.pairs.map(p=>p.material))
  for(const {base} of fresh.pairs){
   base.rank++;base.fresh=false

@@ -128,9 +128,9 @@ try{
  for(const [id,best,name,startLevel,width,height] of [[1,149,'틴트',3,320,568],[2,299,'리프',6,430,932]]){
   await p.setViewportSize({width,height})
   await p.evaluate(n=>localStorage.ag1=JSON.stringify({
-   run:{best:n,cleared:n,xp:150000},crew:[{lv:16}],up:Array(6).fill(16),
-   armory:{parts:0,levels:[12,0,0],converted:0},lesson:'done',cutGuide:true,seconds:4000,
-   bag:Array.from({length:8},(_,i)=>({uid:i+1,id:i*6,rank:4,lv:10,lock:false,fresh:false})),
+   run:{best:n,cleared:n,xp:1440000},crew:[{lv:20}],up:Array(10).fill(160),
+   armory:{parts:0,levels:[24,0,0],converted:0},lesson:'done',cutGuide:true,seconds:4000,
+   bag:Array.from({length:8},(_,i)=>({uid:i+1,id:i*6,rank:5,lv:20,lock:false,fresh:false})),
    load:[1,2,3,4,5,6,7,8],next:9
   }),best)
   await p.reload();await home()

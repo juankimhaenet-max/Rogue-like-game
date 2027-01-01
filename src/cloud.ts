@@ -130,6 +130,7 @@ export class AccountSave {
  return JSON.parse(localStorage.getItem(this.journalKey)||'null')
  }
  stage(profile:Profile, revision:number){
+ if(profile.growth?.lab)throw Error('모의 구매가 있는 진행도는 기기에서만 사용할 수 있어요.')
  this.stagePayload(encode(profile),revision)
  }
  stagePayload(payload:string,revision=this.pending?.base??this.revision){

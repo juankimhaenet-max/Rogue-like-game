@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core'
 import {pathToFileURL} from 'node:url'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/infrastructure/profileCodec';export * from './src/domain/campaign';export * from './src/application/expedition'",resolveDir:process.cwd()},external:["./render"],bundle:true,write:false,format:'cjs'})
+const code=await build({stdin:{contents:"export * from './src/meta';export * from './src/infrastructure/profileCodec';export * from './src/domain/campaign';export * from './src/domain/economy';export * from './src/application/expedition'",resolveDir:process.cwd()},external:["./render"],bundle:true,write:false,format:'cjs'})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports,s=m.migrate('{"gold":500,"version":3}')
@@ -20,10 +20,10 @@ for(let i=0;i<300;i++)m.give(s,i%48,i%6)
 s.bag[9].lock=true;s.load[1]=s.bag[9].uid
 assert.deepEqual(m.migrate(m.encode(s)),s)
 const rich=m.initial()
-rich.run.xp=1e8
+rich.run.xp=1e8;rich.up.fill(1500);rich.run.peak=9800
 // The chapter 10 boss is now a gear check even at the account level cap.
 for(let slot=0;slot<8;slot++){
- const g=m.give(rich,slot*6,3);g.lv=8;rich.load[slot]=g.uid
+ const g=m.give(rich,slot*6,5);g.lv=15;rich.load[slot]=g.uid
 }
 for(let i=0;i<60000&&rich.run.cleared<300;i++){
  m.advance(rich,.25)
@@ -36,16 +36,16 @@ assert.equal(rich.run.cleared,0)
 assert.equal(rich.run.best,300)
 assert.equal(rich.run.xp,xp)
 assert.equal(m.multiplier(rich.run),1.1)
-for(let i=0;i<m.rules.thresholds.length;i++){
+for(const [i,best] of [0,75,300,600,1500].entries()){
  const p=m.initial()
- p.run.peak=m.rules.thresholds[i]
- m.gearDrop(p,true,()=>.2)
+ p.run.best=best
+ m.gearDrop(p,true,()=>.6)
  assert.equal(p.bag[0].rank,i)
- m.gearDrop(p,true,()=>0)
+ const rolls=[0,.6,.6];m.gearDrop(p,true,()=>rolls.shift())
  assert.equal(p.bag[1].rank,Math.min(i+1,4));assert.equal(p.bag[1].lock,i<4)
 }
 for(let i=0;i<m.rules.fusion.length;i++){
- const x=m.initial();assert.equal(x.core,0)
+ const x=m.initial();assert.equal(x.core,0);x.gold=m.fusionFee(i)
  const items=Array.from({length:m.rules.fusion[i]},(_,j)=>m.give(x,j%6,i))
  assert(m.consume(x,items));assert.equal(x.bag[0].rank,i+1)
 }
@@ -80,6 +80,11 @@ await p.locator('.server').waitFor()
 await p.screenshot({path:'reports/story-boss.png'})
 fixture.run.cleared=fixture.run.best=239
 fixture.run.xp=1e8
+// A high account level by itself cannot force this boss after the economy rework.
+fixture.up.fill(3000)
+for(let slot=0;slot<8;slot++){
+ const piece=m.give(fixture,slot*6,5);piece.lv=15;fixture.load[slot]=piece.uid
+}
 fixture.run.progress=.99;fixture.run.weapon=0
 fixture.run.last=Date.now()-3600000
 await p.evaluate(profile=>localStorage.ag1=JSON.stringify(profile),fixture)

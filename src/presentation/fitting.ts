@@ -1,3 +1,4 @@
+import {mockEnabled} from '../application/growth'
 import {Game} from '../game'
 import {heroes,type Profile} from '../meta'
 import {looks} from '../domain/identity'
@@ -20,7 +21,7 @@ export function displayLook(s:Profile,h:number,on:boolean){
   ${!s.characters.includes(hero.name)?'<div class="try-note">연출은 '+hero.name+' 합류 후 사용할 수 있어요.</div>':''}
   ${owned?`<div class="equip-look"><button data-effects="${h}" aria-pressed="${equipped}">${equipped?'연출 끄기':'연출 켜기'}</button>
    <button data-style="${h}" ${equipped&&s.identity.frame===h+1?'disabled':''}>${equipped&&s.identity.frame===h+1?'모두 적용 중':'연출과 칭호 적용'}</button></div>`:
-   `<button class="primary" data-offer="${look.id}">${look.name} · 0원 체험</button>`}
+   `<button class="primary" data-offer="${look.id}" ${mockEnabled()?'':'disabled'}>${look.name} · ${mockEnabled()?'0원 체험':'준비 중'}</button>`}
  </div>`
 }
 

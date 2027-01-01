@@ -73,6 +73,7 @@ for(let chapter=0;chapter<10;chapter++){
  const s=initial(),hero=chapter%3
  s.characters=m.heroes.map(x=>x.name);s.crew[hero]={lv:15,star:4,awake:1}
  s.seconds=4000
+ s.vault.forEach((v,i)=>v.copies=[9,10,2,6,2,7,10,6,2,0,0,0][i])
  Object.assign(s.run,{pilot:hero,difficulty:4,cleared:chapter*30+29,best:1200+chapter*30+29})
  for(let k=0;k<8;k++){
   const piece=m.give(s,k*6+(k+1)%6,8)

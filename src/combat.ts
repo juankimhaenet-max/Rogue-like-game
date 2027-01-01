@@ -60,7 +60,7 @@ export class Circuit extends Build{
  hurt(n:number){
  const g=this.g,v=this.v
  if(g.god||g.inv>0||g.random()*100<Math.min(cap.evade,v.evade||0))return
- const raw=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0)))*(1-bonus(5,g.upgrades[5]||0)/100)
+ const raw=Math.max(1,n*this.incoming-Math.min(cap.armor,(v.armor||0)+(v.drone||0))-bonus(9,g.upgrades[9]))*(1-bonus(5,g.upgrades[5]||0)/100)
  const dmg=this.relics.mitigate(v,raw)
  const absorb=Math.min(this.shield,dmg)
  this.contacts++;this.absorbed+=absorb;this.lost+=Math.min(g.hp,dmg-absorb)
@@ -108,8 +108,8 @@ export class Circuit extends Build{
  const factor=damageFactor(this.hero,kind)
  if(e.hp<=0||!this.g.canHit(e))return
  const g=this.g,v=this.v,t=g.t,z=this.evo,pen=this.relics.pen(v,e)
- const crit=g.random()*100<Math.min(cap.crit,v.crit||0)||pen>0,element=1+Math.min(1,(v.element||0)/100)
- if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)+pen/100
+ const crit=g.random()*100<Math.min(90,Math.min(cap.crit,v.crit||0)+bonus(6,g.upgrades[6]))||pen>0,element=1+Math.min(1,(v.element||0)/100)
+ if(crit)d*=1.55+Math.min(1.5,(v.power||0)/100)+(pen+bonus(7,g.upgrades[7]))/100
  if(e.burn>t)d*=1+(v.burnBonus||0)/100
  if(e.cold>t||e.burn>t||e.venom>t||e.cut>t||e.curse>t)d*=1+(v.status||0)/100
  if(e.cold>t&&v.shatter)d*=1+.18*v.shatter
@@ -200,7 +200,7 @@ export class Circuit extends Build{
  this.propagation=Math.min(4,this.propagation+dt*6)
  this.attackGlow=Math.max(this.rank[8],this.rank[9],this.rank[12],this.rank[15],...this.rank.slice(16,23))
  this.quota=0;const leechCap=g.campaignMode?2:.9;this.regen=Math.min(leechCap,this.regen+dt*leechCap)
- if(v.regen||v.medic)this.heal(dt*(effect.regen(v.regen||0)+effect.medic(v.medic||0)))
+ if((v.regen||v.medic||g.upgrades[8])&&g.hp>0)this.heal(dt*(effect.regen(v.regen||0)+effect.medic(v.medic||0)+bonus(8,g.upgrades[8])))
  if(!first)return
  if((this.timer-=dt)<=0){
  this.timer=.8/(1+Math.min(1,(v.petRate||0)/100))

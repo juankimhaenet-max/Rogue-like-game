@@ -216,3 +216,77 @@ body main .home .readout-stats .art-boss{scale:1.13}
 @media(prefers-reduced-motion:no-preference){
  html[data-rush-motion=full] .readout-open:active .readout-title small{translate:2px 0}
 }
+
+/* The income tile and the readout share the left column; neither covers the arena. */
+body main .home .lobby-readout{display:flex;flex-direction:column;container-name:readout;container-type:size;overflow:hidden}
+body main .home .lobby-readout button.supply-open{
+ display:flex;flex-direction:column;align-items:stretch;justify-content:center;flex:none;position:relative;width:100%;min-height:49px;padding:6px 8px;margin:0;gap:3px;
+ background:linear-gradient(121deg,#2c4359,#123d52 60%,#14495b);color:#e4f6ff;border:0;border-bottom:1px solid #458799;border-radius:0;
+ box-shadow:inset 0 1px #83ffe93d;text-align:left;text-shadow:none;font-size:clamp(11px,6.4cqw,14px);line-height:1.25;white-space:nowrap;letter-spacing:-.035em
+}
+body main .home .lobby-readout .supply-open div{display:flex;align-items:center;gap:3px;font-size:inherit}
+body main .home .supply-open .lobby-icon{width:17px;height:17px}
+body main .home .supply-open b{font-size:inherit}
+body main .home .supply-open strong{font-size:inherit;margin-left:auto;color:#75ffda}
+body main .home .supply-open.ready strong{color:#ffe18c}
+body main .home .supply-open.ready:after{content:"";position:absolute;right:4px;top:4px;width:7px;aspect-ratio:1;background:#ff5363;border:1px solid #ffd9a3;border-radius:100%}
+body main .home .supply-open small{font-weight:500;font-size:clamp(10px,6.1cqw,14px);line-height:1.16;letter-spacing:-.035em;color:#cbdef3;text-align:left}
+body main .home .supply-open small:last-child{color:#7bffdf}
+body main .home .lobby-readout button.readout-open{flex:1;border-radius:0;--caption:clamp(10px,6.05cqw,14px);--type:clamp(11px,6.55cqw,16px)}
+body main .home .lobby-readout button.readout-open .readout-title{height:auto;min-height:27px;padding:0 8px}
+body main .home .lobby-readout button.readout-open .readout-score{margin:0 8px;height:auto;min-height:33px}
+body main .home .lobby-readout button.readout-open .readout-score span{font-size:clamp(16px,10.6cqw,24px)}
+body main .home .lobby-readout button.readout-open .readout-stats{margin:2px 6px;min-height:108px}
+body main .home .lobby-readout button.readout-open .readout-stats>span{font-size:var(--type);gap:4px}
+body main .home .lobby-readout button.readout-open .readout-stats .lobby-icon{width:clamp(14px,9.3cqw,23px)}
+body main .home .lobby-readout button.readout-open :is(.readout-state,.readout-goal,.readout-gauge){margin-left:8px;margin-right:8px}
+body main .home .lobby-readout button.readout-open .readout-boss{min-height:26px;margin:3px 5px 4px;padding:0 6px;font-size:var(--caption)}
+body main .home .training button.tactic-page{
+ min-height:26px;border:1px solid #355574;background:#1e3854;box-shadow:none;color:#97fee0;font-size:clamp(11px,2.94cqw,15px);
+ padding:3px 6px;justify-self:stretch;align-self:center
+}
+body main .home .training.is-tactics{grid-template-rows:minmax(70px,1.48fr) repeat(4,minmax(45px,1fr)) auto}
+body main .home .training .tactic-help{padding:6px 5px;font-size:var(--caption);color:#aec8e1;line-height:1.35;word-break:keep-all}
+body main .home .training .train-info{cursor:pointer}
+body main .home .training .train-info:focus-visible{outline:2px solid #85ffe1}
+body main .home .training .train-info b:after{content:' ›';font-weight:400;color:#78bad3}
+body main .home .training .locked-stat .train-info{opacity:.72;cursor:default}
+body main .home .training .locked-stat .train-info b:after{content:''}
+body main .home .training .locked-stat .train-info small{grid-column:2/4}
+body main .home .training .training-row .train-info .bonus{font-size:clamp(9.5px,2.65cqw,13px)}
+@container readout (height < 315px){
+ body main .home .lobby-readout button.readout-open .readout-stats{grid-template-rows:repeat(3,minmax(0,1fr));min-height:58px}
+ body main .home .lobby-readout button.readout-open .readout-stats>span:nth-child(n+4){display:none}
+}
+@container readout (height < 244px){
+ body main .home .lobby-readout button.readout-open .readout-stats{display:none}
+}
+
+body main .home .lobby-readout button.supply-open b{color:#f0fbff;text-shadow:none}
+body main .home .lobby-readout .supply-open.ready strong{padding-right:6px}
+body main .home .lobby-readout .supply-open small{font-variant-numeric:tabular-nums}
+body main .home .training .training-modes{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:3px 4px}
+body main .home .training .training-modes b{font-size:clamp(12px,3.45cqw,17px)}
+body main .home .training .training-modes .tactic-page{min-height:29px}
+body main .home .training .training-modes>.train-all{min-height:37px}
+
+body main .home .training:not(.is-tactics){
+ gap:2px;grid-template-rows:minmax(67px,1.45fr) repeat(6,minmax(39px,1fr))
+}
+body main .home .training .training-modes{grid-template-rows:minmax(26px,.75fr) minmax(36px,1fr);padding-bottom:1px}
+body main .home .training .training-modes>.train-all{min-height:36px}
+body main .home .training .training-modes .tactic-page{min-height:26px}
+body main .home .training .train-info .lobby-icon .rush-badge{width:100%;display:block}
+body main .home .lobby-readout .supply-open small:last-child[hidden]{display:none}
+body main .home .lobby-readout button.coach-open{
+ display:block;flex:none;width:100%;height:auto;min-height:36px;border:1px solid #987a4f;background:#473b39;
+ border-radius:10px;box-shadow:inset 0 2px #ffda5c15;color:#ffdd85;letter-spacing:-.035em;font-size:clamp(11px,6.55cqw,14px);
+ padding:4px 2px;text-shadow:none;line-height:1.25
+}
+body main .home .lobby-readout button.coach-open[hidden]{display:none}
+body main .home .lobby-readout .coach-open small{color:#dcfaff;font-size:.95em;display:block}
+body main .home .lobby-readout:has(.coach-open:not([hidden])) .readout-boss{display:none}
+@container readout (height < 352px){
+ body main .home .lobby-readout:has(.coach-open:not([hidden])) button.readout-open .readout-stats{grid-template-rows:repeat(3,minmax(0,1fr));min-height:55px}
+ body main .home .lobby-readout:has(.coach-open:not([hidden])) button.readout-open .readout-stats>span:nth-child(n+4){display:none}
+}

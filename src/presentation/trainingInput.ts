@@ -1,4 +1,4 @@
-import {affordableLevel,trainingMax} from '../domain/training'
+import {affordableLevel,statCap} from '../domain/training'
 import type {Profile} from '../meta'
 
 // The first batch waits for a deliberate hold. A short press always delegates to
@@ -32,7 +32,7 @@ export function trainingInput(s:Profile,buy:Trigger){
    if(n<=0)return finish()
    const amount=Math.min(n,step)
    buy(i,amount,true)
-   if(!listeners||s.up[i]!==lv+amount||n<=step||s.up[i]>=trainingMax)return finish()
+   if(!listeners||s.up[i]!==lv+amount||n<=step||s.up[i]>=statCap(i))return finish()
    button.dataset.hold=String(amount)
    timer=window.setTimeout(tick,interval)
   }

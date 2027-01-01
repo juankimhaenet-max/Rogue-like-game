@@ -1,10 +1,10 @@
 {
  "difficulties":[
   {"name":"이지","sortie":[1,3.87],"hp":[1,1],"boss":[1,1],"damage":1},
-  {"name":"노말","sortie":[3.05,4.3],"hp":[18,76],"boss":[1,1.12],"damage":1.25,"finaleRating":20500},
-  {"name":"하드","sortie":[3.65,4.8],"hp":[38,114],"boss":[1.12,1.28],"damage":1.55,"finaleRating":28500},
-  {"name":"헬","sortie":[4.25,5.35],"hp":[64,171],"boss":[1.28,1.5],"damage":1.95,"finaleRating":41500},
-  {"name":"AGI","sortie":[4.8,6.05],"hp":[110,256],"boss":[1.5,1.74],"damage":2.45,"finaleRating":48000,
+  {"name":"노말","sortie":[3.05,4.3],"hp":[43,96],"boss":[1,1.12],"damage":1.25,"finaleRating":20500},
+  {"name":"하드","sortie":[3.65,4.8],"hp":[83,156],"boss":[1.12,1.28],"damage":1.55,"finaleRating":28500},
+  {"name":"헬","sortie":[4.25,5.35],"hp":[135,217],"boss":[1.28,1.5],"damage":1.95,"finaleRating":41500},
+  {"name":"AGI","sortie":[4.8,6.05],"hp":[193,300],"boss":[1.5,1.74],"damage":2.45,"finaleRating":48000,
    "bossGear":{"minRank":6,"damage":6,"guard":2.5}}
  ],
  "bossGrowth":[[1,1.01,1.03,1.05,1.08,1.09,1.08,1.04,1.13,1.24],

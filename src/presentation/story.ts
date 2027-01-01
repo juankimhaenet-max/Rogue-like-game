@@ -11,7 +11,8 @@ import {sprite} from './monsters'
 import weapons from '../data/weapons.json'
 import {grades,heroes,dropTable,type Profile} from '../meta'
 
-import {bossInterval,endStage,rules,rebirth,tier,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
+import {dropWeights} from '../domain/economy'
+import {bossInterval,endStage,rules,rebirth,difficulties,travel,allStages,canRebirth,climbed,clearedAt} from '../domain/campaign'
 import {status} from '../application/expedition'
 import {portrait} from '../render'
 import {powerTag} from './powerUI'
@@ -49,8 +50,7 @@ export function city(){
  <div class="route"><div><span></span></div><div class="meter"><div></div></div></div>`
 }
 function setText(el:Element,str:string){if(el.textContent!==str)el.textContent=str}
-const compactNumber=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
-const short=(n:number)=>n<10000?n.toLocaleString('ko-KR'):compactNumber.format(n)
+import {compactAmount as short} from '../domain/amounts'
 export function update(root:HTMLElement,s:Profile,message:string){
  const r=s.run,t=status(s),done=r.cleared===endStage
  const find=(selector:string)=>root.querySelector<HTMLElement>(selector)!
@@ -71,7 +71,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  panel.dataset.weapon=String(weaponOf(s))
  setText(find('.face em'),'Lv.'+short(t.lv))
  setText(find('.identity b'),hero.name)
- setText(find('.combat-power strong'),'전투력 '+(t.power>=1000000?short(t.power):num(t.power)))
+ setText(find('.combat-power strong'),'전투력 '+short(t.power))
  setText(find('.identity small'),'EXP '+(t.need>=100000?short(t.xp)+' / '+short(t.need):num(t.xp)+' / '+num(t.need)))
  find('.operation .meter div').style.width=100*t.xp/t.need+'%'
  const stage=done?'완료':(t.chapter+1)+'-'+t.part
@@ -156,7 +156,7 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
   if(!travel(r,d,n))return
   resetFight(s);save();dialog.close();back()
  })}else if(action==='story'){
- dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">첫 공연의 비밀</b><p>셋이 해고된 날, 우리 얼굴을 한 AI가 첫 무대에 올랐다. 001번 표를 산 분은 어딨을까? 자정 전에 문을 열고 우리 목소리로 첫 곡을 들려주자.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>지금까지 가장 높은 기본 전투력 '+r.peak+' 기준으로 장비가 나옵니다. 환생 배율은 제외됩니다.</p>'+
+ dialog.innerHTML='<h2>작전 기록</h2><b class="story-heading">첫 공연의 비밀</b><p>셋이 해고된 날, 우리 얼굴을 한 AI가 첫 무대에 올랐다. 001번 표를 산 분은 어딨을까? 자정 전에 문을 열고 우리 목소리로 첫 곡을 들려주자.</p><b>최고 기록 '+r.best+' / '+allStages+'　기본 전투력 '+t.base+'</b><p>장비 등급은 최고 돌파를 따라가요. 신화 드롭은 환생 보너스를 뺀 최고 기본 전투력 기준이에요.</p>'+
  rules.chapters.map(([title,boss,,accent],i)=>{
   const n=Math.max(0,Math.min(rules.length,clearedAt(r,r.difficulty)-i*rules.length))
   const status=n===rules.length?'해방':i===t.chapter?'진행 중':'대기'
@@ -170,11 +170,11 @@ export function details(action:string,s:Profile,save:()=>void,back:()=>void,laun
  const storyKey=button('001　이야기 도감 ›',()=>openConcert(s,save,t.chapter))
  storyKey.className='album-link'
  dialog.querySelector('.log')!.before(storyKey)
- const grade=tier(r.peak),next=rules.thresholds[grade+1],missing=dropTable.mythic.power-r.peak
+ const chances=dropWeights(r.best),grade=chances.indexOf(Math.max(...chances)),missing=dropTable.mythic.power-r.peak
  const entry=button(!canRebirth(r)?'환생 · '+climbed(r)+'/240':'환생 가능 ×'+r.cycles,()=>{dialog.close();details('rebirth',s,save,back)})
  entry.dataset.action='rebirth'
  dialog.querySelector('.log')!.before(entry)
- entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 장비 파밍 · '+(next?grades[grade+1]+'까지 '+(next-r.peak):missing>0?'신화 드롭까지 '+missing:'신화 드롭 해금')+'<br>최고 기본 전투력 '+r.peak.toLocaleString('ko-KR')+' · 초월부터 합성 전용</p>')
+ entry.insertAdjacentHTML('beforebegin','<p>'+t.difficulty.name+' · '+clearedAt(r,r.difficulty)+' / '+endStage+' 구역 해방</p><p>'+grades[grade]+' 중심 파밍 · '+(missing>0?'신화 드롭까지 '+missing:'신화 드롭 해금')+'<br>최고 기본 전투력 '+r.peak.toLocaleString('ko-KR')+' · 초월부터 합성 전용</p>')
  }else{
  dialog.innerHTML='<h2>환생 · '+r.cycles+'회</h2><p>8장 마지막 보스까지 돌파하면 환생할 수 있습니다. 매 회차 실제 전투로 240구역을 돌파해야 합니다. 지도 이동은 횟수에 포함되지 않습니다.</p><b>현재 '+climbed(r)+' / 240　최종 피해 +'+r.cycles*10+'%</b><p>현재 난이도 1-1로 돌아가고 로비 최종 피해가 영구적으로 10%p 증가합니다. 대원, 장비, 고유 무기, 유물과 챕터 지원 기록은 유지됩니다. 이미 깬 구간은 최대 8배속으로 돌파합니다.</p>'
  button('1-1로 돌아가고 환생하기',()=>{dialog.close();decision('switch','환생하기',t.difficulty.name+' 1-1에서 다시 시작해요.\n로비 최종 피해 +'+r.cycles*10+'% → +'+(r.cycles+1)*10+'%\n다음 보스의 일회성 약화는 사라져요.','환생 확정',()=>{if(rebirth(r)){save();back();rewardMoment({area:'street',key:'rebirth',title:'환생 ×'+r.cycles,detail:'로비 최종 피해 +'+r.cycles*10+'%',size:2})}})}).disabled=!canRebirth(r)

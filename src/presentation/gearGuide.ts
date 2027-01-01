@@ -1,3 +1,4 @@
+import {dropWeights,fusionFee} from '../domain/economy'
 import {grades,colors,dropTable,balance,type Profile} from '../meta'
 import tuning from '../data/sortieBoss.json'
 import {rules} from '../domain/campaign'
@@ -16,11 +17,13 @@ export function gearRankPage(s:Profile){
    <thead><tr><th>등급</th><th>강화 한도</th><th>합성 재료</th></tr></thead>
    <tbody>${grades.map((name,i)=>`<tr style="--grade:${colors[i]}">
     <th scope="row"><i>${gearRanks[i]}</i>${name}</th><td>+${balance.gearCaps[i]}</td>
-    <td>${i?gearRanks[i-1]+' × '+rules.fusion[i-1]:'기본 장비'}</td></tr>`).join('')}</tbody>
+    <td>${i?gearRanks[i-1]+' × '+rules.fusion[i-1]+(fusionFee(i-1)?' · '+fusionFee(i-1).toLocaleString('ko-KR')+' G':''):'기본 장비'}</td></tr>`).join('')}</tbody>
   </table>
   <p><b>대원 스타일</b> · 착용 중인 장비의 최저 등급에 따라 의상과 표정, 고유 무기의 모습이 함께 바뀌어요. 빈 부위는 제외하고, 모두 벗으면 C로 돌아가요. 전설 장비의 의상 표시는 LR이에요.</p>
   <p>같은 부위와 등급의 장비 2개를 합치면 기준 장비가 한 등급 올라요. 이름과 세트는 달라도 돼요. 초월부터는 합성으로만 얻을 수 있어요.</p>
   ${rules.difficulties.map(({name,bossGear:g})=>g?`<p><b>${name} 로비 보스</b> · ${grades[g.minRank]} 이상 장비를 한 부위 착용할 때마다 주는 피해가 ${g.damage}% 오르고 보스 공격력이 ${g.guard}% 줄어요. 다른 세트를 섞어도 적용돼요.</p>`:'').join('')}
+  <table class="grade-table"><caption>승급 추첨 전 장비 분포 · ${s.run.best}구역</caption><thead><tr><th>상자</th><th>로비·방치</th><th>전투</th></tr></thead><tbody>
+   ${dropWeights(s.run.best).map((v,i)=>`<tr><th>${grades[i]}</th><td>${pct(v)}</td><td>${pct(dropWeights(s.run.best,true)[i])}</td></tr>`).join('')}</tbody></table>
   <div class="mythic-progress"><strong>신화 드롭 ${needed>0?'해금까지 '+needed.toLocaleString('ko-KR'):'해금 완료'}</strong>
    <progress max="${table.power}" value="${Math.min(s.run.peak,table.power)}" aria-label="신화 드롭 해금 진행도"></progress>
    최고 기본 전투력 ${s.run.peak.toLocaleString('ko-KR')} / ${table.power.toLocaleString('ko-KR')}

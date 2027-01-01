@@ -1,5 +1,5 @@
 import type {Profile} from '../meta'
-import {affordableLevel,quote,training,trainingMax} from './training'
+import {affordableLevel,quote,training,statCap} from './training'
 import {crewPrice} from './pilotGrowth'
 
 export type Funds={gold:number,blue:number,red:number}
@@ -31,7 +31,7 @@ export const fundsText=(r:Funds)=>[
 ].filter(Boolean).join(' · ')
 export const destination=(g:Goal)=>({home:'로비 강화',skills:'대원 성장',gear:'장비',talents:'전투 특성'})[g.screen]
 export function upgradeExample(s:Profile,reward:Funds){
- const i=training.findIndex((_,idx)=>s.up[idx]<trainingMax)
+ const i=training.findIndex((_,idx)=>s.up[idx]<statCap(idx))
  if(i<0)return
  const base=s.up[i]+affordable(s,i,s.gold),after=s.up[i]+affordable(s,i,s.gold+reward.gold)
  if(after<=base)return

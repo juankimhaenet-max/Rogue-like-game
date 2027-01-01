@@ -1,3 +1,4 @@
+import {mockEnabled} from '../application/growth'
 import type {Profile} from '../meta'
 import {offers,ticketLimit,unfilled,refund,maxTier} from '../domain/relics'
 import {walletGem} from './lobbyArt'
@@ -34,12 +35,11 @@ export function ticketStock(s:Profile){
    <button data-to-draw>뽑기 가기 ›</button></div>
   <p>${!room?'티켓 보유 한도에 도달했어요.':!unfilled(s)?'전부 완성 · 뽑기 보상은 레드다이아 '+refund+'개뿐이에요.':'티켓 1장당 1회 뽑기 · 추가 구매 가능 '+num(room)+'장'}</p>
   <div class="exchange-credit"><h3>레드다이아 교환</h3>
-   ${room?`<button data-offer="cash-red" aria-label="레드다이아 ${num(s.core)}개 보유 · 0원 충전">${red}${num(s.core)} <b>＋ 충전</b></button>`:
+   ${room&&mockEnabled()?`<button data-offer="cash-red" aria-label="레드다이아 ${num(s.core)}개 보유 · 0원 충전">${red}${num(s.core)} <b>＋ 충전</b></button>`:
     `<small>${red} ${num(s.core)}개 보유</small>`}
   </div>
   ${offers.filter(o=>o.diamonds).map(pack).join('')}
-  <h3>0원 구매 <small>레드다이아 소모 없음</small></h3>
-  ${offers.filter(o=>!o.diamonds).map(pack).join('')}
+  ${mockEnabled()?'<h3>0원 구매 <small>로컬 체험 · 계정 이전 불가</small></h3>'+offers.filter(o=>!o.diamonds).map(pack).join(''):''}
   <p>${maxTier}단계 유물 중복 시 레드다이아 ${refund}개 페이백</p><button data-ticket-odds>유물 확률 정보</button></div>`
 }
 export function ticketDelta(s:Profile,o:TicketPack,confirm:boolean){

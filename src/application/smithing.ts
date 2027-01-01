@@ -9,7 +9,7 @@ export type SmithCommit=(execute:()=>SmithResult|false)=>void
 export function commitSmithing(s:Profile,save:()=>boolean,execute:()=>SmithResult|false){
  const {bag,alloy,core,gold,next}=s
  const state=bag.map(g=>[g.rank,g.lv,Number(g.fresh)])
- const smith=structuredClone(s.smith),seen=s.seen.slice(),parts=s.armory.parts
+ const growth=structuredClone(s.growth),smith=structuredClone(s.smith),seen=s.seen.slice(),parts=s.armory.parts
  const peak=s.run.peak,unlocked=s.weekly.unlocked
  let ok=false
  try{
@@ -21,7 +21,7 @@ export function commitSmithing(s:Profile,save:()=>boolean,execute:()=>SmithResul
   if(!ok){
    bag.length=state.length
    bag.forEach((g,i)=>{g.rank=state[i][0];g.lv=state[i][1];g.fresh=!!state[i][2]})
-   Object.assign(s,{bag,alloy,core,gold,next,smith,seen})
+   Object.assign(s,{bag,alloy,core,gold,next,growth,smith,seen})
    s.armory.parts=parts;s.run.peak=peak;s.weekly.unlocked=unlocked
   }
  }

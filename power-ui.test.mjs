@@ -68,7 +68,7 @@ try{
   if(!i)await snap('pulse')
  }
  await quit()
- assert.match(await p.locator('.cut-card').innerText(),/803 → 658.*18%/)
+ assert.match(await p.locator('.cut-card').innerText(),/863 → 708.*18%/)
  assert.equal((await stored()).runs,1)
  assert.match(await p.locator('.debrief article>button.primary').innerText(),/로비로.*1-5 보스 HP −18%/)
  await snap('result');await tap('로비');await step(120)

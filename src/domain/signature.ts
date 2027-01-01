@@ -1,4 +1,5 @@
 import {combatCue} from './combatCue'
+import {economy} from './economy'
 import {evolution as form} from './arsenal'
 import type {Bot,Game} from '../game'
 import {weaponDamage} from './pilotGrowth'
@@ -154,7 +155,7 @@ export class Signature{
     if(e.hp<=0||p.hits.has(e)||!g.canHit(e)||dist2(e,p)>(enemies[e.id].size+(p.splash?13:8))**2)continue
     const coated=p.ink!==undefined&&g.circuit.v.coat&&e.paintUntil>g.t
     const repeated=p.volley?.has(e)
-    const repeatPower=g.campaignMode?.79:.28
+    const repeatPower=g.campaignMode&&e.id>=9?economy.lobby.brushRepeat:g.campaignMode?.79:.28
     const bossScale=p.ink!==undefined&&e.id>=9&&!g.campaignMode?1+bossPaintBonus[g.circuit.profile.run.difficulty]/100:1
     // Tint's scatter is less effective against a single target. Reward
     // successive direct paint hits without changing wave clear or elites.

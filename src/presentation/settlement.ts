@@ -2,6 +2,7 @@ import {lootLinks} from './lootReview'
 import {bossDebrief} from './bossReadiness'
 import {nextRecruit} from '../domain/crewAccess'
 import {debriefPin} from './evolution'
+import {income} from '../domain/economy'
 import {nextDiscovery,duration,unlockTime} from '../domain/discovery'
 import {fieldSkills,allCombos} from '../domain/arsenal'
 import type {Game} from '../game'
@@ -59,6 +60,7 @@ export function settlement(g:Game,result:Receipt,available:number,passCount=0){
  return '<div class="sortie-report" data-outcome="'+(g.won?'victory':g.timedOut?'timeout':g.hp<=0?'down':g.relayCount?'cut':'return')+'">'+cover+
   '<div class="receipt"><div>계정 EXP +'+amount(a.xp)+'<b>'+level+'</b><small>전장 골드 +'+Math.round(g.rewardBonus*100)+'%</small></div>'+
   '<div class="pay-row">'+payout(a.gold,a.blue,a.red,0,true)+'</div></div>'+
+  (a.boost||a.scrolls?'<b class="result-unlock">'+[a.boost?'로비 전투 ×'+income.rush.speed+' +'+duration(Math.ceil(a.boost/(income.rush.speed-1))):'',a.scrolls?'부위 스크롤 +'+a.scrolls:''].filter(Boolean).join(' · ')+'</b>':'')+
   (result.bestTime?'<b class="result-unlock">챕터 최단 격파 · '+(result.bestTime.ms/1000).toFixed(2)+'초 · 평균 +'+Number(result.bestTime.average.toFixed(1))+'</b>':'')+
   (g.duel?'<div class="duel-receipt"><b>보스전 '+clock(Math.max(0,g.t-g.duel.started))+'</b>약점 공략 '+g.duel.clears+'회</div>':'')+
   bossDebrief(g)+cutSummary(g)+debriefPin(g)+lootLinks(a.report)+(progress?'<div class="discovery">'+progress+'</div>':'')+

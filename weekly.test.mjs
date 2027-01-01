@@ -15,7 +15,9 @@ assert.equal(m.enterWeekly(s,0,0,()=>{}),undefined)
 s.core=40
 const left=m.give(s,0,7),right=m.give(s,0,7)
 assert(!s.weekly.unlocked)
-assert(m.consume(s,[left,right]))
+assert(!m.consume(s,[left,right]))
+s.gold=685000
+assert(m.consume(s,[left,right]));assert.equal(s.gold,0)
 assert(s.weekly.unlocked)
 const legacy=JSON.parse(m.encode(s));delete legacy.weekly
 assert(m.migrate(JSON.stringify(legacy)).weekly.unlocked)
@@ -34,6 +36,7 @@ for(let i=0;i<8;i++){
 s.crew[0]={lv:20,star:4,awake:1}
 s.run.peak=15000
 s.run.cleared=s.run.best=14
+s=saved(s) // Includes the first unlocked tactical track.
 const prior=m.encode({...s,weekly:null})
 const play=()=>{
  const g=again(),path=[]

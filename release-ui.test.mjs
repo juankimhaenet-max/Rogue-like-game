@@ -14,7 +14,7 @@ try{
  const scene=e=>{const css=getComputedStyle(e,e.matches('.place-0')?null:'::before');return [css.backgroundPosition,css.backgroundImage.slice(-64)]}
  await p.setViewportSize({width:320,height:568})
  for(let i=0;i<10;i++){
-  await p.evaluate(i=>localStorage.ag1=JSON.stringify({run:{cleared:30*i+29,best:30*i+29}}),i)
+  await p.evaluate(i=>localStorage.ag1=JSON.stringify({lesson:"done",cutGuide:true,run:{cleared:30*i+29,best:30*i+29}}),i)
   await p.reload()
   await p.locator('.city-run[data-area="'+i+'"] .foe[data-size=boss]').waitFor()
   const data=await p.locator('.street-set .concert-place').evaluate(scene)

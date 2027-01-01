@@ -37,13 +37,14 @@ const icon=(g:Gear)=>'<div class="tiny-gear" aria-hidden="true">'+gearTile(g,0)+
 const identity=(g:Gear)=>`${icon(g)}<div class="piece-name"><strong>${gear[g.id].name}</strong><small><b style="color:${colors[g.rank]}">${gearRanks[g.rank]} +${g.lv}</b>　${slots[gear[g.id].slot]}</small></div>`
 const closeButton='<button class="piece-close" aria-label="닫기">×</button>'
 const lockIcon=(locked:boolean)=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${locked?'M7 11V7a5 5 0 0 1 10 0v4':'M7 11V7a5 5 0 0 1 10 0'}"/><rect x="4" y="10" width="16" height="11" rx="3" fill="currentColor" stroke="none"/><path d="M12 14v3" stroke="#24204d" stroke-linecap="round"/></svg>`
+import {gearRules} from '../domain/economy'
 function facts(s:Profile,g:Gear){
  const d=gear[g.id],id=d.set
  const effect=(label:string,text:string)=>'<div><b>'+label+'</b><span>'+text+'</span></div>'
  return `<div class="piece-facts">
   ${effect('장비 효과',fmt(itemStats(g)))}
   ${effect('희귀 또는 +5',fmt(d.extra))}
-  ${effect('전설부터','고유 효과 ×1.5 · '+fmt(d.pass))}
+  ${effect('전설부터','고유 효과 ×'+(1+gearRules.eliteOptions[Math.max(4,g.rank)])+' · '+fmt(d.pass))}
   ${effect('초월부터','초월 파동 · 등급마다 +1')}
   ${effect('획득처',d.source.replace('보급 · ',''))}
  </div>${setCard(s,id,setsOn(s)[id])}`

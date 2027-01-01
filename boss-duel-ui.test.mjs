@@ -29,8 +29,11 @@ try{
  })
  await steps(240)
  assert.equal(await q('.hud-clock b').textContent(),'00:01')
- await steps(400)
+ // Stop at the first boss HUD frame. A busy renderer may start one or two
+ // refresh cycles late, even under a synthetic clock.
+ for(let i=0;i<12&&await q('.hud-clock b').textContent()==='00:01';i++)await steps(70)
  assert.equal(await q('.hud-clock b').textContent(),'04:00')
+ assert(await p.evaluate(()=>window.probe.t>=300&&window.probe.t<301))
  await screenshot('00-clock')
  const fit=async name=>{
   const bad=await p.evaluate(()=>{

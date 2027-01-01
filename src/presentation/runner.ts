@@ -1,3 +1,4 @@
+import {looks} from '../domain/identity'
 import {lookFx} from './lookFx'
 import type {Game} from '../game'
 import {costumes,type Costume} from './wardrobe'
@@ -54,6 +55,8 @@ export function portraitPose(c:CanvasRenderingContext2D,h:number,look:Costume){
 }
 
 export function paintBody(c:CanvasRenderingContext2D,h:number,look:Costume,m:LaneMotion,time:number,glow:boolean,fx:boolean,preview=false){
+ // Keep the grade silhouette visible under the optional crew colourway.
+ if(fx)look={...look,trim:looks[h].tone,light:looks[h].shine,sleeve:['#293f78','#ba4876','#593c91'][h],legs:['#122041','#45305b','#241746'][h]}
  const {legs,sleeve,rank,trim}=look
  c.lineCap=c.lineJoin='round'
  const {part,step,run,force,kick,wind,full}=m

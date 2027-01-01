@@ -4,5 +4,9 @@
  {"name":"골드 수급","unit":"%","price":3,"stepEvery":50,"gain":8,"late":240,"icon":"coins"},
  {"name":"공격 속도","unit":"%","price":3,"stepEvery":50,"gain":2.5,"late":55,"icon":"clock"},
  {"name":"보스 피해","unit":"%","price":4,"stepEvery":50,"gain":5,"late":125,"icon":"boss"},
- {"name":"피해 감소","unit":"%","price":3,"stepEvery":50,"gain":2,"late":33,"icon":"shield"}
+ {"name":"피해 감소","unit":"%","price":3,"stepEvery":50,"gain":2,"late":33,"icon":"shield"},
+ {"name":"치명타 확률","unit":"%","price":4,"stepEvery":40,"gain":0.6,"late":13,"icon":"crit"},
+ {"name":"치명타 피해","unit":"%","price":5,"stepEvery":40,"gain":1.8,"late":44,"icon":"critical"},
+ {"name":"초당 회복","unit":"","price":5,"stepEvery":40,"gain":0.065,"late":1.4,"icon":"restore"},
+ {"name":"방어력","unit":"","price":6,"stepEvery":40,"gain":0.18,"late":2,"icon":"armor"}
 ]
