@@ -74,14 +74,18 @@ const lost=e=>e.max-e.hp
 }
 {
  const g=sortie(0),front=enemy(g,84),rear=enemy(g,-74)
- // Unlocking both actives changes the keyboard pattern, never its level.
+ // Unlocking both actives changes tempo. Only a true Lv.3 unlocks the round finisher.
  g.levels[12]=g.levels[13]=1
  g.cd[12]=g.cd[13]=100
- for(let swing=1;swing<=3;swing++){
-  g.t+=1;g.cd[0]=0;g.attack(dt,front)
-  assert.equal(lost(rear)>0,swing===3)
+ for(const level of [1,2,3]){
+  g.levels[0]=level
+  for(let swing=1;swing<=3;swing++){
+   g.t+=1;g.cd[0]=0;g.attack(dt,front)
+   assert.equal(lost(rear)>0,level===3&&swing===3)
+   assert.equal(g.signature.casts.at(-1).rank,level*2-1)
+  }
+  assert.equal(g.levels[0],level)
  }
- assert.equal(g.levels[0],1)
  assert(!g.evolved)
 }
 {
@@ -166,11 +170,12 @@ const lost=e=>e.max-e.hp
  assert(hp-front.hp>dmg)
  g.cd[0]=0;g.evolutions.add(0)
  const previous=rear.hp;g.attack(dt,front)
+ assert(g.links.pulses.some(p=>p.motion==='sweep'))
+ for(let i=0;i<17;i++){g.t+=dt;g.links.advance(g)}
  assert(rear.hp<previous,'evolved keyboard should sweep the back arc')
 }
 {
- // Filling the active slots changes the attack shape without granting
- // a rank, its base damage, or the extra projectiles/echoes of evolution.
+ // A borrowed tempo never adds projectiles, area, damage or a weapon level.
  for(const hero of [1,2]){
   const base=sortie(hero),linked=sortie(hero),max=sortie(hero)
   linked.levels[12]=linked.levels[13]=1
@@ -186,11 +191,13 @@ const lost=e=>e.max-e.hp
   assert.equal(linked.levels[hero],1)
   assert.equal(linked.evolutions.size,0)
   if(hero===1){
-   assert.equal(linked.shots.length,3)
-   assert.equal(linked.shots[1].damage,base.shots[0].damage)
-   assert(linked.shots[1].damage<max.shots[1].damage)
+   assert.equal(linked.shots.length,1)
+   assert.equal(linked.shots[0].damage,base.shots[0].damage)
+   assert(linked.shots[0].damage<max.shots[2].damage)
+   assert.equal(max.shots.length,5)
   }else{
-   assert(linked.signature.casts[0].r>base.signature.casts[0].r)
+   assert.equal(linked.signature.casts[0].r,base.signature.casts[0].r)
+   assert(max.signature.casts[0].r>linked.signature.casts[0].r)
    assert.equal(lost(target[0]),lost(target[1]))
    assert(lost(target[1])<lost(target[2]))
    assert(!linked.signature.echoes.length)
@@ -213,9 +220,14 @@ const lost=e=>e.max-e.hp
  g.cd[1]=0;g.attack(dt,near)
  assert(lost(near)>0,'brush should strike on contact')
  advance(g,50)
- g.cd[1]=0;g.evolutions.add(1);g.attack(dt,near)
- assert.equal(g.shots.length,5)
- assert.equal(new Set(g.shots.map(p=>p.a)).size,5)
+ g.cd[1]=0;g.levels[1]=2;g.attack(dt,near)
+ assert.equal(g.shots.length,3)
+ advance(g,50)
+ g.cd[1]=0;g.levels[1]=3;g.evolutions.add(1);g.attack(dt,near)
+ assert.equal(g.shots.length,0)
+ const drops=g.links.pulses.filter(p=>p.motion==='flight'&&p.born>g.t)
+ assert.equal(drops.length,5)
+ assert.equal(new Set(drops.map(p=>p.a)).size,5)
  const ink=sortie(1),a=enemy(ink,170),b=enemy(ink,275)
  ink.circuit.v.pierce=1;ink.attack(dt,a);advance(ink,32)
  assert(lost(a)>0&&lost(b)>0)

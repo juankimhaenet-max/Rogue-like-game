@@ -63,9 +63,8 @@ export class FieldWeapons{
  private impact(g:Game,id:number,p:Point,r:number){
   this.ray(g,id,p,{x:p.x+r,y:p.y},.34)
  }
- collapse(g:Game,p:Point,r:number,damage:number){
+ collapse(g:Game,p:Point,r:number){
   this.impact(g,3,p,r)
-  g.links.strike(g,3,p,damage)
  }
  satellites(g:Game){
   const rank=g.levels[4]
@@ -85,12 +84,11 @@ export class FieldWeapons{
    const spec=tuning.placement[id-3]
    const evolved=g.evolutions.has(id),damage=power(id)*(spec?.power??1)
    const drones=id===4?this.satellites(g):undefined
-   if(drones){
+   if(drones&&!evolved){
     for(const e of g.enemies){
      if(e.hp<=0||!g.canHit(e)||e.orbitAt>g.t)continue
      if(!drones.some(d=>distance(e,d)<(enemies[e.id].size+22)**2))continue
      g.circuit.hit(e,damage*.26,'area')
-     g.links.strike(g,4,e,damage)
      e.orbitAt=g.t+.65
     }
    }
@@ -99,10 +97,13 @@ export class FieldWeapons{
    if(!aimAt||distance(g,aimAt)>(id===5?385:id===12?340:315)**2)continue
    g.cd[id]=fieldInterval(id,rank,cool)
    g.sound(combatCue.field+id)
+   if(g.manual&&evolved){
+    g.links.cast(g,id,aimAt,damage)
+    continue
+   }
    if(drones){
     const p=drones.reduce((a,b)=>distance(b,aimAt)<distance(a,aimAt)?b:a)
     this.ray(g,id,p,aimAt)
-    g.links.strike(g,4,aimAt,damage)
     let hits=0
     for(const e of [aimAt,...g.enemies]){
      if(e===aimAt&&hits||e.hp<=0||!g.canHit(e)||distance(e,aimAt)>(evolved?spec.evolved:spec.radius)**2)continue
@@ -130,7 +131,6 @@ export class FieldWeapons{
      const hit:Bot=target
      struck.add(hit)
      this.ray(g,13,from,hit,.18+n*.023)
-     if(!n)g.links.strike(g,id,hit,damage)
      g.circuit.hit(hit,damage*Math.max(.5,1-n*.12),'magic')
      from=hit;target=undefined
      let best=(evolved?194:150)**2
@@ -170,7 +170,7 @@ export class FieldWeapons{
     continue
    }
    const spec=tuning.placement[2],r=(g.evolutions.has(5)?spec.evolved:spec.radius)*Math.min(g.range,tuning.placementRangeCap)
-   this.impact(g,5,p,r);g.links.strike(g,5,p,p.damage,p.a)
+   this.impact(g,5,p,r)
    let hits=0
    for(const e of g.enemies){
     if(e.hp<=0||!g.canHit(e)||distance(e,p)>(r+enemies[e.id].size)**2)continue
@@ -193,7 +193,6 @@ export class FieldWeapons{
     if(!p.left)break
     if(e.hp<=0||!g.canHit(e)||p.hits.has(e)||distance(p,e)>(e.id>=9?54:28)**2)continue
     p.hits.add(e);p.left--
-    g.links.strike(g,12,e,p.damage,p.a)
     g.circuit.hit(e,p.damage*(p.returning?.78:1),'ranged')
    }
    if(p.age>1.6||p.returning&&(!p.left||distance(g,p)<18**2))this.discs.splice(j,1)

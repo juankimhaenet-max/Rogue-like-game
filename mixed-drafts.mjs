@@ -19,7 +19,7 @@ export function player(m,style,seed,move){
   const i=id-skill,rank=weapon?g.levels[id]:c.rank[i]
   const d=weapon?m.weapon(id):m.fieldSkills[i]
   const recipe=weapon?(g.recipe?.(id)??m.recipeFor(id)):null
-  const partner=weapon?recipe&&g.levels[recipe.passive+6]>0:c.pairing(i)?.owned
+  const partner=weapon?recipe&&g.levels[recipe.partner??recipe.passive+6]>0:c.pairing(i)?.owned
   const ready=weapon?partner&&rank===2:c.pairing(i)?.ready
   const safe=!weapon&&m.skillFamily(i)===3
   const jitter=decide()

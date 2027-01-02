@@ -45,13 +45,82 @@ export function summon(g:Game){
 export class Hunt{
  budget=rules.firstBatch
  private wave=-1
+ private readonly credits:number[]=[]
+ peak=0
+ displayUntil=0
+ guardedAt=-Infinity
+ // Only credited swarm kills in the live hunt count. A burst can refresh
+ // a small barrier once, never stack it or weaken a pre-existing shield.
+ credit(g:Game){
+  if(!g.hunting||g.duel||!g.evolutions.size)return
+  const chain=rules.chain
+  while(this.credits.length&&this.credits[0]<g.t-chain.window)this.credits.shift()
+  this.credits.push(g.t)
+  const n=this.credits.length
+  if(n>=10&&(n>=this.peak||g.t>=this.displayUntil)){
+   this.peak=n
+   this.displayUntil=g.t+1.05
+  }
+  const guard=g.max*chain.guard
+  if(n>=chain.target&&g.t>=this.guardedAt+chain.rearm&&g.circuit.shield<guard){
+   this.guardedAt=g.t
+   g.circuit.protect(guard-g.circuit.shield)
+  }
+ }
  private angle=0
  private line=0
  private grouping=0
+ private volley=0
+ private front=0
+ private frontSize=0
+ private heading=0
+ private formation=''
+ private nextSurge=0
+ private until=0
  private kills=0
  private lastKill=0
  private nextFlank=0
- reset(){this.wave=-1;this.budget=rules.firstBatch;this.kills=-1;this.nextFlank=0}
+ reset(){
+  this.credits.length=this.peak=this.displayUntil=0;this.guardedAt=-Infinity
+  this.wave=-1;this.budget=rules.firstBatch;this.kills=-1;this.nextFlank=0
+  this.front=this.frontSize=this.nextSurge=this.until=this.volley=0
+ }
+ // Bank part of the ordinary spawn rate for a short wave of reinforcements.
+ // This borrows no kills, XP or loot from the player and can never exceed the live cap.
+ private surge(g:Game,rate:number,limit:number,shape:string){
+  const s=rules.surge
+  if(g.kills<s.start)return rate
+  // Let the first core land before a full-strength encirclement. Until
+  // then, small files are easier to kite with a single melee weapon.
+  const ramp=Math.min(1,(g.kills-s.start)/(s.rampEnd-s.start))
+  const period=3.2+ramp*(s.period-3.2)
+  const fraction=(g.evolutions.size?s.evolvedFraction:s.fraction)*(.43+.57*ramp)
+  const size=Math.min(s.max,Math.floor(rate*period*fraction))
+  if(g.t>=this.nextSurge){
+   this.nextSurge=g.t+period
+   this.front=this.frontSize=Math.max(0,Math.min(size,limit-g.enemies.length))
+   this.until=g.t+s.window
+   this.volley++
+   // Bias the first file towards the runner, leaving one side of the formation open.
+   this.formation=shape
+   this.heading=(g.moving?Math.atan2(g.moveY,g.moveX):g.random()*turns)+(g.random()-.5)*1.05
+  }
+  return rate-size/period
+ }
+ private position(g:Game){
+  const shape=this.formation
+  const i=this.frontSize-this.front--,count=this.frontSize
+  const lanes=shape==='ring'?4:shape==='cross'?2:shape==='fan'?3:1
+  const file=i%lanes,span=Math.ceil(count/lanes)
+  const width=Math.min(15,Math.ceil(Math.sqrt(span*2.8)))
+  const row=Math.floor(i/lanes/width),col=Math.floor(i/lanes)%width
+  const side=col-(width-1)/2+(row%2)*.5
+  const step=shape==='ring'?1.25:shape==='cross'?2.97:1.42
+  const a=this.heading+file*step*(this.volley%2?1:-1)
+  const offset=side*33
+  const d=249+row*26+(shape==='fan'?Math.abs(side)*9:0)
+  return {x:g.x+d*Math.cos(a)-offset*Math.sin(a),y:g.y+d*Math.sin(a)+offset*Math.cos(a)}
+ }
  // A fast circular path can trap the whole pool outside melee reach.
  // Redirect a small group, never teleport a visible mob or award free kills.
  private flank(g:Game){
@@ -88,16 +157,25 @@ export class Hunt{
    this.grouping=ix<2?0:Math.min(54,Math.floor(limit*.092))
    this.budget+=this.grouping
   }
-  this.budget=Math.min(Math.max(12,this.grouping),this.budget+Math.max(0,dt)*rate)
+  const supply=this.surge(g,rate,limit,w.formation)
+  this.budget=Math.min(Math.max(12,this.grouping),this.budget+Math.max(0,dt)*supply)
+  const waiting=Math.max(0,Math.floor(this.frontSize*(this.until-g.t)/rules.surge.window))
   let batch=0
-  while(this.budget>=1&&g.enemies.length<limit&&batch++<16){
-   this.budget--
+  while((this.budget>=1||this.front>waiting)&&g.enemies.length<limit&&batch++<16){
+   const packMember=this.front>waiting
+   if(!packMember)this.budget--
    const k=this.line++,r=g.random
    const type=ix&&g.stage&&ix!==1&&k%6===0?(ix>6?7:2):w.types[Math.floor(r()*w.types.length)]
    g.spawn(type,tier)
    const e=g.enemies.at(-1)!
    e.hp=e.max=e.max*huntHealth(type,g.kills,g.finalRules!)
    const shape=w.formation
+   if(packMember){
+    const pos=this.position(g)
+    e.x=pos.x;e.y=pos.y
+    e.readyAt=g.inSight(e)?g.t+.4:Infinity
+    continue
+   }
    let a=r()*turns
    if(this.grouping>0){
     const f=k/Math.max(1,k+this.grouping--)

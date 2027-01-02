@@ -177,8 +177,11 @@ for(let h=0;h<3;h++){
  for(let n=0;n<6;n++)g.reward(chestTier)
  assert.equal(g.links.cores,3)
  const ids=[h,3,4]
- for(const id of ids)while(g.levels[id]<3)g.choose(id)
- assert.equal(g.evolutions.size,0)
+ while(g.levels[h]<3)g.choose(h)
+ assert.equal(g.evolutions.size,0,'a single weapon needs a partner or passive')
+ for(const id of ids.slice(1))while(g.levels[id]<3)g.choose(id)
+ assert.equal(g.evolutions.size,3)
+ assert(ids.every(id=>g.recipe(id).partner!==undefined),'other weapons can supply the link without passive drops')
  for(let i=6;i<9;i++){g.spawnKit(i,g);g.pickupKits(dt)}
  assert.equal(g.links.cores,0);assert.equal(g.evolutions.size,3)
  const names=new Set()
@@ -197,4 +200,142 @@ for(let h=0;h<3;h++){
  assert(!g.links.select(g,6,1))
  assert.deepEqual(weaponIds(h).filter(i=>i<3),[h])
 }
-console.log('Hunt milestones, 9 boss boundaries, 48 distinct weapon routes, 3×3 switching, retained XP and receipt caps passed')
+// The pack clock never replaces the 3,000-kill gate or awards kills. A
+// single frame cannot spawn the entire wave on top of the player.
+{
+ const g=create(1)
+ g.kills=2740;g.event=events.length-1
+ g.evolutions.add(1)
+ let peak=0
+ for(let i=0;i<1800;i++){
+  g.t+=dt
+  const was=g.enemies.length
+  g.wave(dt)
+  peak=Math.max(peak,g.enemies.length-was)
+  assert(g.enemies.length<=rules.cap)
+  for(const e of g.enemies.slice(was)){
+   assert(!g.canHit(e))
+   assert(Math.hypot(e.x-g.x,e.y-g.y)>220)
+  }
+ }
+ assert(peak>1&&peak<=16)
+ assert(g.enemies.length>=430&&!g.duel)
+ assert.equal(g.kills,2740)
+}
+{
+ const g=create(),credit=n=>{for(let i=0;i<n;i++)g.hunt.credit(g)}
+ const {target,rearm,window,guard}=rules.chain
+ credit(target);assert.equal(g.circuit.shield,0)
+ g.evolutions.add(0)
+ credit(target-1);assert.equal(g.circuit.shield,0)
+ g.t+=window+dt;credit(1);assert.equal(g.circuit.shield,0)
+ credit(target-1);assert.equal(g.circuit.shield,g.max*guard)
+ g.circuit.shield=0;g.t+=rearm-dt;credit(target);assert.equal(g.circuit.shield,0)
+ g.t+=2*dt;credit(1);assert.equal(g.circuit.shield,g.max*guard)
+ g.t+=rearm;g.circuit.shield=g.max*.3;credit(target);assert.equal(g.circuit.shield,g.max*.3)
+ g.circuit.shield=0;g.target=500;credit(target);assert.equal(g.circuit.shield,0)
+ g.target=0;g.kills=huntGoal;g.event=events.length-1;g.wave()
+ credit(target);assert.equal(g.circuit.shield,0)
+}
+// All ordered active pairs, with no passive and with each optional lens.
+// Drive actual attack entry points and test the geometry, not only the name.
+const {activeRoutes,routeIngredient,routeKey,allCombos}=mod.exports
+const arsenal=[0,1,2,3,4,5,12,13]
+const expected=arsenal.flatMap(w=>arsenal.filter(i=>i!==w&&(w>=3||i>=3)).map(i=>w+'-'+i))
+assert.deepEqual(activeRoutes.map(r=>r.weapon+'-'+r.partner),expected)
+assert.equal(new Set([...book,...activeRoutes].map(d=>d.name)).size,98)
+const geometry=new Set()
+for(const route of activeRoutes){
+ const {weapon:id,partner}=route,hero=id<3?id:partner<3?partner:0
+ const key=routeKey(route)
+ assert.equal(recipeFor(id,key),route)
+ assert.equal(routeIngredient(route),partner)
+ for(let lens=-1;lens<6;lens++){
+  const g=create(hero)
+  g.levels.fill(0);g.levels[id]=3;g.links.cores=1
+  assert(!g.links.select(g,id,key))
+  g.levels[partner]=1;g.cd[partner]=200
+  if(lens>=0){
+   assert(!g.links.select(g,id,key,lens))
+   g.levels[6+lens]=1
+  }
+  assert(g.links.select(g,id,key,lens),route.name)
+  assert.equal(g.links.cores,0)
+  assert.equal(g.recipe(id),route)
+  const visible=dummy(g,89,0),unsafe=dummy(g,92,0),far=dummy(g,480,9)
+  unsafe.readyAt=Infinity
+  for(let i=0;i<10;i++)dummy(g,84+(i%4)*37,(i%3-1)*38)
+  g.attack(dt,visible)
+  const parts=g.links.pulses.slice()
+  assert(parts.length>0,route.name)
+  assert(parts.every(p=>p.cast.element===lens&&p.shape===route.shape&&p.weapon===id))
+  assert.equal(g.signature.casts.length+g.shots.length+g.zones.length+g.field.discs.length+g.field.rockets.length+g.field.traces.length,0)
+  if(lens===-1)geometry.add(parts.map(p=>[p.motion,p.r,p.width,p.a,p.born,p.travel,p.spin].join('/')).join('|'))
+  for(let n=0;n<81;n++){
+   g.t+=dt;g.signature.advance(g,dt);g.field.advance(g,dt);g.links.advance(g)
+  }
+  assert.equal(g.links.pulses.length,0)
+  assert(visible.hp<visible.max,route.name+' did not contact the original target')
+  assert.equal(unsafe.hp,unsafe.max)
+  assert.equal(far.hp,far.max)
+  const cd=g.cd[id]
+  assert(!g.links.select(g,id,key,lens))
+  assert(!g.links.select(g,id,6+id))
+  assert(!g.links.select(g,id,key,6))
+  if(lens>=0){
+   assert(g.links.select(g,id,lens))
+   assert.equal(g.links.lenses.has(id),false)
+   assert.equal(g.recipe(id).partner,undefined)
+  }
+  assert.equal(g.levels[partner],1)
+  assert.equal(g.cd[id],cd)
+  assert.equal(g.evolutions.size,1)
+  assert.equal(g.links.cores,0)
+ }
+}
+assert.equal(geometry.size,50,'every ordered pair needs a distinct moving hit pattern')
+{
+ const g=create(0)
+ g.levels[0]=g.levels[1]=g.levels[3]=3
+ assert(!g.links.select(g,1,9),'cannot use another pilot’s primary')
+ assert(!g.links.select(g,3,7),'cannot use another pilot as a partner')
+ g.levels[6]=1;g.links.cores=1
+ assert(g.links.select(g,0,9,0))
+ g.attack(dt,dummy(g,69,0))
+ const old=g.links.pulses[0].cast
+ assert(g.links.select(g,0,0))
+ assert.equal(old.element,0)
+ assert.equal(old.shape,'pair-0-3')
+ assert.equal(g.links.pulses[0].cast,old)
+ g.links.reset()
+ assert.equal(g.links.pulses.length,0)
+ assert.equal(g.recipe(0).name,recipeFor(0,0).name)
+}
+// Event-driven card transformations must not recurse through the primary hit
+// table, hit a pending enemy, or leave a permanent projectile on screen.
+const phrases=new Set()
+for(const [i,r] of allCombos.entries()){
+ const h=Math.max(0,mod.exports.fieldSkills[r.a].owner,mod.exports.fieldSkills[r.b].owner)
+ const g=create(h),target=dummy(g,101,0),hidden=dummy(g,90,0)
+ hidden.readyAt=Infinity
+ const around=[]
+ for(let x=-185;x<240;x+=37)for(let y=-174;y<181;y+=39)around.push(dummy(g,x,y))
+ assert(!g.links.fuse(g,i,target,36))
+ for(let j=0;j<mod.exports.comboRank(i);j++)g.circuit.take(r.a,true)
+ g.circuit.take(r.b,true)
+ assert(g.circuit.evo.has(i),r.name)
+ assert(g.links.fuse(g,i,target,36))
+ const length=g.links.pulses.length
+ assert(length>0,r.name)
+ phrases.add(g.links.pulses.map(p=>[p.motion,p.a,p.r,p.width,p.born,p.travel].join('/')).join('|'))
+ g.links.fuse(g,i,target,36)
+ assert.equal(g.links.pulses.length,length)
+ const shots=g.circuit.shots
+ for(let n=0;n<94;n++){g.t+=dt;g.links.advance(g)}
+ assert.equal(g.links.pulses.length,0)
+ assert.equal(g.circuit.shots,shots)
+ assert.equal(hidden.hp,hidden.max)
+ assert(around.some(e=>e.hp<e.max),r.name)
+}
+assert.equal(phrases.size,27)
+console.log('Passed 48 passive evolutions, 50 ordered active fusions × 7 lens configurations and 27 card transformations')

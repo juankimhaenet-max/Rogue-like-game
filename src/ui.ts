@@ -26,7 +26,7 @@ import {encounter,refreshEquipment} from './domain/encounter'
 import {nextStep,showStep} from './presentation/nextStep'
 import {encode,capacityHint,cloudLimit,byteSize} from './infrastructure/profileCodec'
 import {city,details,update,syncLaunch} from './presentation/story'
-import {clock,updateHud,sortieHeader,weaponChange} from './presentation/sortieHud'
+import {clock,updateHud,sortieHeader,weaponChange,weaponStep} from './presentation/sortieHud'
 import {targetName,perCut} from './domain/outage'
 import {launchMessage,cutSummary} from './presentation/powerUI'
 import {readiness} from './presentation/bossReadiness'
@@ -40,7 +40,7 @@ import {checkpointDue,rememberRun} from './application/interrupted'
 import {checkpoint,recoverRun,settleSortie} from './application/sortie'
 import {readLocal,commitLocal,protectEconomy} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
-import {fieldSkills,skillOffset,weapon,familyName,skillFamily,allCombos} from './domain/arsenal'
+import {fieldSkills,skillOffset,weapon,familyName,skillFamily,allCombos,routeKey,branches} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,pendingLevels} from './run'
 import {base,baseView,describe} from './base'
@@ -1034,10 +1034,11 @@ function pausePanel(info:string,exit:HTMLButtonElement,weekly=false){
 function openRoutes(g:Game,fromPause=false){
  if(game!==g||!g.hunting||g.choices.length||!fromPause&&(!panel.hidden||paused))return
  const ids=[g.hero,...g.activeSkills]
- let id=ids.find(i=>g.evolutions.has(i))??g.hero,passive=g.recipe(id).passive
+ let id=ids.find(i=>g.evolutions.has(i))??g.hero,key=routeKey(g.recipe(id))
+ let lens=g.links.lenses.get(id)??-1
  if(!fromPause){paused=true;pauseButton.hidden=true;releaseTouch();pauseMusic(true);keys.clear();backupRun(g,true)}
  const render=(focus:string)=>{
-  show(routePanel(g,id,passive))
+  show(routePanel(g,id,key,lens))
   panel.className='route-screen'
   const box=panel.querySelector<HTMLElement>('.route-modal')!
   box.onclick=e=>{
@@ -1045,18 +1046,37 @@ function openRoutes(g:Game,fromPause=false){
    if(!b||b.disabled||game!==g||!paused)return
    if(b.hasAttribute('data-route-close')){pause();return}
    if(b.hasAttribute('data-route-link')){
-    if(g.links.select(g,id,passive)){
+    if(g.links.select(g,id,key,lens)){
      updateHud(hud,g,hud.querySelector('output')?.textContent||'')
      render('[data-route-close]:last-of-type')
     }
     return
    }
    if(b.dataset.routeWeapon!==undefined){
-    id=Number(b.dataset.routeWeapon);passive=g.recipe(id).passive
+    id=Number(b.dataset.routeWeapon)
+    key=routeKey(g.recipe(id));lens=g.links.lenses.get(id)??-1
     render('[data-route-weapon="'+id+'"]')
+   }else if(b.dataset.routeMode){
+    const active=b.dataset.routeMode==='active'
+    if(active===(key>=6))return
+    const current=routeKey(g.recipe(id))
+    if(active===(current>=6)){
+     key=current;lens=g.links.lenses.get(id)??-1
+    }else{
+     key=active?6+ids.find(i=>i!==id)!:branches[id].find(r=>g.levels[r.passive+6])?.passive??0
+     lens=-1
+    }
+    render('[data-route-mode="'+b.dataset.routeMode+'"]')
+   }else if(b.dataset.routePartner!==undefined){
+    key=6+Number(b.dataset.routePartner)
+    render('[data-route-partner="'+b.dataset.routePartner+'"]')
+   }else if(b.dataset.routeLens!==undefined){
+    const next=Number(b.dataset.routeLens)
+    lens=next===lens?-1:next
+    render('[data-route-lens="'+next+'"]')
    }else if(b.dataset.routePassive!==undefined){
-    passive=Number(b.dataset.routePassive)
-    render('[data-route-passive="'+passive+'"]')
+    key=Number(b.dataset.routePassive);lens=-1
+    render('[data-route-passive="'+key+'"]')
    }
   }
   box.querySelector<HTMLElement>(focus)?.focus({preventScroll:true})
@@ -1135,11 +1155,9 @@ function orderControl(g:Game,id:number){
  return control
 }
 function activeLink(g:Game){
- const n=g.activeCount+1
+ const level=g.levels[g.hero],next=g.activeCount+2
  const prefix=['키보드','붓','기타'][g.hero]+' 연동 · '
- if(g.hero===0&&n===2&&!g.evolved)return prefix+'3타마다 회전'
- if(n<g.levels[g.hero])return prefix+'현재 효과 유지'
- return prefix+(g.hero===0?'공격 가속':g.hero===1?(n===1?'3갈래':'물감 범위 증가'):'음파 범위 증가')
+ return prefix+(next>level?'공격 가속 · 융합 가능':'진화창에서 융합 가능')
 }
 import {protectChoices} from './presentation/choiceInput'
 function choice(g:Game){
@@ -1178,7 +1196,7 @@ function choice(g:Game){
  const color=colors[rarity]
  const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
- '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+
+ '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):g.manual?weaponStep(x,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+
  (linkHint?'<div class="signature-link">'+linkHint+'</div>':'')+(link?.html||'')+
  '<div class="ticks">'+Array.from({length:3},(_,n)=>'<i class="'+(n<level?'earned':n===level?'next':'')+'"></i>').join('')+
  '<small>'+role+'</small>'+(hint?'<small>'+hint+'</small>':'')+'</div></div>'

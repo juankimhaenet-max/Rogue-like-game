@@ -48,9 +48,9 @@ try{
    assert.deepEqual(bad,[],width+' tab '+i+' '+bad)
    if(i===6){
     assert.equal(await p.locator('.route-book').count(),8)
-    assert.equal(await p.locator('.route-notes>div').count(),48)
+    assert.equal(await p.locator('.route-notes>div').count(),98)
     await p.locator('.route-book summary').first().tap()
-    assert.equal(await p.locator('details[open] .route-notes>div').count(),6)
+    assert.equal(await p.locator('details[open] .route-notes>div').count(),11)
     if(width===390)await p.screenshot({path:'reports/town-guide.png'})
    }
   }

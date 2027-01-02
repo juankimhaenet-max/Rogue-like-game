@@ -44,7 +44,7 @@ export const gridKey=(x:number,y:number)=>Math.floor(x/96)*65536+Math.floor(y/96
 const pick=<T>(a:T[])=>a[Math.floor(rand()*a.length)]
 export class Bot{
  guardian?:GuardianBrain
- resonance=0;pulseAt=-1;orbitAt=0;flankUntil=0
+ orbitAt=0;flankUntil=0
  crashed=false;erased=false;readyAt=0;pushReady=0;bass=0;paintUntil=0
  pigmentUntil=0;direct=false;burn=0;heat=0;shock=0;frost=0;stop=0;venom=0;cut=0;cold=0;curse=0
  x=0;y=0;hp=0;max=0;hit=0;dash=0;dir=0;flash=0
@@ -97,7 +97,7 @@ export class Game{
   for(const id of activeWeaponIds)if(this.levels[id])count++
   return count
  }
- signatureTier(level:number){
+ signatureTempo(level:number){
   if(!level||!this.manual||level>=3)return level
   return Math.min(3,Math.max(level,1+this.activeCount))
  }
@@ -609,6 +609,7 @@ export class Game{
   }
  }
  this.kills++
+ if(e.id<8)this.hunt.credit(this)
  if(!this.weekly&&!this.target&&e.id<8)this.dropKit(e)
  this.circuit.death(e)
  if(!this.weekly){
@@ -654,6 +655,11 @@ export class Game{
   if(!focus)continue
   center=focus
   this.cd[kind]=fieldInterval(kind,this.levels[kind],cool)
+  if(enhanced){
+   this.links.cast(this,kind,focus,damage(kind)*spec.power,focus.anchor)
+   this.sound(combatCue.field+kind)
+   continue
+  }
  }else{
   this.cd[kind]=attackInterval(kind,l[kind],cool)*(this.campaignMode?1:spec.interval)
   if(kind===5){
@@ -692,14 +698,14 @@ export class Game{
  if(!this.campaignMode&&targets++>=spec.targets)break
  if(z.kind===3&&e.id<8){e.x+=(z.x-e.x)*dt*3;e.y+=(z.y-e.y)*dt*3}
  if(z.time<=0){hit(e,power,z.kind);z.hit?.add(e)}
- else if(z.pulse<=0&&this.evolutions.has(3))hit(e,power*.15,3)
+ else if(z.pulse<=0&&!this.manual&&this.evolutions.has(3))hit(e,power*.15,3)
  }
  if(z.pulse<=0)z.pulse=.22
  }
  if(z.time<=0){
  if(this.powerRank(this.levels[z.kind])>=3)this.ring(z,this.powerRank(this.levels[z.kind]),[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]);
  const c=[0,0,0,0xb692ff,0x81ff87,0xffcc56][z.kind]
- if(this.manual)this.field.collapse(this,z,z.r,(damage?.(3)??0)*tuning.placement[0].power)
+ if(this.manual)this.field.collapse(this,z,z.r)
  else if(this.campaignMode)this.fx.push({x:z.x,y:z.y,w:z.r,a:0,c,life:.23,blast:true,tool:z.kind})
  else for(let k=0;k<8;k++)this.fx.push({x:z.x,y:z.y,w:z.r*1.8,a:k*.393,c,life:.14})
  if(!this.campaignMode)this.sound(combatCue.field+z.kind)

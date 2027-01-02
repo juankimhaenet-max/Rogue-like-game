@@ -4,6 +4,24 @@
 #rush #hud .hud-clock.hunting small{font-size:clamp(10px,2.86cqw,16px);color:#a7eaff}
 #rush #hud .hud-clock:after{display:block;bottom:0;height:3px}
 #rush #hud .hud-clock.hunting:after{background:linear-gradient(90deg,#22d9cd,#8ffcec);box-shadow:0 0 7px #32ffcc}
+/* Use the gold line briefly. Never cover the playfield, boss warnings or the
+   overall kill counter with another floating notification. */
+#rush #hud .hud-score .chain-count:not([hidden]){
+ display:flex;align-items:center;justify-content:center;white-space:nowrap;
+ line-height:1.1;min-height:4.4cqw;font-size:clamp(10px,3.4cqw,17px);
+ letter-spacing:-.05em;font-weight:850;color:#ffe581;text-shadow:0 1px 2px #151326
+}
+#rush #hud .hud-score .chain-count:not([hidden])+b{display:none}
+#rush #hud .hud-score .chain-count.guard-earned{color:#68ffdf}
+#rush #hud .chain-count.guard-earned:before{
+ content:"";height:3.1cqw;width:2.6cqw;display:inline-block;margin-right:.45cqw;
+ background:linear-gradient(90deg,#50d7ff 50%,#acffea 50%);
+ clip-path:polygon(0 10%,50% 0,100% 10%,94% 64%,50% 100%,6% 64%)
+}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-rush-motion="quiet"]) #rush #hud .chain-count:not([hidden]){animation:chain-arrive .23s ease-out}
+}
+@keyframes chain-arrive{0%{transform:scale(.8);opacity:.6}55%{transform:scale(1.11)}100%{transform:none}}
 #rush #hud .hud-items [data-label="무기"]:has([data-route-open]){
  grid-template-columns:10cqw 1fr 11.1cqw 1fr 1fr 16.2cqw
 }
@@ -108,6 +126,42 @@
 #rush #hud .hud-items [data-item]{display:flex;justify-content:center;align-items:center}
 #rush #hud .hud-items [data-item] b{letter-spacing:0}
 
+#rush .route-modes{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:1cqw;
+ padding:1cqw;border-radius:3cqw;background:#070f21;border:1px solid #273d61
+}
+#rush .route-modes button{
+ height:9.2cqw;letter-spacing:-.04em;font-size:3.5cqw;font-weight:750;color:#a8bddc;
+ background:transparent;border-color:transparent
+}
+#rush .route-modes [aria-pressed=true]{
+ color:#8ffff1;border-color:#36999f;background:linear-gradient(155deg,#204e61,#12344c)
+}
+#rush .route-modes [data-route-mode=active][aria-pressed=false]:not(:disabled){color:#ffe193}
+#rush .route-modes [data-route-mode=active][aria-pressed=true]{color:#ffedac;border-color:#c7934f;background:linear-gradient(145deg,#5b3b37,#332538)}
+#rush .route-modes button:disabled{font-size:3.05cqw;color:#91a2c3}
+#rush .route-socket{
+ display:grid;gap:1.8cqw;align-content:center;background:#0a152c;border-radius:2.8cqw;
+ border:1px solid #273e63;padding:2.4cqw 1.5cqw;min-height:30.5cqw
+}
+#rush .route-socket .route-intro{padding:0 .65cqw}
+#rush .route-socket .route-intro b{color:#fff;letter-spacing:-.06em;font-size:3.55cqw}
+#rush .route-socket .route-intro small{font-size:2.8cqw;color:#a4b9d7}
+#rush .route-socket .route-intro span{font-size:3.02cqw;color:#b8cce8}
+#rush .route-tones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1cqw}
+#rush .route-tones button{
+ position:relative;display:grid;place-items:center;padding-block:1.2cqw;gap:.6cqw;
+ background:linear-gradient(#152c49,#13233e);border-radius:2cqw
+}
+#rush .route-tones button[aria-pressed=true]{
+ background:color-mix(in srgb,var(--element) 19%,#10203a);border-color:var(--element);
+ box-shadow:0 0 2cqw color-mix(in srgb,var(--element) 24%,transparent),inset 0 0 0 1px var(--element)
+}
+#rush .route-tones button .ability{width:8.9cqw;height:8.9cqw}
+#rush .route-tones button span{color:var(--element);font-size:2.95cqw;font-weight:700}
+#rush .route-tones button:disabled{opacity:.48;filter:grayscale(.86)}
+#rush .route-notes h4{padding:1.65cqw 2.5cqw;font-size:3.6cqw;margin:0;background:#152c4d;color:#8effee}
+#rush .route-notes+.route-notes h4{color:#ffdc85}
 #rush .route-modal p{margin:0;padding:0;text-align:center;font-size:3.18cqw;color:#c1d9f7;word-break:keep-all;line-height:1.25}
 #rush .route-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:2cqw}
 #rush .route-actions button{height:12cqw;font-size:4.15cqw;font-weight:800;background:#213957;box-shadow:inset 0 1px #ffffff1a,0 2px #050d1f}
@@ -138,8 +192,11 @@
  #rush .route-modal{gap:3.25cqw}
  #rush .route-paths button{min-height:18cqw}
 }
-@media(min-aspect-ratio: 3/5){
- #rush .route-modal{gap:1.8cqw;padding:2.8cqw}
+@media(min-aspect-ratio: 14/25){
+ #rush .route-modal{gap:1.65cqw;padding:2.8cqw}
+ #rush .route-socket{min-height:26cqw}
+ #rush .route-preview{min-height:21cqw;padding:1.65cqw}
+ #rush .route-modes button{height:8.65cqw}
  #rush .route-tabs button{padding:1cqw .5cqw}
  #rush .route-paths button{min-height:14cqw}
 }

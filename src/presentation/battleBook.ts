@@ -24,7 +24,7 @@ function enemyNotes(chapter:number,difficulty:number){
    <span class="note-copy"><b>${e.name}<small>HP ${e.hp}　속도 ${e.speed}</small></b>${tactics[i]}</span></div>`).join('')
 }
 export function battleBook(page:number,chapter:number,difficulty=0){
- const tip=page===0?'무기 Lv.3에 패시브를 조합하세요. 400마리부터 중간 보스 상자에서 진화합니다.':
+ const tip=page===0?'Lv.3 무기를 패시브 또는 다른 무기와 조합하세요. 400처치부터 상자에서 코어를 얻어요.':
   page===1?'몬스터가 떨어뜨린 패시브를 모으세요. 아래 무기와 만나면 진화할 수 있어요.':
   '최종 보스는 등장 후 3분 안에 처치하세요. 난이도마다 공격이 하나씩 늘고, 체력 절반부터 폭주해요. 표식과 공격을 눌러 연습하세요.'
  return `<small class="manual-tip">${tip}</small><div class="entries">${page===0?weaponNotes():page===1?passiveNotes():enemyNotes(chapter,difficulty)}</div>`

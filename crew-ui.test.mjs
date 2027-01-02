@@ -113,7 +113,7 @@ try{
  await tap('로비');await tap('전투 도감');await tap('진화')
  assert.equal(await p.locator('.recipe-row').count(),27)
  assert.equal(await p.locator('.route-book').count(),8)
- assert.equal(await p.locator('.route-notes>div').count(),48)
+ assert.equal(await p.locator('.route-notes>div').count(),98)
  assert.match(await p.locator('.detail').textContent(),/400마리/)
  await dock(3)
  assert.equal(await p.locator('.move-cell').count(),6)

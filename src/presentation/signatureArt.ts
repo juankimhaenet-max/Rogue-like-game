@@ -66,6 +66,18 @@ const note='M-35 29V-70L74 -90L74 38Q68 73 34 71Q-13 67 8 31Q19 16 50 17V-43L-12
 export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:Game)=>void){
  const sprite=(paint:Stamp)=>bake(c=>{c.translate(128,128);c.lineCap=c.lineJoin='round';paint(c)})
  const swing=[false,true].map(brush=>sprite(c=>swoosh(c,brush)))
+ // The first strike is intentionally ink-thin. Its actual arc stays visible
+ // without drawing the full charged weapon over a starter character.
+ const speedLine=sprite(c=>path(c,'M-125 0L58 -9 124 0 58 9Z','#fff'))
+ const contact=sprite(c=>{
+  path(c,'M-4 0L26 -98 21 -21 98 -44 35 3 86 67 12 25 -58 98 -25 16 -114 -2 -25 -14 -64 -64Z','#fff')
+ })
+ const pitch=sprite(c=>{
+  c.strokeStyle='#fff';c.lineWidth=4
+  for(let i=0;i<3;i++){
+   c.beginPath();c.arc(0,0,112,.09,1.96);c.stroke();c.rotate(tau/3)
+  }
+ })
  const radiant=sprite(poweredArc),glint=sprite(arcGlint)
  const stageRing=sprite(c=>{
   c.strokeStyle='#fff';c.shadowColor='#fff';c.shadowBlur=6
@@ -97,8 +109,7 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
   path(c,'M-48 -15Q-7 -49 16 -15Q-13 -27 -48 5Z','#ffffffb5')
  }))
  const rune=sprite(magic)
- // A three-colour brush mark hugs Tint's silhouette, leaving her face
- // and the combat floor visible, even during a full volley.
+ // Keep the short-lived coat at Tint's feet so it's distinct from her shots.
  const coat=sprite(c=>{
   const glaze=c.createLinearGradient(-112,0,112,0)
   paint.forEach((tone,i)=>glaze.addColorStop(i/2,tone))
@@ -123,12 +134,70 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
  const notes=['#ff81ed','#98fdff','#ffe86d'].map(fill=>sprite(c=>path(c,note,fill,19)))
  const sparkle=sprite(c=>path(c,star,'#fff9ae',12,'#fc73be'))
  const shadow=sprite(c=>{c.fillStyle='#110c37b0';c.beginPath();c.arc(0,0,120,0,tau);c.fill()})
- function effect(e:Cast,t:number,opacity:number,outfit:number,level=3,evolved=false,tint=0xffffff){
+ // Short, directional marks replace the old opaque fan. Keep the contact
+ // readable in a crowd without covering the weapon on the actor sprite.
+ function keyboard(e:Cast,u:number,level:number,fade:number,low:boolean){
+  const {x,y,angle:a,r,full}=e
+  const count=level===1?1:level===2?2:3
+  const entry=Math.min(1,u*2.9)
+  const reach=Math.min(123,r*.81)
+  if(full){
+   const n=level===3?7:level===2?4:2
+   for(let i=0;i<n;i++){
+    const b=a+i*tau/n+(low?0:entry*.38)
+    const d=reach*(.62+.36*entry),len=level===3?42:28
+    draw(speedLine,x+d*Math.cos(b),y+d*Math.sin(b),len,22,level===3?0xffd258:0x7ceaff,b+.7,fade*.68)
+   }
+  }
+  if(level===1){
+   const d=reach*(.76+entry*.16)
+   draw(speedLine,x+Math.cos(a)*d,y+Math.sin(a)*d,54,19,0xb2f8ff,a-.85,fade)
+   draw(contact,x+Math.cos(a)*d,y+Math.sin(a)*d,22,24,0xfcffff,a,fade)
+   return
+  }
+  for(let i=0;i<count;i++){
+   const k=i-(count-1)*.5,theta=a+k*(level===2?.54:.69)
+   const rise=low?1:Math.min(1,Math.max(0,(u-i*.051)*4.8))
+   const d=reach*(.46+.54*rise),dx=Math.cos(theta),dy=Math.sin(theta)
+   const px=x+dx*d,py=y+dy*d
+   const alpha=fade*rise
+   const size=level===2?27:36
+   const color=level===2?0x62ddff:i===1?0xffde64:0x64f5ff
+   draw(speedLine,px-dx*27,py-dy*27,58,level===2?21:37,color,theta,alpha)
+   if(level===3&&!low){
+    draw(speedLine,px-dx*21-dy*8,py-dy*21+dx*8,51,15,0xf3fffc,theta,alpha*.87)
+    draw(contact,px+dx*11,py+dy*11,37,31,color,theta+u,alpha*.72)
+   }
+   draw(keys[Number(level===3&&i===1)],px,py,size,size,0xffffff,k*.29+u*.32,alpha)
+  }
+ }
+ function effect(e:Cast,t:number,opacity:number,outfit:number,level=3,evolved=false,tint=0xffffff,manual=false){
   const u=Math.min(1,(t-e.born)/e.life),reducedMotion=reduced?.matches||document.documentElement.dataset.rushMotion==='quiet'
   const fade=opacity*Math.min(1,(1-u)*2)*(reducedMotion?.58:1)*(evolved?1:level===1?.72:level===2?.84:.96)
   const {angle:a,x,y,rank,full}=e
   const progress=reducedMotion?.64:1-(1-u)**3
   const r=e.r*(.65+.35*progress)
+  if(manual&&e.kind==='smash'){keyboard(e,u,level,fade,reducedMotion);return}
+  if(manual&&e.kind==='stroke'){
+   // Pigment is the projectile. The brush leaves only a few flecks at the tip.
+   for(let i=0;i<level;i++){
+    const b=a+(i-(level-1)*.5)*.56,d=54+21*progress-6*(i%2)
+    const size=level===1?12:level===2?15:17
+    draw(droplets[i],x+Math.cos(b)*d,y+Math.sin(b)*d,size,size,0xffffff,b,fade*.77)
+   }
+   return
+  }
+  if(manual&&e.kind==='paint'){
+   const d=r*(level===1?.57:level===2?.78:1.03)
+   draw(splats[rank],x,y,d,d,0xffffff,a,fade*.81)
+   if(level===3&&!reducedMotion)draw(contact,x,y,d*.69,d*.69,0xfff8d9,a+.72,fade*.75)
+   return
+  }
+  if(level===1&&!evolved){
+   draw(pitch,x,y,r*2.21,r*2.21,0xff98e6,progress*.3,fade*.8)
+   draw(notes[0],x,y-19*progress,34,34,0xffffff,.24,fade)
+   return
+  }
   if(e.kind==='smash'||e.kind==='stroke'){
    const i=Number(e.kind==='stroke'),rot=a+(progress-.66)*1.4
    if(evolved){
@@ -139,21 +208,22 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
      draw(glint,x,y,r*2.42,r*2.42,0xffffff,angle,fade)
     }
    }else{
-    if(level>=2)draw(swing[i],x,y,r*1.83,r*1.83,level===3?0xffe979:0x8cfbfe,rot-.22,fade*.56)
     draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot,fade)
     if(!i&&full)draw(swing[i],x,y,r*2.19,r*2.19,0xffffff,rot+Math.PI,fade)
    }
    const theta=a+(progress-.54)*2
-   if(!actor||full)draw(prop(i,outfit),x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
+   if(!actor)draw(prop(i,outfit),x+Math.cos(theta)*r*.54,y+Math.sin(theta)*r*.54,r*.94,r*.94,0xffffff,theta,fade)
    if(!reducedMotion)for(let j=0;j<(evolved?10:level===3?6:level===2?3:1);j++){
-    const theta=a+(j*.69-1),d=r*(.63+.45*u),s=(i?26:20)*(1-u*.6)
+    const theta=a+(j*.52-1),d=r*(.72+.45*u),s=(level===2?17:i?27:24)*(1-u*.48)
     draw(i?droplets[j%3]:keys[j%2],x+Math.cos(theta)*d,y+Math.sin(theta)*d,s,s,0xffffff,theta+u*2,fade)
    }
   }else if(e.kind==='paint'){
    if(evolved)draw(splats[(rank+1)%3],x,y,2.3*r,2.3*r,tint,a+1.52,fade*.86)
-   draw(splats[rank],x,y,2*r,2*r,0xffffff,a,fade*.78)
+   const d=level===2?1.35:1.78
+   draw(splats[rank],x,y,d*r,d*r,0xffffff,a,fade*.63)
+   if(level>=3&&!reducedMotion)draw(glint,x,y,d*r,d*r,0xffffff,a+u,fade)
   }else{
-   if(e.origin&&level>1&&!reducedMotion&&u<.62){
+   if(e.origin&&level>=3&&!reducedMotion&&u<.62){
     const dx=x-e.origin.x,dy=y-e.origin.y,distance=Math.hypot(dx,dy)
     if(distance>68){
      const alpha=opacity*Math.min(1,3*(.62-u))
@@ -162,11 +232,15 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
      draw(notes[rank%3],e.origin.x+q*dx,e.origin.y+q*dy-13,38,38,0xffffff,.34,alpha)
     }
    }
-   if(evolved)draw(stageRing,x,y,r*2.63,r*2.63,tint,-progress,fade)
-   if(level>=2)draw(rune,x,y,r*2.19,r*2.19,0xffffff,progress*.6,fade*(full?1:.86))
-   if(level===1)draw(16,x,y,r*1.91,r*1.91,0xf0a9ff,0,fade*.63)
-   if(evolved||full||level===3)draw(sparkle,x,y,r*.86,r*1.22,0xffffff,u*.38,fade*.9)
-   const n=reducedMotion?3:evolved?10:level===3?7:level===2?4:2
+   if(level>=3||evolved){
+    draw(stageRing,x,y,r*2.63,r*2.63,evolved?tint:0xff72ce,-progress,fade)
+    draw(rune,x,y,r*2.19,r*2.19,0xffffff,progress*.6,fade*(full?1:.86))
+    draw(sparkle,x,y,r*.86,r*1.22,0xffffff,u*.38,fade*.9)
+   }else{
+    draw(pitch,x,y,r*2.24,r*2.24,0xff7ddd,progress,fade)
+    draw(pitch,x,y,r*1.98,r*1.98,0x99edff,-progress,fade*.8)
+   }
+   const n=reducedMotion?3:evolved?10:level===3?7:3
    for(let j=0;j<n;j++){
     const theta=j*tau/n+progress*1.3,s=30
     draw(j%3?notes[j%3]:sparkle,x+r*.82*Math.cos(theta),y+r*.82*Math.sin(theta)-progress*32,s,s,0xffffff,Math.sin(theta)*.4,fade)
@@ -176,8 +250,8 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
  return {
   paint(g:Game,opacity=1){
    const evo=g.evolutions.has(g.hero),rank=g.manual?g.levels[g.hero]:3
-   const tint=evo?parseInt(elements[g.recipe(g.hero).passive].slice(1),16):0xffffff
-   for(const e of g.signature.casts)effect(e,g.t,opacity,g.circuit.outfitRank,rank,evo,tint)
+   const tint=evo?parseInt(elements[g.links.color(g,g.hero)].slice(1),16):0xffffff
+   for(const e of g.signature.casts)effect(e,g.t,opacity,g.circuit.outfitRank,rank,evo,tint,g.manual)
    for(const p of g.shots){
     if(p.ink===undefined){
      // Macro and shortcut volleys fire Enter keys, including when the
@@ -189,14 +263,17 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
      draw(keys[1],p.x,p.y,39,39,0xffffff,angle,opacity)
      continue
     }
-    if(rank>1||evo)draw(droplets[(p.ink+1)%3],p.x-Math.cos(p.a)*16,p.y-Math.sin(p.a)*16,42,42,tint,p.a,opacity*.7)
-    const size=rank===1?33:rank===2?44:evo?58:50
+    const size=rank===1?23:rank===2?30:evo?35:34
+    if(rank>1&&!reduced?.matches&&document.documentElement.dataset.rushMotion!=='quiet'){
+     const col=[0xff5bac,0x41e7ff,0xffd13b][p.ink],len=rank===3?51:24
+     draw(speedLine,p.x-Math.cos(p.a)*len*.56,p.y-Math.sin(p.a)*len*.56,len,rank===3?34:19,col,p.a,opacity*.72)
+    }
     draw(droplets[p.ink],p.x,p.y,size,size,0xffffff,p.a,opacity)
    }
   },
   hero(g:Game){
    const guard=g.signature.coating(g)
-   if(guard)draw(coat,g.x,g.y,118,115,0xffffff,0,.46+.54*guard/paintGuard.reduction)
+   if(guard)draw(coat,g.x,g.y+21,104,47,0xffffff,0,.35+.46*guard/paintGuard.reduction)
    if(actor){actor(g);return}
    const recoil=reduced?.matches?0:Math.max(0,1-(g.t-g.signature.last)*5.5)
    const step=reduced?.matches?0:Math.sin(g.t*(g.moving?16:6))*(g.moving?1:.28)

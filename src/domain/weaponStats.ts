@@ -2,8 +2,8 @@ import {weapon} from './arsenal'
 import tuning from '../data/fieldBalance.json'
 
 // Sortie growth is front-loaded. The last rank keeps the original ceiling.
-// A linked signature borrows the attack pattern and cadence, never damage,
-// evolution eligibility or an actual level from the equipped active weapons.
+// Active slots can speed up a signature. Its pattern, visuals, damage and
+// eligibility for evolution always use its actual weapon level.
 const ranks=[0,1,3,5]
 export const fieldRank=(level:number)=>ranks[level]??5
 const fieldTuning=(id:number)=>id<3?tuning.signature:tuning.active

@@ -21,6 +21,17 @@ import {castLabel,traceLabel} from './bossUI'
 import {cutMeter,cutMission,launchMessage} from './powerUI'
 
 export const clock=(t:number)=>[Math.floor(t/60),Math.floor(t%60)].map(v=>String(v).padStart(2,'0')).join(':')
+const weaponSteps:Record<number,[string,string]>={
+ 0:['두 키로 더 넓게 타격해요','세 키를 찍고 3타마다 뒤까지 쓸어요'],
+ 1:['세 갈래 물감을 흩뿌려요','다섯 갈래로 넓게 칠해요'],
+ 2:['더 넓은 음파 두 겹이 울려요','별 모양 무대에서 음파가 터져요'],
+ 3:['중력장을 더 자주 열어요','회전하는 중력장이 강하게 압축해요'],
+ 4:['위성 두 대가 공격과 방어를 맡아요','위성 세 대가 궤도를 지켜요'],
+ 5:['유도탄 두 발을 동시에 쏴요','세 발이 표적을 나눠 추적해요'],
+ 12:['갈 때와 올 때 각각 네 적을 베어요','왕복하며 한 번에 다섯 적을 베어요'],
+ 13:['전류가 최대 네 적을 옮겨 가요','전류가 최대 다섯 적을 옮겨 가요']
+}
+export const weaponStep=(id:number,level:number)=>weaponSteps[id]?.[level-1]??items[id].desc
 export function weaponChange(g:Game,id:number){
  const rank=g.levels[id]
  const paint=id===1?tuning.bossPaintBonus[g.circuit.profile.run.difficulty]:0
@@ -28,7 +39,7 @@ export function weaponChange(g:Game,id:number){
  const brush=[paint?'보스 직격 +'+paint+'%':'',recoat?'최종 보스 덧칠 +'+recoat+'%':''].filter(Boolean).join(' · ')
  const spec=tuning.placement[id-3]
  const power=(n:number)=>Math.round(fieldPowerFor(id,n)*(spec?.power??1))
- const interval=(n:number)=>fieldInterval(id,id===g.hero?g.signatureTier(n):n).toFixed(2)
+ const interval=(n:number)=>fieldInterval(id,id===g.hero?g.signatureTempo(n):n).toFixed(2)
  if(!rank)return '<div class="weapon-change new-ability"><div>기본 위력 <b>'+power(1)+'</b></div><div>간격 <b>'+interval(1)+'초</b></div></div>'
  const previous=interval(rank)===interval(rank+1)?'':interval(rank)+' → '
  return (brush?'<div class="brush-bonus">'+brush+'</div>':'')+'<div class="weapon-change"><div>기본 위력 '+power(rank)+' → <b>'+power(rank+1)+'</b></div><div>간격 '+previous+'<b>'+interval(rank+1)+'초</b></div></div>'
@@ -47,7 +58,7 @@ function slots(g:Game,start:number){
   if(!value)return ''
   const evolved=g.evolutions.has(i)
   const name=evolved?g.recipe(i).name:items[i].name
-  const tint=evolved?elements[g.recipe(i).passive]:start?elements[i-6]:colors[weapon(i).rarity]
+  const tint=evolved?elements[g.links.color(g,i)]:start?elements[i-6]:colors[weapon(i).rarity]
   return '<span data-item="'+i+'"'+(evolved?' data-evolved':i===g.reservedWeapon?' data-reserved':'')+' style="--edge:'+tint+'" title="'+name+'">'+kitIcon(i,evolved)+'<b>'+(evolved?'★':value)+'</b></span>'
  }).filter(Boolean)
  if(!start)return row[0]+'<i>액티브</i>'+row.slice(1).join('')+'<span aria-hidden="true"></span>'.repeat(3-row.length)+(g.hunting?'<button type="button" data-route-open aria-label="진화 조합" title="진화 조합">진화'+(g.links.cores?' ×'+g.links.cores:' ›')+'</button>':'<i>진화 '+(g.circuit.evo.size+g.evolutions.size)+'</i>')
@@ -72,7 +83,7 @@ function mount(hud:HTMLElement,g:Game){
   <em class="hud-shield" hidden></em>
   <div class="hud-relic" hidden></div>
   <div class="hud-clock"><small></small><b></b></div>
-  <div class="hud-score"><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
+  <div class="hud-score"><strong class="chain-count" hidden></strong><b>${g.weekly?'★ ':icon('coin')}<i></i></b><small></small></div>
   <div class="hud-boss" hidden><div class="hud-guardian">${guardian(g.mission.chapter,'body')}</div><strong></strong>${lifeBar('보스 체력')}</div>
   <b class="trace-debuff" hidden></b><div class="hud-warning"></div>
   <div class="hud-coach" hidden></div>
@@ -179,6 +190,14 @@ export function updateHud(hud:HTMLElement,g:Game,diagnostics:string){
  }
  write('.hud-score i',(g.weekly?g.weekly.card(g).points:g.gold).toLocaleString('ko-KR'))
  write('.hud-score small',g.kills.toLocaleString('ko-KR')+' 처치')
+ const chain=el('.chain-count')
+ const showing=g.hunting&&!g.duel&&g.t<g.hunt.displayUntil
+ chain.hidden=!showing
+ if(showing){
+  const guard=g.t<g.hunt.guardedAt+1.05
+  chain.classList.toggle('guard-earned',guard)
+  write('.chain-count',g.hunt.peak+' 연쇄')
+ }
  const bossBar=el('.hud-boss')
  if(boss&&bossBar.hidden){
   play(bossBar,[{opacity:.25,translate:'-7px 0'},{opacity:1,translate:'0 0'}],230)

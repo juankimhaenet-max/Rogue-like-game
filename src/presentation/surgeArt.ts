@@ -1,4 +1,5 @@
 import type {Game} from '../game'
+import {spellPainter} from './spellArt'
 import {canUse} from '../domain/traits'
 import {elements,paintGlyph} from './kitGlyphs'
 
@@ -9,7 +10,8 @@ const tau=Math.PI*2,white=0xffffff,lemon=0xffef88
 const palettes=elements.map(color=>parseInt(color.slice(1),16))
 const accents=[0x71f7ff,0xff7ccb,0xfe70ff,0xb270ff,0x6fffd4,0xff7f38,0,0,0,0,0,0,0x66e9ff,0xa468ff]
 const smooth=(x:number)=>1-(1-Math.min(1,Math.max(0,x)))**3
-const quiet=()=>typeof document!=='undefined'&&document.documentElement.dataset.rushMotion==='quiet'
+const calm=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):undefined
+const quiet=()=>!!calm?.matches||typeof document!=='undefined'&&document.documentElement.dataset.rushMotion==='quiet'
 const point=(angle:number,r:number)=>[Math.cos(angle)*r,Math.sin(angle)*r] as const
 const line=(c:C,d:string,w:number,alpha=1)=>{
  c.globalAlpha=alpha;c.lineWidth=w;c.stroke(new Path2D(d));c.globalAlpha=1
@@ -152,10 +154,11 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
   draw(fancy?dial:halo,x,y,r*2.28,r*2.28,color,a,alpha)
   if(fancy)draw(halo,x,y,r*1.89,r*1.89,white,-a,alpha*.68)
  }
+ const spell=spellPainter(stamp,draw,{aura,cut,shard,fork,star,halo,dial,sigil,vortex,spark,emblems,symbol,burst})
  function paint(g:Game,opacity=1){
   if(!g.manual)return
   const t=g.t,low=quiet()
-  const color=(id:number)=>g.evolutions.has(id)?palettes[g.recipe(id).passive]:accents[id]
+  const color=(id:number)=>g.evolutions.has(id)?palettes[g.links.color(g,id)]:accents[id]
   const squad=g.circuit
   for(const f of squad.fog){
    const a=opacity*Math.min(.65,f.end-t)
@@ -190,36 +193,52 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
   for(const z of g.zones){
    if(z.kind!==3)continue
    const c=color(3),rank=g.levels[3],full=g.evolutions.has(3),r=z.r
-   draw(aura,z.x,z.y,2*r,2*r,c,0,.65*opacity)
+   if(rank===1){
+    draw(halo,z.x,z.y,2.17*r,2.17*r,c,0,.44*opacity)
+    draw(vortex,z.x,z.y,.84*r,.84*r,c,low?0:t*2.5,.84*opacity)
+    continue
+   }
+   draw(aura,z.x,z.y,2*r,2*r,c,0,.45*opacity)
    draw(vortex,z.x,z.y,2*r,2*r,c,low?0:t*4,opacity)
-   if(rank>=2)draw(vortex,z.x,z.y,1.55*r,1.55*r,white,low?0:t*4+.24,opacity*.7)
-   if(rank>=3)ring(z.x,z.y,r,t,opacity,c,full)
+   if(rank===3)draw(vortex,z.x,z.y,1.55*r,1.55*r,white,low?0:t*4+.24,opacity*.7)
+   if(rank>=3){
+    ring(z.x,z.y,r,t,opacity,c,true)
+    if(!low)for(let i=0;i<3;i++){
+     const a=t*6+tau*i/3,[dx,dy]=point(a,r*.91)
+     draw(star,z.x+dx,z.y+dy,41,56,0xffd581,a,opacity)
+    }
+   }
    if(full)draw(sigil,z.x,z.y,2*r,2*r,lemon,-t,opacity*.8)
    draw(symbol(3,full),z.x,z.y,28+rank*7,28+rank*7,white,0,opacity)
   }
   if(g.levels[4]){
    const c=color(4),rank=g.levels[4],full=g.evolutions.has(4)
    const group=g.field.satellites(g),r=Math.hypot(group[0].x-g.x,group[0].y-g.y)
-   if(rank>1)ring(g.x,g.y,r,t,opacity*(full?.34:.18),c,full)
+   if(rank>1)ring(g.x,g.y,r,t,opacity*(full?.29:rank===3?.44:.19),c,rank===3)
    for(const p of group){
-    const a=Math.atan2(p.y-g.y,p.x-g.x),size=29+rank*3
-    if(rank>1&&!low)beam(p.x,p.y,a-1.92,r*.56,36,c,opacity*.72)
-    if(full)draw(aura,p.x,p.y,86,86,c,0,opacity*.85)
+    const a=Math.atan2(p.y-g.y,p.x-g.x),size=17+rank*8
+    if(rank>1&&!low)beam(p.x,p.y,a-1.92,r*(rank===2?.42:.71),rank===2?18:46,c,opacity*.72)
+    if(rank===3)draw(halo,p.x,p.y,53,53,full?lemon:0x92ffff,a,opacity*.94)
+    if(full)draw(aura,p.x,p.y,76,76,c,0,opacity*.55)
     draw(symbol(4,full),p.x,p.y,size,size,white,Math.cos(a)*.25,1)
    }
   }
   for(const p of g.field.rockets){
-   const c=color(5),rank=g.levels[5],size=24+rank*5,full=g.evolutions.has(5)
+   const c=color(5),rank=g.levels[5],size=15+rank*9,full=g.evolutions.has(5)
    if(!low){
-    beam(p.x,p.y,p.a+Math.PI,23+rank*16,32,c,opacity)
-    if(full)draw(star,p.x,p.y,61,47,lemon,p.a,opacity)
+    if(rank>1)beam(p.x,p.y,p.a+Math.PI,rank===3?106:46,rank===3?49:24,c,opacity)
+    if(rank===3){
+     draw(star,p.x,p.y,61,47,lemon,p.a,opacity)
+     draw(aura,p.x,p.y,78,78,0xff5c22,0,opacity*.73)
+    }
    }
    draw(symbol(5,full),p.x,p.y,size,size,white,p.a+Math.PI/4,.98)
   }
   for(const p of g.field.discs){
-   const c=color(12),rank=g.levels[12],full=g.evolutions.has(12),size=31+rank*8
-   if(!low&&rank>1)beam(p.x,p.y,p.a+Math.PI,size*1.36,size,c,opacity*.84)
-   if(full){
+   const c=color(12),rank=g.levels[12],full=g.evolutions.has(12),size=19+rank*12
+   if(!low&&rank>1)beam(p.x,p.y,p.a+Math.PI,size*(rank===3?2.37:1.31),size,c,opacity*.84)
+   if(rank===3){
+    draw(dial,p.x,p.y,92,92,lemon,-t*6,opacity*.9)
     draw(vortex,p.x,p.y,size*1.5,size*1.5,c,t*10,opacity)
     draw(aura,p.x,p.y,size*1.35,size*1.35,c,0,opacity)
    }
@@ -230,11 +249,20 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
    const alpha=opacity*Math.min(1,1.6*(1-u))*(low?.6:1),rank=g.levels[id]
    if(id===13||id===4){
     const [dx,dy]=point(a,len)
-    beam(x,y,a,len,(id===13?27:12)+9*rank,c,alpha,id===13)
+    if(rank===1){
+     draw(id===13?fork:cut,x+dx*.5,y+dy*.5,len,id===13?23:10,c,a,alpha)
+     continue
+    }
+    beam(x,y,a,len,rank===3?(id===13?77:51):(id===13?38:21),c,alpha,id===13)
+    if(rank===3&&!low){
+     draw(id===13?fork:cut,x+dx*.5,y+dy*.5,len,53,id===13?0x72faff:lemon,a+Math.PI,alpha*.95)
+     draw(halo,x+dx,y+dy,72,72,c,0,alpha)
+    }
     if(rank>=2)draw(star,x+dx,y+dy,45,50,full?lemon:c,a,alpha)
     if(rank>=3&&!low)burst(x+dx,y+dy,40,u,alpha,c,full?7:4,a)
    }else{
     const r=len*(.42+.68*smooth(u))
+    if(rank===1){draw(star,x,y,r*.72,r*.82,c,a,alpha);continue}
     draw(spark,x,y,r*2,r*2,c,a,alpha*.84)
     draw(aura,x,y,r*1.6,r*1.6,rank>=2?lemon:c,0,alpha)
     if(rank>=2)ring(x,y,r,a,alpha,c,full)
@@ -253,7 +281,8 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
    if(u<0||u>=1)continue
    const c=palettes[element],alpha=Math.min(1,(1-u)*1.65)*opacity*(low?.46:1)
    const r=Math.min(p.r,175)*(.37+tier*.14)*(.31+.69*smooth(u))
-   draw(aura,x,y,r*1.42,r*1.42,c,0,alpha*.58)
+   if(tier===1){draw(star,x,y,22,27,c,0,alpha);continue}
+   draw(aura,x,y,r*1.42,r*1.42,c,0,alpha*.48)
    draw(star,x,y,r*.53,r*.67,tier>1?white:c,u,alpha)
    if(tier>1)draw(emblems[element],x,y,r*1.66,r*1.66,c,u*.44,alpha*.92)
    if(tier>2){
@@ -268,36 +297,9 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
     else for(let i=0;i<3;i++)draw(star,x+(i-1)*r*.48,y-r*(u*.74+i%2*.28),27,47,white,0,alpha)
    }
   }
-  // The skill's own choreography remains readable beneath the element.
-  for(const p of g.links.pulses){
-   const u=(t-p.born)/p.life
-   if(u<0||u>=1)continue
-   const c=palettes[p.passive],alpha=opacity*(low?.46:.87)*Math.min(1,1.65*(1-u))
-   if(p.width){
-    const [dx,dy]=point(p.a,p.r*.67)
-    beam(p.x,p.y,p.a,p.r,p.width*3,c,alpha,p.shape==='tether'||p.weapon===13)
-    if(!low){
-     draw(star,p.x+dx,p.y+dy,46,53,lemon,p.a,alpha)
-     draw(emblems[p.passive],p.x+dx,p.y+dy,83,83,c,p.a+u,alpha)
-     if(p.shape==='wall'||p.shape==='rail'){
-      const wall=p.shape==='wall'
-      for(let i=1;i<=4;i++){
-       const [sx,sy]=point(p.a,p.r*(wall?i/5:(i-1+u)/4))
-       draw(wall?shard:cut,p.x+sx,p.y+sy,wall?60:75,wall?54:36,i%2?white:c,p.a+(wall?Math.PI/2:0),alpha)
-      }
-     }
-    }
-   }else{
-    const r=p.r*(.48+.54*smooth(u))
-    ring(p.x,p.y,r,p.a+u,alpha,c,p.r>110)
-    draw(p.shape==='well'?vortex:spark,p.x,p.y,r*2,r*2,c,p.a+u*2,.47*alpha)
-    draw(emblems[p.passive],p.x,p.y,r*1.65,r*1.65,c,p.a-u*.7,alpha)
-    if(!low&&p.r>80)burst(p.x,p.y,r,u,alpha,lemon,6,p.a)
-    if(!low&&p.shape==='well')draw(vortex,p.x,p.y,2*p.r*(1-u),2*p.r*(1-u),white,p.a-u*3,alpha*.76)
-    if(!low&&p.shape==='guard')draw(sigil,p.x,p.y,2*r,2*r,lemon,-u,alpha*.78)
-    if(!low&&p.shape==='nova')draw(spark,p.x,p.y,2.51*r,2.51*r,white,u*.42,alpha*.72)
-   }
-  }
+  // One geometry source for the visible head, timing and hit test.
+  const live=g.links.pulses
+  for(const p of live)spell(p,t,opacity,low,live.length)
   // Contract the core, lock the seal, then let two successive waves break.
   for(const b of g.links.blooms){
    const big=b.kind==='evolve'||b.kind==='combo',mid=b.kind!=='level'

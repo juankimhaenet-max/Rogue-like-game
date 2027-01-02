@@ -1,3 +1,4 @@
+import pairs from '../data/activeFusions.json'
 import primary from '../data/weapons.json'
 import passives from '../data/passives.json'
 import support from '../data/fieldWeapons.json'
@@ -15,9 +16,15 @@ export const activeWeaponIds=[3,4,5,12,13] as const
 export const weaponIds=(hero:number)=>[hero,...activeWeaponIds]
 export const isWeapon=(id:number)=>id>=0&&(id<6||id>=12&&id<skillOffset)
 export const weapon=(id:number)=>id<6?primary[id]:support[id-12]
-export type Route=(typeof recipes)[number]
+export type Route=(typeof recipes)[number]&{partner?:number}
+export const activeRoutes:Route[]=pairs.map(d=>({...d,minute:10,r:0,n:1,power:0,shape:'pair-'+d.weapon+'-'+d.partner}))
+export const activeBranches=items.map((_,id)=>activeRoutes.filter(r=>r.weapon===id))
+export const routeIngredient=(d:Route)=>d.partner??d.passive+6
+// Keys 0–5 are passive routes. Active partners use 6 + their weapon ID.
+export const routeKey=(d:Route)=>d.partner===undefined?d.passive:6+d.partner
 export const branches=Array.from({length:items.length},(_,i)=>recipes.filter(r=>r.weapon===i))
-export const recipeFor=(id:number,passive?:number)=>branches[id]?.find(r=>passive===undefined||r.passive===passive)
+export const recipeFor=(id:number,key?:number):Route|undefined=>key!==undefined&&key>=6?
+ activeBranches[id]?.find(d=>d.partner===key-6):branches[id]?.find(r=>key===undefined||r.passive===key)
 export const allCombos=[...combos,...fieldCombos]
 export const comboRank=(i:number,cap=3)=>i<combos.length?cap:2
 export const evolution=Object.fromEntries(fieldCombos.map((d,i)=>[d.id,combos.length+i]))

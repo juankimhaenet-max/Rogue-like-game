@@ -27,10 +27,11 @@ export class Circuit extends Build{
   this.relics=new RelicPowers(g,(e,n)=>this.deal(e,n))
   this.equipmentPower=g.campaignMode?0:fieldPower(p)
  }
- // Resonance shares armor and boss multipliers without rolling the card
- // proc table again for each ray of the same cast.
- resonate(e:Bot,damage:number){
+ // Primary strikes use the equipped build. A subsequent contact from the
+ // same cast keeps armor and boss multipliers, without re-triggering cards.
+ resonate(e:Bot,damage:number,kind?:AttackKind){
   if(e.hp<=0||!this.g.canHit(e))return
+  if(kind){this.hit(e,damage,kind);return}
   this.deal(e,damage)
   e.flash=this.g.t+.075
  }
@@ -73,11 +74,11 @@ export class Circuit extends Build{
  this.contacts++;this.absorbed+=absorb;this.lost+=Math.min(g.hp,dmg-absorb)
  this.shield-=absorb;g.hp-=dmg-absorb
  if(v.reserve&&g.hp>0&&g.hp<=.30*g.max&&g.t>=this.backupReady){this.protect(v.reserve);this.backupReady=g.t+24;g.ring(g,5,0x70ebff)
-  if(this.evo.has(form.backup)){g.hostile=g.hostile.filter(p=>!near(g,p,185));this.heal(g.max*.12);g.ring(g,6,0x69ffcf,.6)}
+  if(this.evo.has(form.backup)){g.links.fuse(g,form.backup,g,42);g.hostile=g.hostile.filter(p=>!near(g,p,185));this.heal(g.max*.12);g.ring(g,6,0x69ffcf,.6)}
  }
  g.inv=.5+effect.phase(v.phase||0);g.sound(95)
  if(v.thorns)this.blast(g,150,dmg*v.thorns*2,0xff7766,0,'melee')
- if(this.evo.has(7))this.blast(g,320,90,0xffe7ad,0,'melee',4)
+ if(this.evo.has(7)&&!g.links.fuse(g,7,g,90))this.blast(g,320,90,0xffe7ad,0,'melee',4)
  if(v.barrier&&(this.guard+=dmg)>=28){this.guard=0;this.protect(12*v.barrier)}
  if(g.hp<=0&&this.spent<Math.min(2,Math.floor(v.revive||0))){this.spent++;g.hp=g.max*(.41+.04*Math.max(1,g.powerRank(this.rank[26])));g.inv=3;g.msg('자동 복원 · 다시 일어났어요')}
  if(g.hp<=0)this.relics.restore(v)
@@ -95,13 +96,13 @@ export class Circuit extends Build{
  this.deal(e,d)
  if(spread===1)e.burn=this.g.t+2
  if(spread===2)e.venom=this.g.t+3
- if(n<5)this.flash(p,e,c)
+ if(n<(this.g.manual?1:5))this.flash(p,e,c)
  if(++n>=(this.g.campaignMode?26:9))break
  }
  if(this.g.campaignMode){
   if(this.g.fx.length<220)this.g.fx.push({x:p.x,y:p.y,w:r,a:0,c,life:.23,blast:true})
  }else if(this.g.manual&&element>=0)this.g.links.proc(this.g,p,element,tier,r)
- else for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
+ else if(!this.g.manual)for(let k=0;k<4&&this.g.fx.length<220;k++)this.g.fx.push({x:p.x,y:p.y,w:r*1.25,a:k*.785,c,life:.12})
  }
  private discharge(e:Bot,shield:number,damage:number,color:number){
   const g=this.g
@@ -125,16 +126,18 @@ export class Circuit extends Build{
  if(kind==='melee'&&v.push&&e.id<8&&t>=e.pushReady){
   const len=Math.hypot(e.x-g.x,e.y-g.y)||1
   e.x+=(e.x-g.x)*v.push/len;e.y+=(e.y-g.y)*v.push/len;e.pushReady=t+.75
-  if(z.has(form.eject))this.blast(e,74,27,0xca93ff,0,'area',3)
+  if(z.has(form.eject)&&!g.links.fuse(g,form.eject,e,27))this.blast(e,74,27,0xca93ff,0,'area',3)
  }
  e.direct=true;this.deal(e,factor*d);e.flash=t+.06
  if(v.relicPlayback||v.relicEcho||v.relicPrism)this.relics.strike(v,e,factor*d)
  if(e.id>=8&&z.has(form.probe)&&t>=this.probeReady){
-  this.probeReady=t+2;this.deal(e,80)
-  this.flash({x:e.x+18,y:e.y-112},e,0xca93ff);g.links.proc(g,e,4,4)
+  this.probeReady=t+2
+  if(!g.links.fuse(g,form.probe,e,80)){
+   this.deal(e,80);this.flash({x:e.x+18,y:e.y-112},e,0xca93ff)
+  }
  }
  if(z.has(form.frost)&&this.shots%4===3&&t>=this.iceReady){
-  this.iceReady=t+.5;this.blast(e,84,26,0x6adcff,0,'area',1)
+  this.iceReady=t+.5;if(!g.links.fuse(g,form.frost,e,26))this.blast(e,84,26,0x6adcff,0,'area',1)
  }
  if(v.fire){e.burn=t+2+(v.ember||0);e.heat=Math.min(4,e.heat+1)}
  if(v.cold){
@@ -147,9 +150,9 @@ export class Circuit extends Build{
  if(v.bleed)e.cut=t+2
  if(v.poison)e.venom=t+3
  if(v.curse)e.curse=t+3
- if(v.leech&&this.regen>0){const a=Math.min(this.regen,d*effect.leech(v.leech));this.regen-=a;this.heal(a);if(z.has(4)){this.protect(a);g.links.proc(g,g,5,4,73)}}
+ if(v.leech&&this.regen>0){const a=Math.min(this.regen,d*effect.leech(v.leech));this.regen-=a;this.heal(a);if(z.has(4)){this.protect(a);g.links.fuse(g,4,e,15)}}
  const effectRank=g.powerRank(this.attackGlow)
- if(effectRank>=3&&t>=this.skillGlowAt){
+ if(effectRank>=3&&!g.manual&&t>=this.skillGlowAt){
  this.skillGlowAt=t+.28
  g.ring(e,effectRank,e.cold>t?0x7deeff:e.burn>t?0xff9050:0xda9bff)
  }
@@ -161,32 +164,35 @@ export class Circuit extends Build{
   this.pulseReady=t+(v.pulseInterval||0)
   this.blast(e,100,d*effect.assassin(v.assassin),0xff59cb,0,'area',3,this.rank[36])
  }
- if(z.has(3))this.blast(e,180,d*.3,0xff2244,0,'area',4)
- if(z.has(9)&&e.cut>t)this.blast(e,105,42,0xb83866,0,'area',0)
+ if(z.has(3)&&!g.links.fuse(g,3,e,d*.32))this.blast(e,180,d*.3,0xff2244,0,'area',4)
+ if(z.has(9)&&e.cut>t&&!g.links.fuse(g,9,e,42))this.blast(e,105,42,0xb83866,0,'area',0)
  }
  if(v.stack&&e.heat>=3){e.heat=0;this.blast(e,100,36*v.stack,0xff6320,0,'area',0,this.rank[37])}
  if(v.boom&&this.shots%5===0)this.blast(e,115,32*v.boom,0xffad52,0,'area',0,this.rank[15])
  if(v.splash&&this.shots%3===0)this.blast(e,94,15*v.splash,0xff8844,0,'area',3,this.rank[12])
  if(v.bolt&&this.shots%4===0)this.blast(e,148,20*element*v.bolt,0x85acff,0,'area',4,this.rank[18])
- if(z.has(1)&&e.cold>t&&this.shots%3===0)this.blast(e,145,28*element,0x5beaff,0,'area',1)
- if(z.has(8)&&e.cold>t&&e.burn>t&&t>e.shock){e.shock=t+1;this.blast(e,105,35*element,0xffe482,0,'area',0)}
+ if(z.has(1)&&e.cold>t&&this.shots%3===0&&!g.links.fuse(g,1,e,30*element))this.blast(e,145,28*element,0x5beaff,0,'area',1)
+ if(z.has(8)&&e.cold>t&&e.burn>t&&t>e.shock){e.shock=t+1;if(!g.links.fuse(g,8,e,38*element))this.blast(e,105,35*element,0xffe482,0,'area',0)}
  }
  death(e:Bot){
  const g=this.g,v=this.v,z=this.evo
  if(v.relicRecycle)this.relics.recycle(v)
- if(e.erased&&z.has(form.shred)){this.blast(e,84,16,0x62ff8d,2,'area',2);g.ring(e,3,0x6df466)}
+ if(e.erased&&z.has(form.shred)&&!g.links.fuse(g,form.shred,e,16)){this.blast(e,84,16,0x62ff8d,2,'area',2);g.ring(e,3,0x6df466)}
  if(e.direct&&this.propagation>=1){
  if(e.burn>g.t||e.venom>g.t||e.curse>g.t)this.propagation--
- if(e.burn>g.t&&(v.spread||z.has(0)))this.blast(e,z.has(0)?165:95,24*(v.spread||1),0xff6745,z.has(0)?1:0,'area',0,z.has(0)?4:this.rank[16])
- if(e.venom>g.t&&z.has(2)&&this.fog.length<6)this.fog.push({x:e.x,y:e.y,end:g.t+3})
- if(e.curse>g.t&&z.has(10))this.blast(e,120,16,0x73ee79,2,'area',2)
+ if(e.burn>g.t&&(v.spread||z.has(0))&&!g.links.fuse(g,0,e,24*(v.spread||1)))this.blast(e,z.has(0)?165:95,24*(v.spread||1),0xff6745,z.has(0)?1:0,'area',0,z.has(0)?4:this.rank[16])
+ if(e.venom>g.t&&z.has(2)&&this.fog.length<6){
+  g.links.fuse(g,2,e,21)
+  this.fog.push({x:e.x,y:e.y,end:g.t+3})
+ }
+ if(e.curse>g.t&&z.has(10)&&!g.links.fuse(g,10,e,16))this.blast(e,120,16,0x73ee79,2,'area',2)
  }
  if(v.rush&&g.kills%8===0){
   this.fast=g.t+effect.rush(v.rush)
-  if(z.has(form.sprint)&&g.t>=this.ghostReady){this.ghostReady=g.t+6;g.inv=Math.max(g.inv,.68);g.links.proc(g,g,1,4)}
+  if(z.has(form.sprint)&&g.t>=this.ghostReady){this.ghostReady=g.t+6;g.inv=Math.max(g.inv,.68);g.links.fuse(g,form.sprint,g,27)}
  }
  if(v.reset&&g.kills%8===0&&g.t>=this.cooldownReady){this.cooldownReady=g.t+.4;g.cd.forEach((n,i)=>g.cd[i]=n-effect.reset(v.reset))}
- if(v.harvest&&g.kills%(g.campaignMode?5:20)===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.links.proc(g,g,5,4)}}
+ if(v.harvest&&g.kills%(g.campaignMode?5:20)===0&&g.t>=this.recoveryReady){this.recoveryReady=g.t+.65;this.heal(v.harvest);if(z.has(form.juice)){this.protect(2);g.links.fuse(g,form.juice,e,21)}}
  if(v.barrier&&g.random()<.015)this.protect(1)
  }
  status(e:Bot,dt:number){
@@ -219,11 +225,11 @@ export class Circuit extends Build{
  this.flash(this.point(j),e,0x64ffca);this.hit(e,shotPower*(this.hero===7?1.25:1))
  if(v.elemental)e.burn=g.t+2
  if(v.mintShield&&g.canHit(e))this.discharge(e,v.mintShield,v.discharge,0x58efc2)
- if(v.petBolt||z.has(5))this.blast(e,140,21*(v.petBolt||1),0x42ceff,0,'area',4)
+ if((v.petBolt||z.has(5))&&!g.links.fuse(g,5,e,22*(v.petBolt||1),this.point(j)))this.blast(e,140,21*(v.petBolt||1),0x42ceff,0,'area',4)
  }
- if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)),v.chain?'magic':'ranged');if(z.has(13)||v.chain)this.blast(first,z.has(13)?235:110,18,0xdab6ff)}
+ if(v.track||v.chain){this.flash(g,first,0xe1b5ff);this.hit(first,16*((v.track||0)+(v.chain||0)),v.chain?'magic':'ranged');if((z.has(13)||v.chain)&&!g.links.fuse(g,13,first,21))this.blast(first,z.has(13)?235:110,18,0xdab6ff)}
  if(v.orbit)this.blast(g,94,22*v.orbit,0x6dffe3,0,'melee',2,this.rank[33])
- if(z.has(11))this.blast(g,220,33,0xaaffaf,0,'melee',2)
+ if(z.has(11)&&!g.links.fuse(g,11,g,43))this.blast(g,220,33,0xaaffaf,0,'melee',2)
  for(const f of this.fog)if(f.end>g.t)this.blast(f,125,22,0x55ff86,0,'area',2)
  this.fog=this.fog.filter(f=>f.end>g.t)
  }
@@ -233,9 +239,9 @@ export class Circuit extends Build{
  if(v.shield)this.protect(effect.shield(v.shield),true)
  const pulseRank=g.powerRank(Math.max(...this.rank.slice(23,40)));if(pulseRank>=3)g.ring(g,pulseRank,0x8cffce,.45)
  if(v.ascend)this.blast(g,245,38+5*v.ascend,0xafffff)
- if(z.has(12)){this.heal(4);this.protect(5);this.blast(g,150,10,0x7fffd0,0,'area',5)}
- if(z.has(14)&&this.fury&&this.surge)this.blast(g,400,132,0xff4477,0,'area',0)
- if(z.has(6))for(let i=-2;i<=2;i++)g.shots.push({x:g.x,y:g.y,a:Math.atan2(first.y-g.y,first.x-g.x)+i*.24,life:1,left:4,hits:new Set()})
+ if(z.has(12)){this.heal(4);this.protect(5);if(!g.links.fuse(g,12,g,19))this.blast(g,150,10,0x7fffd0,0,'area',5)}
+ if(z.has(14)&&this.fury&&this.surge&&!g.links.fuse(g,14,g,132))this.blast(g,400,132,0xff4477,0,'area',0)
+ if(z.has(6)&&!g.links.fuse(g,6,first,29))for(let i=-2;i<=2;i++)g.shots.push({x:g.x,y:g.y,a:Math.atan2(first.y-g.y,first.x-g.x)+i*.24,life:1,left:4,hits:new Set()})
 
  }
  paint(){

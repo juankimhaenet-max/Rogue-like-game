@@ -1,5 +1,6 @@
 {
  "signature":{"power":[0,1.8,1.23,1],"interval":[0,0.87,0.95,1],"sweepEvery":3,"heavySmash":1.42,"duelChord":0.84},
+ "evolvedPower":[1.18,1.18,1.44,1.78,1.16,1.65,0,0,0,0,0,0,2.02,1.59],
  "active":{"power":[0,1.2,1.09,1],"interval":[0,0.86,0.93,1]},
  "contact":{"easyRelief":0.34,"lowHealth":0.35,"lowHealthRelief":0.56,"grace":0.1,"agiGrace":0.145},
  "paintGuard":{"seconds":1.6,"reduction":0.4,"fadeFrom":600,"end":1450},

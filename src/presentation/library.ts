@@ -10,7 +10,7 @@ import {gates,itemPool,routeHint} from '../domain/progression'
 import {heroes,colors,grades,slots,sets,relics,fmt,gear,type Profile} from '../meta'
 import {canEquipSkill} from '../domain/traits'
 import recipes from '../data/evolutions.json'
-import {branches,allCombos,fieldSkills as skills,comboRank} from '../domain/arsenal'
+import {branches,activeRoutes,allCombos,fieldSkills as skills,comboRank} from '../domain/arsenal'
 import {duration,discovered,unlockTime,availableCount,progressToNext} from '../domain/discovery'
 
 export function nextSkill(s:Profile,time=0){
@@ -103,7 +103,7 @@ export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement,sav
  const row=(art:string,name:string,formula:string,effect:string,allowed:boolean,action='',tone='',index=-1)=>
   '<div class="recipe-row" '+(tone?'data-combo="'+index+'" style="--link:'+tone+'"':'')+'><div>'+art+'</div><div><b>'+name+'</b>'+(!allowed?'<small>다른 대원용</small>':'')+
    '<div>'+formula+'</div><small>'+effect+'</small></div>'+action+'</div>'
- side.innerHTML='<div class="combo-ledger"><b>진화 기록 '+s.evolutionLog.found.length+' / '+allCombos.length+'</b><div class="pinned-summary" role="status"></div><small>재료 카드에 목표 표시 · 등장 확률은 그대로예요.</small><a href="#combo-list">스킬 조합 보기 ↓</a></div><h3>무기 진화 · '+recipes.length+'종</h3><p>무기 Lv.3 + 패시브 1종 + 진화 코어. 400마리부터 중간 보스 상자에서 코어를 얻어요. 전투 중 진화 버튼으로 바꿔 보세요.</p>'+
+ side.innerHTML='<div class="combo-ledger"><b>진화 기록 '+s.evolutionLog.found.length+' / '+allCombos.length+'</b><div class="pinned-summary" role="status"></div><small>재료 카드에 목표 표시 · 등장 확률은 그대로예요.</small><a href="#combo-list">스킬 조합 보기 ↓</a></div><h3>무기 진화 · '+(recipes.length+activeRoutes.length)+'종</h3><p>400마리부터 중간 보스 상자에서 코어를 얻어 Lv.3 무기를 진화시켜요. 다른 무기와 융합하면 패시브도 하나 더할 수 있어요. 주력 무기를 바꾸면 결과도 달라져요.</p>'+
   branches.flatMap((list,id)=>list.length?[compactBook(id,id<3?['키온','틴트','리프'][id]+' 전용':'공용')]:[]).join('')+
   '<h3 id="combo-list">스킬 진화 · '+allCombos.length+'종</h3><p>표시된 레벨까지 키우고 짝 스킬을 한 번 배우면 전투 중 바로 진화해요. 진화한 스킬은 이번 전투에서만 유지돼요.</p>'+
   allCombos.map((c,i)=>{

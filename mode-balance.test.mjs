@@ -126,11 +126,17 @@ for(const previous of [[1,2,3,4,5,6],[50,99,500,3000,9998,9999]]){
 }
 const test=play(m.initial())
 test.levels.fill(3)
-test.evolutions=new Set([3,4,5])
+test.evolutions=new Set([4,5])
 const enemy=new m.Bot(10,0)
 enemy.x=100;enemy.hp=90000;enemy.guardian={cast:{}}
 test.enemies.push(enemy);test.attack(1/60,enemy)
 assert(test.zones.length>0&&test.zones.every(z=>z.r<=112))
+test.zones=[];test.evolutions.add(3);test.cd[3]=0
+test.attack(1/60,enemy)
+assert.equal(test.zones.length,0,'the evolved cursor must replace the base zone')
+const lens=test.links.pulses.filter(p=>p.weapon===3)
+assert(lens.length>0&&lens.some(p=>p.motion==='pull'))
+assert(lens.every(p=>p.life<=.8&&p.r<=245),'evolved fields are transient and local')
 for(let n=0;n<5;n++){
  test.cd[4]=0;test.attack(1/60,enemy)
  assert(test.zones.filter(z=>z.kind===4).length<=6)
