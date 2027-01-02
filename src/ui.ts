@@ -33,6 +33,7 @@ import {readiness} from './presentation/bossReadiness'
 import {settlement} from './presentation/settlement'
 import {battleBook} from './presentation/battleBook'
 import {practice} from './presentation/bossPractice'
+import {feedbackSlot} from './domain/bossSkills'
 import {advance,resume,type Away} from './application/expedition'
 import {showReceipt} from './presentation/recovery'
 import {checkpointDue,rememberRun} from './application/interrupted'
@@ -1089,7 +1090,16 @@ function pause(){
   leave.setAttribute('aria-description','전투 보상을 확인하고 로비로 나가요.')
   pausePanel(info,leave)
   const g=game,id=g.reservedWeapon
-  if(g.hunting)panel.querySelector('.sortie-banner')?.after(button('진화 조합　›',()=>openRoutes(g,true),'route-inspect'))
+  if(g.hunting){
+   const inspect=button('진화 조합　›',()=>openRoutes(g,true),'route-inspect')
+   panel.querySelector('.sortie-banner')?.after(inspect)
+   if(g.duel&&g.finalRules?.counter){
+    const drills=document.createElement('div')
+    drills.className='duel-drills'
+    inspect.after(drills)
+    drills.append(inspect,button('서버 역류 연습　›',()=>practice(g.mission.chapter,feedbackSlot,g.hero,g.mission.difficultyIndex),'feedback-practice'))
+   }
+  }
   if(id>=0){
    const cancel=button(kitIcon(id)+'<strong class="order-copy">Lv.'+(g.lv+1)+'에 '+items[id].name+' 강화</strong><b>예약 취소</b>',()=>{
     g.reservedWeapon=-1

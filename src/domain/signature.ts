@@ -5,7 +5,7 @@ import type {Bot,Game} from '../game'
 import {weaponDamage} from './pilotGrowth'
 import {moveMultiplier} from './summons'
 import {canEquipWeapon} from './traits'
-import {bossPaintBonus,signature} from '../data/fieldBalance.json'
+import {bossPaintBonus,paintGuard,signature} from '../data/fieldBalance.json'
 import kits from '../data/signatures.json'
 import enemies from '../data/enemies.json'
 import {attackInterval,fieldInterval} from './weaponStats'
@@ -31,6 +31,13 @@ export class Signature{
  last=-1
  angle=0;aiming=-1;nextAngle=0;backhand=false
  private beats=0
+ private coatedUntil=0
+ // Only landing the short brush arc on a regular enemy paints a guard.
+ // Use the hunt's progression, so slower opening builds don't lose it sooner.
+ coating(g:Game){
+  if(g.t>=this.coatedUntil||!g.hunting||g.duel||g.kills>=paintGuard.end)return 0
+  return paintGuard.reduction*Math.min(1,(paintGuard.end-g.kills)/(paintGuard.end-paintGuard.fadeFrom))
+ }
  private effect(g:Game,kind:Cast['kind'],p:Point,angle:number,r:number,rank:number,full=false){
   if(this.casts.length>=24)this.casts.shift()
   const life=kind==='paint'?.29:kind==='chord'||kind==='echo'?.48:.26
@@ -45,6 +52,7 @@ export class Signature{
    if(e.hp<=0||d>(r+enemies[e.id].size)**2)continue
    if(d>26**2&&(e.x-g.x)*dx+(e.y-g.y)*dy<Math.sqrt(d)*cos)continue
    if(!g.canHit(e))continue
+   if(brush&&g.hero===1&&g.hunting&&e.id<8&&g.kills<paintGuard.end)this.coatedUntil=g.t+paintGuard.seconds
    g.circuit.hit(e,damage*(e.id>=8&&!brush&&!g.campaignMode?(g.manual&&e.id===10?signature.heavySmash:1.22):1),brush?'ranged':'melee')
    if(!g.campaignMode&&++hit>=14)break
   }

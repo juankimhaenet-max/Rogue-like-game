@@ -397,6 +397,7 @@ export class Game{
  lastImpact?:'trace'|'shot'|'boss'|'contact'
  hurt(d:number,source:NonNullable<Game['lastImpact']>='contact'){
   const contact=this.manual&&source==='contact'
+  if(contact&&this.hero===1)d*=1-this.signature.coating(this)
  // Ease repeated collisions only. Boss patterns, bullets and the weekly
  // challenge keep their damage and immunity windows.
  if(contact&&!this.circuit.profile.run.difficulty){
@@ -539,6 +540,7 @@ export class Game{
  if(d>1100**2&&!e.guardian?.cast){if(id<8)e.readyAt=Infinity;e.x=this.x-Math.cos(a)*750;e.y=this.y-Math.sin(a)*750}
  if(e===leader&&e.guardian&&e.hp>0){
   const speed=dt>0?s/dt:0
+  const velocity={x:dx*speed,y:dy*speed}
   const impact=id===10&&this.finalRules?this.finalRules.impact:1
   const dodges=e.guardian.dodges
   const duel=id===10?this.duel:undefined
@@ -550,13 +552,16 @@ export class Game{
     this.trace.disruptedUntil=0
     this.circuit.heal(this.max*duel.recovery/100)
     this.ring(e,6,0x62ffe3,.7);this.ring(this,4,0xffda52,.6);this.sound(1140)
-   }else if(result==='miss')this.sound(175)
+   }else if(result==='miss'){
+    if(this.hunting&&this.finalRules?.counter)e.guardian.feedback(e,this,velocity,this.t,this.sound)
+    else this.sound(175)
+   }
   }
   // Let the previous warning resolve before a task. No contact damage while
   // following the marker. The player can always keep attacking instead.
   const waiting=duel&&this.t>=duel.next&&duel.ready(this.t,ratio)&&!this.power.finish
   const castOK=!this.relay&&!waiting&&!duel?.busy(this.t)
-  const locked=e.guardian.tick(e,this,{x:dx*speed,y:dy*speed},this.t,castOK,n=>this.hurt(n*impact,'boss'),this.sound,duel?.slot(e.guardian.index))
+  const locked=e.guardian.tick(e,this,velocity,this.t,castOK,n=>this.hurt(n*impact,'boss'),this.sound,duel?.slot(e.guardian.index))
   const opening=this.finalRules?.opening
   if(id===10&&opening&&e.guardian.dodges>dodges&&this.relayCount>=opening.cuts&&duel&&this.t>=duel.started+opening.after){
    this.openings++

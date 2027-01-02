@@ -28,13 +28,27 @@ export function prediction(chapter:number,difficulty:number){
 // Enemy health is fixed by the map. Only the player's damage reads equipment.
 export function bossRules(s:Profile,stage=sector(s.run)){
  const difficulty=s.run.difficulty,chapter=stage.chapter
+ const zone=difficulty*endStage+stage.n
+ const pressure=tuning.pressure
+ const swarm=interpolate(pressure.swarm,zone)
+ const counter=canCounter(chapter,difficulty)
  const {hp,impact:hit}=tuning.chapters[chapter]
  const impact=hit*(difficulty?1:tuning.easyHit[chapter])*tuning.duel.hit*(1+.04*difficulty)
  const recommended=tuning.recommend[difficulty][chapter]
  const endurance=(difficulty?tuning.duel.advanced:tuning.duel.easy)[chapter]
- const health=hunt.bossHealth*interpolate(economy.sortie.resist,difficulty*endStage+stage.n)*hp*endurance*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
+ const health=hunt.bossHealth*interpolate(economy.sortie.resist,zone)*interpolate(pressure.boss,zone)*hp*endurance*(difficulty?1:tuning.easyHp[chapter])*tuning.tierHp[difficulty]*(1+bossBonus(recommended)*slots.length/100)
  const predict=prediction(chapter,difficulty)
  if(!difficulty&&!chapter&&stage.part>=5)predict.leadEvery=2
  const opening=difficulty>=2?{...tuning.opening,bonus:difficulty===4?tuning.opening.agiBonus:tuning.opening.bonus}:undefined
- return {health,impact,opening,recoat:tuning.recoat,...predict,recommended,...bossLoadout(s)}
+ return {health,impact,opening,swarm,counter,recoat:tuning.recoat,...predict,recommended,...bossLoadout(s)}
+}
+
+export function canCounter(chapter:number,difficulty:number){
+ return difficulty>0||chapter+1>=tuning.pressure.counter.chapter
+}
+
+// Pressure depends on the zone and kills, never on a player's current gear.
+export function swarmHealth(kills:number,scale:number){
+ const [start,end]=tuning.pressure.ramp
+ return 1+(scale-1)*Math.min(1,Math.max(0,(kills-start)/(end-start)))
 }

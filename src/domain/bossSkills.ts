@@ -4,6 +4,7 @@ import {masteryPattern} from './bossMastery'
 import duels from '../data/bossDuels.json'
 import skills from '../data/bossSkills.json'
 import {bossStreak} from '../data/fieldBalance.json'
+import {pressure} from '../data/sortieBoss.json'
 export {skills as bossSkills}
 export type BossSkill=typeof skills[number][number]
 export type Attack=Pick<BossSkill,'id'|'name'|'hint'|'wind'|'damage'|'cycle'>
@@ -327,6 +328,24 @@ export function choreography(chapter:number,index:number,boss:Body,player:Positi
  return {skill,slot,chapter,origin,target,started:t,strikes,rage,mini,led:!!forecast,wind,ends,lockedUntil,nextSound:wind,lastHit:-Infinity}
 }
 
+export const feedbackSlot=-1
+export function rageInterval(chapter:number,tier:number,normal:number){
+ const rule=pressure.rageLead
+ return tier>=rule.fromTier&&rule.chapters.includes(chapter+1)?Math.min(normal,rule.every):normal
+}
+// A failed weak-point link leaves a single red lane on the last heading.
+// Both the preview and damage use this fixed rectangle. Turning beats it
+// even at base speed. It doesn't steal a slot from the boss's rotation.
+export function feedbackCast(chapter:number,tier:number,boss:Position,p:Position,v:Position,t:number):Cast{
+ const skill=pressure.counter,wind=skill.wind
+ const angle=v.x||v.y?Math.atan2(v.y,v.x):direction(boss,p)
+ const s:Strike={shape:'lane',...at(p,angle,-480),angle,length:960,r:skill.halfWidth[tier],
+  start:wind,duration:.28,arc:0,turn:0,inner:0,fake:false,hit:false,tracking:false}
+ const ends=wind+s.duration
+ return {skill,slot:feedbackSlot,chapter,origin:copy(boss),target:copy(p),started:t,strikes:[s],rage:false,
+  mini:false,wind,ends,lockedUntil:ends,nextSound:wind,lastHit:-Infinity}
+}
+
 // One cast owns its hazards. The encounter discards them on death, seek or a boss change.
 export class GuardianBrain{
  cast?:Cast
@@ -337,6 +356,12 @@ export class GuardianBrain{
  index=0
  next=0
  constructor(readonly chapter:number,readonly leadEvery=0,readonly lockRadius=0,readonly difficulty=0){}
+ feedback(boss:Body,p:Position,v:Position,t:number,sound:(hz:number)=>void){
+  if(this.cast||boss.id!==10||boss.hp<=0)return
+  this.cast=feedbackCast(this.chapter,this.difficulty,boss,p,v,t)
+  this.next=t+this.cast.skill.cycle
+  sound(combatCue.telegraph+this.chapter)
+ }
  tick(boss:Body,p:Position,v:Position,t:number,canCast:boolean,hurt:(n:number)=>boolean|void,sound:(hz:number)=>void,slot=this.index%2){
   if(this.cast&&t-this.cast.started>this.cast.ends+.18){
    // A skill with several strikes still counts as a single pattern.
@@ -346,7 +371,10 @@ export class GuardianBrain{
    this.cast=undefined
   }
   if(canCast&&!this.cast&&t>=this.next&&distance(boss,p)<(boss.id===9?368:402)){
-   const predict=boss.id===10&&this.leadEvery>0&&(this.index+1)%this.leadEvery===0
+   // Only bosses which already lead shots gain more forecasts on enrage.
+   // Keep the full telegraph and let the player turn after the lock.
+   const every=boss.hp<=boss.max*.5?rageInterval(this.chapter,this.difficulty,this.leadEvery):this.leadEvery
+   const predict=boss.id===10&&every>0&&(this.index+1)%every===0
    const cast=this.cast=choreography(this.chapter,this.index++,boss,p,v,t,predict?this.lockRadius:undefined,slot,this.difficulty)
    this.next=t+cast.skill.cycle+(cast.mini?.8:(cast.rage?-.52:0)-this.difficulty*.065)
    sound(combatCue.telegraph+this.chapter)

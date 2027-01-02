@@ -1,5 +1,6 @@
 import {elements} from './kitGlyphs'
 import {instrument} from './costumeArt'
+import {paintGuard} from '../data/fieldBalance.json'
 import type {Game} from '../game'
 import type {Cast} from '../domain/signature'
 
@@ -96,6 +97,20 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
   path(c,'M-48 -15Q-7 -49 16 -15Q-13 -27 -48 5Z','#ffffffb5')
  }))
  const rune=sprite(magic)
+ // A three-colour brush mark hugs Tint's silhouette, leaving her face
+ // and the combat floor visible, even during a full volley.
+ const coat=sprite(c=>{
+  const glaze=c.createLinearGradient(-112,0,112,0)
+  paint.forEach((tone,i)=>glaze.addColorStop(i/2,tone))
+  c.beginPath();c.moveTo(-103,-38)
+  c.bezierCurveTo(-123,14,-87,87,0,100)
+  c.bezierCurveTo(87,87,123,14,103,-38)
+  c.bezierCurveTo(97,9,85,50,0,72)
+  c.bezierCurveTo(-85,50,-97,9,-103,-38)
+  c.lineWidth=8;c.strokeStyle=ink;c.stroke();c.fillStyle=glaze;c.fill()
+  path(c,'M-96 13 Q-78 59 -22 72 Q-87 65 -96 13','#fff')
+  path(c,'M85 1 L92 15 L108 21 L92 27 L85 44 L79 27 L63 21 L79 15Z','#fff')
+ })
  const strings=sprite(c=>{
   // Curved staff lines travel from the guitar to the selected cluster.
   c.shadowBlur=6;c.shadowColor='#ff55ef'
@@ -180,6 +195,8 @@ export function signaturePainter(bake:(paint:Stamp)=>number,draw:Draw,actor?:(g:
    }
   },
   hero(g:Game){
+   const guard=g.signature.coating(g)
+   if(guard)draw(coat,g.x,g.y,118,115,0xffffff,0,.46+.54*guard/paintGuard.reduction)
    if(actor){actor(g);return}
    const recoil=reduced?.matches?0:Math.max(0,1-(g.t-g.signature.last)*5.5)
    const step=reduced?.matches?0:Math.sin(g.t*(g.moving?16:6))*(g.moving?1:.28)

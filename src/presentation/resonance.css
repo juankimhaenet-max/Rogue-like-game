@@ -22,10 +22,12 @@
 }
 #rush [data-route-open]:before{content:"";position:absolute;inset:-1.25cqw 0}
 #rush #hud .hud-items button[data-route-open]:active{transform:scale(.95);filter:brightness(1.3)}
-#rush main .sortie-report button.route-inspect{
+#rush main .sortie-report .duel-drills{display:grid;grid-template-columns:1fr 1fr;gap:1.2cqw}
+#rush main .sortie-report button:is(.route-inspect,.feedback-practice){
  margin:1cqw 0;width:100%;color:#abfffa;background:#172f52;
  border:1px solid #4a779a;border-radius:10px;min-height:40px;padding:1cqw;font-size:3.7cqw
 }
+#rush main .duel-drills button.feedback-practice{background:#41223c;color:#ffd9bb;border-color:#b75469}
 #rush section.route-screen{
  padding:0;align-items:center;justify-content:center;
  background:radial-gradient(ellipse at top,#0f2943aa,#030817ce 65%)

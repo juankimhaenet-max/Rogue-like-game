@@ -1,5 +1,5 @@
 [
  {"reach":121,"growth":8,"lane":101,"angle":146,"summary":"키보드를 한 바퀴 휘둘러 주위의 적을 강타해요."},
- {"reach":454,"growth":18,"lane":182,"sweep":137,"laneSweep":185,"splash":48,"summary":"붓을 크게 휘둘러 부채꼴로 물감을 뿌려요."},
+ {"reach":454,"growth":18,"lane":182,"sweep":137,"laneSweep":185,"splash":48,"summary":"붓을 휘둘러 물감을 뿌려요. 초반에 붓으로 일반 적을 직접 맞히면 1.6초간 접촉 피해가 최대 40% 줄어요."},
  {"reach":392,"growth":12,"lane":211,"radius":104,"summary":"적이 모인 곳에 별을 내려 두 번 울리는 마법진을 만들어요."}
 ]

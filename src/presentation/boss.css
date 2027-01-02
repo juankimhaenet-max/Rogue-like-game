@@ -113,9 +113,9 @@ body dialog.menu-detail.boss-practice .trial-actions button:last-child{backgroun
 }
 #rush dialog.menu-detail.boss-practice[open] button[aria-pressed=true]{background:#254463;color:#ffed9a;border-color:#ffc764}
 #rush dialog.menu-detail.boss-practice[open] .trial-actions button:last-child{background:#137965;border-color:#59e1bc}
-#rush dialog.menu-detail.boss-practice[open][data-trial=break] .trial-actions{display:flex;justify-content:center}
-#rush dialog.menu-detail.boss-practice[open][data-trial=break] .trial-actions button:not(:last-child){display:none}
-#rush dialog.menu-detail.boss-practice[open][data-trial=break] .trial-actions button:last-child{width:100%}
+#rush dialog.menu-detail.boss-practice[open]:is([data-trial=break],[data-trial=feedback]) .trial-actions{display:flex;justify-content:center}
+#rush dialog.menu-detail.boss-practice[open]:is([data-trial=break],[data-trial=feedback]) .trial-actions button:not(:last-child){display:none}
+#rush dialog.menu-detail.boss-practice[open]:is([data-trial=break],[data-trial=feedback]) .trial-actions button:last-child{width:100%}
 #rush .boss-practice .trial-hint{font:700 clamp(12.5px,3.9cqw,17px)/1.35 var(--nr-font);padding:2.5cqw 0}
 #rush main #hud .hud-boss:is([data-stage="1"],[data-stage="2"],[data-stage="3"]) .life-track::after{
  content:"";position:absolute;inset:0;pointer-events:none;

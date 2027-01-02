@@ -1,7 +1,7 @@
-import {duel as duelRules} from '../data/sortieBoss.json'
+import {duel as duelRules,pressure} from '../data/sortieBoss.json'
 import {breakChapters,BreakTask} from '../domain/bossDuel'
-import {guardianMoves,moveTier,dodgeHint,GuardianBrain,type Cast} from '../domain/bossSkills'
-import {prediction} from '../domain/sortieBoss'
+import {guardianMoves,moveTier,dodgeHint,feedbackSlot,GuardianBrain,type Cast} from '../domain/bossSkills'
+import {canCounter,prediction} from '../domain/sortieBoss'
 import {rules,difficulties} from '../domain/campaign'
 import {grid} from '../domain/powerGrid'
 import {begin,bossField,draw,end} from '../render'
@@ -11,12 +11,16 @@ import {openDetail} from './dock'
 // Use a single, isolated cast. Practice owns neither a profile nor a reward ledger.
 export function practice(chapter:number,index:number,pilot:number,difficulty:number,initial?:Cast){
  const list=guardianMoves[chapter],trial=breakChapters[chapter]
+ const feedback=list.length+1
+ const showCounter=canCounter(chapter,difficulty)||index===feedbackSlot
+ if(index===feedbackSlot)index=feedback
+ const exercises=showCounter?[...list,trial,pressure.counter]:[...list,trial]
  const dialog=document.createElement('dialog')
  dialog.className='boss-practice'
  dialog.setAttribute('aria-label','보스 회피 연습')
  dialog.style.setProperty('--tint',grid.stations[chapter].color)
  dialog.innerHTML='<div class="trial-title">'+skillIcon(chapter)+'<div><div class="trial-chapter">회피 연습　·　'+(chapter+1)+'장</div>'+rules.chapters[chapter][1]+'</div><button aria-label="연습 닫기">×</button></div>'+
-  '<div class="trial-skills">'+[...list,trial].map((s,k)=>'<button data-drill="'+k+'">'+s.name+'</button>').join('')+'</div>'+
+  '<div class="trial-skills">'+exercises.map((s,k)=>'<button data-drill="'+k+'">'+s.name+'</button>').join('')+'</div>'+
   '<div class="trial-arena"><div class="trial-state"></div><i hidden></i></div>'+
   '<div class="trial-limit"><div></div></div><div class="trial-hint"></div>'+
   '<div class="trial-actions"><button>일반</button><button>폭주</button><button>다시 연습</button></div>'+
@@ -27,7 +31,7 @@ export function practice(chapter:number,index:number,pilot:number,difficulty:num
  const drills=[...dialog.querySelectorAll<HTMLButtonElement>('[data-drill]')]
  const [normal,rage,restart]=dialog.querySelectorAll<HTMLButtonElement>('.trial-actions button')
  let task:BreakTask|undefined
- const tier=()=>index===list.length?difficulty:Math.max(difficulty,moveTier(index))
+ const tier=()=>index>=list.length?difficulty:Math.max(difficulty,moveTier(index))
  const lead=prediction(chapter,difficulty)
  let predict=!!(initial?.led&&lead.leadEvery)
  if(lead.leadEvery){
@@ -53,9 +57,10 @@ export function practice(chapter:number,index:number,pilot:number,difficulty:num
   const changed=index!==j
   index=j
   task=j===list.length?new BreakTask(chapter,0,{x:0,y:0}):undefined
-  dialog.dataset.trial=task?'break':'attack'
+  dialog.dataset.trial=task?'break':j===feedback?'feedback':'attack'
   find('.trial-chapter').textContent=(task?'기믹 연습':difficulties[tier()].name+' · 회피 연습')+'　·　'+(chapter+1)+'장'
-  find('.trial-help').textContent=task?'드래그로 표식을 밟아 보세요 · 성공 시 보스 체력 −'+duelRules.fracture+'%':'화면을 드래그하거나 방향키로 피하세요'
+  find('.trial-help').textContent=task?'드래그로 표식을 밟아 보세요 · 성공 시 보스 체력 −'+duelRules.fracture+'%':
+   j===feedback?'약점 공략 실패 시 이동 방향으로 역류해요':'화면을 드래그하거나 방향키로 피하세요'
   boss={x:224,y:0,hp:angry?50:100,max:100,id:10}
   hero={x:0,y:0};brain=new GuardianBrain(chapter,predict?1:0,lead.lockRadius,tier());brain.index=index
   time=hits=bank=0;lastHit=-1;over=Infinity
@@ -107,8 +112,10 @@ export function practice(chapter:number,index:number,pilot:number,difficulty:num
    if(result){over=time;hits=Number(result==='miss')}
    return
   }
-  const canCast=time>=.24&&brain.index===index&&(!predict||!!(v.x||v.y))
-  brain.tick(boss,hero,{x:v.x*step/dt,y:v.y*step/dt},time,canCast,()=>{hits++;lastHit=time},()=>{},index)
+  const velocity={x:v.x*step/dt,y:v.y*step/dt}
+  if(index===feedback&&time>=.24&&!brain.cast)brain.feedback(boss,hero,velocity,time,()=>{})
+  const canCast=index!==feedback&&time>=.24&&brain.index===index&&(!predict||!!(v.x||v.y))
+  brain.tick(boss,hero,velocity,time,canCast,()=>{hits++;lastHit=time},()=>{},index)
   const c=brain.cast
   if(c)over=c.started+c.ends
  }
@@ -118,7 +125,7 @@ export function practice(chapter:number,index:number,pilot:number,difficulty:num
   if(status.textContent!==state)status.textContent=state
   const result=done?(hits?'hit':'safe'):time-lastHit<.34?'hit':'casting'
   if(arena.dataset.result!==result)arena.dataset.result=result
-  const tip=task?task.hint:c?dodgeHint(c,time):predict?'움직여서 조준 유도 · 경고가 뜨면 꺾기':list[index].hint
+  const tip=task?task.hint:c?dodgeHint(c,time):index===feedback?pressure.counter.hint:predict?'움직여서 조준 유도 · 경고가 뜨면 꺾기':list[index].hint
   if(hint.textContent!==tip)hint.textContent=tip
   bar.style.transform='scaleX('+(done?0:task?(task.leftAt-time)/trial.seconds:!c?0:age<c.wind?age/c.wind:(c.ends-age)/(c.ends-c.wind))+')'
   begin(hero.x,hero.y,chapter)

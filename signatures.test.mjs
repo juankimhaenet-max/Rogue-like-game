@@ -45,6 +45,34 @@ function enemy(g,x,y=0){
 const advance=(g,frames)=>{for(let i=0;i<frames;i++){g.t+=dt;g.signature.advance(g,dt)}}
 const lost=e=>e.max-e.hp
 {
+ const tint=sortie(1),other=sortie(1)
+ const short=enemy(tint,75),distant=enemy(other,230)
+ const actual=(g,source)=>{
+  let incoming=0
+  const old=g.circuit.hurt
+  try{g.circuit.hurt=n=>{incoming=n;return true};g.hurt(10,source)}
+  finally{g.circuit.hurt=old;g.inv=0}
+  return incoming
+ }
+ other.attack(dt,distant)
+ assert.equal(other.signature.coating(other),0,'a paint shot alone must not grant protection')
+ tint.attack(dt,short)
+ assert(lost(short)>0)
+ assert.equal(tint.signature.coating(tint),.4)
+ assert(Math.abs(actual(tint,'contact')-.6*actual(other,'contact'))<1e-7)
+ for(const source of ['shot','boss'])assert.equal(actual(tint,source),actual(other,source))
+ tint.t+=1.6
+ assert.equal(tint.signature.coating(tint),0)
+ tint.cd[1]=0;tint.kills=600;tint.attack(dt,short)
+ assert.equal(tint.signature.coating(tint),.4)
+ tint.kills=1025;assert.equal(tint.signature.coating(tint),.2)
+ tint.kills=1450;assert.equal(tint.signature.coating(tint),0)
+ for(const g of [sortie(0),sortie(2),new Game([],()=>{},1,0,initial(),true),new Game([],()=>{},1,0,initial(),false,{config:{threat:1}})]){
+  g.signature.update(g,dt,enemy(g,72),true,0,()=>8)
+  assert.equal(g.signature.coating(g),0)
+ }
+}
+{
  const g=sortie(0),front=enemy(g,84),rear=enemy(g,-74)
  // Unlocking both actives changes the keyboard pattern, never its level.
  g.levels[12]=g.levels[13]=1

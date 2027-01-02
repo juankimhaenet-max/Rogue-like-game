@@ -1,11 +1,11 @@
 {
   "marquee": {
-    "title": "퇴근은 합주실로",
+    "title": "야근 대신 투스텝",
     "for": "로비",
     "gain": 0.94,
-    "length": 79.953,
-    "start": 0.16102083333333334,
-    "file": "marquee-8be29c49c.mp3"
+    "length": 90,
+    "start": 0.15,
+    "file": "marquee-0c9db4f83.mp3"
   },
   "whisper": {
     "title": "남겨 둔 한 자리",

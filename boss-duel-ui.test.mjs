@@ -113,6 +113,33 @@ try{
   await fit('broken '+c)
   if(c===0)await screenshot('success')
  }
+ for(const [width,height] of [[320,568],[390,844]]){
+  await p.setViewportSize({width,height})
+  await p.evaluate(()=>{
+   const g=window.probe
+   g.seek(30);g.wave();g.duel.next=g.t
+   g.tick(1/60,0,0);g.t=g.duel.task.leftAt
+  })
+  await steps(320)
+  assert.equal(await q('.cast-label').getAttribute('data-skill'),'feedback')
+  assert.match(await q('.hud-zone').innerText(),/붉은 띠/)
+  await fit('feedback '+width);await screenshot('feedback-'+width)
+  await q('.pauseBtn').tap();await steps(86)
+  const time=await p.evaluate(()=>window.probe.t)
+  await screenshot('pause-'+width)
+  await q('.feedback-practice').tap();await steps(370)
+  assert.equal(await q('.boss-practice').getAttribute('data-trial'),'feedback')
+  assert.equal(await q('.trial-skills [aria-pressed=true]').textContent(),'서버 역류')
+  assert(await q('.boss-practice').evaluate(d=>d.scrollWidth<=d.clientWidth+1&&d.scrollHeight<=d.clientHeight+1))
+  await screenshot('escape-'+width)
+  await p.keyboard.down('ArrowDown');await steps(830);await p.keyboard.up('ArrowDown');await steps(500)
+  assert.equal(await q('.trial-state').textContent(),'회피 성공')
+  await p.getByRole('button',{name:'연습 닫기'}).tap();await steps(90)
+  assert.equal(await p.evaluate(()=>window.probe.t),time)
+  assert.equal(await q('main canvas').count(),1)
+  await p.getByRole('button',{name:'계속하기',exact:true}).tap();await steps(92)
+  assert(await p.evaluate(()=>window.probe.t>300&&window.probe.boss.guardian.cast.skill.id==='feedback'))
+ }
  await p.evaluate(()=>{
   const g=window.probe;g.seek(30);g.wave();g.t=420
  })

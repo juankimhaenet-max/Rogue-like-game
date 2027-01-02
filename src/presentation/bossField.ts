@@ -97,7 +97,7 @@ export function bossPainter(add:Add,draw:Draw){
   if(readability.marks&&color===caution)fill(p,d,white,.48,mask(inner,arc,false,true),a)
   fill(p,d,border,.98,mask(inner,arc,true),a)
  }
- function trail(p:Position,a:number,len:number,r:number,wind:number,tint:number,fake=false){
+ function trail(p:Position,a:number,len:number,r:number,wind:number,tint:number,fake=false,escape=false){
   if(fake){
    for(let d=0;d<len;d+=47)segment(delta(p,a,d),a,25,7,0xdebfff,.65)
    return
@@ -119,14 +119,21 @@ export function bossPainter(add:Add,draw:Draw){
    segment(edge,a,len,5,ink,.94);segment(edge,a,len,3,wind>.76?white:caution,1)
   }
   segment(p,a,len*wind,4,tint,.87)
-  for(let k=36;k<len;k+=72)fill(delta(p,a,k),Math.min(22,r),white,.64,arrow(),a)
+  if(escape){
+   // The safe path is across the lane. Draw exits beyond both collision edges.
+   for(const side of [-1,1])for(const d of [-150,0,150]){
+    const out=a+side*pi/2,at=delta(delta(p,a,len/2+d),out,r+25)
+    fill(at,42,ink,.98,arrow(),out)
+    fill(at,31,0x63ffdb,1,arrow(),out)
+   }
+  }else for(let k=36;k<len;k+=72)fill(delta(p,a,k),Math.min(22,r),white,.64,arrow(),a)
  }
  function warn(cast:Cast,s:Strike,age:number){
   const {chapter,skill}=cast,{tint,shine}=palette[chapter]
   const t=bounded(1-(s.start-age)/cast.wind),{shape,angle:a,length:len,r}=s
   const edge=t>.79?white:0xff8173
   if(shape==='lane'||shape==='rush'){
-   trail(s,a,len,r,t,tint,s.fake)
+   trail(s,a,len,r,t,tint,s.fake,skill.id==='feedback')
    if(shape==='rush')fill(delta(s,a,len),r*2.1,caution,.8,rune(),age*2)
   }else if(shape==='dart'){
    const d=skill.id==='spirits'?len*.6:Math.min(177,len)

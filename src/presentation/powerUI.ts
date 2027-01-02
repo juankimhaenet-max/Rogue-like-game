@@ -1,8 +1,9 @@
 import {guideMission} from './firstCut'
 import {huntProgress} from '../domain/hunt'
 import {breakChapters} from '../domain/bossDuel'
-import {duel as duelRules} from '../data/sortieBoss.json'
-import {guardianMoves,movesAt} from '../domain/bossSkills'
+import {canCounter,prediction} from '../domain/sortieBoss'
+import {duel as duelRules,pressure} from '../data/sortieBoss.json'
+import {guardianMoves,movesAt,rageInterval} from '../domain/bossSkills'
 import type {Game} from '../game'
 import {sector,endStage,difficulties,type Run} from '../domain/campaign'
 import {traceRules} from '../domain/serverTrace'
@@ -74,10 +75,11 @@ export function cutMission(g:Game){
   const route=(g.duel?'':g.t>=3?guideMission(g):'')||routeMission(g)
   if(route)return route
   const boss=g.boss,opening=g.finalRules?.opening
+  if(boss?.guardian?.cast?.skill.id==='feedback')return '약점 공략 실패<div>화살표를 따라 붉은 띠 밖으로!</div>'
   if(g.duel&&boss&&!boss.guardian?.cast){
    const duel=g.duel
    if(g.t<duel.missedUntil)return '연결 시간 초과<div>'+(duel.lastBreak?'남은 체력을 직접 깎으세요!':'다음 표식에서 재도전')+'</div>'
-   if(duel.next-g.t<=4&&duel.ready(g.t,boss.hp/boss.max))return '약점 공략 준비<div>'+breakChapters[duel.chapter].hint+'</div>'
+   if(duel.next-g.t<=4&&duel.ready(g.t,boss.hp/boss.max))return '약점 공략 준비'+(g.finalRules?.counter?' · 실패 시 역류':'')+'<div>'+breakChapters[duel.chapter].hint+'</div>'
    if(duel.heat(g.t)&&g.t>=g.openingUntil)return '서버 과열 · 피해 +'+duel.heat(g.t)+'%<div>'+g.objective+'</div>'
    if(g.t-duel.started<12)return '보스전 3분 · '+movesAt(duel.chapter,duel.difficulty).length+'개 패턴<div>청록색 표식으로 약점 공략</div>'
   }
@@ -137,7 +139,8 @@ export function cutSummary(g:Game,paused=false){
  const route=power.route
  const status=power.fired?'서버 셧다운 성공':power.armed&&paused?'셧다운 준비 · 최종 보스 HP '+routing.finish+'% 이하':'전력 회로 '+power.count+'/3'
  const disrupted=paused&&g.trace.disruptedUntil>g.t?'<div class="trace-help">회복 교란 '+Math.ceil(g.trace.disruptedUntil-g.t)+'초 · 회복량과 주기적 보호막 −'+traceRules.reduction+'%<br>전원 차단이나 보스 약점 공략에 성공하면 해제돼요.</div>':''
- const extra=disrupted+(power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
+ const guard=paused&&g.signature.coating(g)
+ const extra=(guard?'<div class="station-tip">물감 코팅 · 접촉 피해 −'+Math.ceil(guard*100)+'%</div>':'')+disrupted+(power.count||route?'<div class="route-summary'+(power.fired?' shutdown':'')+'">'+(power.armed?powerIcon:routeIcon)+'<div><b>'+status+'</b>'+
   (power.count?'<span>'+power.label+'</span>':'')+
   (paused&&route?'<span>'+route.hint+'</span>':'')+'</div></div>':'')
  const r=g.relay
@@ -147,6 +150,8 @@ export function cutSummary(g:Game,paused=false){
 }
 export function powerDetails(r:Run){
  const stage=sector(r)
+ const {leadEvery}=prediction(stage.chapter,r.difficulty)
+ const enraged=rageInterval(stage.chapter,r.difficulty,leadEvery)
  const cards=grid.stations.map((s,i)=>'<div class="station-tip'+(i===stage.chapter?' current':'')+'">'+stationArt(i)+'<div>'+(i+1)+'장 · '+s.name+'<span>'+s.hint+'</span></div></div>')
  return '<p class="brief-intro">드래그로 이동하고 공격은 자동으로!<br>초록 보석으로 성장 · 전용 무기 1개와 액티브 2개<br>3,000마리 처치 후 최종 보스 등장 · 3분 안에 격파!</p>'+objectiveCard(r)+
   '<p>45초, 2분 15초, 3분 45초에 전원이 열려요. 전선을 따라가 18초 안에 차단하세요.</p>'+
@@ -154,6 +159,8 @@ export function powerDetails(r:Run){
   '<p><b>최종 보스 · '+movesAt(stage.chapter,r.difficulty).length+'개 패턴</b>'+
   (r.difficulty?' · 추가 공격 「'+guardianMoves[stage.chapter][3+r.difficulty].name+'」':'')+
   '<br>'+breakChapters[stage.chapter].name+' · '+breakChapters[stage.chapter].hint+
+  (canCounter(stage.chapter,r.difficulty)?'<br>실패 시 서버 역류 · '+pressure.counter.wind+'초 안에 붉은 띠를 가로질러 탈출하세요.':'')+
+  (enraged<leadEvery?'<br>체력 50% 이하부터 '+enraged+'회마다 예측 조준해요. 경고가 뜨면 방향을 바꾸세요.':'')+
   '<br>성공 시 보스 체력 −'+duelRules.fracture+'%, 내 체력 +'+duelRules.heal+'%<br>약점 노출 '+duelRules.expose+'초 동안 공격 +'+duelRules.bonus+'% · 전원을 2개 이상 끄면 '+duelRules.extra+'초 연장<br>보스전 2분 경과 시 서버 과열 · 피해 +'+duelRules.heat+'%<br>약점을 '+duelRules.lastBreakAfter+'번 공략하면 과열 후 보스 체력 '+duelRules.fracture*2+'% 이하에서 마지막 기회가 한 번 더 열려요.</p>'+
   (traceRules.interval[r.difficulty]?'<p>AI 예측탄 · 이동 경로에 붉은 원이 표시돼요.<br>'+traceRules.wind+'초 안에 피하면 원 안의 일반 적이 '+traceRules.stun+'초 동안 기절해요.<br>체력 피해를 받으면 '+traceRules.disrupt[r.difficulty]+'초간 회복과 주기적 보호막 −'+traceRules.reduction+'%. 전원을 차단하면 해제돼요.</p>':'')+
   '<p>차단할 때마다 체력 20% 회복 · 35 G 획득<br>주변 일반 적을 밀어내고 탄환을 지워요.</p>'+

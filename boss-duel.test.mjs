@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 const require=createRequire(import.meta.url)
 const {build}=createRequire(require.resolve('vite'))('esbuild')
-const entries=['game','meta','run','domain/bossDuel','domain/bossSkills','domain/clearTimes']
+const entries=['game','meta','run','domain/bossDuel','domain/bossSkills','domain/clearTimes','domain/sortieBoss']
 const bundle=await build({stdin:{contents:entries.map(n=>"export * from './src/"+n+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',bundle.outputFiles[0].text)(mod,()=>({}))
@@ -18,6 +18,51 @@ const make=(d=0,c=0,part=30)=>{
 assert.equal(mod.exports.SURVIVAL_SECONDS,300);assert.equal(mod.exports.BOSS_SECONDS,180)
 assert.equal(mod.exports.REWARD_WINDOW_SECONDS,540)
 const old={ms:107500,average:0,hero:0}
+{
+ const {swarmHealth,feedbackSlot}=mod.exports
+ const early=make(0,6),late=make(0,7,1),end=make(4,9)
+ assert(!early.finalRules.counter&&late.finalRules.counter&&make(1,0,1).finalRules.counter)
+ assert.equal(early.finalRules.swarm,1)
+ assert.equal(swarmHealth(850,end.finalRules.swarm),1)
+ const middle=swarmHealth(1700,end.finalRules.swarm)
+ assert(middle>1&&middle<end.finalRules.swarm)
+ assert.equal(swarmHealth(2800,end.finalRules.swarm),end.finalRules.swarm)
+ for(const chapter of [6,8])assert.equal(mod.exports.rageInterval(chapter,4,3),3)
+ for(const difficulty of [1,2,3,4])for(const lead of [0,1,3])for(const hp of [50,51]){
+  const brain=new GuardianBrain(9,lead,108,difficulty)
+  brain.index=1
+  brain.tick({x:120,y:0,hp,max:100,id:10},p,{x:0,y:195},0,true,noop,noop)
+  assert.equal(brain.cast.led,lead===1||lead===3&&difficulty>=2&&hp===50)
+ }
+ for(const d of [0,1,2,3,4])for(const escape of [false,true]){
+  const b={id:10,x:-220,y:0,hp:100,max:100},hero={x:0,y:0}
+  const brain=new GuardianBrain(9,0,0,d)
+  brain.feedback(b,hero,{x:195,y:0},0,noop)
+  const cast=brain.cast
+  assert.equal(cast.slot,feedbackSlot)
+  const strip=structuredClone(cast.strikes[0])
+  let hits=0
+  for(let i=0;i<120;i++){
+   const turn=escape&&i*dt>.45
+   hero[turn?'y':'x']+=195*dt
+   brain.tick(b,hero,turn?{x:0,y:195}:{x:195,y:0},i*dt,true,()=>++hits,noop)
+   assert.deepEqual([cast.strikes[0].x,cast.strikes[0].y,cast.strikes[0].angle],[strip.x,strip.y,strip.angle])
+   if(i*dt<cast.wind)assert.equal(hits,0)
+  }
+  assert.equal(hits,escape?0:1)
+  assert.equal(brain.index,0,'a counter cannot skip the next chapter attack')
+  assert.equal(brain.dodges,Number(escape))
+ }
+ for(const g of [early,late,end]){
+  g.idle=true;g.seek(30);g.wave()
+  const duel=g.duel,brain=g.boss.guardian
+  duel.next=g.t;g.tick(dt,0,0);assert(duel.task)
+  g.t=duel.task.leftAt;g.tick(dt,1,0)
+  assert.equal(duel.misses,1)
+  assert.equal(brain.cast?.slot===feedbackSlot,g!==early)
+  assert.equal(g.timeLimit,duel.started+180)
+ }
+}
 assert.deepEqual(restoreTimes({0:old,1:{...old,ms:240000},2:{...old,ms:240001}}),{0:old,1:{...old,ms:240000}})
 {
  const g=make()

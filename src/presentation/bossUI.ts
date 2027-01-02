@@ -1,5 +1,6 @@
 import {type TraceMark,traceRules} from '../domain/serverTrace'
 import {breakChapters} from '../domain/bossDuel'
+import {canCounter} from '../domain/sortieBoss'
 import {guardianMoves,moveTier,bounded,type Cast} from '../domain/bossSkills'
 import {rules,difficulties} from '../domain/campaign'
 import {grid} from '../domain/powerGrid'
@@ -42,7 +43,7 @@ export function guardianBook(chapter:number,difficulty=0){
   return '<div class="guardian-note" style="--light:'+item.light+';--tint:'+item.color+'">'+
    '<header>'+guardian(i)+'<b>'+rules.chapters[i][1]+'</b><small>'+ (i+1)+'장 · '+rules.chapters[i][0]+'</small>'+skillIcon(i)+'</header>'+
    `<button class="guardian-skill break-key" data-chapter="${i}" data-index="${guardianMoves[i].length}" aria-label="${task.name} 기믹 연습">
-    <strong><small>약점 공략</small>${task.name}</strong>${task.hint}</button>`+
+    <strong><small>약점 공략</small>${task.name}</strong>${task.hint}${canCounter(i,difficulty)?' · 실패 시 역류':''}</button>`+
    active.map(card).join('')+
    (preview.length?`<details class="advanced-skills"><summary>상위 난이도 미리 연습 · ${preview.length}종</summary>${preview.map(card).join('')}</details>`:'')+'</div>'
  }).join('')
