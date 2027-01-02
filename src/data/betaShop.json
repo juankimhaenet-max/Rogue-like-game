@@ -1,4 +1,6 @@
 {
+ "publicBeta":true,
+ "maxBundles":100,
  "currency":[
   {"id":"cash-gold","name":"골드","gold":10000,"blue":0,"red":0,"won":0,"description":"로비와 장비 강화"},
   {"id":"cash-blue","name":"다이아","gold":0,"blue":1000,"red":0,"won":0,"description":"대원 성장과 장비 강화"},

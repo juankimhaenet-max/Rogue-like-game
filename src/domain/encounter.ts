@@ -1,7 +1,7 @@
 import {temper,totalLevels,wornPieces} from './gearCatalog'
 import {unlockTraining} from './training'
 import {bossIntel} from './growth'
-import {income} from './economy'
+import {economy,income} from './economy'
 import {recruit} from './crewAccess'
 import {chapterTask,gates} from './progression'
 import {recordBattle} from './goals'
@@ -56,7 +56,7 @@ export class Encounter{
   this.goal=this.stage.boss?1:6+this.stage.chapter
   const g=this.g=new Game(s.up,()=>{},r.pilot,0,s,true)
   const assisted=chapterTask(s).ready
-  this.timeLimit=30+(assisted?gates.extraTime:0)
+  this.timeLimit=economy.lobby.bossSeconds+(assisted?gates.extraTime:0)
   if(assisted)g.circuit.incoming=1-gates.weaken/100
   this.auto=new AutoSkills(g)
   this.reach=laneReach(weaponOf(s))

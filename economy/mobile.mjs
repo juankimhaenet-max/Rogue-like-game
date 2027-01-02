@@ -95,8 +95,10 @@ try{
  await close()
  await tap('.town-dock [aria-label="상점"]')
  await tap('[data-services]');await tap('[data-service=member]')
- assert(await l('[data-order]').isDisabled())
+ assert(await l('[data-order]').isEnabled())
  await inspect('hosted-store')
+ await tap('[data-order]')
+ assert.equal((await wallet()).growth.subEnd-(await wallet()).growth.subStart,30)
  assert(!(await wallet()).growth.lab)
  if(!process.argv.includes('--hosted-only')){
  for(const size of sizes){
@@ -151,7 +153,7 @@ try{
   await tap('[data-service=member]');await tap('[data-order]')
   await l('#economy-sheet [role=status]').waitFor()
   const member=await wallet()
-  assert(member.growth.lab)
+  assert.equal(member.growth.lab,false)
   assert.equal(member.growth.subEnd-member.growth.subStart,30)
   assert.equal((await wallet()).growth.today.member,true)
   await close()

@@ -267,10 +267,16 @@ await test('mock authorization, changed quotes, duplicate calls, optional ads, l
  const u=fresh();u.core=2000
  m.linkShop(true)
  try{
-  for(const id of ['starter','pass','ticket-cash-1','cash-red','style-key'])assert(!m.redeem(u,id))
-  assert(!m.finishMockAd(u,ok));assert(!m.grantService(u,m.serviceQuote(u,'growth'),ok))
-  assert(m.redeem(u,'ticket-red-10'));assert(!u.growth.lab)
-  assert.equal(u.relicTickets,10);assert.equal(u.core,0)
+  for(const id of ['starter','pass','ticket-cash-1','cash-red','style-ink'])assert(m.redeem(u,id))
+  assert(!m.finishMockAd(u,ok))
+  const prior=u.core,tickets=u.relicTickets
+  assert(m.redeem(u,'ticket-red-10'))
+  assert.equal(u.relicTickets,tickets+10);assert.equal(u.core,prior-2000)
+  assert(m.grantService(u,m.serviceQuote(u,'growth'),ok))
+  assert(m.grantService(u,m.serviceQuote(u,'skip'),ok))
+  assert.equal(typeof await m.optionalAd(u,async()=>{calls++;return 'finished'},ok),'object')
+  assert.equal(calls,0)
+  assert(!u.growth.lab)
   assert(m.hunt(u,'quick',ok))
  }finally{m.linkShop(false)}
 })
@@ -305,7 +311,8 @@ await test('API no-store, hosted offline freeze, clock request deduplication and
  const a=mod.exports,s=a.initial()
  assert.equal(a.mockEnabled(),false);assert.equal(a.gameTime(),0)
  assert.equal(await a.syncGameTime(),false)
- assert.equal(a.rewardFor(s,'cash-red'),undefined)
+ assert.equal(a.rewardFor(s,'cash-red').red,2000)
+ assert.equal(a.rewardFor(s,'supplies'),undefined)
  assert.equal(a.resume(s,a.gameTime()),'')
  assert.equal(s.growth.visits,0)
  now=m.clock()

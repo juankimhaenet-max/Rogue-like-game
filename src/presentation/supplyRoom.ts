@@ -50,7 +50,7 @@ function earnings(s:Profile){
  return '<div class="eco-rates"><small>최고 돌파 · '+highestClear(s.run.best)+'</small><div><b>'+num(rate)+' G<small>로비 1분</small></b><b>'+num(hourly(s))+' G<small>방치 1시간</small></b></div></div>'+
  note('방치는 최대 '+Number(cap)+'시간 · 실제 수입의 '+Math.round(income.awayRate*100)+'%를 접속할 때 한 번에 받아요. 최고 돌파와 적용 중인 장비·유물·강화 기준입니다.')+
  (receipt?'<div class="eco-item"><small>최근 방치 보상 · '+(receipt.minutes?span(receipt.minutes*60)+' 자리 비움':'1분 미만')+'</small>'+rewardText(receipt)+'</div>':'')+
- '<div class="eco-label"><b>빠른 사냥</b><small>매일 0시 초기화</small></div>'+row('quick')+(mockEnabled()?row('ad'):'')+row('red')+
+ '<div class="eco-label"><b>빠른 사냥</b><small>매일 0시 초기화</small></div>'+row('quick')+(s.growth.skip||mockEnabled()?row('ad'):'')+row('red')+
  note('로비 기준 시간만큼 자원을 즉시 받고 현재 구역을 유지해요. 추가 사냥은 선택 사항이에요.')+
  '<div class="eco-item"><div class="eco-label"><b>전투 가속 ×'+income.rush.speed+'</b><strong>'+(s.run.rush?span(Math.ceil(s.run.rush/(income.rush.speed-1)))+' 남음':'충전 가능')+'</strong></div><small>'+(s.run.best===allStages?'모든 구역을 돌파했어요. 쌓아 둔 가속은 재등반과 환생에서 소모되지 않아요.':'직접 전투에서 '+income.rush.minSeconds+'초 이상 생존하면 정산 시 충전돼요. 전원 차단과 승리로 더 얻어요. 새 구역에서만 전투가 빨라지고 분당 수입은 그대로예요.')+'</small></div>'+
  '<div class="eco-item"><div class="eco-label"><b>남는 재료 정리</b><strong>'+(q.gold?'+'+amountLabel(q.gold)+' G':'보호 중')+'</strong></div>'+

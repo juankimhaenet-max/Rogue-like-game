@@ -60,7 +60,7 @@ try{
  }
  assert.match(await p.locator('.route-summary.shutdown').innerText(),/서버 셧다운 성공/)
  assert.match(await p.locator('.route-summary.shutdown').innerText(),/보스 피해 \+8% · 보호막 24%/)
- assert.match(await p.locator('.cut-card').innerText(),/863 → 708.*18%/)
+ assert.match(await p.locator('.cut-card').innerText(),/778 → 638.*18%/)
  const test=await p.evaluate(()=>JSON.parse(localStorage.agTest))
  assert.equal(test.runs,1);assert.equal(test.wins,1)
  assert.equal(test.run.outage.count,3)

@@ -7,7 +7,7 @@ import {ticketLimit} from '../domain/relics'
 import {gearDrop,type Profile} from '../meta'
 
 const {quick:q}=cfg
-// A linked account must never use a local purchase or simulated ad receipt.
+// Simulated ads are local-only. The skip pass grants its bonus without an ad.
 export {linkShop,mockEnabled} from '../infrastructure/gameTime'
 export const dailyHunts=(s:Profile,ms=gameTime())=>q.free+Number(isMember(s,ms))*q.extra
 export type Hunt='quick'|'red'|'ad'
@@ -55,7 +55,7 @@ export function huntCard(s:Profile,method:Hunt,ms=gameTime()){
  const minutes=method==='ad'?q.adMinutes:economy.time.quickMinutes
  const price=method==='red'?q.redCost:0
  const left=Math.max(0,limit-(used||0))
- return {minutes,price,left,limit,eligible:!!left&&s.core>=price&&validTime(s,ms)&&(method!=='ad'||mockEnabled())}
+ return {minutes,price,left,limit,eligible:!!left&&s.core>=price&&validTime(s,ms)&&(method!=='ad'||s.growth.skip||mockEnabled())}
 }
 export function hunt(s:Profile,method:Exclude<Hunt,'ad'>,save:()=>boolean,ms=gameTime(),expected?:number){
  if(method!=='quick'&&method!=='red')return
@@ -84,11 +84,11 @@ export async function optionalAd(s:Profile,provider:Advertisement,save:()=>boole
 }
 export function finishMockAd(s:Profile,save:()=>boolean){
  const ms=gameTime(),card=huntCard(s,'ad',ms)
- if(!mockEnabled()||!card.eligible)return
+ if(!card.eligible)return
  return rewardTransaction(s,save,()=>{
   if(!rollover(s,ms))return
   s.growth.today.ad++
-  s.growth.lab=true
+  if(!s.growth.skip)s.growth.lab=true
   return timedGrant(s,'ad',card.minutes,ms)
  })
 }

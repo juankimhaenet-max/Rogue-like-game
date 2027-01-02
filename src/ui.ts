@@ -562,9 +562,9 @@ function openShop(visit:Visit={}){
  const editor=()=>{home();panel.querySelector<HTMLButtonElement>('.face')!.click()}
  const origin=visit.report??(visit.goal?()=>returnToGoal(visit.goal!):visit.frame?editor:undefined)
  trail.enter('store',()=>openShop(resume),origin)
- syncPage=betaStore(panel,save,(id,slot)=>{
+ syncPage=betaStore(panel,save,(id,slot,quantity)=>{
   if(blocked||accountBusy||account?.conflict)return
-  return rewardTransaction(save,()=>!!persist(),()=>redeem(save,id,undefined,slot))
+  return rewardTransaction(save,()=>!!persist(),()=>redeem(save,id,undefined,slot,quantity))
  },(h,mode)=>{
   if(blocked||accountBusy||account?.conflict||!frameReady(save,h+1))return false
   const before=structuredClone(save.identity)

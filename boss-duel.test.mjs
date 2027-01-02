@@ -23,6 +23,23 @@ const old={ms:107500,average:0,hero:0}
  const early=make(0,6),late=make(0,7,1),end=make(4,9)
  assert(!early.finalRules.counter&&late.finalRules.counter&&make(1,0,1).finalRules.counter)
  assert.equal(early.finalRules.swarm,1)
+ const {huntHealth}=mod.exports
+ // The opening boost tapers as the number on screen rises. Neither the
+ // late pressure curve nor the opening multiplier is applied to mini-bosses.
+ for(const g of [early,end]){
+  const r=g.finalRules
+  assert(huntHealth(0,0,r)>huntHealth(0,850,r))
+  assert(huntHealth(7,2800,r)>swarmHealth(2800,r.swarm))
+  assert(huntHealth(8,50,r)>1)
+  assert.equal(huntHealth(9,2150,r),.92)
+  const field=make(g.mission.difficultyIndex,g.mission.chapter,g.mission.part)
+  field.kills=120;field.wave()
+  assert.equal(field.boss.id,9)
+  const same=make(g.mission.difficultyIndex,g.mission.chapter,g.mission.part)
+  same.spawn(9,5)
+  assert.equal(field.boss.max,same.boss.max*.92)
+ }
+ assert(huntHealth(0,0,end.finalRules)>huntHealth(0,0,early.finalRules))
  assert.equal(swarmHealth(850,end.finalRules.swarm),1)
  const middle=swarmHealth(1700,end.finalRules.swarm)
  assert(middle>1&&middle<end.finalRules.swarm)

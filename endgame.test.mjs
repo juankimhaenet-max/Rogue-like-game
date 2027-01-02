@@ -167,7 +167,9 @@ function tryBoss(s){
 }
 const results=[]
 for(const pilot of [0,1,2]){
- const test=(rank,cuts,level=0,assisted=false,training=6900)=>{
+ // Frontier accounts now arrive around 6,200 training. Keep the old
+ // investment level as an additional no-regression point below.
+ const test=(rank,cuts,level=0,assisted=false,training=6200)=>{
   let wins=0
   for(let run=0;run<60;run++){
    seed=6501+run
@@ -187,8 +189,10 @@ for(const pilot of [0,1,2]){
   assert(transcend<outage&&outage<assisted,'each support layer should matter')
   assert(eternal>=transcend);assert(cut>=eternal)
   assert.equal(mature,60)
+  assert(test(8,0,0,false,6900)>=eternal)
+  assert(test(6,3,0,true,6900)>=assisted)
   assert.equal(undertrained,0,'gear alone cannot skip training at the final server')
  }
  results.push({pilot,transcend,outage,assisted,immortal,eternal,cut,mature,undertrained})
 }
-console.log('AGI 10-30, 60 matched seeds per hero across Lv.300–595 / training 6900 (mature Lv.600, undertrained Lv.450 / training 40)',results)
+console.log('AGI 10-30, 60 matched seeds per hero across Lv.300–595 / training 6200 (mature Lv.600, undertrained Lv.450 / training 40)',results)

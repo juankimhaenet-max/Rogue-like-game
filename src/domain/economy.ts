@@ -46,8 +46,11 @@ export const rateAt=(best:number)=>minuteRate(best)/income.start
 export function encounterGrowth(stage:number,boss:boolean){
  const block=Math.floor((stage-1)/5)%walls.beats.length
  const rest=stage>30&&stage%30>0&&stage%30<=3
+ // Boss damage bonuses and ordinary damage grow at different speeds.
+ // Apply only the curve for this encounter, never the two together.
+ const health=interpolate(boss?economy.lobby.bossHealth:economy.lobby.mobHealth,stage)
  return {
-  hp:interpolate(walls.hp,stage,true)*(rest?walls.recovery:1),
+  hp:interpolate(walls.hp,stage,true)*(rest?walls.recovery:1)*health,
   boss:boss?interpolate(walls.boss,stage,true)*walls.beats[block]:1,
   hit:interpolate(walls.hit,stage,true)*(rest?walls.recovery:1),
   rating:Math.round(interpolate(walls.ratings,stage-1,true)*(boss?walls.bossPremium*walls.beats[block]**.4:1)*(rest?.94:1))

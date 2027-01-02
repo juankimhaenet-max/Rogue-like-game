@@ -1,14 +1,15 @@
 import {gameTime} from '../infrastructure/gameTime'
 import {growthRules as cfg,dayIndex,isMember,weekIndex,rollover,record,validTime,type ClaimLog} from '../domain/growth'
 import {sumSafe} from '../domain/economy'
-import {mockEnabled,minutesValue,giveMaterials,rewardTransaction,timedGrant} from './growth'
+import {shopOpen,publicBeta} from './storeAccess'
+import {minutesValue,giveMaterials,rewardTransaction,timedGrant} from './growth'
 import {ticketLimit} from '../domain/relics'
 import type {Profile} from '../meta'
 
 export type Offer=NonNullable<ReturnType<typeof serviceQuote>>
 export type Gateway=(o:Readonly<Offer>)=>Promise<'approved'|'cancelled'|'failed'>
-// Only the offline / loopback guest can accept a simulated order.
-export const mockGateway:Gateway=async()=>mockEnabled()?'approved':'failed'
+// No real payment gateway. Validate the current free quote again before saving.
+export const mockGateway:Gateway=async()=>shopOpen()?'approved':'failed'
 export const servicesCatalog=cfg.packs
 export function serviceQuote(s:Profile,id:string,ms=gameTime()){
  const p=servicesCatalog.find(v=>v.id===id)
@@ -18,7 +19,7 @@ export function serviceQuote(s:Profile,id:string,ms=gameTime()){
   p.limit==='week'?g.week===weekIndex(ms)&&g.missions.kit:g.day===dayIndex(ms)&&g.today.orders.includes(id)
  const minutes=p.hours*60,items=minutesValue(s,minutes),kit=id==='growth'?cfg.kit:undefined
  const cap=items.tickets+(kit?.tickets??0)>ticketLimit(s)
- const reason=!mockEnabled()?'체험 전용':!validTime(s,ms)?'시간 확인 중':taken?p.limit==='day'?'오늘 수령 완료':p.limit==='week'?'이번 주 완료':'적용 중':cap?'티켓함 가득 참':''
+ const reason=!shopOpen()?'체험 전용':!validTime(s,ms)?'시간 확인 중':taken?p.limit==='day'?'오늘 수령 완료':p.limit==='week'?'이번 주 완료':'적용 중':cap?'티켓함 가득 참':''
  const day=dayIndex(ms)
  return {id,minutes,day,name:p.name,limit:p.limit,reason,won:0,stage:s.run.best,
   ...items,blue:items.blue+(kit?.blue??0),parts:items.parts+(kit?.parts??0),
@@ -26,9 +27,9 @@ export function serviceQuote(s:Profile,id:string,ms=gameTime()){
 }
 const waiting=new WeakSet<Profile>()
 export async function authorize(s:Profile,offer:Offer,save:()=>boolean,payment:Gateway=mockGateway,current=()=>true){
- if(!mockEnabled()||waiting.has(s)||!offer||offer.reason||offer.won!==0)return
+ if(!shopOpen()||waiting.has(s)||!offer||offer.reason||offer.won!==0)return
  const approved=JSON.stringify(offer)
- const unchanged=()=>mockEnabled()&&current()&&approved===JSON.stringify(serviceQuote(s,offer.id))
+ const unchanged=()=>shopOpen()&&current()&&approved===JSON.stringify(serviceQuote(s,offer.id))
  if(!unchanged())return
  waiting.add(s)
  try{
@@ -45,7 +46,7 @@ export function grantService(s:Profile,offer:Offer,save:()=>boolean):ClaimLog|un
  return rewardTransaction(s,save,()=>{
   if(!rollover(s,at))return
   const g=s.growth
-  g.lab=true
+  if(!publicBeta)g.lab=true
   if(q.limit==='day')g.today.orders.push(q.id)
   if(q.limit==='week')g.missions.kit=true
   if(q.id==='member'){

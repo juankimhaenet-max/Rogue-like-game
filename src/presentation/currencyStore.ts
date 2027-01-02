@@ -1,4 +1,4 @@
-import {mockEnabled} from '../application/growth'
+import {publicBeta,shopOpen} from '../application/storeAccess'
 import {cashPacks,priced,rewardFor} from '../application/betaShop'
 import {purse,type Funds} from '../domain/shopPlan'
 import {batch,offers} from '../domain/relics'
@@ -36,7 +36,7 @@ function crystal(red:boolean){
   <g transform="translate(43 9) rotate(23 24 15) scale(.81)">${gem}</g>
   <g transform="translate(20 23) rotate(-6 24 20)">${gem}</g>`
 }
-const art=(key:keyof Funds)=>`<svg class="cash-art" viewBox="0 0 94 78" aria-hidden="true">
+export const cashArt=(key:keyof Funds)=>`<svg class="cash-art" viewBox="0 0 94 78" aria-hidden="true">
  <ellipse cx="45" cy="65" rx="37" ry="7" fill="#040e25" opacity=".7"/>
  ${key==='gold'?coins:crystal(key==='red')}
  <g fill="#fffde5" stroke-width="1.7" stroke-linejoin="round" stroke="currentColor">
@@ -50,9 +50,9 @@ export function currencyStock(s:Profile){
  const rows=cashPacks.map(v=>{
   const p={...v,gold:priced(s,v.id)!.gold}
   const key=kind(p)
-  return `<div class="cash-row" data-money="${key}">${art(key)}
+  return `<div class="cash-row" data-money="${key}">${cashArt(key)}
    <div><b>${p.name}</b><strong>${amount(p)}</strong><small>${p.gold?'수령 시 4시간 · ':''}보유 ${num(balance[key])}</small></div>
-   <button class="primary" data-offer="${p.id}" aria-label="${p.name} ${amount(p)} 0원 구매" ${rewardFor(s,p.id)?'':'disabled'}>${mockEnabled()?'0원 구매':'준비 중'}</button>
+   <button class="primary" data-offer="${p.id}" aria-label="${p.name} ${amount(p)} 0원 구매" ${rewardFor(s,p.id)?'':'disabled'}>${shopOpen()?'0원 구매':'준비 중'}</button>
   </div>`
  }).join('')
  const pack=offers.find(o=>o.diamonds&&o.tickets===batch)!
@@ -60,32 +60,8 @@ export function currencyStock(s:Profile){
   <div class="cash-title"><h3>재화 충전</h3><button data-wallet>내 재화 보기 ›</button></div>
   ${rows}
   <button class="cash-tickets" data-tab="tickets">${ticketIcon}
-   <span><b>${pack.name}</b><small>레드다이아 ${num(pack.diamonds)}개 ${mockEnabled()?'또는 0원':''}</small></span><i>›</i>
+   <span><b>${pack.name}</b><small>${shopOpen()?'0원 구매 · ':''}레드다이아 교환</small></span><i>›</i>
   </button>
-  <p>${mockEnabled()?'로컬 게스트 무료 체험 · 계정 이전 불가':'실결제는 아직 열리지 않았어요.'}</p>
+  <p>${publicBeta?'베타 기간에는 원하는 수량만큼 0원에 구매할 수 있어요.':shopOpen()?'로컬 게스트 무료 체험 · 계정 이전 불가':'실결제는 아직 열리지 않았어요.'}</p>
  </div>`
-}
-
-export function cashDelta(p:Pack,balance:Funds){
- const key=kind(p),before=balance[key]
- return `<div class="cash-delta"><span>구매 전<b>${num(before)}</b></span><i>→</i><span>구매 후<b>${num(before+p[key])}</b></span></div>`
-}
-
-export function cashCheckout(p:Pack,confirm:boolean,before:Funds,direct:boolean,returnLabel?:string){
- const title=confirm?'구매 확인':'구매 완료'
- const next=returnLabel?'':p.red?'<button class="primary" data-tab="tickets">유물 티켓 보기</button>':
-  direct?'<button class="primary" data-tab="currency">다른 재화 보기</button>':''
- return `<div class="checkout cash-order" data-state="${confirm?'review':'earned'}" data-money="${kind(p)}" role="region" aria-label="${p.name} ${title}">
-  <div class="order-body">
-   <b class="cash-label">${title}</b>
-   <div class="cash-emblem">${art(kind(p))}</div>
-   <h3>${p.name} ${amount(p)}</h3>
-   <small>${p.description}</small>
-   ${cashDelta(p,before)}
-  </div>
-  <div class="order-actions"><div class="total">베타 무료 · 실결제 0원</div>
-   <p>${confirm?'결제 수단을 등록하거나 비용을 지불할 필요가 없어요.':'구매한 재화를 보유 잔액에 더했어요.'}</p>
-   ${confirm?'<button class="primary" data-confirm>0원 구매</button><button data-cancel>취소</button>':
-     next+'<button '+(next?'':'class="primary"')+' data-cancel>'+(returnLabel??'확인')+'</button>'}
-  </div></div>`
 }

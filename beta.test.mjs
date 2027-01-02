@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const code=await build({stdin:{contents:['meta','application/betaShop','infrastructure/profileCodec'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
+const code=await build({stdin:{contents:['meta','application/betaShop','infrastructure/profileCodec','application/growth','domain/relics'].map(f=>"export * from './src/"+f+"'").join(';'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',code.outputFiles[0].text)(mod,()=>({}))
 const m=mod.exports
@@ -70,4 +70,47 @@ assert.deepEqual(old.history.map(r=>r.paidRed),[27,3])
 for(let i=0;i<40;i++)assert(m.redeem(wallet,'cash-red',now))
 assert.equal(wallet.beta.history.length,36)
 assert.deepEqual(m.migrate(m.encode(wallet)),wallet)
-console.log('PASS · zero-charge packs, exchange rates, historical receipts, limits, persistence and pass gates')
+// A pack count is never a multiplier on a daily, one-time or pass claim.
+const bulk=m.initial(),backup=structuredClone(bulk)
+for(const id of ['cash-gold','cash-blue','cash-red','ticket-cash-10']){
+ for(const q of [-1,0,.5,NaN,Infinity,'5',null,101,Number.MAX_SAFE_INTEGER]){
+  assert(!m.redeem(bulk,id,now,0,q),id+' '+q)
+ }
+}
+for(const id of ['pass','starter','style-ink','supplies','collect','track-0-free'])assert(!m.redeem(bulk,id,now,0,2))
+assert.deepEqual(bulk,backup)
+assert.equal(m.orderLimit(bulk,'cash-blue'),100)
+assert.equal(m.orderLimit(bulk,'ticket-red-1'),0)
+assert.equal(m.redeem(bulk,'cash-blue',now,0,100).blue,100000)
+assert.equal(m.redeem(bulk,'cash-red',now,0,3).red,6000)
+assert.equal(m.orderLimit(bulk,'ticket-red-10'),3)
+const prior=structuredClone(bulk)
+assert(!m.redeem(bulk,'ticket-red-10',now,0,4))
+assert(!m.rewardTransaction(bulk,()=>false,()=>m.redeem(bulk,'ticket-red-10',now,0,3)))
+assert.deepEqual(bulk,prior)
+assert(m.redeem(bulk,'ticket-red-10',now,0,3))
+assert.equal(bulk.beta.history.at(0).paidRed,6000)
+assert.equal(m.orderLimit(bulk,'ticket-cash-10'),63)
+assert(!m.redeem(bulk,'ticket-cash-10',now,0,64))
+assert(m.redeem(bulk,'ticket-cash-10',now,0,63))
+assert.equal(m.orderLimit(bulk,'ticket-cash-1'),0)
+assert(!m.redeem(bulk,'ticket-cash-1',now))
+const quoted=m.priced(bulk,'cash-gold').gold
+assert.equal(m.redeem(bulk,'cash-gold',now,0,7).gold,7*quoted)
+bulk.run.best=27;bulk.run.cleared=27
+assert(m.priced(bulk,'cash-gold').gold>quoted)
+const restored=m.migrate(m.encode(bulk))
+assert.equal(restored.beta.history.length,5)
+assert.equal(m.recordedValue(restored.beta.history.at(0)).gold,quoted*7)
+assert.equal(m.recordedValue(restored.beta.history.at(-1)).blue,100000)
+assert.deepEqual(totals(restored),[7*quoted,100000,0,660])
+assert.equal(restored.growth.lab,false)
+assert.deepEqual(restored.beta,bulk.beta)
+const near=m.initial()
+near.alloy=Number.MAX_SAFE_INTEGER-2100
+assert.equal(m.orderLimit(near,'cash-blue'),2)
+assert(!m.redeem(near,'cash-blue',now,0,3))
+assert(m.redeem(near,'cash-blue',now,0,2))
+assert.equal(near.alloy,Number.MAX_SAFE_INTEGER-100)
+assert.equal(m.orderLimit(near,'cash-blue'),0)
+console.log('PASS · zero-charge packs, bulk limits, rollback, exchange rates, receipt migration, persistence and pass gates')

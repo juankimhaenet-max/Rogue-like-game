@@ -31,7 +31,8 @@ const f=m.encounter(p)
 f.g.god=true;f.g.levels.fill(0);f.g.circuit.pulse=Infinity
 p.run.peak=1e10
 const ends=[]
-for(let i=0;i<1810;i++)m.advance(p,1/60,end=>ends.push(end))
+assert.equal(f.timeLimit,45)
+for(let i=0;i<f.timeLimit*60+10;i++)m.advance(p,1/60,end=>ends.push(end))
 assert.equal(p.run.cleared,4)
 assert(f.retry>0)
 assert.equal(f.g.enemies[0].hp,f.g.enemies[0].max)

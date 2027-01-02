@@ -40,7 +40,7 @@ for(let i=0;i<50;i++){
  assert.equal(t.index,i)
  assert.equal(m.fieldShield(s),0)
  assert.equal(t.ready,false)
- assert.equal(m.encounter(s).timeLimit,30)
+ assert.equal(m.encounter(s).timeLimit,45)
  const best=t.needed
  assert.equal(m.recordChapter(s,i,best-1,false),best>1)
  assert.equal(m.chapterTask(s).ready,false)
@@ -55,7 +55,7 @@ for(let i=0;i<50;i++){
  const p=reload(s)
  assert(m.chapterTask(p).ready)
  const e=m.encounter(p)
- assert.equal(e.timeLimit,36)
+ assert.equal(e.timeLimit,51)
  assert.equal(e.g.circuit.incoming,.85)
  assert.equal(run(p).circuit.incoming,1)
  for(const n of [0,4,5,14,15,24,25,29]){
@@ -69,10 +69,28 @@ for(let i=0;i<50;i++){
   assert(m.travel(p.run,Math.floor((i+1)/10),(floor+30)%300+1))
   assert(!m.chapterTask(p).ready)
   assert.equal(m.fieldShield(p),0)
-  assert.equal(m.encounter(p).timeLimit,30)
+  assert.equal(m.encounter(p).timeLimit,45)
   assert(m.travel(p.run,s.run.difficulty,s.run.cleared+1))
   assert(m.chapterTask(p).ready)
  }
+}
+// Check live boss clocks as well as the displayed values. A very large
+// enemy isolates timeout from kills, and the hero cannot lose HP here.
+for(const d of [0,4])for(const zone of [5,30])for(const help of [false,true]){
+ const s=story(d*300+zone-1)
+ if(help)assert(m.recordChapter(s,m.chapterIndex(s),3,true))
+ const f=m.encounter(s),limit=help?51:45
+ assert(f.stage.boss)
+ assert.equal(f.timeLimit,limit)
+ f.g.circuit.hurt=()=>{}
+ f.g.enemies[0].hp=f.g.enemies[0].max=1e16
+ for(let frame=0;frame<limit*60-1;frame++){
+  assert(!f.tick(dt));assert.equal(f.retry,0)
+ }
+ f.tick(dt)
+ if(!f.retry)f.tick(dt)
+ assert.equal(f.lastFailure,'time')
+ assert(s.run.stuck&&f.retry===3)
 }
 // Earning a checkpoint must not depend on completing a full five-minute run.
 {

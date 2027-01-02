@@ -1,7 +1,7 @@
 import type {Profile} from '../meta'
 import {growthRules as rules} from '../domain/growth'
 import {income} from '../domain/economy'
-import {mockEnabled} from '../application/growth'
+import {publicBeta,shopOpen} from '../application/storeAccess'
 import {authorize,servicesCatalog,serviceQuote,type Offer} from '../application/growthStore'
 import {lobbyIcon} from './lobbyArt'
 import {cue} from './audio'
@@ -20,7 +20,7 @@ function details(o:Offer){
 export function showServices(s:Profile,save:()=>boolean){
  const view=openEconomy('성장 지원','shop')
  let busy=false
- const note=mockEnabled()?'0원 모의 구매 · 실결제와 자동 갱신 없음':'로컬 게스트 체험 전용 · 판매 준비 중'
+ const note=shopOpen()?'베타 0원 · 실결제와 자동 갱신 없음':'로컬 게스트 체험 전용 · 판매 준비 중'
  const intro='<div class="eco-note">'+note+'<br>구매 시점의 최고 돌파와 분당 골드로 계산해요. 재설정은 한국 시간 자정, 주간은 월요일입니다.</div>'
  const render=(order?:Offer,msg='')=>{
   const list=servicesCatalog.map(({id})=>{
@@ -31,9 +31,9 @@ export function showServices(s:Profile,save:()=>boolean){
   const o=order
   const benefit=o.minutes?rewardText(o)+' · EXP '+num(o.xp):details(o)
   const termsNote=o.id==='member'?'첫날은 즉시 지급해요. 다음 날부터 출석과 함께 받고, 놓친 날은 누적되지 않아요. 자동 갱신은 없어요.':
-   o.id==='skip'?'선택형 모의 광고만 건너뜁니다. 사냥 수령 한도는 같아요.':'이동이나 스테이지 클리어 없이 자원만 얻어요. 구매 후 장비 종류는 일반 등급표에서 결정됩니다.'
+   o.id==='skip'?'빠른 사냥에서 광고 없이 추가 보상을 받아요. 일일 수령 한도는 같아요.':'이동이나 스테이지 클리어 없이 자원만 얻어요. 구매 후 장비 종류는 일반 등급표에서 결정됩니다.'
   view.draw(intro+'<div class="eco-bill">'+icon(o)+'<small>'+terms[o.limit]+' · 최고 '+num(o.stage)+'구역</small><h3>'+o.name+'</h3><div>'+benefit+'</div><p>'+termsNote+'</p></div>'+
-   (mockEnabled()?'<p class="eco-note">체험한 게스트 저장은 이 기기에 남아요. Google 계정으로 이전할 수 없어요.</p>':'')+
+   (!publicBeta&&shopOpen()?'<p class="eco-note">체험한 게스트 저장은 이 기기에 남아요. Google 계정으로 이전할 수 없어요.</p>':'')+
    '<div class="eco-actions"><button data-prev>목록</button><button class="eco-main" data-order '+(o.reason?'disabled':'')+'>'+(o.reason||'0원 체험 확정')+'</button></div>',msg)
   view.body.querySelector<HTMLButtonElement>('[data-order]')!.onclick=async()=>{
    if(busy)return

@@ -37,18 +37,9 @@ body main section.beta-store.rush-panel[data-dock] article .ticket-shop [data-ki
 body main section.beta-store.rush-panel[data-dock] article .ticket-shop .ticket-offer button:disabled{
  opacity:1;color:#bdd0e8;background:#1a2741;border:1px solid #536585;box-shadow:none;filter:none
 }
-body main .beta-store .checkout.ticket-order{background:radial-gradient(ellipse at top,#18466b,#102341 62%,#0b172a);border:1px solid #5486a5}
-.ticket-order .order-body{align-items:center;text-align:center}
-.ticket-order .ticket-award{width:min(36cqw,22dvh)}
-.ticket-order .order-body>b{color:#ffdb81;font-size:5cqw}
-.ticket-order .order-body small{color:#c2dbc9;line-height:1.5;font-size:max(13px,3.4cqw);word-break:keep-all}
-.ticket-delta{display:grid;gap:2.2cqw;width:94%;padding:3.4cqw;border-radius:2.5cqw;background:#060e26ac;font-size:max(14px,3.94cqw)}
-.ticket-delta>div{display:flex;align-items:center;justify-content:space-between}
-.ticket-delta strong{color:#8effdc}
 .ticket-slip>b{color:#ffd1a0}
 body main .beta-store:has(.ticket-shop) article .ticket-shop h3{color:#ffde7f!important}
 body main .beta-store .stock:has(.ticket-shop){padding-bottom:1.7cqw}
-body main .beta-store .ticket-order .order-body strong{color:#7efedf!important}
 @media(min-height:690px){
  body main .beta-store .ticket-shop{gap:min(3cqw,1.4dvh)}
  body main .beta-store .ticket-shop .ticket-offer{padding-inline:3cqw;border-radius:3cqw}

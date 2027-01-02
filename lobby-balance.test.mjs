@@ -18,10 +18,10 @@ function profile(d,n,h=0){
 const close=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,actual+' != '+expected)
 const stage=(d,n)=>m.sector(profile(d,n).run)
 
-// Preserve the original tutorial, fifth chapter and final gate. Chapter bosses
+// Pin all three lobby milestones to the new health curve. Chapter bosses
 // should keep growing more dangerous even as the rebirth curve takes effect.
 assert.equal(stage(0,1).required,500)
-assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[4482,395464,9819646])
+assert.deepEqual([30,150,300].map(n=>m.bossMaxHp(stage(0,n))),[4079,363827,9034075])
 assert.equal(stage(0,150).bossDamage,1.4514)
 assert.equal(stage(0,300).bossDamage,1.728665)
 close(stage(0,240).bossDamage,1.0477428541781284)
@@ -116,27 +116,32 @@ for(const [won,action] of [[false,'power'],[true,'gear']]){
 }
 
 // Independent seeds and mixed sets, at a fixed level without chapter support.
-function wins(plus,cuts){
- let count=0
+// Paired at the new mixed-route frontier (Lv.44, ~860 training).
+// Keep the former Lv.52 case as a clear-time test when wins saturate.
+function trials(plus,cuts,level=44,training=860){
+ let count=0,seconds=0
  for(const h of [0,1,2])for(const set of [0,1,2,3,4,5,6,7,8,null])for(let i=0;i<8;i++){
   seed=41331+i
   const a=profile(0,240,h)
-  a.run.xp=51**2*100;a.armory.levels[h]=15;a.crew[h].lv=20;a.up=Array(10).fill(1200)
+  a.run.xp=(level-1)**2*100;a.armory.levels[h]=15;a.crew[h].lv=20;a.up=Array(10).fill(training)
   for(let j=0;j<8;j++){
    const g=m.give(a,m.regular[set??j][j],4)
    g.lv=a.smith.levels[j]=plus;a.load[j]=g.uid
   }
   if(cuts)assert(m.recordOutage(a.run,m.targetFor(a.run),cuts,'solo'))
   const fight=m.encounter(a)
-  for(let t=0;t<=fight.timeLimit*60&&!fight.retry;t++)if(fight.tick(dt)){count++;break}
+  for(let t=0;t<=fight.timeLimit*60&&!fight.retry;t++)if(fight.tick(dt)){count++;seconds+=fight.g.t;break}
  }
- return count
+ return {count,seconds}
 }
-const bare=wins(0,0),partial=wins(12,0),outage=wins(12,3),trained=wins(15,0)
-console.log('Easy 8-30, Lv.52, 240 runs per build',{bare,partial,outage,trained})
+const [bare,partial,outage,trained]=[trials(0,0),trials(12,0),trials(12,3),trials(15,0)].map(x=>x.count)
+console.log('Easy 8-30, Lv.44, 240 runs per build',{bare,partial,outage,trained})
 if(!process.argv.includes('--functional')){
  assert(bare<partial&&partial<trained&&partial<outage)
  // At least three quarters of these matched builds can clear with cuts.
  // A weak build can still fail. Keep the assisted lift at 15 points or more.
  assert(bare<24&&trained>180&&outage>=180&&outage>=partial+36&&outage<240)
+ const strong=trials(12,0,52,1200),assisted=trials(12,3,52,1200),upgraded=trials(15,0,52,1200)
+ assert.equal(Math.min(strong.count,assisted.count,upgraded.count),240)
+ assert(assisted.seconds<strong.seconds*.9&&upgraded.seconds<strong.seconds)
 }

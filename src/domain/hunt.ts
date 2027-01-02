@@ -1,7 +1,7 @@
 import events from '../data/events.json'
 import rules from '../data/hunt.json'
 import type {Game} from '../game'
-import {swarmHealth} from './sortieBoss'
+import {huntHealth} from './sortieBoss'
 
 export const huntGoal=events.at(-1)!.kills
 export const gates=events.filter(e=>e.type>=9)
@@ -35,6 +35,7 @@ export function summon(g:Game){
   }
   g.spawn(e.type,e.minute)
   const b=g.enemies.at(-1)!
+  b.hp=b.max=b.max*huntHealth(e.type,g.kills,g.finalRules!)
   if(e.type===9){
    b.x=g.x+(g.facing||1)*224;b.y=g.y-165
    g.msg('중간 보스 · '+g.foeName(9))
@@ -95,7 +96,7 @@ export class Hunt{
    const type=ix&&g.stage&&ix!==1&&k%6===0?(ix>6?7:2):w.types[Math.floor(r()*w.types.length)]
    g.spawn(type,tier)
    const e=g.enemies.at(-1)!
-   e.hp=e.max=e.max*swarmHealth(g.kills,g.finalRules!.swarm)
+   e.hp=e.max=e.max*huntHealth(type,g.kills,g.finalRules!)
    const shape=w.formation
    let a=r()*turns
    if(this.grouping>0){
