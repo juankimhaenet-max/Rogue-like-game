@@ -2,7 +2,8 @@ import {colors,gear,grades,heroes,sets,slots,type Profile} from '../meta'
 import {crewGates} from '../domain/crewAccess'
 import {gates,itemPool,stageGoal} from '../domain/progression'
 import {milestones} from '../domain/pilotGrowth'
-import {activeMove,canProgress,rollSize,drawConfig as config,equipmentOdds,moveCatalog,skillId,titles,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
+import {gradeChip,skillFrame,newBadge} from './skillBadges'
+import {firstSkillPull,activeMove,canProgress,rollSize,drawConfig as config,equipmentOdds,moveCatalog,skillId,titles,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
 import {gearArt} from '../gearArt'
 import {gearPortrait,portrait} from '../render'
 import {gearRanks} from './gearMarks'
@@ -35,6 +36,19 @@ function pending(s:Profile,id:number){
  return goals.join(' · ')
 }
 
+// Include stored boosts on other pilots, even before they join.
+export function newMoves(s:Profile,read:()=>boolean){
+ const rows=s.draws.unread.skill.slice().sort((a,b)=>a-b).map(id=>{
+  const {hero,name}=moveCatalog[id],level=s.draws.levels[id],gate=pending(s,id)
+  const where=gate?'적용 조건 · '+gate:hero===s.run.pilot?'로비 적용 중':heroes[hero].name+' 선택 시 적용'
+  return `<div>${skillMark(id)}<div><b>${name} +${level}</b>
+   <small>${where}</small></div><strong>${heroes[hero].name}<br>피해 +${level*config.skill.damage}%</strong></div>`
+ }).join('')
+ const sheet=detailSheet('새 자동 스킬 강화','<div class="fresh-moves">'+rows+'</div>','skill-inbox')
+ sheet.insertAdjacentHTML('beforeend','<button data-read-all>모두 확인</button>')
+ sheet.querySelector('[data-read-all]')!.addEventListener('click',()=>{if(read())sheet.close()})
+}
+
 export function status(s:Profile,k:Pool){
  if(k==='crew')return '합류 '+s.characters.length+' / '+heroes.length
  if(k==='shared')return '해금 '+commonCount(s)
@@ -58,8 +72,9 @@ export function showcase(s:Profile,k:Pool){
    <div class="roll-byline">${face(h)}<b>${hero.name}</b><small>${owned(s,h)?'Lv.'+s.crew[h].lv:'합류 전'}</small></div>
    <div class="roll-moves">${milestones.map((_,i)=>{
     const id=skillId(h,i),m=moveCatalog[id],n=s.draws.levels[id],ready=activeMove(s,h,i)
-    return `<button data-info="${id}" data-ready="${ready}" style="--glow:${m.color}" aria-label="${hero.name} ${m.name} +${n} ${ready?activeLabel(s,h):'해금 전'}">
-     ${moveArt(h,i)}<span>${n?(ready?'+':'보관 +')+n:ready?activeLabel(s,h):'잠김'}</span></button>`
+    const fresh=s.draws.unread.skill.includes(id)
+    return `<button data-info="${id}" data-ready="${ready}" style="--glow:${m.color}" aria-label="${hero.name} ${m.name} +${n} ${ready?activeLabel(s,h):'해금 전'}${fresh?', NEW':''}">
+     ${moveArt(h,i)}${fresh?newBadge:''}<span>${n?(ready?'+':'보관 +')+n:ready?activeLabel(s,h):'잠김'}</span></button>`
    }).join('')}</div></div>`).join('')}</div>`
  const examples=equipmentOdds(s),pool=itemPool(s)
  const samples=[2,5,0,3,6].map((slot,i)=>examples.find(d=>d.slot===slot&&d.set===i%pool)!)
@@ -73,7 +88,7 @@ export function rateStrip(k:Pool,s:Profile){
  if(k==='shared'){
   const pool=commonPool(s)
   if(!pool.total)return '<b>수집 완료</b> 모든 대원 사용 가능'
-  return commonGrades.map(tier=>'<span data-grade="'+tier+'">'+tier+' '+pool.byGrade(tier)+'%</span>').join('')
+  return commonGrades.map((tier,i)=>'<span style="'+skillFrame(i+1)+'" data-grade="'+tier+'">'+tier+' '+pool.byGrade(tier)+'%</span>').join('')
  }
  if(k==='skill')return `<b>로비 자동 스킬</b> ${allSkills}종 · 각 ${percent(100/allSkills)}`
  return config.gear.ranks.map(r=>`<span>${gearLabel(r.rank)} ${r.chance}%</span>`).join('')
@@ -81,8 +96,8 @@ export function rateStrip(k:Pool,s:Profile){
 
 function explain(k:Pool){
  if(k==='crew')return `틴트 합류 시 전 대원 최종 피해 +${config.crew.impact[1]}%, 리프 +${config.crew.impact[2]}%. 중복으로 별이 오를 때마다 선택한 대원의 피해가 키온 +${config.crew.starImpact[0]}%, 틴트 +${config.crew.starImpact[1]}%, 리프 +${config.crew.starImpact[2]}%씩 늘어요.  중복은 자동 승성하며 최고 ★${config.crew.maxStars}에서 또 나오면 레드다이아 ${config.crew.refund}개로 바뀌어요. 이지 5-30과 10-30 최초 돌파 보상에도 같은 규칙이 적용돼요.`
- if(k==='shared')return '공용 스킬은 이 뽑기에서만 얻어요. 해금한 스킬은 추첨에서 빠지고 나머지 스킬의 가중치 비율에 따라 다음 확률이 정해져요. 여러 개를 뽑아도 매번 같은 방식으로 다시 계산해요. 모든 대원의 직접 전투에서만 등장하며 매판 Lv.1부터 선택해요.'
- if(k==='skill')return `스킬은 균등 확률입니다. 각 스킬이 뽑히면 일반 ${100-config.skill.overclock}%로 +1, 오버클럭 ${config.skill.overclock}%로 최대 +${config.skill.bonusLevels}가 됩니다. 스킬별 오버클럭 확률은 1회당 ${percent(config.skill.overclock/allSkills)}입니다. 남은 단계까지만 적용돼요. 강화 1단계마다 해당 스킬의 로비 피해 +${config.skill.damage}%씩 최대 +${config.skill.damage*config.skill.maxLevel}%까지 올라요. 해금 전에는 보관하고, +${config.skill.maxLevel} 이후 중복은 레드다이아 ${config.skill.refund}개로 바뀌어요. 직접 전투의 스킬과 별도예요.`
+ if(k==='shared')return '공용 스킬은 장비와 같은 R · SR · SSR · L 등급으로, 이 뽑기에서만 얻어요. 해금한 스킬은 추첨에서 빠지고 나머지 스킬의 가중치 비율에 따라 다음 확률이 정해져요. 여러 개를 뽑아도 매번 같은 방식으로 다시 계산해요. 모든 대원의 직접 전투에서만 등장하며 매판 Lv.1부터 선택해요.'
+ if(k==='skill')return `스킬은 균등 확률입니다. 각 스킬이 뽑히면 기본 강화 ${100-config.skill.overclock}%로 +1, 오버클럭 ${config.skill.overclock}%로 최대 +${config.skill.bonusLevels}가 됩니다. 스킬별 오버클럭 확률은 1회당 ${percent(config.skill.overclock/allSkills)}입니다. 남은 단계까지만 적용돼요. 강화 1단계마다 해당 스킬의 로비 피해 +${config.skill.damage}%씩 최대 +${config.skill.damage*config.skill.maxLevel}%까지 올라요. 해금 전에는 보관하고, +${config.skill.maxLevel} 이후 중복은 레드다이아 ${config.skill.refund}개로 바뀌어요. 직접 전투의 스킬과 별도예요.`
  return '장착 부위마다 최종 피해가 올라요. '+config.gear.ranks.map(r=>gearRanks[r.rank]+' +'+gearImpact(r.rank)+'%').join(' · ')+'. 한 번에 장비 한 개를 얻어요. 등급을 뽑고, 부위와 해금한 세트를 균등하게 정해요. 같은 세트·부위 안의 장비는 확률이 같아요. 신화 이상은 나오지 않아요.'
 }
 function rateRow(art:string,name:string,info:string,rate:string){
@@ -95,7 +110,7 @@ export function showPoolOdds(s:Profile,k:Pool){
   const pool=commonPool(s)
   rows='<div class="roll-odds-grades">'+rateStrip(k,s)+'</div>'+commonOrder.map(id=>{
    const m=commonSkills[id]
-   return rateRow(commonIcon(id),m.tier+' · '+m.name,m.tag+' · '+(s.draws.shared[id]?'해금 완료':'가중치 '+m.weight),pool.percent(id)+'%')
+   return rateRow(commonIcon(id),gradeChip(m.rarity)+' '+m.name,m.tag+' · '+(s.draws.shared[id]?'해금 완료':'가중치 '+m.weight),pool.percent(id)+'%')
   }).join('')
  }
  if(k==='skill')rows=moveCatalog.map(({hero,slot,name},id)=>rateRow(moveArt(hero,slot),name,heroes[hero].name+' · +'+s.draws.levels[id]+' '+(activeMove(s,hero,slot)?activeLabel(s,hero):'해금 대기'),percent(100/allSkills))).join('')
@@ -133,8 +148,8 @@ export function inspectPrize(s:Profile,k:Pool,id:number,p?:DrawItem){
     <p>${explain(k)}</p>`
  }else if(k==='shared'){
   const m=commonSkills[id]
-  title=m.name;art=commonIcon(id);tone=m.color
-  sub=m.tier+' · '+sharedState(s,id)+(s.draws.shared[id]?' · 직접 전투':' · 다음 추첨 '+percent(commonPool(s).percent(id)))
+  title=m.name;art=commonIcon(id);tone=colors[m.rarity]
+  sub=gradeChip(m.rarity)+' '+sharedState(s,id)+(s.draws.shared[id]?' · 직접 전투':' · 다음 추첨 '+percent(commonPool(s).percent(id)))
   body=`<b>${m.desc}</b>${commonFacts(id)}`
  }else{
   const g=gear[id]
@@ -160,7 +175,7 @@ function result(s:Profile,k:Pool,p:DrawItem){
   note='+'+level+' · 피해 +'+level*config.skill.damage+'%'
  }else if(k==='shared'){
   const m=commonSkills[id]
-  name=m.name;art=commonIcon(id);tone=m.color
+  name=m.name;art=commonIcon(id);tone=colors[m.rarity]
   tag=m.tier+' · 첫 해금'
   note=m.tag+' · '+m.evolution+' 외 2종'
  }else{
@@ -191,6 +206,8 @@ export function report(s:Profile,k:Pool,r:DrawReceipt){
  const featured=starRoll(s,k,r.items,p=>result(s,k,p).art,id=>pending(s,id))
  const cards=r.items.map((p,i)=>{
   const a=result(s,k,p)
+  const fresh=(k==='shared'||k==='skill')&&firstSkillPull(k,p)&&s.draws.unread[k].includes(p.id)
+  const frame=k==='shared'?';'+skillFrame(commonSkills[p.id].rarity):''
   let hint=''
   if(single){
    if(p.refund)hint='환급액을 잔액에 반영했어요.'
@@ -202,8 +219,8 @@ export function report(s:Profile,k:Pool,r:DrawReceipt){
    }else if(k==='gear')hint=slots[gear[p.id].slot]+' · 가방에 지급했어요'
    else hint=heroes[p.id].job+' · '+heroes[p.id].skill
   }
-  return `<button data-award="${i}" ${k==='shared'?'data-grade="'+commonSkills[p.id].tier+'"':''} data-tier="${k==='gear'?p.level-1:k==='crew'?p.id+1:k==='shared'?commonTier(p.id):p.overclock?3:1}" style="--glow:${a.tone}">
-    <span class="roll-object">${a.art}</span><div><small>${a.tag}</small><b>${a.name}</b><em>${a.note}</em>${k==='shared'&&!single?'<span class="roll-info">'+commonSkills[p.id].desc+'</span>':''}</div>
+  return `<button data-award="${i}" ${k==='shared'?'data-grade="'+commonSkills[p.id].tier+'"':''} data-tier="${k==='gear'?p.level-1:k==='crew'?p.id+1:k==='shared'?commonTier(p.id):p.overclock?3:1}" style="--glow:${a.tone}${frame}">
+    <span class="roll-object">${a.art}${fresh&&k==='skill'?newBadge:''}</span><div><small>${fresh&&k==='shared'?newBadge+' ':''}${a.tag}</small><b>${a.name}</b><em>${a.note}</em>${k==='shared'&&!single?'<span class="roll-info">'+commonSkills[p.id].desc+'</span>':''}</div>
     ${hint?'<span class="award-hint">'+hint+'</span>':''}
    </button>`
  }).join('')

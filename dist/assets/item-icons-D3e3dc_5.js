@@ -1,4 +1,4 @@
-import{t as i1,W as I,d as l1}from"./game-data-CP4dr1GB.js";import{f as F,a as a1,v as n1,b as h1}from"./profile-rules-BTidKLXV.js";const M1=`<svg aria-hidden="true" class="rush-badge rush-boss" viewBox="0 0 64 64" stroke="#101e3b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#c42658" d="M15 32 4 16 5 37l12 10m32-15 11-16-1 21-12 10"/>
+import{t as i1,W as I,d as l1}from"./game-data-mmED3BH0.js";import{f as F,a as a1,v as n1,b as h1}from"./profile-rules-DYK3eleY.js";const M1=`<svg aria-hidden="true" class="rush-badge rush-boss" viewBox="0 0 64 64" stroke="#101e3b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#c42658" d="M15 32 4 16 5 37l12 10m32-15 11-16-1 21-12 10"/>
  <path fill="#ff4749" d="M10 33Q10 18 32 18t22 15v12L43 57H21L10 45Z"/>
  <path fill="#a60742" stroke="none" d="M12 39h40v5L42 55H22L12 44Z"/>
  <path fill="#ffcf27" d="M17 21 14 7l11 6 7-11 7 11 11-6-3 14Z"/>

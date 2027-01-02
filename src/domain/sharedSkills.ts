@@ -1,15 +1,16 @@
+import {skillRanks} from './ranks'
 import catalog from '../data/sharedSkills.json'
 import skills from '../data/skills.json'
 import field from '../data/fieldSkills.json'
 import type {Profile} from '../meta'
 
 // Append only. Existing discovery IDs and pinned pairs must survive an update.
-export const commonSkills=catalog
-export const commonGrades=['S','SR','SSR','L']
+export const commonSkills=catalog.map(m=>({...m,tier:skillRanks[m.rarity]}))
+export const commonGrades=skillRanks.slice(1)
 export const commonStart=skills.length+field.length
 export const commonCard=(id:number)=>id+commonStart
 export const commonIndex=(id:number)=>id-commonStart
-export const commonFor=(id:number)=>catalog[commonIndex(id)]
+export const commonFor=(id:number)=>commonSkills[commonIndex(id)]
 export const commonOwned=(s:Profile,id:number)=>!!catalog[id]&&s.draws.shared[id]===1
 export const remainingCommon=(s:Profile)=>s.draws.shared.filter(n=>!n).length
 // Drawing is the only way to unlock a card. The two buttons use the same pool.
@@ -18,7 +19,7 @@ export function commonPool(s:Profile){
  const weights=catalog.map((m,i)=>commonOwned(s,i)?0:m.weight)
  const total=weights.reduce((a,b)=>a+b,0)
  const share=(weight:number)=>total?Number((100*weight/total).toFixed(2)):0
- const byGrade=(tier:string)=>share(weights.reduce((n,v,i)=>n+(catalog[i].tier===tier?v:0),0))
+ const byGrade=(tier:string)=>share(weights.reduce((n,v,i)=>n+(commonSkills[i].tier===tier?v:0),0))
  return {total,weights,byGrade,percent:(id:number)=>share(weights[id])}
 }
 export function pickCommon(s:Profile,sample:number){

@@ -41,13 +41,15 @@ import {checkpointDue,rememberRun} from './application/interrupted'
 import {checkpoint,recoverRun,settleSortie} from './application/sortie'
 import {readLocal,commitLocal,protectEconomy} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
-import {commonFor} from './domain/sharedSkills'
-import {fieldSkills,skillOffset,weapon,familyName,skillFamily,allCombos,routeKey,branches} from './domain/arsenal'
+import {commonFor,commonIndex} from './domain/sharedSkills'
+import {fieldSkills,skillOffset,weapon,isWeapon,familyName,skillFamily,allCombos,routeKey,branches} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,pendingLevels} from './run'
 import {base,baseView,describe} from './base'
 import {crewDialog} from './presentation/crewSheet'
-import {rating,initial,migrate,heroes,colors,grades,gear,Profile} from './meta'
+import {skillRanks} from './domain/ranks'
+import {skillFrame,newBadge,rankedIcon} from './presentation/skillBadges'
+import {rating,initial,migrate,heroes,colors,gear,Profile} from './meta'
 import {dress,portrait} from './render'
 import {crewGates,joinedPilot,nextRecruit} from './domain/crewAccess'
 import {Game,items} from './game'
@@ -605,6 +607,7 @@ function openDraw(origin?:()=>void,tab:DrawTab='relic'){
     crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild()},id??hero)
    },
    relic:n=>ready()?drawRelics(save,n,saveBuild):undefined,
+   persist,
    roll:(k,n)=>ready()?summon(save,k,n,saveBuild):undefined
   })
   menu(7)
@@ -1129,8 +1132,12 @@ function pause(){
  else pauseMusic(false)
 }
 function summary(g:Game){
- const tiles=g.levels.map((n,i)=>n?'<div>'+kitIcon(i,g.evolutions.has(i))+(g.evolutions.has(i)?g.recipe(i).name:items[i].name)+' <b>'+(g.evolutions.has(i)?'★':'Lv.'+n)+'</b></div>':'')
- const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+ability(i+12)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
+ const tiles=g.levels.map((n,i)=>{
+  if(!n)return ''
+  const evolved=g.evolutions.has(i),art=kitIcon(i,evolved)
+  return '<div>'+(isWeapon(i)?rankedIcon(art,weapon(i).rarity):art)+(evolved?g.recipe(i).name:items[i].name)+' <b>'+(evolved?'★':'Lv.'+n)+'</b></div>'
+ })
+ const ranks=g.circuit.rank.map((n,i)=>n?'<div>'+rankedIcon(ability(i+12),fieldSkills[i].rarity)+fieldSkills[i].name+' <b>Lv.'+n+'</b></div>':'')
  const evolved=Array.from(g.circuit.evo,i=>allCombos[i].name)
  return goalStrip(g)+nextSkill(g.circuit.profile,g.t)+'<div class="sortie-loadout">'+tiles.join('')+ranks.join('')+'</div><small class="sortie-help">'+(evolved.length?evolved.join(' · ')+'<br>':'')+'드래그 또는 방향키로 이동 · 초록 보석으로 레벨업<br>경험치 '+g.xp+' / '+g.need+' · 무기 최대 강화 '+g.maxedWeapons+' / 3</small>'
 }
@@ -1181,7 +1188,7 @@ function choice(g:Game){
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
  const common=skill?commonFor(i):undefined
- const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=common?.tier??grades[rarity]
+ const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=skillRanks[rarity]
  const link=draftRecipe(g,x)
  const completesSet=!skill&&next===3&&g.maxedWeapons===2
  const starter=x===g.hero&&g.lv<=6&&c.profile.best<30*WAVE_SECONDS
@@ -1189,8 +1196,9 @@ function choice(g:Game){
  const hint=completesSet?'3종 완성':starter?'초반 추천':skill&&c.survival===i&&!link?.badge?'생존 추천':link?.badge||(next===3?'최대 강화':'')
  const role=common?'공용 · '+common.tag:skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+(g.activeCount+Number(!level))+'/2'
  const debut=skill&&c.debut===i&&!level
- const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
- const color=common?['','#67ead8','#6abfff','#d7a4ff','#ffdb64'][rarity]:colors[rarity]
+ const fresh=common&&!level&&c.profile.draws.unread.shared.includes(commonIndex(i))
+ const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):fresh?newBadge+' Lv.1':debut?'첫 등장 · Lv.1':'습득 · Lv.1'
+ const color=colors[rarity]
  const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):g.manual?weaponStep(x,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+
@@ -1207,9 +1215,9 @@ function choice(g:Game){
   card.classList.add('on-target')
   card.querySelector('.ticks')!.insertAdjacentHTML('beforeend','<small class="pin-tag">목표</small>')
  }
- card.style.setProperty('--tint',color)
+ card.style.cssText='--tint:'+color+';'+skillFrame(rarity)
  card.dataset.rarity=String(rarity)
- if(common)card.dataset.grade=common.tier
+ card.dataset.grade=kind
  if(link?.badge)card.classList.add('evolves')
  if(debut)card.classList.add('debut')
  card.setAttribute('aria-keyshortcuts',String(j+1))

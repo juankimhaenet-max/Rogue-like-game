@@ -56,7 +56,7 @@ export function starRoll(s:Profile,k:Pool,items:DrawItem[],art:(p:DrawItem)=>str
   }
   if(k==='shared'){
    const m=commonSkills[id]
-   return {title:m.name,tone:m.color,tier:commonTier(id),score:commonTier(id)*100+id,
+   return {title:m.name,tone:colors[m.rarity],tier:commonTier(id),score:commonTier(id)*100+id,
     tag:m.tier+' · 공용 스킬 해금',change:m.evolution+' 외 진화 2종',
     note:'다음 전투부터 선택 가능 · '+m.tag,...base}
   }

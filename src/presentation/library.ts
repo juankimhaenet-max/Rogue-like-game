@@ -1,3 +1,6 @@
+import {reviewSkills} from '../application/summon'
+import {skillRanks} from '../domain/ranks'
+import {gradeChip,newBadge,clearNewBadge} from './skillBadges'
 import {inspectSkill,related} from './skillInspect'
 import {skillColor} from './skillMarks'
 import {emblem,pinButton,bindPins,discoveryLabel} from './evolution'
@@ -7,18 +10,18 @@ import {compactBook} from './evolutionGrid'
 import {gearArt} from '../gearArt'
 import {showGearFacts} from './gearCompare'
 import {gates,itemPool,routeHint} from '../domain/progression'
-import {heroes,colors,grades,slots,sets,relics,fmt,gear,type Profile} from '../meta'
+import {heroes,colors,slots,sets,relics,fmt,gear,type Profile} from '../meta'
 import {canEquipSkill} from '../domain/traits'
 import recipes from '../data/evolutions.json'
 import {branches,activeRoutes,allCombos,fieldSkills as skills,comboRank} from '../domain/arsenal'
-import {commonFor,commonGrades} from '../domain/sharedSkills'
+import {commonFor,commonIndex} from '../domain/sharedSkills'
 import {duration,discovered,unlockTime,availableCount,progressToNext} from '../domain/discovery'
 
 export function nextSkill(s:Profile,time=0){
  const next=progressToNext(s,time)
  if(!next)return ''
  const d=skills[next.id],owner=d.owner>=0?' · '+heroes[d.owner].name+' 전용':''
- return '<div class="next-skill">'+ability(next.id+12)+'<div><b>다음 해금 · '+d.name+owner+'</b>'+
+ return '<div class="next-skill">'+ability(next.id+12)+'<div><b>다음 해금 · '+d.name+owner+' '+gradeChip(d.rarity)+'</b>'+
   '<small>전투 누적 생존 '+duration(next.remaining)+' 남음</small>'+
   '<progress aria-label="다음 스킬 해금" max="100" value="'+next.percent+'"></progress></div></div>'
 }
@@ -46,12 +49,12 @@ function library(list:HTMLElement,group:Category,status:Category,entries:(i:numb
  }
  draw()
 }
-const entry=(art:string,name:string,tag:string,details:string,hint:string,tint:string,id:number,skill=false)=>{
+const entry=(art:string,name:string,tag:string,details:string,hint:string,tint:string,id:number,skill=false,fresh=false)=>{
  const links=skill?related[id].length:0
  const action=skill?'data-inspect="'+id+'"':'data-gear-info="'+id+'"'
  const label=skill&&commonFor(id)?'관련 조합 ':'진화 '
  const caption=skill?'성장 효과'+(links?' · '+label+links+'종':''):'장비 상세 보기'
- return `<button class="library-row" style="--mark:${tint}" ${action} aria-haspopup="dialog" aria-label="${name} ${tag} ${caption}">${art}<div><div><b>${name}</b><span>${tag}</span>${skill?'<em>'+(links?label+links+'종':'상세')+' ›</em>':''}</div>${details}<small>${hint}</small></div></button>`
+ return `<button class="library-row" style="--mark:${tint}" ${action} aria-haspopup="dialog" aria-label="${name} ${tag} ${caption}${fresh?', NEW':''}">${art}<div><div><b>${name}</b>${skill?gradeChip(skills[id].rarity):'<span>'+tag+'</span>'}${skill?'<em>'+(links?label+links+'종':'상세')+' ›</em>':''}</div>${details}<small>${fresh?newBadge+' ':''}${hint}</small></div></button>`
 }
 const builds=[0,1,2].map(i=>sets[i].name+' 8부위 · '+sets[i].desc)
 export function gearLibrary(s:Profile,list:HTMLElement,side:HTMLElement){
@@ -82,23 +85,28 @@ export function skillNote(s:Profile){
  const pilot=heroes[s.run.pilot].name,total=skills.filter(d=>pilotSkill(s,d)).length
  return pilot+' 사용 가능 '+total+'종 · '+(progressToNext(s)?'전투 생존 시간으로 추가 해금':s.draws.shared.some(n=>!n)?'남은 스킬은 공용 뽑기로 해금':'모든 스킬 해금 완료')
 }
-export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string,save:()=>void){
+export function skillLibrary(s:Profile,list:HTMLElement,side:HTMLElement,describe:(id:number)=>string,save:()=>boolean|undefined){
  side.hidden=true
- library(list,{label:'스킬 희귀도',options:['전체 등급',...grades.slice(0,5),...commonGrades.map(t=>'공용 '+t)]},{label:'스킬 발견 상태',options:['전체 스킬','전투 해금','해금 예정','사용 가능','뽑기 전용']},(a,b)=>
+ const fresh=(id:number)=>s.draws.unread.shared.includes(commonIndex(id))
+ library(list,{label:'스킬 등급',options:['전체 등급',...skillRanks]},{label:'스킬 발견 상태',options:['전체 스킬','전투 해금','해금 예정','사용 가능','뽑기 전용']},(a,b)=>
   skills.filter(d=>{
    const unlocked=discovered(s,d.id)
-   const grade=commonFor(d.id)?.tier
-   return (!a||(grade?grade===commonGrades[a-6]:d.rarity===a-1))&&[true,unlocked,!unlocked&&!grade,
-    pilotSkill(s,d),!!commonFor(d.id)][b]
-  }).sort((x,y)=>unlockTime(s,x.id)-unlockTime(s,y.id)).map(d=>{
+   const drawn=!!commonFor(d.id)
+   return (!a||d.rarity===a-1)&&[true,unlocked,!unlocked&&!drawn,pilotSkill(s,d),drawn][b]
+  }).sort((x,y)=>Number(fresh(y.id))-Number(fresh(x.id))||unlockTime(s,x.id)-unlockTime(s,y.id)).map(d=>{
    const i=d.id,learned=discovered(s,i)
    const hint=commonFor(i)?'전 대원 공용':d.owner>=0?heroes[d.owner].name+' 전용':!canEquipSkill(s.run.pilot,i)?'리프 근접 불가':d.requires>=0?'선행 · '+skills[d.requires].name:d.exclude>=0?'동시 선택 불가 · '+skills[d.exclude].name:''
    const state=!learned?commonFor(i)?'공용 스킬 뽑기로 획득':'전투 '+duration(unlockTime(s,i))+' 더 플레이':s.unseen.includes(i)?'전투 첫 등장 예정':'전투 Lv.3까지'
-   return entry(ability(i+12),d.name,commonFor(i)?.tier??(learned?grades[d.rarity]:'잠김'),describe(i),state+(hint?' · '+hint:''),colors[d.rarity],i,true)
+   return entry(ability(i+12),d.name,skillRanks[d.rarity],describe(i),state+(hint?' · '+hint:''),colors[d.rarity],i,true,fresh(i))
   }),nextSkill(s))
  list.onclick=e=>{
   const tile=(e.target as Element).closest<HTMLButtonElement>('[data-inspect]')
-  if(tile)inspectSkill(s,Number(tile.dataset.inspect),save)
+  if(!tile)return
+  const id=Number(tile.dataset.inspect)
+  if(reviewSkills(s,'shared',commonIndex(id),save)){
+   clearNewBadge(tile)
+  }
+  inspectSkill(s,id,save)
  }
 }
 export function evolutionLibrary(s:Profile,list:HTMLElement,side:HTMLElement,save:()=>void){

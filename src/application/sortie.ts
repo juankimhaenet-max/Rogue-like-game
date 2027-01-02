@@ -1,3 +1,4 @@
+import {commonCard} from '../domain/sharedSkills'
 import {logVictory} from '../domain/clearTimes'
 import {lootReport} from '../domain/lootReport'
 import {snapshot,validReceipt,type InterruptedRun} from './interrupted'
@@ -56,6 +57,8 @@ function credit(s:Profile,a:InterruptedRun,won:boolean){
  const unlocked=newlyOpen(s,a.t),prior=growthMilestones(s)
  s.unseen=awaitingDraft(s,a.t,new Set(a.presented))
  for(const i of a.learned)if(!s.known.includes(i))s.known.push(i)
+ // Only a card the player actually took counts as reviewed. Passing a draft does not.
+ s.draws.unread.shared=s.draws.unread.shared.filter(id=>!a.learned.includes(commonCard(id)))
  // A restart must not reroll these boxes. Keep this stream separate from combat RNG.
  let state=(parseInt(a.id.split('-')[1],36)^Math.imul(a.index,2654435761))>>>0
  const roll=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296)

@@ -46,7 +46,7 @@ for(const [best,level,rank,lv,gold,stash] of cases){
  for(const key of Object.keys(a)){
   if(key==='up'||key==='run')continue
   if(key==='draws'){
-   assert.deepEqual(b.draws,{...a.draws,shared:Array(16).fill(0),history:{...a.draws.history,shared:[]}},'legacy draws '+best)
+   assert.deepEqual(b.draws,{...a.draws,shared:Array(16).fill(0),unread:{skill:[],shared:[]},history:{...a.draws.history,shared:[]}},'legacy draws '+best)
    continue
   }
   assert.deepEqual(b[key],a[key],'pre-economy '+best+' '+key)

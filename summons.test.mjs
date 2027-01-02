@@ -45,6 +45,29 @@ for(const key of m.pools){
  assert.deepEqual(reload(s).crew,s.crew)
  assert.equal(reload(s).core,s.core)
 }
+// NEW belongs to the first copy, not all identical draws in a batch.
+for(const r of [0,.054]){
+ const s=ready(),items=draw(s,'skill',r,10).items
+ assert.equal(!!items[0].overclock,r>0)
+ assert.deepEqual(items.map(p=>m.firstSkillPull('skill',p)),[true,...Array(9).fill(false)])
+ assert.deepEqual(reload(s).draws.unread.skill,[0])
+ assert(m.reviewSkills(s,'skill',0,()=>true))
+ const capped=draw(s,'skill',0).items[0]
+ assert(!m.firstSkillPull('skill',capped))
+ assert.deepEqual(reload(s).draws.unread.skill,[])
+}
+{
+ const s=ready()
+ draw(s,'skill',0)
+ draw(s,'shared',0)
+ assert.deepEqual(reload(s).draws.unread,{skill:[0],shared:[0]})
+ assert(m.reviewSkills(s,'skill','all',()=>true))
+ draw(s,'skill',.054)
+ assert.deepEqual(reload(s).draws.unread,{skill:[],shared:[0]})
+ assert(m.reviewSkills(s,'shared','all',()=>true))
+ assert.deepEqual(reload(s).draws.unread,{skill:[],shared:[]})
+ assert.equal(s.unseen.length,1)
+}
 const tierSamples=[0,.65,.9]
 for(const [h,r] of tierSamples.entries()){
  const s=ready(),v=draw(s,'crew',r).items[0]

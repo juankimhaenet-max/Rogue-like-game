@@ -1,6 +1,7 @@
 import type {Profile} from '../meta'
 import {allCombos,comboRank,commonRecipe,fieldSkills} from '../domain/arsenal'
 import {commonGrades as bands,commonCard,commonFieldLabel,commonPool,commonOwned,commonSkills} from '../domain/sharedSkills'
+import {newBadge,skillFrame} from './skillBadges'
 import {skillMark} from './skillMarks'
 import {lockIcon} from './autoArt'
 import './sharedSkills.css'
@@ -27,16 +28,19 @@ export function commonGrid(s:Profile,selected?:number){
  const nav=book?'<div class="common-bands" role="group" aria-label="공용 스킬 등급">'+bands.map((tier,i)=>{
   const group=commonOrder.filter(k=>commonTier(k)===i)
   const owned=group.filter(id=>commonOwned(s,id))
-  return '<button data-grade="'+tier+'" data-band="'+(owned[0]??group[0])+'" aria-pressed="'+(i===grade)+'"><b>'+tier+'</b><span>'+owned.length+'/'+group.length+'</span></button>'
+  const fresh=owned.filter(k=>s.draws.unread.shared.includes(k))
+  const notice=fresh.length?'data-notice="새 스킬 '+fresh.length+'종" aria-description="새 스킬 '+fresh.length+'종"':''
+  return '<button style="'+skillFrame(commonSkills[group[0]].rarity)+'" '+notice+' data-grade="'+tier+'" data-band="'+(owned[0]??group[0])+'" aria-pressed="'+(i===grade)+'"><b>'+tier+'</b><span>'+owned.length+'/'+group.length+'</span></button>'
  }).join('')+'</div>':''
  return nav+'<div class="shared-grid" role="group" aria-label="공용 스킬 목록">'+commonOrder.filter(id=>!book||commonTier(id)===grade).map(id=>{
   const m=commonSkills[id],held=commonOwned(s,id),current=sharedState(s,id),chance=pool.percent(id)
-  return `<button type="button" style="--signal:${m.color}" data-grade="${m.tier}" data-held="${held}"
+  const fresh=s.draws.unread.shared.includes(id)
+  return `<button type="button" style="--signal:${m.color};${skillFrame(m.rarity)}" data-grade="${m.tier}" data-held="${held}"
    ${book?'data-common="'+id+'" aria-pressed="'+(id===selected)+'"':'data-info="'+id+'" aria-haspopup="dialog"'}
-   aria-label="${m.tier} ${m.name}, ${current}${book||held?'':', 확률 '+chance+'%'}">
+   aria-label="${m.tier} ${m.name}, ${current}${fresh?', NEW':''}${book||held?'':', 확률 '+chance+'%'}">
     <span class="signal-art">${commonIcon(id)}</span>${book?'':'<em>'+m.tier+'</em>'}
     ${book&&!held?'<i>'+lockIcon+'</i>':''}
-    <b>${m.name}</b><small>${book||held?current:'<strong>'+chance+'%</strong>'}</small></button>`
+    <b>${m.name}</b><small>${fresh?newBadge:book||held?current:'<strong>'+chance+'%</strong>'}</small></button>`
  }).join('')+'</div>'
 }
 

@@ -68,7 +68,7 @@ export function spellPainter(stamp:Stamp,render:Draw,kit:Paint){
  const mine=glyph('M-104 -21H-81L-68 -52 -83 -68 -64 -87 -44 -71 -16 -84 -14 -106 14 -106 14 -84 44 -71 64 -87 83 -68 68 -52 81 -21 104 -21 104 21 81 21 54 77 -54 77 -81 21 -104 21Z M0 -47A44 44 0 1 0 0 41A44 44 0 1 0 0 -47Z')
  // One small crest per cast. Never stamp a tier flourish on every projectile.
  function flourish(draw:Draw,tier:string,x:number,y:number,r:number,v:number,alpha:number,strong:boolean){
-  if(tier==='S')return
+  if(tier==='R')return
   const gold=tier==='L',stars=gold?5:tier==='SSR'?3:2
   const accent=gold?0xffd561:tier==='SSR'?0xe1a6ff:0x86ddff
   const size=(strong?1.12:.88)*Math.min(96,Math.max(42,r))

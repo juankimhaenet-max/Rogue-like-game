@@ -18,6 +18,8 @@ export function dot(button:HTMLElement,message:string|false){
 export function lobbyDots(dock:HTMLElement,s:Profile){
  const key=(i:number)=>dock.querySelector<HTMLElement>('[data-menu="'+i+'"]')!
  const goals=key(1),gear=key(2),shop=key(6)
+ const fresh=s.draws.unread.shared.length+s.draws.unread.skill.length
+ dot(key(4),fresh>0&&'새로 뽑은 스킬 '+fresh+'종')
  let inventory=-1
  return (available:boolean)=>{
   dot(goals,available&&'받을 업적 보상 있음')

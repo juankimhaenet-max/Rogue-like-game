@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const {build}=createRequire(createRequire(import.meta.url).resolve('vite'))('esbuild')
-const files=['meta','game','domain/arsenal','domain/encounter','domain/sharedSkills','domain/sharedCombat','domain/summons','domain/discovery','domain/evolutionGoals','application/summon','application/expedition','infrastructure/profileCodec']
+const files=['meta','game','domain/arsenal','domain/ranks','domain/encounter','domain/sharedSkills','domain/sharedCombat','domain/summons','domain/discovery','domain/evolutionGoals','application/summon','application/sortie','application/expedition','infrastructure/profileCodec']
 const result=await build({stdin:{contents:files.map(p=>"export * from './src/"+p+"'").join('\n'),resolveDir:process.cwd()},bundle:true,write:false,format:'cjs',external:['./render']})
 const mod={exports:{}}
 new Function('module','require',result.outputFiles[0].text)(mod,()=>({}))
@@ -24,12 +24,19 @@ assert.equal(new Set(m.recipeKeys).size,m.allCombos.length)
 assert.equal(new Set(m.sharedFusions.map(r=>r.name)).size,48)
 for(const key of ['stat','name','evolution'])assert.equal(new Set(catalog.map(d=>d[key])).size,catalog.length)
 const all=fresh()
+assert.deepEqual(m.skillRanks,['C','R','SR','SSR','L'])
+assert.deepEqual(m.gearRanks.slice(0,5),m.skillRanks)
+assert.deepEqual(m.commonGrades,m.skillRanks.slice(1))
+assert.deepEqual(m.gearRanks.slice(5),['★','★★','★★★','★★★★'])
+assert.deepEqual(m.skillRanks.map((_,rank)=>m.fieldSkills.filter(d=>d.rarity===rank).length),[12,20,21,8,4])
 const tierOdds=s=>m.commonGrades.map(t=>m.commonPool(s).byGrade(t))
 assert.deepEqual(tierOdds(all),[48,36,12,4])
-const prices={S:12,SR:9,SSR:3,L:1}
+const prices={R:12,SR:9,SSR:3,L:1}
 let lower=0
 for(const [i,d] of catalog.entries()){
  const s=fresh(),chance=prices[d.tier],id=commonCard(i)
+ assert.equal(d.tier,m.gearRanks[d.rarity])
+ assert.equal(m.fieldSkills[id].rarity,d.rarity)
  assert.equal(m.commonPool(s).percent(i),chance)
  s.seconds=1e7
  assert(!m.discovered(s,id))
@@ -39,6 +46,10 @@ for(const [i,d] of catalog.entries()){
  assert.equal(roll(s,lower/100).items[0].id,i)
  assert.equal(m.commonPool(s).percent(i),0)
  assert.deepEqual(s.unseen,[id])
+ assert.deepEqual(reload(s).draws.unread,{shared:[i],skill:[]})
+ assert(m.reviewSkills(s,'shared',i,()=>true))
+ assert.deepEqual(s.unseen,[id])
+ assert.equal(s.draws.shared[i],1)
  assert.equal(s.core,60000-cfg.price)
  assert.deepEqual(reload(s).draws,s.draws)
  assert(m.discovered(s,id))
@@ -72,6 +83,37 @@ for(const bad of [-.01,1,1.1,NaN,Infinity,null])assert.equal(m.pickCommon(fake,b
  assert.equal(m.encode(s),before)
  assert.throws(()=>roll(s,.79,3,()=>{throw Error('offline')}),/offline/)
  assert.equal(m.encode(s),before)
+}
+// A card impression never consumes its draft priority, and an old save is quiet.
+{
+ const s=fresh()
+ roll(s,0,3)
+ assert.deepEqual(s.draws.unread.shared,[0,1,2])
+ const before=m.encode(s)
+ assert(!m.reviewSkills(s,'shared',1,()=>false))
+ assert.throws(()=>m.reviewSkills(s,'shared','all',()=>{throw Error('offline')}),/offline/)
+ assert.equal(m.encode(s),before)
+ assert(m.reviewSkills(s,'shared',1,()=>true))
+ assert.deepEqual(reload(s).draws.unread.shared,[0,2])
+ assert(!m.reviewSkills(s,'shared',1,()=>{throw Error('redundant write')}))
+ s.draws.unread={skill:[1],shared:[2,2,0,3,-1,'0',null,1.5,199]}
+ assert.deepEqual(reload(s).draws.unread,{skill:[],shared:[2,0]})
+ delete s.draws.unread
+ assert.deepEqual(reload(s).draws.unread,{skill:[],shared:[]})
+ assert.deepEqual(reload(s).unseen,s.unseen)
+}
+// A completed run clears only the card actually learned, not the skipped option.
+{
+ const s=fresh()
+ roll(s,0,3)
+ const g=game(s)
+ g.circuit.presented.add(commonCard(0))
+ g.circuit.presented.add(commonCard(1))
+ g.circuit.take(commonCard(1))
+ g.t=10
+ assert(m.settleSortie(s,g))
+ assert.deepEqual(reload(s).draws.unread.shared,[0,2])
+ assert.deepEqual(reload(s).unseen,[commonCard(2)])
 }
 const total=m.rating(all),bases=[0,1,2].map(h=>new m.Build(all,h).v)
 const seen=[],orig=structuredClone(all.draws.levels)

@@ -43,8 +43,8 @@ import dropTable from './data/dropTable.json'
 export {slots,sets,gear,skills,combos,relics,heroes,talents,balance,rewards,dropTable}
 export type Stats=Record<string,number>
 export type Gear={uid:number,id:number,rank:number,lv:number,lock:boolean,fresh:boolean}
-export const grades=['일반','고급','희귀','영웅','전설','신화','초월','불멸','영원']
-export const colors=['#cbd4dd','#77ffa8','#72baff','#d7a0ff','#ffaf59','#ff7379','#5fffee','#ff67d4','#ffe567']
+import {grades} from './domain/ranks'
+export {grades,colors} from './domain/ranks'
 export const mythicRank=grades.indexOf('신화')
 export const maxRank=grades.length-1
 import {newGrowth,restoreGrowth} from './domain/growth'

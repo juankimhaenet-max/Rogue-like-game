@@ -42,7 +42,7 @@ for(const name of ['picks','circuits']){
  for(const [label,badge,border,dedicated,paint] of palette){
   if(dedicated){assert.match(paint,/255, 115, 177/);assert.match(paint,/101, 237, 255/)}
   assert.equal(badge,border)
-  assert.equal(badge,({'전설':'rgb(255, 175, 89)','일반':'rgb(203, 212, 221)','고급':'rgb(119, 255, 168)','희귀':'rgb(114, 186, 255)','영웅':'rgb(215, 160, 255)'})[label])
+  assert.equal(badge,({'L':'rgb(255, 175, 89)','C':'rgb(203, 212, 221)','R':'rgb(119, 255, 168)','SR':'rgb(114, 186, 255)','SSR':'rgb(215, 160, 255)'})[label])
  }
  await p.screenshot({path:'reports/'+name+'.png'})
  const n=await p.locator('.pick .pick-art>.ability').count()

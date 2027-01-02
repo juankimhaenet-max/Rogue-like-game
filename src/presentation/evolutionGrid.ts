@@ -1,5 +1,6 @@
 import {kitIcon} from '../ability'
-import {items,branches,activeBranches,recipeFor,routeIngredient,routeKey,type Route} from '../domain/arsenal'
+import {gradeChip} from './skillBadges'
+import {weapon,items,branches,activeBranches,recipeFor,routeIngredient,routeKey,type Route} from '../domain/arsenal'
 import {chestKills} from '../domain/hunt'
 import type {Game} from '../game'
 import {elements} from './kitGlyphs'
@@ -56,6 +57,6 @@ export function routeNotes(id:number){
 }
 export function compactBook(id:number,owner:string){
  const count=branches[id].length+activeBranches[id].length
- return '<details class="route-book"><summary>'+kitIcon(id)+'<span><b>'+items[id].name+'</b><small>'+owner+' · 진화 '+count+'종</small></span>'+kitIcon(id,true)+'</summary>'+
+ return '<details class="route-book"><summary>'+kitIcon(id)+'<span><b>'+items[id].name+' '+gradeChip(weapon(id).rarity)+'</b><small>'+owner+' · 진화 '+count+'종</small></span>'+kitIcon(id,true)+'</summary>'+
   '<p>'+items[id].desc+'</p>'+routeNotes(id)+'</details>'
 }

@@ -44,7 +44,7 @@ export const fieldSkills=[
  ...skills.map(d=>({...d,owner:-1})),
  ...field.map((d,i)=>({...d,id:skills.length+i,weight:d.owner>=0?9:6,max:3,requires:-1,exclude:-1})),
  ...commonSkills.map((d,i)=>({id:commonCard(i),name:d.name,stat:d.stat,amount:1,desc:d.desc,owner:-1,
-  rarity:1+['S','SR','SSR','L'].indexOf(d.tier),weight:7,max:3,requires:-1,exclude:-1}))
+  rarity:d.rarity,weight:7,max:3,requires:-1,exclude:-1}))
 ]
 
 const families=[

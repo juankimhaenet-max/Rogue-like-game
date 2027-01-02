@@ -1,4 +1,5 @@
 import {gear,grades,colors,sets,type Gear} from '../meta'
+import {gearRanks} from '../domain/ranks'
 import {gearArt} from '../gearArt'
 import './gearMarks.css'
 
@@ -25,7 +26,7 @@ const arrows=Object.fromEntries(Object.entries(signal).map(([kind,d],i)=>{
 }))
 export const setMark=(set:number)=>marks[set]
 export const signalText=(change:number,worn:boolean)=>worn?'착용 중':change===0?'전투력 동일':'전투력 '+(change>0?'상승 ':'하락 ')+Math.abs(change).toLocaleString('ko-KR')
-export const gearRanks=grades.map((_,i)=>['C','R','SR','SSR','L'][i]??'★'.repeat(i-4))
+export {gearRanks} from '../domain/ranks'
 // A fixed-width emblem avoids fallback fonts stretching four stars over +45.
 const starInk=gearRanks.map((_,rank)=>{
  const n=rank-4

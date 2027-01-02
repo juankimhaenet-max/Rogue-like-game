@@ -1,5 +1,6 @@
 import {ability} from '../ability'
-import {grades,heroes,type Profile} from '../meta'
+import {gradeChip} from './skillBadges'
+import {heroes,type Profile} from '../meta'
 import {allCombos,comboRank,fieldSkills as skills} from '../domain/arsenal'
 import {compatible,canPin,found,pinned} from '../domain/evolutionGoals'
 import {commonFor} from '../domain/sharedSkills'
@@ -35,7 +36,7 @@ export function inspectSkill(s:Profile,id:number,save:()=>void){
   </div>`
  }).join('')
  dialog.insertAdjacentHTML('beforeend',`<div class="inspect-lead">${ability(id+12)}
-  <div><b>${item.name}</b><small>${commonFor(id)?.tier??grades[item.rarity]} · ${item.owner<0?'공용':heroes[item.owner].name+' 전용'} · ${state}</small></div></div>
+  <div><b>${item.name}</b><small>${gradeChip(item.rarity)} ${item.owner<0?'공용':heroes[item.owner].name+' 전용'} · ${state}</small></div></div>
   ${commonFor(id)?'<p>'+item.desc+' · 스킬을 직접 키우는 조합 3종과 재료로 쓰이는 조합을 볼 수 있어요.</p>':''}
   <div class="inspect-levels">${[1,2,3].map(level=>'<div><b>Lv.'+level+'</b>'+skillText(id,level)+'</div>').join('')}</div>
   ${info?'<p>'+info+'</p>':''}

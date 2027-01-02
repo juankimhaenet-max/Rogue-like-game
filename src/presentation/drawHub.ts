@@ -1,3 +1,5 @@
+import {clearNewBadge} from './skillBadges'
+import {reviewSkills} from '../application/summon'
 import type {Profile} from '../meta'
 import type {Prize} from '../application/relicDraw'
 import {totalOwned} from '../domain/relics'
@@ -17,6 +19,7 @@ import './drawHub.css'
 
 export type DrawVisit={tab:DrawTab;receipt?:DrawReceipt}
 type Actions={
+ persist:()=>boolean|undefined
  shop:(k:DrawTab)=>void
  collection:(k:DrawTab,id?:number)=>void
  relic:(n:number)=>Prize[]|undefined
@@ -71,6 +74,12 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
   click('dismiss',()=>render())
   body.querySelectorAll<HTMLButtonElement>('[data-award]').forEach((tile,i)=>tile.onclick=()=>{
    const p=r.items[i]
+   if(skillSwitch&&reviewSkills(s,k,p.id,actions.persist)){
+    // One batch can contain several copies of the same automatic skill.
+    r.items.forEach((item,index)=>{
+     if(item.id===p.id)body.querySelector('[data-award="'+index+'"] .skill-new')?.remove()
+    })
+   }
    if(k==='gear'&&p.uid&&s.bag.some(g=>g.uid===p.uid))actions.collection(k,p.uid)
    else if(k==='crew'||k==='shared')actions.collection(k,p.id)
    else inspectPrize(s,k,p.id,p)
@@ -91,7 +100,7 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
    </div>
    <div class="pool-show">
     ${skillSwitch?`<div class="skill-switch" role="group" aria-label="스킬 뽑기 선택">
-     <button data-skill-pool="skill" aria-pressed="${k==='skill'}">대원 전용 <small>${moveCatalog.length}종</small></button>
+     <button data-skill-pool="skill" aria-pressed="${k==='skill'}">자동 스킬 <small>${moveCatalog.length}종</small></button>
      <button data-skill-pool="shared" aria-pressed="${k==='shared'}">공용 스킬 <small>${commonCount(s)}</small></button>
     </div>`:`<div class="pool-head"><small>${k==='crew'?'동료 영입':'하이그레이드'}</small>
      <b>${k==='crew'?'함께 무대에 설 사람들':'가방을 빛낼 SR 이상 장비'}</b></div>`}
@@ -108,7 +117,13 @@ function poolPane(panel:HTMLElement,s:Profile,k:Pool,actions:Actions,visit:DrawV
   click('shop',()=>actions.shop(k))
   click('odds',()=>showPoolOdds(s,k))
   click('log',()=>showPoolHistory(s,k))
-  body.querySelectorAll<HTMLButtonElement>('[data-info]').forEach(b=>b.onclick=()=>inspectPrize(s,k,Number(b.dataset.info)))
+  body.querySelectorAll<HTMLButtonElement>('[data-info]').forEach(b=>b.onclick=()=>{
+   const id=Number(b.dataset.info)
+   if(skillSwitch&&reviewSkills(s,k,id,actions.persist)){
+    clearNewBadge(b,k==='shared'?'해금 완료':'')
+   }
+   inspectPrize(s,k,id)
+  })
   body.querySelectorAll<HTMLButtonElement>('[data-skill-pool]').forEach(b=>b.onclick=()=>{
    if(b.isConnected&&!busy&&!panel.inert&&k!==b.dataset.skillPool)select(b.dataset.skillPool as DrawTab)
   })

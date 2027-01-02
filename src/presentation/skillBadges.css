@@ -1,0 +1,87 @@
+/* One equipment-grade chip on list rows and detail sheets. */
+#rush .skill-grade,#rush .combat-book .route-book summary b .skill-grade{
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:auto;
+ min-width:2.05em;min-height:1.45em;flex:none;float:none;margin:0;padding:.14em .46em;
+ border:1px solid color-mix(in srgb,var(--rim) 65%,transparent);border-radius:.43em;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--shade) 62%,#09192d),#08172e);
+ font:800 clamp(11px,3.05cqw,15px)/1.1 Pretendard,system-ui,sans-serif;letter-spacing:.02em;
+ color:var(--rim);text-shadow:none;vertical-align:middle;white-space:nowrap
+}
+#rush .skill-grade:is([data-grade=SSR],[data-grade=L]){
+ box-shadow:inset 0 1px #fff2,0 0 5px color-mix(in srgb,var(--rim) 19%,transparent)
+}
+#rush dialog .skill-grade{font-size:.89em}
+#rush .library-row[data-inspect] .skill-grade{background-color:var(--shade);color:var(--rim)!important}
+#rush .common-focus>b{gap:1.2cqw}
+#rush .common-focus em{font-size:clamp(10px,3cqw,14px)}
+
+#rush .sortie-loadout .ranked-icon{
+ position:relative;display:inline-flex;justify-content:center;align-items:center;
+ flex:0 0 9.2cqw;width:9.2cqw;min-width:9.2cqw;height:auto;margin:0 .6cqw 0 0;
+ padding:0 0 2.8cqw;background:none;border:none
+}
+#rush .sortie-loadout .ranked-icon .skill-grade{
+ position:absolute;bottom:0;font-size:clamp(10px,2.69cqw,13px);padding:.03em .38em;
+ line-height:1.1;min-height:1.3em;min-width:1.78em;box-shadow:0 1px 3px #0008
+}
+#rush .next-skill .skill-grade,#rush .combat-book .route-book summary b .skill-grade{
+ font-size:clamp(11px,3.15cqw,15px);vertical-align:middle;letter-spacing:.01em;color:var(--rim)!important;float:none
+}
+
+/* NEW identifies a first pull. Its position never replaces a grade or a boost. */
+#rush :is(.draw-room,.move-book,.catalog,.rewards) .skill-new{
+ display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+ width:auto;min-width:0;margin:0;padding:.12em .45em .1em;flex:none;
+ border:1px solid #ffa795;border-radius:.44em;white-space:nowrap;
+ background:linear-gradient(#ff5366,#d5164b);color:#fff!important;
+ font:900 clamp(10px,2.68cqw,13px)/1.07 Pretendard,system-ui,sans-serif;
+ letter-spacing:.025em;vertical-align:middle;text-shadow:0 1px 2px #670529;
+ box-shadow:0 1px 2px #0007;pointer-events:none
+}
+#rush .draw-room .roll-moves button{position:relative}
+#rush .draw-room .roll-moves .skill-new{
+ position:absolute;z-index:2;font-size:clamp(9px,2.48cqw,12px);
+ padding:.08em .34em;left:50%;top:0;transform:translate(-50%,-42%)
+}
+#rush .draw-room .roll-object .skill-new{z-index:1;margin-top:-.3em}
+#rush .draw-room .multi .roll-object:has(.skill-new) svg{width:min(11.5cqw,7.8vh)}
+#rush .draw-room .solo .roll-object:has(.skill-new) svg{max-height:20vh}
+@media (max-height:570px){
+ #rush .draw-room .multi .roll-object:has(.skill-new) svg{width:min(10.5cqw,6.8vh)}
+ #rush .draw-room .roll-moves button:has(.skill-new) svg.skill-mark{max-height:6vh;margin-top:3px}
+}
+#rush .draw-room .solo .skill-new{font-size:clamp(12px,3.5cqw,16px)}
+#rush .skill-room .move-cell .skill-new{position:absolute;z-index:2;top:.5cqw;left:.5cqw}
+#rush .skill-room .move-grid button.move-cell b:has(.move-boost){
+ display:inline-flex;align-items:center;justify-content:center;gap:.7cqw;
+ font-size:clamp(11.5px,3.48cqw,17px)
+}
+#rush .skill-room .move-grid .move-cell b .move-boost{
+ position:static;color:#ffdf84!important;font-size:clamp(10px,3.05cqw,15px);font-weight:800;line-height:1;
+ padding:.12em .25em;background:#392e21;box-shadow:inset 0 0 0 1px #b57e3e80;letter-spacing:-.02em
+}
+#rush .skill-room .common-bands [data-notice]:after{width:clamp(7px,2.1cqw,10px);top:3px;right:3px}
+#rush .skill-room .common-header{min-height:10cqw;padding:0 .45cqw}
+#rush .skill-room .common-header b>span{margin-left:1cqw;font-variant-numeric:tabular-nums}
+#rush section.skill-room.rush-panel .move-book button.review-skills{
+ min-height:max(38px,10cqw);border-radius:2.3cqw;padding:0 2.6cqw;
+ font-size:clamp(12px,3.22cqw,16px);letter-spacing:-.02em;
+ color:#92fff1!important;background:linear-gradient(155deg,#15394e,#142a46)!important;border:1px solid #2d747e!important;
+ box-shadow:inset 0 1px #ffffff10;text-shadow:none
+}
+#rush section.skill-room .move-book button.review-skills:active{transform:translateY(1px);filter:brightness(1.35)}
+body dialog.skill-inbox .fresh-moves>div{
+ padding:10px 4px;display:flex;align-items:center;gap:9px;border-bottom:1px solid #314865;text-align:left
+}
+.skill-inbox .fresh-moves svg{width:clamp(32px,11vw,52px);flex:none}
+.skill-inbox .fresh-moves div>div{min-width:0;flex:1}
+.skill-inbox .fresh-moves :is(b,small){display:block;line-height:1.45;word-break:keep-all}
+.skill-inbox .fresh-moves small{color:#c2d2ef;font-size:.88em}
+.skill-inbox .fresh-moves strong{font-variant-numeric:tabular-nums;font-size:.91em;color:#82fdd8;white-space:nowrap}
+#rush dialog.archive-dialog.skill-inbox[open] .fresh-moves strong{text-align:right}
+#rush dialog.archive-dialog.skill-inbox.menu-detail[open] button[data-read-all]{
+ width:auto;min-height:44px;flex:none;margin:1.5cqw 4cqw 4cqw;padding:0 12px;
+ border:1px solid #80ffeb;border-radius:12px;background:linear-gradient(#7efcd8,#34d6c6)!important;
+ color:#072744!important;font-size:15px;font-weight:800;text-shadow:none;
+ box-shadow:inset 0 -3px #139e9c;cursor:pointer
+}

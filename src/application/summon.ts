@@ -2,7 +2,19 @@ import {give,type Profile} from '../meta'
 import {grantPilot} from '../domain/crewAccess'
 import {gearFromRoll} from '../domain/progression'
 import {commonCard,pickCommon} from '../domain/sharedSkills'
-import {canProgress,drawConfig,drawLogLimit,moveCatalog,pools,rollSize,weightedIndex,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
+import {firstSkillPull,type SkillPool,canProgress,drawConfig,drawLogLimit,moveCatalog,pools,rollSize,weightedIndex,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
+
+// A failed write should leave both the badge and the saved profile intact.
+export function reviewSkills(s:Profile,k:SkillPool,id:number|'all',commit:()=>boolean|undefined){
+ const unread=s.draws.unread,old=unread[k]
+ if(!old.length||id!=='all'&&!old.includes(id))return false
+ unread[k]=id==='all'?[]:old.filter(n=>n!==id)
+ let ok=false
+ try{
+  ok=!!commit()
+  return ok
+ }finally{if(!ok)unread[k]=old}
+}
 
 function award(s:Profile,k:Pool,random:()=>number):DrawItem|undefined{
  const sample=random()
@@ -48,7 +60,8 @@ export function summon(s:Profile,k:Pool,n:number,commit:()=>boolean,random=Math.
  if(k==='gear'&&!Number.isSafeInteger(s.next+n))return
  const {draws,crew,characters,bag,seen,next,core,unseen}=s,peak=s.run.peak
  const draft:Profile={...s,core:core-paid,unseen:k==='shared'?unseen.slice():unseen,
-  draws:{...draws,levels:draws.levels.slice(),shared:draws.shared.slice(),history:{...draws.history}}}
+  draws:{...draws,levels:draws.levels.slice(),shared:draws.shared.slice(),
+   unread:{skill:draws.unread.skill.slice(),shared:draws.unread.shared.slice()},history:{...draws.history}}}
  if(k==='crew'){
   draft.crew=crew.map(c=>({...c}))
   draft.characters=characters.slice()
@@ -61,6 +74,7 @@ export function summon(s:Profile,k:Pool,n:number,commit:()=>boolean,random=Math.
  for(let i=0;i<n;i++){
   const prize=award(draft,k,random)
   if(!prize)return
+  if((k==='shared'||k==='skill')&&firstSkillPull(k,prize))draft.draws.unread[k].push(prize.id)
   items.push(prize)
  }
  const record={at,paid,items}

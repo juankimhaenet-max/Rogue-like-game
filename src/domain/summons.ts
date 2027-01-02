@@ -11,16 +11,21 @@ import {autoOpen,itemPool} from './progression'
 export const drawConfig=rules
 export const pools=['crew','skill','gear','shared'] as const
 export type Pool=typeof pools[number]
+export type SkillPool=Extract<Pool,'shared'|'skill'>
 export type DrawTab='relic'|Pool
 export const titles:Record<DrawTab,string>={relic:'유물',crew:'캐릭터',skill:'스킬',shared:'공용 스킬',gear:'고급 장비'}
 export const drawLogLimit=20
 // Record the state immediately after each item, including repeated results
 // within a batch. Restoring receipts must never grant their contents again.
 export type DrawItem={id:number,level:number,refund:number,uid?:number,overclock?:true,previous?:number}
+// Levels on receipts are post-award. An overclock can be the very first copy.
+export const firstSkillPull=(k:Pool,p:DrawItem)=>!p.refund&&
+ (k==='shared'||k==='skill'&&(p.overclock?p.previous===0:p.level===1))
 export type DrawReceipt={at:number,paid:number,items:DrawItem[]}
 type History=Record<Pool,DrawReceipt[]>
 export const moveCatalog=moves.pilots.flatMap((kit,hero)=>kit.map((v,slot)=>({hero,slot,...v})))
-export const emptyDraws=()=>({levels:moveCatalog.map(()=>0),shared:commonSkills.map(()=>0),history:{crew:[],skill:[],gear:[],shared:[]} as History})
+export const emptyDraws=()=>({levels:moveCatalog.map(()=>0),shared:commonSkills.map(()=>0),
+ unread:{skill:[] as number[],shared:[] as number[]},history:{crew:[],skill:[],gear:[],shared:[]} as History})
 type DrawState=ReturnType<typeof emptyDraws>
 const safe=(n:number,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max
 const validPrize=(k:Pool,p:DrawItem)=>{
@@ -43,6 +48,12 @@ export function restoreDraws(saved?:DrawState){
      !Array.from(saved.shared).every(n=>safe(n,0,1)))throw Error('공용 스킬 기록 손상')
   // Append new locks to a six-card preview save. Never infer ownership from history.
   next.shared=commonSkills.map((_,i)=>saved.shared[i]??0)
+ }
+ // Reading a card is independent of being offered it in combat (s.unseen).
+ // Old saves have no badges. Invalid notification data must not block loading.
+ for(const k of ['skill','shared'] as const){
+  const ids=saved.unread?.[k],owned=k==='shared'?next.shared:next.levels
+  if(Array.isArray(ids))next.unread[k]=[...new Set(ids.filter(i=>safe(i)&&owned[i]>0))]
  }
  for(const k of pools){
   const entries=saved.history?.[k]
