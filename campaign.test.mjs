@@ -90,6 +90,7 @@ fixture.run.last=Date.now()-3600000
 await p.evaluate(profile=>localStorage.ag1=JSON.stringify(profile),fixture)
 await p.reload()
 await p.locator('.city-run[data-area="8"]').waitFor({timeout:15000})
+await p.locator('#cache-receipt .cache-primary').tap()
 await p.locator('[data-action=story]').tap()
 await p.getByText(/환생 가능/).tap({timeout:15000})
 await p.getByRole('button',{name:'1-1로 돌아가고 환생하기',exact:true}).tap()

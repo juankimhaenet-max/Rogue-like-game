@@ -66,7 +66,7 @@ try{
   }
   await back();await tab(3);await step(100)
   await measure('.skill-room nav button')
-  assert.equal(await loc('.skill-room nav button').count(),2)
+  assert.deepEqual(await loc('.skill-room nav button').allInnerTexts(),['자동 스킬','공용 스킬','전투 특성'])
   await back();await tab(5);await step(100)
   await measure('.beta-store nav button')
   await hit('[data-offer=pass]')

@@ -1,3 +1,4 @@
+import {commonFieldLabel,commonFor,commonIndex} from '../domain/sharedSkills'
 import {effect,volleyPower} from '../domain/skillEffects'
 import {skillGain,balance} from '../meta'
 import {fieldSkills as skills} from '../domain/arsenal'
@@ -7,6 +8,7 @@ const format=(n:number)=>String(Number(n.toFixed(2)))
 const percent=(n:number)=>format(100*n)+'%'
 export function skillText(id:number,level:number,cap=3){
  const d=skills[id]
+ if(commonFor(id))return commonFieldLabel(commonIndex(id),level)
  let n=0
  for(let i=0;i<level;i++)n+=skillGain(id,i,cap)
  switch(d.stat){

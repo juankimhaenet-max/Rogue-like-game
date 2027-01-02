@@ -1,5 +1,13 @@
 import {rewardMoment} from './celebrations'
 import {celebrate,amber} from './feedback'
+import {allCombos,commonRecipe,commonBranch,fieldSkills} from '../domain/arsenal'
+import {canPin,pinned} from '../domain/evolutionGoals'
+import {unlockTime,duration} from '../domain/discovery'
+import {bindPins,pinButton} from './evolution'
+import {commonFor,commonCard,commonIndex,commonSkills,remainingCommon} from '../domain/sharedSkills'
+import {sharedPreview} from './sharedPreview'
+import {commonCount,commonFacts,commonGrid} from './sharedView'
+import {skillMark} from './skillMarks'
 import {movePreview} from './movePreview'
 import {openBlacksmith} from './blacksmith'
 import {amount,menuHeader,payout} from './menuHeader'
@@ -21,18 +29,32 @@ export const levelHint=(s:Profile,h:number,i:number)=>{
 }
 
 import {pilotGoal,type Goal} from '../domain/shopPlan'
-export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void,drawSkill:()=>void){
+export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab:number)=>void,crewPopup:()=>void,ask:(g:Goal)=>void,drawSkill:(shared:boolean)=>void,focus?:number,remember?:(id?:number)=>void){
  const h=s.run.pilot,hero=heroes[h],kit=autoKits[h],crew=s.crew[h],arm=s.armory
  panel.className='skill-room rush-panel'
  panel.innerHTML='<article>'+menuHeader('skills','스킬','로비에서 자동 발동',s)+
-  '<nav><button class="selected" aria-current="page">자동 스킬</button><button>전투 특성</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article><button class="to-draw-skill footer-jump">자동 스킬 뽑기　›</button>'
- panel.querySelector<HTMLButtonElement>('.to-draw-skill')!.onclick=drawSkill
+  '<nav><button class="selected" aria-current="page">자동 스킬</button><button data-common-tab>공용 스킬</button><button>전투 특성</button></nav><div class="move-book"></div><div class="move-feedback" role="status"></div></article><button class="to-draw-skill footer-jump">자동 스킬 뽑기　›</button>'
+ const jump=panel.querySelector<HTMLButtonElement>('.to-draw-skill')!
+ const tabs=panel.querySelectorAll<HTMLButtonElement>('nav button')
+ const target=allCombos[pinned(s)]?.a
+ let shared=focus!==undefined
+ let chosen=focus!==undefined&&commonSkills[focus]?focus:commonFor(target)?commonIndex(target):Math.max(0,s.draws.shared.findIndex(Boolean))
+ jump.onclick=()=>drawSkill(shared)
+ const switchTab=(next:boolean)=>{
+  if(next===shared)return
+  shared=next;feedback.replaceChildren();root.scrollTop=0
+  remember?.(shared?chosen:undefined)
+  draw(true)
+ }
+ tabs[0].onclick=()=>switchTab(false)
+ tabs[1].onclick=()=>switchTab(true)
  panel.querySelector('nav button:last-child')!.addEventListener('click',()=>open(4))
  const feedback=panel.querySelector<HTMLElement>('.move-feedback')!
  const root=panel.querySelector<HTMLElement>('.move-book')!
  let selected=0,key='',notice=''
  let updateTuning:(()=>boolean)|undefined
  function timers(){
+  if(shared)return
   const moves=encounter(s)?.auto
   root.querySelectorAll<HTMLElement>('.move-cell:not(.sealed)').forEach(el=>{
    const i=Number(el.dataset.slot),left=moves?.remaining(i)??0
@@ -51,7 +73,60 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
  function state(){
   return [crew.lv,arm.levels[h],arm.parts,arm.converted,canLevel(s,h),canForge(s,h),unlockedCount(s,h),...gates.auto.map(n=>reached(s,n)),reached(s,gates.forge)].join('/')
  }
+ const rememberedBranch=()=>{
+  const pin=pinned(s)
+  return allCombos[pin]?.a===commonCard(chosen)?commonBranch(pin):0
+ }
+ let branch=rememberedBranch()
+ function sharedBook(preview:boolean){
+  const y=root.scrollTop,m=commonSkills[chosen],held=s.draws.shared[chosen],pair=commonRecipe(chosen,branch)
+  const ingredient=allCombos[pair].b
+  const host=commonSkills.findIndex(d=>d.link.target===chosen)
+  const other=commonSkills[host]
+  const pinTarget=!held?'<div class="shared-unlock">공용 스킬 뽑기에서 '+m.name+' 해금 후 사용</div>':canPin(s,pair)?
+   '<div class="shared-target"><span class="pinned-summary" role="status"></span>'+pinButton(s,pair)+'</div>':
+   '<div class="shared-unlock">'+fieldSkills[ingredient].name+' 해금 필요 · '+(commonFor(ingredient)?'공용 스킬 뽑기':'전투 '+duration(unlockTime(s,ingredient))+' 남음')+'</div>'
+  root.innerHTML=`<div class="common-header">
+   <b>전투 공용 스킬</b><span>해금 ${commonCount(s)}</span>
+  </div>
+  ${commonGrid(s,chosen)}
+  <div class="move-facts shared-facts" data-grade="${m.tier}" style="--tone:${m.color}">
+   <div class="common-focus"><b>${m.name} <em>${m.tag}</em></b>
+    <span>${held?'전투에서 선택 가능':'뽑기 전용'}</span></div>
+   <div class="common-desc">${m.desc}</div>
+   ${commonFacts(chosen,branch)}${pinTarget}
+   <small class="branch-note">진화가 여럿이면 번갈아 발동해요. 한 갈래 추가마다 대기 시간 −10%</small>
+  </div>
+  ${other?`<button class="other-branch" data-host="${host}">${skillMark(commonCard(host))}<span><small>재료로 쓰이는 조합 · ${other.name} Lv.3</small><b>${other.link.name}</b></span><i aria-hidden="true">›</i></button>`:''}`
+  if(held&&canPin(s,pair))bindPins(root,s,save)
+  const visit=root.querySelector<HTMLButtonElement>('[data-host]')
+  if(visit)visit.onclick=()=>{
+   chosen=host;branch=2;remember?.(host);sharedBook(true)
+   root.querySelector('.common-demo')?.scrollIntoView({block:'nearest'})
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-common],[data-band],[data-branch]').forEach(b=>b.onclick=()=>{
+   if(b.dataset.branch!==undefined)branch=Number(b.dataset.branch)
+   else {chosen=Number(b.dataset.common??b.dataset.band);branch=rememberedBranch();remember?.(chosen)}
+   const keyboard=b.matches(':focus-visible')
+   sharedBook(true)
+   if(keyboard){
+    const target=b.dataset.branch!==undefined?'branch':b.dataset.band!==undefined?'band':'common'
+    root.querySelector<HTMLButtonElement>('[data-'+target+'][aria-pressed=true]')?.focus({preventScroll:true})
+   }
+  })
+  sharedPreview(root,s,h,chosen,preview,branch)
+  root.scrollTop=y
+ }
  function draw(preview=false){
+  tabs.forEach((b,i)=>{
+   const current=i===Number(shared)
+   b.classList.toggle('selected',current)
+   if(current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
+  })
+  panel.querySelector('.menu-caption')!.textContent=shared?'모든 대원 · 직접 전투 전용':'로비에서 자동 발동'
+  jump.textContent=shared&&!remainingCommon(s)?'공용 스킬 확률 · 내역　›':(shared?'공용 스킬':'자동 스킬')+' 뽑기　›'
+  root.classList.toggle('common-book',shared)
+  if(shared){sharedBook(preview);return}
   const y=root.scrollTop,n=arm.levels[h],max=n===weaponRules.cap,price=weaponPrice(n)
   const next=upcoming(s,h),count=unlockedCount(s,h),fee=crewPrice(crew.lv),v=kit[selected]
   const ready=autoOpen(s,h,selected,milestones[selected]),forge=reached(s,gates.forge)
@@ -123,6 +198,6 @@ export function skillRoom(panel:HTMLElement,s:Profile,save:()=>boolean,open:(tab
  draw(true)
  return ()=>{
   if(updateTuning&&!updateTuning())updateTuning=undefined
-  if(key!==state())draw();else timers()
+  if(!shared&&key!==state())draw();else timers()
  }
 }

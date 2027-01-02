@@ -1,3 +1,6 @@
+import {commonFor} from './domain/sharedSkills'
+import {huntGoal} from './domain/hunt'
+import {FieldSupport} from './domain/sharedCombat'
 import {evolution as form} from './domain/arsenal'
 import {effect,squadCount,volleyPower} from './domain/skillEffects'
 import {bonus} from './domain/training'
@@ -13,6 +16,7 @@ type P={x:number,y:number}
 const near=(a:P,b:P,r:number)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r
 export class Circuit extends Build{
  readonly relics:RelicPowers
+ private support=new FieldSupport()
  cooldownReady=0;recoveryReady=0;propagation=4;skillGlowAt=0;attackGlow=0;shield=0;spent=0;pulse=0;timer=0;shots=0;fast=0;combo=0;quota=0;regen=0;guard=0
  fog:(P&{end:number})[]=[]
  incoming=1
@@ -23,9 +27,16 @@ export class Circuit extends Build{
  private suitReady=0;private pulseReady=0
  backupReady=0;probeReady=0;iceReady=0;ghostReady=0
  constructor(p:Profile,h:number,public g:Game){
-  super(p,h,g.campaignMode?5:cap.sortie.cap)
+  super(p,h,g.campaignMode?5:cap.sortie.cap,g.manual&&!g.practice)
   this.relics=new RelicPowers(g,(e,n)=>this.deal(e,n))
   this.equipmentPower=g.campaignMode?0:fieldPower(p)
+ }
+ protected get needsGuard(){
+  const g=this.g
+  return g.hunting&&g.hp>0&&(g.hp<=g.max*.45||g.kills>=huntGoal*2/3&&g.hp<=g.max*.8)
+ }
+ allowed(id:number){
+  return (!commonFor(id)||this.g.manual&&!this.g.practice)&&super.allowed(id)
  }
  // Primary strikes use the equipped build. A subsequent contact from the
  // same cast keeps armor and boss multipliers, without re-triggering cards.
@@ -216,6 +227,7 @@ export class Circuit extends Build{
  this.quota=0;const leechCap=g.campaignMode?2:.9;this.regen=Math.min(leechCap,this.regen+dt*leechCap)
  if((v.regen||v.medic||g.upgrades[8])&&g.hp>0)this.heal(dt*(effect.regen(v.regen||0)+effect.medic(v.medic||0)+bonus(8,g.upgrades[8])))
  if(!first)return
+ if(g.manual)this.support.update(g,first)
  if((this.timer-=dt)<=0){
  this.timer=.8/(1+Math.min(1,(v.petRate||0)/100))
  const count=this.count,shotPower=count?volleyPower(v)/count:0

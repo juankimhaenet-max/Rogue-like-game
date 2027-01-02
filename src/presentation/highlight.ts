@@ -36,6 +36,8 @@ export function starRelic(prizes:Prize[]){
    ...(p.refund?payback(p.refund):{})}
  }))
 }
+import {commonSkills} from '../domain/sharedSkills'
+import {commonTier} from './sharedView'
 export function starRoll(s:Profile,k:Pool,items:DrawItem[],art:(p:DrawItem)=>string,wait:(id:number)=>string){
  return select(items.map(p=>{
   const {id,level}=p
@@ -51,6 +53,12 @@ export function starRoll(s:Profile,k:Pool,items:DrawItem[],art:(p:DrawItem)=>str
     note:joined?'로비 · 직접 전투 적용'+(next?' · 선택 시 추가 +'+next+'%':''):
      heroes[id].name+(s.run.pilot===id?' 전투 중 적용':' 선택 시 적용')+' · ★'+(first.level-1)+' → ★'+last.level,
     ...base}
+  }
+  if(k==='shared'){
+   const m=commonSkills[id]
+   return {title:m.name,tone:m.color,tier:commonTier(id),score:commonTier(id)*100+id,
+    tag:m.tier+' · 공용 스킬 해금',change:m.evolution+' 외 진화 2종',
+    note:'다음 전투부터 선택 가능 · '+m.tag,...base}
   }
   if(k==='skill'){
    const {hero,name,color}=moveCatalog[id],gate=wait(id),bonus=config.skill.damage

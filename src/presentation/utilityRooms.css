@@ -171,7 +171,7 @@ body dialog.story-detail.menu-detail[data-page=story][open] .log strong{color:#b
 body dialog.story-detail.menu-detail[data-page=story][open] .log[data-state="해방"] strong{color:#66f1cd}
 body dialog.story-detail.menu-detail[data-page=story][open] .log[data-state="진행 중"]{border-color:#e2b856;background:linear-gradient(115deg,#3b3a3b,#1a2c44 77%)}
 body dialog.story-detail.menu-detail[data-page=story][open] .log[data-state="진행 중"] strong{color:#ffe080}
-body main .away-rewards,body main dialog.run-receipt[open],body main dialog.cut-lesson[open]{
+body main dialog.run-receipt[open],body main dialog.cut-lesson[open]{
  background:linear-gradient(128deg,#1d3c58,#0c2039 85%);box-shadow:inset 0 1px #a9ffff29,0 3px #061325;
  border:1.5px solid #52789a;color:#fff;word-break:keep-all
 }

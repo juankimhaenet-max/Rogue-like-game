@@ -190,6 +190,8 @@ try{
  weak.growth.failures=10
  m.unlockTraining(weak.up,weak.run.best)
  await boot(m.encode(weak),sizes[1])
+ assert.match(await l('#cache-receipt').innerText(),/보스 분석/)
+ await tap('#cache-receipt .cache-primary')
  await l('.coach-open').waitFor({timeout:75000})
  assert.equal((await wallet()).run.best,299)
  assert((await wallet()).growth.failures>10)

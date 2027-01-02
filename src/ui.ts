@@ -17,6 +17,7 @@ import {claimable,redeem} from './application/betaShop'
 import {bossInterval,sector} from './domain/campaign'
 import {bonus,recommendedTraining,statCap,training,trainingPlan} from './domain/training'
 import {supplyRoom} from './presentation/supplyRoom'
+import {presentAway} from './presentation/awayReward'
 import {lobbyTraining} from './presentation/lobbyTraining'
 import './presentation/lobbyTraining.css'
 import {paintLane} from './presentation/lane'
@@ -40,6 +41,7 @@ import {checkpointDue,rememberRun} from './application/interrupted'
 import {checkpoint,recoverRun,settleSortie} from './application/sortie'
 import {readLocal,commitLocal,protectEconomy} from './infrastructure/local'
 import {ability,kitIcon} from './ability'
+import {commonFor} from './domain/sharedSkills'
 import {fieldSkills,skillOffset,weapon,familyName,skillFamily,allCombos,routeKey,branches} from './domain/arsenal'
 import {AccountSave,services} from './cloud'
 import {WAVE_SECONDS,pendingLevels} from './run'
@@ -341,17 +343,10 @@ function announce(message:string){
 const awayReceipts=new WeakMap<Profile,Away>()
 function displayAway(){
  const receipt=awayReceipts.get(save)
- if(!receipt||!panel.classList.contains('home')||document.querySelector('dialog[open]'))return
+ if(!receipt||document.hidden||panel.hidden||!panel.classList.contains('home')||document.querySelector('dialog[open]'))return
  awayReceipts.delete(save)
- panel.querySelector('.away-rewards')?.remove()
- const note=document.createElement('div')
- note.className='away-rewards';note.setAttribute('role','status')
- note.innerHTML='<b>방치 보상 · '+receipt.duration+' 적용 · 구역 유지</b><div>비운 시간 '+Math.floor(receipt.actual/3600)+'시간 '+Math.floor(receipt.actual/60%60)+'분 · 최대 '+Number(receipt.cap.toFixed(1))+'시간</div><div>'+receipt.detail+'</div><div>'+receipt.gear+'</div>'
- const close=button('×',()=>note.remove())
- close.setAttribute('aria-label','방치 보상 닫기')
- note.append(close)
- panel.querySelector('.city-run')?.append(note)
- window.setTimeout(()=>note.remove(),10000)
+ const owner=save
+ presentAway(panel,receipt,()=>{if(owner===save&&panel.classList.contains('home'))openBase(0)})
 }
 let resuming:Profile|undefined,retryClock=performance.now()+30000
 function syncResume(){
@@ -385,7 +380,7 @@ function showRecruit(){
 function idle(dt:number,now:number){
  const lobby=panel.classList.contains('home')
  if(resuming===save||blocked||account?.conflict||accountBusy||document.hidden||panel.hidden||attached!==save||
-    (!lobby&&!panel.classList.contains('rush-panel'))||panel.inert||document.querySelector('dialog[open]'))return
+    (!lobby&&!panel.classList.contains('rush-panel'))||panel.inert||document.querySelector('dialog[open]:not(.cache-dialog)'))return
  elapsedIdle+=dt
  // Keep the fractional step. Resetting after a 16 ms frame pair would draw at 31 Hz.
  const ticks=Math.floor(elapsedIdle*60+1e-8)
@@ -533,7 +528,7 @@ function openBase(tab:number,item?:number,report?:()=>void,showTuning=false,orig
   dress(save)
   syncPage=base(save,hero,i=>{
    save.run.pilot=hero=i
-  },saveBuild,start,{tab,view,onTab:t=>menu(t===4?4:2),skillsHome:openSkills,ask:openWallet,resume:item,report,showTuning,draw:drawCrew})
+  },saveBuild,start,{tab,view,onTab:t=>menu(t===4?4:2),skillsHome:shared=>openSkills(undefined,shared?-1:undefined),ask:openWallet,resume:item,report,showTuning,draw:drawCrew})
  }
  trail.enter(tab===4?'talents':'gear',show,report??origin)
  show()
@@ -577,15 +572,15 @@ function openShop(visit:Visit={}){
    wallet:()=>openWallet(),exit:()=>trail.previous()})
  menu(6)
 }
-function openSkills(origin?:()=>void){
- trail.enter('skills',()=>openSkills(),origin)
+function openSkills(origin?:()=>void,focus?:number){
+ trail.enter('skills',()=>openSkills(undefined,focus),origin)
  dress(save)
  syncPage=skillRoom(panel,save,saveBuild,openBase,()=>{
   crewDialog(save,hero,i=>{
    save.run.pilot=hero=i
    saveBuild();openSkills()
   },hero,drawCrew)
- },openWallet,()=>openDraw(undefined,'skill'))
+ },openWallet,shared=>openDraw(undefined,shared?'shared':'skill'),focus,id=>{focus=id})
  menu(4)
 }
 function openVault(){
@@ -605,6 +600,7 @@ function openDraw(origin?:()=>void,tab:DrawTab='relic'){
    collection:(k,id)=>{
     if(k==='relic')return openVault()
     if(k==='skill')return openSkills()
+    if(k==='shared')return openSkills(undefined,id??-1)
     if(k==='gear')return openBase(0,id)
     crewDialog(save,hero,i=>{save.run.pilot=hero=i;saveBuild()},id??hero)
    },
@@ -872,7 +868,7 @@ function mountTraining(){
   supplyRoom(owner,()=>owner===save&&!blocked&&!accountBusy&&!account?.conflict&&!!persist(),()=>{
    update(panel,save,'');syncTraining()
    prizePulse(panel.querySelector('.supply-open'))
-  },tab)
+  },tab,()=>{if(save===owner&&panel.classList.contains('home'))openBase(0)})
  })
  syncTraining()
 }
@@ -1173,7 +1169,7 @@ function choice(g:Game){
   const source=panel.querySelectorAll<HTMLButtonElement>('.pick')[j]
   const from=spot(source?.querySelector('.pick-art')??null)
   const badge=source?.querySelector('.pick-art>:first-child')?.outerHTML
-  g.choose(x);quietMusic(false);panel.hidden=true
+  g.choose(x);quietMusic(false);panel.hidden=true;pauseButton.hidden=false
   if(from&&badge&&x>=0){
    // The new weapon slot must exist before measuring the landing point.
    if(x<skillOffset||g.reservedWeapon>=0)updateHud(hud,g,hud.querySelector('output')?.textContent||'')
@@ -1184,16 +1180,17 @@ function choice(g:Game){
  }
  if(x<0)return button((x===-1?ability(16):icon('coin'))+'<b>'+(x===-1?'체력 +30':'골드 +'+(15+5*(-x-2)))+'</b>',pick,'pick')
  const skill=x>=skillOffset,i=x-skillOffset,d=fieldSkills[i],item=items[x],level=skill?c.rank[i]:g.levels[x]
- const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=grades[rarity]
+ const common=skill?commonFor(i):undefined
+ const next=level+1,rarity=skill?d.rarity:weapon(x).rarity,kind=common?.tier??grades[rarity]
  const link=draftRecipe(g,x)
  const completesSet=!skill&&next===3&&g.maxedWeapons===2
  const starter=x===g.hero&&g.lv<=6&&c.profile.best<30*WAVE_SECONDS
  const linkHint=!skill&&!level&&x!==g.hero?activeLink(g):''
- const hint=completesSet?'3종 완성':starter?'초반 추천':link?.badge||(next===3?'최대 강화':'')
- const role=skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+(g.activeCount+Number(!level))+'/2'
+ const hint=completesSet?'3종 완성':starter?'초반 추천':skill&&c.survival===i&&!link?.badge?'생존 추천':link?.badge||(next===3?'최대 강화':'')
+ const role=common?'공용 · '+common.tag:skill?(d.owner>=0?heroes[g.hero].name+' 전용':familyName[skillFamily(i)]):x===g.hero?heroes[g.hero].name+' 전용 무기':'액티브 '+(g.activeCount+Number(!level))+'/2'
  const debut=skill&&c.debut===i&&!level
  const rank=level?'Lv.'+level+' → '+(next===3?'MAX':next):debut?'첫 등장 · Lv.1':'신규 · Lv.1'
- const color=colors[rarity]
+ const color=common?['','#67ead8','#6abfff','#d7a4ff','#ffdb64'][rarity]:colors[rarity]
  const html='<div class="pick-art">'+(skill?ability(i+12):kitIcon(x))+'<small>'+kind+'</small></div>'+
  '<div class="pick-info"><div><b>'+ (skill?d.name:item.name)+'</b><strong>'+rank+'</strong></div>'+
  '<div>'+(skill?(level?'강화 후 · ':'')+describe(i,level):g.manual?weaponStep(x,level):item.desc)+'</div>'+(!skill?weaponChange(g,x):'')+
@@ -1212,6 +1209,7 @@ function choice(g:Game){
  }
  card.style.setProperty('--tint',color)
  card.dataset.rarity=String(rarity)
+ if(common)card.dataset.grade=common.tier
  if(link?.badge)card.classList.add('evolves')
  if(debut)card.classList.add('debut')
  card.setAttribute('aria-keyshortcuts',String(j+1))

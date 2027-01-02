@@ -35,7 +35,7 @@ export function describe(i:number,rank=0){
 }
 import type {Goal} from './domain/shopPlan'
 export const baseView=()=>({...defaultView(),scroll:0})
-type BaseOptions={tab:number,view:ReturnType<typeof baseView>,onTab:(id:number)=>void,skillsHome:()=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void,draw?:()=>void}
+type BaseOptions={tab:number,view:ReturnType<typeof baseView>,onTab:(id:number)=>void,skillsHome:(shared?:boolean)=>void,ask:(g:Goal)=>void,resume?:number,showTuning?:boolean,report?:()=>void,draw?:()=>void}
 export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>boolean,launch:()=>void,options:BaseOptions){
  const {tab,onTab,skillsHome,ask,resume,report}=options
  const panel=document.querySelector('section')!
@@ -110,6 +110,7 @@ export function base(s:M.Profile,hero:number,select:(i:number)=>void,save:()=>bo
  where.append(b);return b}
  if(skillSection){
   btn('자동 스킬',()=>{skillsHome();return 'exit'},el('nav'))
+  btn('공용 스킬',()=>{skillsHome(true);return 'exit'},el('nav'))
   btn('전투 특성',()=> 'exit',el('nav'),false,true).setAttribute('aria-current','page')
   el('.note').textContent=notice||(canInvest(s)?'같은 계열의 앞 특성을 먼저 강화하세요.':routeHint(gates.talent,60)+' + 전투 1회 정산')
  }

@@ -40,7 +40,7 @@ try{
  await press('.city-run .field-guide')
  assert.deepEqual(await p.locator('.combat-book nav button').allInnerTexts(),['이야기','무기','패시브','스킬','진화','장비','적과 보스'])
  await tap('스킬 도감')
- assert.equal(await p.locator('.library-row').count(),49)
+ assert.equal(await p.locator('.library-row').count(),65)
  assert.equal(await home.getAttribute('aria-label'),'로비')
  await tap('로비')
  assert.equal(await p.locator('.home .power-invite.power-key').count(),1)

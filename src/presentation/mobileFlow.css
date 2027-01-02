@@ -76,7 +76,7 @@ body main section.debrief .result-links button[data-result=pass]{background:line
 body main .rush-panel [role=button]:focus-visible,body main .home [role=button]:focus-visible{outline:2px solid #fffda4;outline-offset:1px}
 
 body main>section:is(.skill-room,.base[data-room="4"]).rush-panel[data-dock] article>nav{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
 }
 body main .town-dock button:disabled{
  opacity:1;filter:none;color:#b8bbd8;cursor:default;scale:none
@@ -145,16 +145,6 @@ body main .gear-deck .stock-wallet [data-recharge]::after{
 body main .bag-expanded .gear-deck .stock-wallet [data-recharge]::after{
  left:calc(50% + 2px);top:calc(50% - 8px)
 }
-
-body main .city-run .away-rewards{
- position:absolute;left:1.5cqw;right:1.5cqw;top:clamp(54px,16cqw,88px);z-index:12;
- display:grid;gap:.7cqw;padding:2.5cqw max(41px,10cqw) 2.5cqw 2.5cqw;
- border:1.5px solid #8573df;border-radius:3cqw;background:#120e3cf5;box-shadow:0 4px 14px #0608288a;
- pointer-events:none;color:#fff;font-size:max(12px,3.4cqw);line-height:1.3;text-align:left
-}
-body main .city-run .away-rewards>div{color:#dcfaff;font:inherit;width:auto;height:auto;display:block;line-height:1.3;background:none}
-body main .city-run .away-rewards b{color:#ffe884}
-body main .city-run .away-rewards button{position:absolute;right:0;top:0;margin:0;padding:0;width:42px;min-height:44px;pointer-events:auto;color:white;background:none;border:none;box-shadow:none;font-size:22px}
 
 @container (max-width: 359px){
  body main>section.home[data-dock]:not([hidden])~.town-dock{

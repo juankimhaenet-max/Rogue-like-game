@@ -1,8 +1,8 @@
 import {give,type Profile} from '../meta'
 import {grantPilot} from '../domain/crewAccess'
 import {gearFromRoll} from '../domain/progression'
-import {batch} from '../domain/relics'
-import {canProgress,drawConfig,drawLogLimit,moveCatalog,pools,weightedIndex,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
+import {commonCard,pickCommon} from '../domain/sharedSkills'
+import {canProgress,drawConfig,drawLogLimit,moveCatalog,pools,rollSize,weightedIndex,type DrawItem,type DrawReceipt,type Pool} from '../domain/summons'
 
 function award(s:Profile,k:Pool,random:()=>number):DrawItem|undefined{
  const sample=random()
@@ -10,6 +10,14 @@ function award(s:Profile,k:Pool,random:()=>number):DrawItem|undefined{
  if(k==='crew'){
   const id=weightedIndex(sample,drawConfig.crew.chances)
   return id<0?undefined:grantPilot(s,id)
+ }
+ if(k==='shared'){
+  const id=pickCommon(s,sample)
+  if(id<0)return
+  s.draws.shared[id]=1
+  // Only the next eligible manual drafts offer the card. Never auto-pick it.
+  if(!s.unseen.includes(commonCard(id)))s.unseen.push(commonCard(id))
+  return {id,level:1,refund:0}
  }
  if(k==='skill'){
   // Equal-size intervals preserve the original 1/18 chance. The last 5% of
@@ -34,12 +42,13 @@ function award(s:Profile,k:Pool,random:()=>number):DrawItem|undefined{
 // A batch is one purchase. Stage all mutable fields together, including the
 // equipment serial and discovery list. The encounter keeps its live Profile.
 export function summon(s:Profile,k:Pool,n:number,commit:()=>boolean,random=Math.random,at=Date.now()):DrawReceipt|undefined{
- if(!pools.includes(k)||(n!==1&&n!==batch)||!canProgress(s,k))return
+ if(!pools.includes(k)||!canProgress(s,k)||(n!==1&&n!==rollSize(s,k)))return
  const paid=drawConfig[k].price*n
  if(!Number.isSafeInteger(s.core)||s.core<paid||!Number.isSafeInteger(at)||at<0||at>8640000000000000)return
  if(k==='gear'&&!Number.isSafeInteger(s.next+n))return
- const {draws,crew,characters,bag,seen,next,core}=s,peak=s.run.peak
- const draft:Profile={...s,core:core-paid,draws:{levels:draws.levels.slice(),history:{...draws.history}}}
+ const {draws,crew,characters,bag,seen,next,core,unseen}=s,peak=s.run.peak
+ const draft:Profile={...s,core:core-paid,unseen:k==='shared'?unseen.slice():unseen,
+  draws:{...draws,levels:draws.levels.slice(),shared:draws.shared.slice(),history:{...draws.history}}}
  if(k==='crew'){
   draft.crew=crew.map(c=>({...c}))
   draft.characters=characters.slice()
@@ -56,8 +65,8 @@ export function summon(s:Profile,k:Pool,n:number,commit:()=>boolean,random=Math.
  }
  const record={at,paid,items}
  draft.draws.history[k]=[record,...draws.history[k]].slice(0,drawLogLimit)
- const apply=({draws,crew,characters,bag,seen,next,core}:Pick<Profile,'draws'|'crew'|'characters'|'bag'|'seen'|'next'|'core'>)=>
-  Object.assign(s,{draws,crew,characters,bag,seen,next,core})
+ const apply=({draws,crew,characters,bag,seen,next,core,unseen}:Pick<Profile,'draws'|'crew'|'characters'|'bag'|'seen'|'next'|'core'|'unseen'>)=>
+  Object.assign(s,{draws,crew,characters,bag,seen,next,core,unseen})
  apply(draft)
  let saved=false
  try{
@@ -65,7 +74,7 @@ export function summon(s:Profile,k:Pool,n:number,commit:()=>boolean,random=Math.
   if(saved)return record
  }finally{
   if(!saved){
-   apply({draws,crew,characters,bag,seen,next,core})
+   apply({draws,crew,characters,bag,seen,next,core,unseen})
    s.run.peak=peak
   }
  }

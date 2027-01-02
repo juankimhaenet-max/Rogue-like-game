@@ -1,5 +1,5 @@
 import {income,milliMinute,timeGold,sumSafe} from '../domain/economy'
-import {growthRules,maxHours,record,track,startDay,bossIntel,scoutLimit} from '../domain/growth'
+import {growthRules,maxHours,record,track,startDay,bossIntel,scoutLimit,type ClaimLog,type AwaySnapshot} from '../domain/growth'
 import {ticketLimit} from '../domain/relics'
 import {recordDebut} from '../domain/concert'
 import {temper,wornLevels} from '../domain/gearCatalog'
@@ -53,7 +53,7 @@ export function accrue(s:Profile,seconds:number,refresh=true){
  if(refresh&&previousLevel!==level(r))refreshEquipment(s)
  return {gold:s.gold-coins,xp,drops,fused,blue:s.alloy-blue,red:s.core-red,scrolls,parts,tickets}
 }
-export type Away={duration:string;detail:string;gear:string;seconds:number;actual:number;cap:number;hourly:number}
+export type Away={duration:string;detail:string;gear:string;seconds:number;actual:number;cap:number;hourly:number;log:ClaimLog&{away:AwaySnapshot}}
 export function awayTime(s:Profile,now:number){
  const r=s.run,g=s.growth
  const actual=r.last?Math.max(0,now-r.last-g.freezeMs):0
@@ -76,15 +76,18 @@ export function resume(s:Profile,now:number,notify?:(receipt:Away)=>void){
   s.growth.scoutSeconds=Math.min(scoutLimit,s.growth.scoutSeconds+Math.min(actual,income.awayCapHours*3600))
  }
  const study=bossIntel(s)-prior
- const perHour=hourly(s)
+ const perHour=hourly(s),before=level(s.run)
  const loot=accrue(s,seconds)
- record(s,{id:'away',at:now,minutes:Math.floor(actual/60),gold:loot.gold,blue:loot.blue,red:loot.red,
-  items:loot.drops,tickets:loot.tickets,parts:loot.parts,scrolls:loot.scrolls})
+ const log={id:'away',at:now,minutes:Math.floor(actual/60),gold:loot.gold,blue:loot.blue,red:loot.red,
+  items:loot.drops,tickets:loot.tickets,parts:loot.parts,scrolls:loot.scrolls,
+  away:{actual,seconds,capSeconds:Math.ceil(cap*3600),rate:Math.round(income.awayRate*100),
+   hourly:perHour,xp:loot.xp,study,before,after:level(s.run)}}
+ record(s,log)
  const min=Math.floor(seconds/60),sec=seconds%60
  const duration=(min?min+'분 ':'')+(sec?sec+'초':'')
  const detail='골드 +'+loot.gold+' · 다이아 +'+loot.blue+' · 레드다이아 +'+loot.red+(study?' · 보스 분석 +'+study+'%':'')
  const gear='EXP +'+loot.xp+' · 장비 '+loot.drops+'개'+(loot.scrolls?' · 스크롤 '+loot.scrolls:'')+(loot.parts?' · 부품 '+loot.parts:'')+(loot.tickets?' · 유물 티켓 '+loot.tickets:'')
- notify?.({duration:duration.trim(),detail,gear,actual,seconds,cap,hourly:perHour})
+ notify?.({duration:duration.trim(),detail,gear,actual,seconds,cap,hourly:perHour,log})
  return '방치 보상 · '+duration.trim()+' 적용 · 구역 유지 · '+detail+' · '+gear
 }
 export function firstPrize(s:Profile,target:ReturnType<typeof sector>){

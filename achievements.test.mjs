@@ -83,7 +83,7 @@ try{
  await tap('로비');await tap('스킬');await tap('전투 특성')
  assert.equal(await page.getByRole('button',{name:'스킬 도감'}).count(),0)
  await tap('자동 스킬')
- assert.deepEqual(await page.locator('.skill-room article>nav button').allInnerTexts(),['자동 스킬','전투 특성'])
+ assert.deepEqual(await page.locator('.skill-room article>nav button').allInnerTexts(),['자동 스킬','공용 스킬','전투 특성'])
  await page.locator('.move-grid').waitFor()
  assert.deepEqual(errors,[])
  console.log('Achievement and navigation tests passed',page.url())

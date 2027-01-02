@@ -7,6 +7,7 @@ import {emptyWeekly,restoreWeekly} from './domain/weekly'
 import {emptyLog,restoreLog} from './domain/evolutionGoals'
 import {emptyBeta,restoreBeta} from './application/betaShop'
 import {freshGoals,recordBattle} from './domain/goals'
+import {commonFor} from './domain/sharedSkills'
 import {discovered,awaitingDraft,restoreUnseen} from './domain/discovery'
 import {restoreTraining,unlockTraining} from './domain/training'
 import {canEquipSkill} from './domain/traits'
@@ -99,11 +100,11 @@ export function migrate(raw:string|null){
  s.cutGuide=old.cutGuide===true
  s.album=restoreAlbum(old.album,!!raw&&!old.album)
  s.journey=restoreJourney(old.journey)
- s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]))]:[]
+ s.draws=restoreDraws(old.draws)
+ s.known=Array.isArray(s.known)?[...new Set(s.known.filter(i=>Number.isInteger(i)&&fieldSkills[i]&&(!commonFor(i)||discovered(s,i))))]:[]
  s.unseen=restoreUnseen(s)
  s.evolutionLog=restoreLog(s,old.evolutionLog)
  s.beta=restoreBeta(old.beta)
- s.draws=restoreDraws(old.draws)
  s.times=restoreTimes(old.times)
  s.armory=restoreArmory(old.armory,old.run?.research)
  const {weapon,primary,trainingTarget,research,skills:oldSkills,...run}=old.run??{}
@@ -325,8 +326,12 @@ export class Build{
  readonly presented=new Set<number>()
  debut=-1
  private previous:number[]=[]
+ protected get needsGuard(){return false}
+ survival=-1
+ private recentPick=-1
+ private upgradeDue=false
  v:Stats;rank:number[];evo=new Set<number>();rolls=1
- constructor(public profile:Profile,public hero:number,readonly rankCap=5){
+ constructor(public profile:Profile,public hero:number,readonly rankCap=5,private readonly focusDraft=rankCap===3){
  this.outfitRank=outfitRank(profile)
  this.rank=(rankCap===3?fieldSkills:skills).map(()=>0)
  this.v=calc(profile,hero,rankCap===3?'sortie':'auto')
@@ -338,8 +343,10 @@ export class Build{
  take(id:number,researched=false){
  const d=fieldSkills[id]
  if(!d||id>=this.rank.length||d.owner>=0&&d.owner!==this.hero||!canEquipSkill(this.hero,id))return false
+ if(commonFor(id)&&!discovered(this.profile,id))return false
  if(researched?this.rank[id]>=this.rankCap:!this.allowed(id))return false
  this.rank[id]++
+ if(this.focusDraft&&!researched)this.recentPick=id
  add(this.v,{[d.stat]:skillGain(id,this.rank[id]-1,this.rankCap)})
  this.recipes.forEach((c,i)=>{if(this.rank[c.a]>=comboRank(i,this.rankCap)&&this.rank[c.b])this.evo.add(i)})
  return true
@@ -353,7 +360,7 @@ export class Build{
    if(!this.rank[other]&&!this.allowed(other))return []
    const ready=this.rank[c.a]+Number(c.a===i)>=rank&&this.rank[c.b]+Number(c.b===i)>0
    return [{...c,index:j,other,rank,ready,owned:this.rank[other]>0}]
-  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.owned)-Number(a.owned))
+  }).sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(b.owned)-Number(a.owned)||Number(b.a===i)-Number(a.a===i)||a.rank-b.rank)
  }
  allowed(i:number){
  const d=fieldSkills[i]
@@ -365,21 +372,48 @@ export class Build{
  offers(extra=false,limit=extra?4:3){
  const weight=(i:number)=>fieldSkills[i].weight*(this.recommend(i)?1.55:1)*(fieldSkills[i].rarity>1?1+(this.v.rare||0)/100:1)
  const all=fieldSkills.filter(d=>this.allowed(d.id)).map(d=>({id:d.id,key:-Math.log(Math.max(1e-9,Math.random()))/weight(d.id)})).sort((a,b)=>a.key-b.key)
- const fresh=all.filter(x=>!this.previous.includes(x.id))
+ // Only a chosen card or an ingredient that can now finish an evolution
+ // may return immediately. A reroll still replaces the entire tray.
+ const recent=this.recentPick
+ this.recentPick=-1
+ const completed=this.rank[recent]===this.rankCap
+ const material=(i:number)=>this.recipes.some(c=>c.a===recent&&c.b===i&&!this.rank[i])
+ const fresh=all.filter(x=>x.id===recent||!this.previous.includes(x.id)||recent>=0&&!!this.pairing(x.id)?.ready)
  const pool=fresh.length>=4?fresh:all
  const count=limit
  const cards:number[]=[]
  const take=(accept:(id:number)=>boolean)=>{
+  if(cards.length>=count)return
   const next=pool.find(x=>!cards.includes(x.id)&&accept(x.id)&&!cards.some(i=>skillFamily(i)===skillFamily(x.id)))
   if(next)cards.push(next.id)
  }
- // Teach each pilot's play style. Later drafts mix an upgrade, a new tool
- // and a different role. Rerolls replace the full set of cards.
+ // Reserve at most one slot. A missed upgrade is due on the next eligible
+ // tray, regardless of how many common cards have been unlocked.
+ const priority=this.focusDraft&&(pool.find(x=>x.id===recent)??pool.find(x=>this.rank[x.id]===2)??pool.find(x=>this.rank[x.id]>0))
  if(!this.previous.length&&this.rankCap===3)take(i=>fieldSkills[i].owner===this.hero)
- else take(i=>!!this.pairing(i)?.ready)
+ else if(completed)take(material)
+ if(cards.length===0&&priority&&(this.upgradeDue||Math.random()<(this.rank[priority.id]===2?.9:.8)))take(i=>i===priority.id)
+ this.survival=-1
+ if(this.needsGuard&&this.previous.length&&count>=3){
+  // Keep the already-rolled upgrade. In danger, lead with a survival
+  // option from the same weighted, unlocked set before filling the tray.
+  take(i=>skillFamily(i)===3&&i!==28)
+  const pos=cards.findIndex(i=>skillFamily(i)===3&&i!==28)
+  if(pos>=0){this.survival=cards[pos];cards.unshift(...cards.splice(pos,1))}
+ }
+ if(!cards.length||this.focusDraft&&count>2)take(i=>!!this.pairing(i)?.ready)
  const pending=this.rankCap===3?awaitingDraft(this.profile,this.fieldTime,this.presented):[]
  const first=pending.find(i=>pool.some(x=>x.id===i)&&!cards.some(id=>skillFamily(id)===skillFamily(i)))
  if(first!==undefined)take(i=>i===first)
+ if(this.focusDraft&&cards.length<count){
+  // Prefer a material for a skill the player already raised. A reverse
+  // recipe with an untrained host still needs another two levels.
+  const n=cards.length
+  take(i=>!this.rank[i]&&!!this.pairing(i)?.ready)
+  if(n===cards.length)take(i=>!this.rank[i]&&this.recipes.some(c=>i===c.b&&this.rank[c.a]>=2))
+  if(n===cards.length)take(i=>!this.rank[i]&&!!this.pairing(i)?.owned)
+  if(cards.some(i=>!this.rank[i]))take(i=>!!this.pairing(i)?.ready)
+ }
  if(!cards.length)take(i=>this.pairing(i)?.owned===true)
  if(!cards.length)take(i=>this.rank[i]>0)
  if(cards.length===0)take(i=>skillFamily(i)<3)
@@ -387,6 +421,7 @@ export class Build{
  if(cards.length<count)take(i=>skillFamily(i)===3||skillFamily(i)===4)
  for(let j=cards.length;j<count;j++)take(()=>true)
  for(const x of pool)if(cards.length<count&&!cards.includes(x.id))cards.push(x.id)
+ if(priority)this.upgradeDue=!cards.some(i=>this.rank[i]>0)
  this.previous=cards
  this.debut=cards.find(id=>pending.includes(id))??-1
  for(const id of cards)this.presented.add(id)

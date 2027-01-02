@@ -66,7 +66,8 @@ assert(m.discovered(old,26))
 assert.equal(m.unlockTime(old,26),0)
 assert.equal(m.nextDiscovery(old).id,12)
 assert.deepEqual(old.known,[26])
-assert.equal(m.allCombos.length,27)
+assert.equal(m.allCombos.length,75)
+s.draws.shared.fill(1)
 for(const [i,recipe] of m.allCombos.entries()){
  const hero=Math.max(0,m.fieldSkills[recipe.a].owner,m.fieldSkills[recipe.b].owner)
  const rank=m.comboRank(i)
@@ -85,7 +86,7 @@ for(const [i,recipe] of m.allCombos.entries()){
   assert.equal(g.circuit.evo.size,1)
  }
 }
-console.log('PASS · 35 sequential unlocks, carryover, prior saves, 27 recipes in both orders')
+console.log('PASS · 35 sequential unlocks, carryover, prior saves, 75 recipes in both orders')
 
 
 // Markers are private to each pilot. Pinning a goal must not consume or bias the draft.

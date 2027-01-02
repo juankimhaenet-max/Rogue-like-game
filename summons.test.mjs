@@ -21,24 +21,24 @@ for(const value of [-1,.5,11,null,'1']){
  assert.throws(()=>reload(s),/스킬/)
 }
 for(const key of m.pools){
- const s=ready()
+ const s=ready(),batch=key==='shared'?3:10
  let saves=0
  const before=m.encode(s),fail=()=>{saves++;s.run.peak=12345;return false}
  for(const n of [-1,0,1.5,2,9,11,NaN])assert(!m.summon(s,key,n,fail))
  for(const r of [-1,1,NaN,Infinity,undefined]){
   let i=0
-  assert(!m.summon(s,key,10,fail,()=>++i===9?r:0))
+  assert(!m.summon(s,key,batch,fail,()=>++i===batch-1?r:0))
  }
  assert.equal(saves,0)
- assert(!m.summon(s,key,10,fail,()=>.99))
+ assert(!m.summon(s,key,batch,fail,()=>.99))
  assert.equal(saves,1)
  assert.equal(m.encode(s),before)
- assert.throws(()=>m.summon(s,key,10,()=>{throw Error('no storage')},()=>.99))
+ assert.throws(()=>m.summon(s,key,batch,()=>{throw Error('no storage')},()=>.99))
  assert.equal(m.encode(s),before)
- s.core=m.drawConfig[key].price*10-1
- assert(!draw(s,key,0,10));s.core++
- const r=m.summon(s,key,10,()=>{saves++;return true},()=>0)
- assert.equal(saves,2);assert.equal(r.items.length,10)
+ s.core=m.drawConfig[key].price*batch-1
+ assert(!draw(s,key,0,batch));s.core++
+ const r=m.summon(s,key,batch,()=>{saves++;return true},()=>0)
+ assert.equal(saves,2);assert.equal(r.items.length,batch)
  assert.equal(s.core,r.items.reduce((n,x)=>n+x.refund,0))
  assert.equal(s.draws.history[key].length,1)
  assert.deepEqual(reload(s).draws,s.draws)

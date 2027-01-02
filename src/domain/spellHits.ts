@@ -72,6 +72,9 @@ export function playPart(g:Game,p:Pulse){
   first=true
   if(cast.combo>=0){
    fuseContact(g,e,cast.combo,!repeat)
+   if(p.motion==='pull'&&e.id<8){
+    e.x+=(p.x-e.x)*.56;e.y+=(p.y-e.y)*.56
+   }
    g.circuit.resonate(e,p.damage*(repeat?.24:1))
    continue
   }

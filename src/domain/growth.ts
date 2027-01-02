@@ -15,7 +15,14 @@ export function recordedDay(day:string){
 }
 export const startDay=(index:number)=>index*dayMs-offset
 export type Mission='time'|'growth'|'fusion'|'boss'
-export type ClaimLog={id:string,at:number,minutes:number,gold:number,blue:number,red:number,items:number,tickets:number,scrolls:number,parts:number}
+// A returning player can reopen the exact payout without recomputing rewards
+// at a later gear level, membership or time. Legacy rows have no snapshot.
+export type AwaySnapshot={actual:number,seconds:number,capSeconds:number,rate:number,hourly:number,xp:number,study:number,before:number,after:number}
+export type ClaimLog={id:string,at:number,minutes:number,gold:number,blue:number,red:number,items:number,tickets:number,scrolls:number,parts:number,away?:AwaySnapshot}
+function validSnapshot(a:AwaySnapshot){
+ return !!a&&[a.actual,a.seconds,a.capSeconds,a.rate,a.hourly,a.xp,a.study,a.before,a.after].every(whole)&&
+  a.capSeconds>0&&a.rate<=100&&a.after>=a.before
+}
 const daily=()=>({quick:0,ad:0,paid:0,check:false,member:false,orders:[] as string[]})
 const weekly=()=>({time:0,growth:0,fusion:0,boss:0,kit:false,done:[] as string[],refunded:[] as number[]})
 export function newGrowth(){
@@ -41,7 +48,8 @@ export function restoreGrowth(g:Growth|undefined):Growth{
   !Number.isFinite(w.time)||w.time<0||g.carry>=6000000||g.subStart>g.subEnd||g.subEnd>g.subStart+rules.member.days||
   !isKeys(d.orders,rules.packs.map(p=>p.id))||!isKeys(w.done,rules.weekly.map(r=>r.key))||
   !Array.isArray(g.history)||g.history.length>24||g.history.some(v=>!v||typeof v.id!=='string'||!/^[a-z0-9-]{1,24}$/.test(v.id)||
-   ![v.at,v.minutes,v.gold,v.blue,v.red,v.items,v.scrolls,v.tickets,v.parts].every(whole)))throw Error('성장 보상 기록 손상')
+   ![v.at,v.minutes,v.gold,v.blue,v.red,v.items,v.scrolls,v.tickets,v.parts].every(whole)||
+   v.away!==undefined&&(v.id!=='away'||!validSnapshot(v.away))))throw Error('성장 보상 기록 손상')
  return g
 }
 const study=economy.walls.learn

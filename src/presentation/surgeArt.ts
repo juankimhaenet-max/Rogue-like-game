@@ -136,12 +136,12 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
   }))
   return props.get(key)!
  }
- function burst(x:number,y:number,r:number,phase:number,alpha:number,color:number,count:number,base:number){
+ function burst(x:number,y:number,r:number,phase:number,alpha:number,color:number,count:number,base:number,blit=draw){
   for(let i=0;i<count;i++){
    const a=i*2.4+base,p=r*(.48+.52*smooth(phase))*(.6+.4*(i%5)/4)
    const [dx,dy]=point(a,p)
    const size=(1-phase)*r*(.18+.085*(i%4)) +3
-   draw(i%4?shard:star,x+dx,y+dy,size,i%4?size*.44:size*1.3,i%3?color:lemon,i%4?a:a*.23,alpha)
+   blit(i%4?shard:star,x+dx,y+dy,size,i%4?size*.44:size*1.3,i%3?color:lemon,i%4?a:a*.23,alpha)
   }
  }
  function beam(x:number,y:number,a:number,len:number,w:number,color:number,alpha:number,arc=false){
@@ -351,5 +351,5 @@ export function surgePainter(bake:Bake,draw:Draw,instruments:CanvasImageSource&{
    }
   }
  }
- return {paint,resonance}
+ return {paint,resonance,spell}
 }

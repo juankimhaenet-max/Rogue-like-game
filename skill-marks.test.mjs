@@ -35,6 +35,7 @@ for(const [id,{a,b,name}] of allCombos.entries()){
  for(const hero of pilots)for(const reverse of [true,false]){
   const profile=initial()
   profile.seconds=30000
+  profile.draws.shared.fill(1)
   profile.run.pilot=hero
   profile.run.best=35
   profile.characters=heroes.map(h=>h.name)

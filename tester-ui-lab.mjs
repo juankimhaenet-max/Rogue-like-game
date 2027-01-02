@@ -184,9 +184,11 @@ async function additions(p,{step,tap,shot}){
   await p.reload();await p.locator('.launch').waitFor();await step(250)
  }
  await fixture({run:{last:await p.evaluate(()=>Date.now()-3600000)},times:{0:{ms:65300,average:2.5,hero:0}}})
- const msg=await p.locator('.away-rewards').innerText()
- assert.match(msg,/42분 적용.*구역 유지/);assert.match(msg,/골드 \+504.*다이아 \+42.*레드다이아 \+2/)
- assert(await p.locator('.away-rewards').evaluate(e=>e.clientHeight<120&&e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1))
+ const receipt=p.locator('#cache-receipt[open]')
+ const msg=(await receipt.innerText()).replace(/\s+/g,' ')
+ assert.match(msg,/보상 시간 42분.*구역 유지/);assert.match(msg,/골드 \+504.*다이아 \+42.*레드다이아 \+2/)
+ assert(await receipt.evaluate(e=>e.clientHeight<innerHeight&&e.scrollWidth<=e.clientWidth+1&&
+  e.querySelector('.cache-actions').getBoundingClientRect().bottom<=innerHeight))
  await shot('retested-away')
  await tap('방치 보상 닫기');await tap('내 프로필')
  await p.locator('.clear-times summary').tap();await step(240)

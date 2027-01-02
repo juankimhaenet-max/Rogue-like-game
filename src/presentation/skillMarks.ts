@@ -42,6 +42,22 @@ const ring=(a:string)=>line('M12 29A21 21 0 1 1 17 47',ink,11)+line('M12 29A21 2
 const burst=(a:string,b:string)=>solid('M9 9 27 17 35 4 41 21 58 15 49 32 60 41 40 42 39 59 26 46 9 53 15 37 4 28 20 25Z',b)+move(star(a),32,33,.6,13)
 type Mark=[Theme,(a:string,b:string,c:string)=>string]
 const icons:Record<string,Mark>={
+ cursorbolt:['key',(a,b)=>move(target(gold),45,17,.63)+move(cursor(a,b),27,37,.91,63)+line('M8 28L15 25M36 55L39 48',white,3)],
+ returnkey:['heal',(a,b)=>dot(32,32,22,b,3.7)+dot(32,32,16,a)+dot(32,32,8,ink)+solid('M13 37Q22 58 46 38L39 32 60 28 55 50 50 45Q29 66 13 37Z',gold,2.6)+line('M18 26Q21 15 35 17',white,3.5)],
+ zipwell:['pulse',(a,b)=>solid('M7 12Q48 13 57 34T27 51Q12 40 23 24Q8 28 7 44Q-1 20 30 13Q40 12 49 6L43 17L57 14Z',a,3)+dot(32,31,18,b,3.2)+dot(32,31,11,ink)+line('M9 34Q27 51 52 31M40 19L33 26',white,3)+shine(47,20,.82)],
+ bitmine:['hot',(a,b)=>line('M14 15L50 50M9 32H55M15 50L49 17',ink,8)+dot(32,34,21,b,4)+solid('M9 33H55L57 42H7Z',a,3)+dot(32,31,12,gold,3)+dot(32,31,6,ink)+line('M23 15V9H42V15',ink,5)+shine(41,19,.64)],
+ shadowcopy:['steel',(a,b)=>move(chip(a,b),20,24,.64,-8)+move(chip(ice,b),42,35,.73,14)+move(arrow(white),25,43,.6,12)],
+ prismbeam:['pulse',(a,b)=>line('M7 36H33M38 34L58 18M34 36H59M37 37L55 51',ink,8)+line('M7 36H33',white,4)+line('M38 34L58 18',gold,4)+line('M34 36H59',ice,4)+line('M37 37L55 51',pink,4)+solid('M28 6 47 48 8 53Z',b,3.4)+path('M28 11 27 40 12 49Z',ice)+path('M27 40 43 46 29 14Z',a)+shine(29,37,.83)],
+ bassquake:['sound',(a,b)=>move(speaker(a,b),32,31,.86,-9)+line('M8 27Q1 37 12 49M53 17Q63 29 56 40',ice,4)+move(note(gold,b),45,43,.57,9)],
+ timestop:['chill',(a,b)=>solid('M24 5H40V14H24Z',gold,3)+dot(32,35,24,gold,4)+dot(32,35,18,b,3)+line('M32 21V35L43 42',ink,7)+line('M32 21V35L43 42',white,3)+dot(32,35,4,a,2)+shine(14,18)+shine(50,45,.72)],
+ portalgate:['pulse',(a,b)=>solid('M20 6Q39 9 26 50Q17 65 7 50Q-1 21 20 6Z',ice,3)+solid('M45 7Q71 28 55 53Q43 62 37 48Q26 16 45 7Z',a,3)+path('M15 47Q6 30 21 15Q25 26 15 47M45 15Q62 36 49 48Q39 40 45 15Z',ink)+move(arrow(gold),32,32,.79,-16)+shine(40,12,.79)],
+ pixelsky:['hot',(a,b)=>solid('M7 37Q5 20 32 12L29 20 59 4 51 38 46 32Q39 66 12 51Z',b,3.5)+path('M11 32 30 20 24 29 52 11 36 37Z',gold)+move(star(gold),24,39,.72,7)+shine(12,14,.73)+shine(51,49,.67)],
+ popup:['hot',(a,b)=>move(solid('M6 10H57V51H6Z',ice)+solid('M6 10H57V22H6Z',b)+dot(14,16,2.4)+dot(21,16,2.4),31,31,.94,-9)+move(burst(gold,a),39,40,.8)+line('M33 34L45 45M45 34L33 45',ink,4)],
+ mirrorguard:['heal',(a,b)=>move(shield(ice,b),22,32,.78,-13)+move(shield(a,b),39,32,.88,8)+move(bolt(white),39,31,.52,6)+shine(16,9)],
+ frostcache:['chill',(a,b)=>solid('M9 23 35 9 55 19 53 42 29 55 9 43Z',b)+path('M10 24 35 11 53 19 28 32Z',ice)+path('M11 26 27 34 28 52 11 42Z',a)+line('M18 29 29 36 40 29 M18 42 29 36 40 43 M29 24V49',white,3.6)+shine(48,18)],
+ hotpatch:['sound',(a,b)=>move(heart(pink),30,32,.98,-8)+move(cross(white),38,36,.64)+shine(51,12)+line('M10 38H5M14 45H9',a,3)],
+ sparkjump:['pulse',(a,b)=>solid('M9 35 18 9 51 22 46 53Z',b)+line('M7 36 18 9 51 22 46 53 7 36',a,4)+dot(10,36,6,ice,3)+dot(51,22,6,ice,3)+move(bolt(gold),31,32,.94,7)],
+ sunray:['ink',(a,b)=>solid('M40 13 51 25 13 59 4 51Z',b,3)+path('M43 16 48 22 8 55Z',white)+move(solid('M4 24H59V40H4Z',a)+solid('M19 20H44V44H19Z',b)+dot(32,32,9,white,3.3),42,21,.83,44)+move(star(gold),14,48,.54)+shine(48,44)],
  attack:['hot',(a,b)=>move(arrow(b),32,36,.97,-90)+move(arrow(gold),32,23,.78,-90)+shine(47,13,.66)],
  haste:['key',(a,b)=>move(key(a,b,move(bolt(gold),32,26,.54)),33,32,.98,-9)],
  crit:['key',a=>target(a)+shine(47,15,.8)],

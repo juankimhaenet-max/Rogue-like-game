@@ -60,6 +60,13 @@ body main section.guide .entries .guardian-note .guardian-skill{
  background:#081c30dc!important;border:1px solid #31506b!important;box-shadow:inset 0 1px #c7edff17!important;
  grid-template-columns:21.8cqw 1fr auto;padding:1.45cqw 1.85cqw
 }
+#rush .combat-book .detail .fusion-controls{
+ position:sticky;top:0;z-index:2;display:grid;grid-template-columns:1fr 1fr auto;
+ padding:1.5cqw 0 1.7cqw;background:#091832;border-block:1px solid #274c6e;box-shadow:0 3px 7px #0411265c
+}
+#rush .combat-book .detail .fusion-controls select{min-width:0;width:100%;min-height:40px}
+#rush .combat-book .detail .fusion-controls b{padding-inline:1.5cqw;color:#72ffdf;font-size:var(--ui-label);text-align:center}
+#rush .combat-book .detail .recipe-row[hidden],#rush .combat-book .detail .book-empty[hidden]{display:none!important}
 body main .combat-book .library-tools{padding:0;gap:1.4cqw;align-items:center;font-size:var(--ui-label)}
 body main .combat-book .library-tools select{
  border-radius:2cqw;color-scheme:dark;border-color:#3f6380;

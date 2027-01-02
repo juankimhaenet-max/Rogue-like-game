@@ -125,7 +125,7 @@ const book=data('evolutions')
 assert.equal(book.length,8*6)
 assert.equal(new Set(book.map(d=>d.name)).size,48)
 assert.equal(new Set(book.map(d=>[d.shape,d.n,d.r].join())).size,48)
-assert.equal(mod.exports.allCombos.length,27)
+assert.equal(mod.exports.allCombos.length,75)
 assert(mod.exports.allCombos.every(d=>Number.isInteger(d.flash)&&d.flash>=0&&d.flash<6))
 {
  const g=create()
@@ -320,6 +320,7 @@ for(const [i,r] of allCombos.entries()){
  hidden.readyAt=Infinity
  const around=[]
  for(let x=-185;x<240;x+=37)for(let y=-174;y<181;y+=39)around.push(dummy(g,x,y))
+ g.circuit.profile.draws.shared.fill(1)
  assert(!g.links.fuse(g,i,target,36))
  for(let j=0;j<mod.exports.comboRank(i);j++)g.circuit.take(r.a,true)
  g.circuit.take(r.b,true)
@@ -337,5 +338,5 @@ for(const [i,r] of allCombos.entries()){
  assert.equal(hidden.hp,hidden.max)
  assert(around.some(e=>e.hp<e.max),r.name)
 }
-assert.equal(phrases.size,27)
-console.log('Passed 48 passive evolutions, 50 ordered active fusions × 7 lens configurations and 27 card transformations')
+assert.equal(phrases.size,75)
+console.log('Passed 48 passive evolutions, 50 ordered active fusions × 7 lens configurations and 75 card transformations')

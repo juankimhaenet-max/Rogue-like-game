@@ -1,5 +1,6 @@
 {
  "crew":{"price":200,"refund":100,"maxStars":7,"chances":[65,25,10],"impact":[0,6,12],"starImpact":[1,2,3]},
+ "shared":{"price":50,"batch":3},
  "skill":{"price":50,"refund":25,"maxLevel":10,"damage":7,"overclock":5,"bonusLevels":5},
  "gear":{"price":100,"impact":[0,0,0.5,1.5,4,4.5,5,6,7],"ranks":[{"rank":2,"chance":75},{"rank":3,"chance":22},{"rank":4,"chance":3}]}
 }

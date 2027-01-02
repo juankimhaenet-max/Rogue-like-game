@@ -111,7 +111,10 @@
 @media(max-height:585px){
  #rush .draw-room .prize-title{padding:0}
  #rush .prize-report button.star-prize{flex-basis:64px;grid-template-columns:22% 1fr}
- #rush .star-prize .star-copy{display:grid;grid-template-columns:auto 1fr;align-items:center;row-gap:0;column-gap:1cqw}
+ #rush .star-prize .star-copy{display:grid;grid-template-columns:auto 1fr;align-items:center;row-gap:0;column-gap:1.6cqw}
+ #rush .star-prize .star-copy small{white-space:nowrap;padding:.17em .5em;box-sizing:border-box}
+ #rush .star-prize .star-copy b{font-size:clamp(13px,4.25cqw,16px);margin:0;min-width:0;white-space:normal}
+ #rush .star-prize .star-copy em{line-height:1.17}
  #rush .star-copy strong,#rush .star-copy em{grid-column:1/-1}
  #rush .star-copy strong{font-size:13px}
  #rush .draw-room :is(.roll-results.multi,.prize-grid) button small{display:none}
@@ -200,14 +203,14 @@
 #rush .poster-samples .relic-art:nth-child(1){left:7%;top:27%;width:min(13cqw,7dvh);transform:rotate(-12deg)}
 #rush .poster-samples .relic-art:nth-child(2){left:8%;bottom:7%;transform:rotate(6deg)}
 #rush .poster-samples .relic-art:nth-child(3){right:6%;bottom:10%;transform:rotate(8deg)}
-#rush .pool-show :is(.skill-lines,.roster-art,.gear-signal){margin:0;position:absolute;inset:22% 2% 3%;width:auto;height:auto;min-height:0;max-height:none;padding:0}
+#rush .pool-show :is(.roster-art,.gear-signal){margin:0;position:absolute;inset:22% 2% 3%;width:auto;height:auto;min-height:0;max-height:none;padding:0}
 #rush .pool-show .roster-art{inset:25% 2% 6%;gap:1cqw}
 #rush .draw-room .roster-art button{border:0;background:none;border-radius:10px;box-shadow:none;max-height:none;min-height:0;gap:1.45cqw;padding:1cqw 0}
 #rush .draw-room .roster-art button em{font-size:3.3cqw}
 #rush .draw-room .roster-art button img{height:min(31cqw,22dvh);max-height:56%;width:100%;object-fit:contain}
 #rush .draw-room .roster-art button strong{background:none;border:none;font-size:clamp(13px,3.7cqw,21px);padding:0}
 #rush .draw-room .roster-art button b{width:100%;padding-top:1cqw;border-top:1px solid var(--glow);background:linear-gradient(color-mix(in srgb,var(--glow) 12%,transparent),transparent);font-size:clamp(14px,4.3cqw,21px);color:var(--glow)}
-#rush .draw-room .skill-lines{align-content:center;gap:2.3cqw;grid-template-rows:repeat(3,minmax(0,1fr));inset:26% 3% 7%}
+#rush .draw-room .skill-lines{align-content:center;gap:1.8cqw;grid-template-rows:repeat(3,minmax(0,1fr));padding:2cqw;min-height:0}
 #rush .draw-room .skill-lines>div{border-color:#324869;background:#0f2137;width:100%;border-radius:11px;padding:1.3cqw}
 #rush .draw-room .gear-signal>b{display:none}
 #rush .draw-room .gear-signal{gap:3cqw}
@@ -254,8 +257,8 @@
  #rush .draw-room .pool-show .roster-art{inset:22% 2% 3%}
  #rush .draw-room .roster-art button{gap:.8cqw}
  #rush .draw-room .roster-art button img{min-height:0;height:auto}
- #rush .draw-room .skill-lines{inset:23% 1.8% 1.5%;gap:1.15cqw}
- #rush .draw-room .skill-lines>div{display:flex;align-items:center;justify-content:space-between;padding:0 .8cqw;gap:.6cqw}
+ #rush .draw-room .skill-lines{gap:1.15cqw;padding:1cqw}
+ #rush .draw-room .skill-lines>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;padding:0 .8cqw;gap:.6cqw}
  #rush .draw-room .skill-lines .roll-byline{display:grid;align-content:center;justify-items:center;width:15%;gap:2px;line-height:1.12;align-self:stretch}
  #rush .draw-room .skill-lines .roll-byline img{display:none}
  #rush .draw-room .skill-lines .roll-byline :is(b,small){margin:0;white-space:nowrap}
@@ -264,7 +267,7 @@
 @media(max-height:590px){
  #rush .draw-room .draw-tabs button[data-pool]{min-height:44px;gap:.3cqw}
  #rush .draw-room .pool-show .pool-head,#rush .draw-room .vault-poster .pool-head{display:none}
- #rush .draw-room .pool-show :is(.roster-art,.gear-signal,.skill-lines){inset:2%}
+ #rush .draw-room .pool-show :is(.roster-art,.gear-signal){inset:2%}
  #rush .draw-room .draw-bottom{display:flex;gap:.75cqw}
  #rush .draw-room article[data-draw-tab] .ticket-balance{display:flex}
  #rush .draw-room article[data-draw-tab] .ticket-balance>span{display:flex}

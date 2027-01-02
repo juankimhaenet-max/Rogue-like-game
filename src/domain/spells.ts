@@ -21,6 +21,8 @@ export class Score{
  readonly hits=new Map<Bot,number>()
  readonly parts:Pulse[]=[]
  restored=0
+ skillLevel=0
+ branch=-1
  element:number
  private voice:Motif
  use(motif:Motif){this.voice=motif}

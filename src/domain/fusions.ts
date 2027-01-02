@@ -1,16 +1,19 @@
 import type {Bot,Game} from '../game'
-import {allCombos,evolution as form} from './arsenal'
+import {commonFor,commonIndex} from './sharedSkills'
+import {commonScore} from './sharedCombat'
+import {allCombos,evolution as form,commonBranch,sharedFusions} from './arsenal'
 import {Score,bearing,shift,dist,turn,type Motif,type Point} from './spells'
 
 // Card fusions retain the event that makes each pair work (a kill, a crit,
 // a volley, a dodge…). Only that event can play the new skill. Its secondary
 // hits cannot trigger another fusion. Cooldowns keep chain reactions bounded.
-export const fusionDelay=[.68,.55,1,.39,.98,.62,1,1,.75,.52,.76,.73,1,.77,1,.64,.32,.62,.45,.85,.49,1,.68,1,.65,1,.48]
+export const fusionDelay=[.68,.55,1,.39,.98,.62,1,1,.75,.52,.76,.73,1,.77,1,.64,.32,.62,.45,.85,.49,1,.68,1,.65,1,.48,...sharedFusions.map(()=>.5)]
 const symbols:Motif[]=['flame','arc','thorn','blade','heart','arc','key','blade','frost','blade','thorn','disc','heart','arc','arc',
  'key','key','ink','ink','note','note','arc','thorn','heart','heart','blade','frost']
 
 export function compileFusion(g:Game,id:number,at:Point,power:number,source:Point=g){
  const recipe=allCombos[id]
+ if(commonFor(recipe.a))return commonScore(g,commonIndex(recipe.a),at,power,3,commonBranch(id))
  const s=new Score(g.t,-1,recipe.flash,recipe.name,power,symbols[id],id)
  const a=bearing(source,at),d=Math.sqrt(dist(source,at))
  const radial=(n:number,fn:(angle:number,i:number)=>void)=>{
@@ -135,11 +138,14 @@ export function compileFusion(g:Game,id:number,at:Point,power:number,source:Poin
 }
 
 export function fuseContact(g:Game,e:Bot,id:number,first:boolean){
- if(id===0||id===form.hotInk||id===8)e.burn=Math.max(e.burn,g.t+2)
+ const spec=commonFor(allCombos[id]?.a)
+ const cold=spec?.stat==='frostcache'||id===form.popupLink||id===form.timestopAlt
+ const time=spec?.stat==='timestop'||id===form.hotpatchLink
+ if(id===0||id===form.hotInk||id===8||spec?.stat==='pixelsky'||id===form.bitmineAlt)e.burn=Math.max(e.burn,g.t+2)
  if(id===2||id===10||id===form.shred)e.venom=Math.max(e.venom,g.t+3)
- if(id===1||id===form.frost||id===form.freeze){
-  e.cold=Math.max(e.cold,g.t+1.3)
-  if(e.id<8)e.stop=Math.max(e.stop,g.t+(id===form.freeze?.42:.22))
+ if(id===1||id===form.frost||cold||id===form.freeze)e.cold=Math.max(e.cold,g.t+1.3)
+ if(e.id<8&&(time||cold||id===1||id===form.frost||id===form.freeze)){
+  e.stop=Math.max(e.stop,g.t+(time?1:cold?.65:id===form.freeze?.42:.22))
  }
  if(id===9)e.cut=Math.max(e.cut,g.t+2)
  if(id===7&&first&&e.id<8){

@@ -102,6 +102,7 @@ export const view={width:640,height:1100}
 export const powerField=powerPainter(fn=>icons.push(texture(160,fn))-1,draw,view)
 const bossTextures:Texture[]=[]
 const skillBase=200
+export const spellMask=(id:number)=>bossTextures[id-skillBase].source.resource as HTMLCanvasElement
 export const surgeField=surgePainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw,instruments)
 export const bossField=bossPainter((size,fn)=>skillBase+bossTextures.push(texture(size,fn))-1,draw)
 // A single reusable 300 × 200 canvas texture keeps the animated pilot in

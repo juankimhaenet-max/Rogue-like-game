@@ -10,24 +10,30 @@ import {goldPerMinute,hourly} from '../application/expedition'
 import {recycle,recycleQuote} from '../application/recycle'
 import {openEconomy,num,rewardText,span} from './economySheet'
 import {cue} from './audio'
-import {lobbyIcon} from './lobbyArt'
+import {cacheLink,showCache} from './awayReward'
+import {lobbyIcon,walletGem} from './lobbyArt'
 import {restoration} from './restoration'
 import {restorationReady} from '../application/restoration'
 
 const title=(id:string)=>cfg.packs.find(p=>p.id===id)?.name??cfg.weekly.find(p=>'week-'+p.key===id)?.name??
  ({check:'누적 출석',quick:'무료 빠른 사냥',red:'빠른 사냥',ad:'추가 사냥',away:'방치 보상','member-daily':'멤버십 출석',recycle:'재료 정리'} as Record<string,string>)[id]??'성장 보상'
 const note=(html:string)=>'<div class="eco-note">'+html+'</div>'
-function receipts(s:Profile){
- return note('최근 24건 · 한국 시간')+s.growth.history.map(r=>{
+function receipts(s:Profile,awayOnly:boolean){
+ const history=s.growth.history,awayCount=history.filter(r=>r.id==='away').length
+ const filter=awayCount&&history.length>awayCount?
+  '<button class="eco-filter" data-filter-away aria-pressed="'+awayOnly+'">방치만 보기 · '+awayCount+'</button>':''
+ return '<div class="eco-label"><small>최근 24건 · 한국 시간</small>'+filter+'</div>'+history.map((r,i)=>{
+  if(filter&&awayOnly&&r.id!=='away')return ''
   const date=dayKey(r.at).slice(5)+' '+new Date(r.at+9*3600000).toISOString().slice(11,16)
-  return '<div class="eco-item"><small>'+date+'</small><b>'+title(r.id)+(r.minutes?' · '+span(r.minutes*60):'')+'</b><div>'+rewardText(r)+'</div></div>'
+  if(r.away)return cacheLink(r,i,date)
+  return '<div class="eco-item eco-entry"><div class="eco-label"><b>'+title(r.id)+(r.minutes?' · '+span(r.minutes*60):'')+'</b><small>'+date+'</small></div><div>'+rewardText(r)+'</div></div>'
  }).join('')+(s.growth.history.length?'':note('첫 보상을 받으면 여기에 수령 기록이 쌓여요.'))
 }
 function daily(s:Profile){
  const c=calendar(s),d=c.today
  const index=(Math.max(1,c.day)-1)%d.cycle+1
  return '<div class="eco-item check-in"><small>누적 출석 · 하루 쉬어도 이어져요</small><h3>'+c.day+'일째 <b>'+(c.check?'지금 받기':'수령 완료')+'</b></h3>'+
- '<div class="eco-stamps">'+Array.from({length:d.cycle},(_,i)=>'<i class="'+(i<index?'got':'')+'">'+(i+1===d.cycle?'★':i+1)+'</i>').join('')+'</div>'+
+ '<div class="eco-stamps">'+Array.from({length:d.cycle},(_,i)=>'<i class="'+(i<index-Number(c.check)?'got':c.check&&i===index-1?'today':'')+'">'+(i+1===d.cycle?'★':i+1)+'</i>').join('')+'</div>'+
  '<div>'+rewardText({gold:c.gold,blue:d.diamonds,red:d.red,items:d.boxes,scrolls:d.scrolls})+'</div>'+
  '<small>매 '+d.cycle+'일째 유물 티켓 '+d.seventhTickets+'장'+(isMember(s)?' · 매일 멤버십 레드 '+cfg.member.dailyRed:'')+'</small></div>'+
  '<div class="eco-label"><b>이번 주 목표</b><small>월요일 0시 초기화</small></div>'+
@@ -42,31 +48,37 @@ function earnings(s:Profile){
  const rate=goldPerMinute(s),cap=maxHours(s),receipt=s.growth.history.find(v=>v.id==='away')
  const row=(k:Hunt)=>{
   const c=huntCard(s,k),v=minutesValue(s,c.minutes)
-  return '<button class="eco-sku" data-hunt="'+k+'" '+(c.eligible?'':'disabled')+'>'+lobbyIcon(k==='quick'?'bolt':k==='red'?'relic':'clock')+
-   '<span><b>'+title(k)+' · '+c.minutes+'분</b><small>'+num(v.gold)+' G · 장비 '+v.items+'</small></span><strong>'+
+  return '<button class="eco-sku" data-hunt="'+k+'" '+(c.eligible?'':'disabled')+'>'+(k==='red'?'<div class="earn-gem" aria-hidden="true">'+walletGem+'</div>':lobbyIcon(k==='quick'?'bolt':'clock'))+
+   '<span><b>'+title(k)+' · '+c.minutes+'분</b><small>'+num(v.gold)+' G · 장비 '+v.items+'개</small></span><strong>'+
    (!c.left?'완료':k==='quick'?'무료':k==='red'?'레드 '+c.price:s.growth.skip?'즉시 받기':'모의 광고')+'<small>'+c.left+' / '+c.limit+'회</small></strong></button>'
  }
  const q=recycleQuote(s)
- return '<div class="eco-rates"><small>최고 돌파 · '+highestClear(s.run.best)+'</small><div><b>'+num(rate)+' G<small>로비 1분</small></b><b>'+num(hourly(s))+' G<small>방치 1시간</small></b></div></div>'+
- note('방치는 최대 '+Number(cap)+'시간 · 실제 수입의 '+Math.round(income.awayRate*100)+'%를 접속할 때 한 번에 받아요. 최고 돌파와 적용 중인 장비·유물·강화 기준입니다.')+
- (receipt?'<div class="eco-item"><small>최근 방치 보상 · '+(receipt.minutes?span(receipt.minutes*60)+' 자리 비움':'1분 미만')+'</small>'+rewardText(receipt)+'</div>':'')+
- '<div class="eco-label"><b>빠른 사냥</b><small>매일 0시 초기화</small></div>'+row('quick')+(s.growth.skip||mockEnabled()?row('ad'):'')+row('red')+
- note('로비 기준 시간만큼 자원을 즉시 받고 현재 구역을 유지해요. 추가 사냥은 선택 사항이에요.')+
+ const efficiency=Math.round(income.awayRate*100)
+ return `<div class="eco-rates">
+  <div class="eco-label"><b>${lobbyIcon('clock')}방치 수입</b><small>최고 기록 · ${highestClear(s.run.best)}</small></div>
+  <div class="earn-counts"><b>${num(rate)} G<small>로비 1분</small></b><b>${num(hourly(s))} G<small>방치 1시간</small></b></div>
+  <div class="earn-cap"><span>최대 ${Number(cap)}시간</span><span>효율 ${efficiency}%</span><span>복귀 시 자동 지급</span></div></div>`+
+ (receipt?.away?cacheLink(receipt,s.growth.history.indexOf(receipt)):receipt?'<div class="eco-item"><small>최근 방치 보상 · '+(receipt.minutes?span(receipt.minutes*60)+' 자리 비움':'1분 미만')+'</small>'+rewardText(receipt)+'</div>':'')+
+ '<div class="eco-label"><b>빠른 사냥</b><small>남은 횟수 · 매일 0시 초기화</small></div>'+row('quick')+(s.growth.skip||mockEnabled()?row('ad'):'')+row('red')+
+ note('빠른 사냥은 현재 구역에서 로비 수입의 100%를 즉시 받아요. 방치 수입은 최고 기록과 장비·유물·강화에 따라 올라요.')+
  '<div class="eco-item"><div class="eco-label"><b>전투 가속 ×'+income.rush.speed+'</b><strong>'+(s.run.rush?span(Math.ceil(s.run.rush/(income.rush.speed-1)))+' 남음':'충전 가능')+'</strong></div><small>'+(s.run.best===allStages?'모든 구역을 돌파했어요. 쌓아 둔 가속은 재등반과 환생에서 소모되지 않아요.':'직접 전투에서 '+income.rush.minSeconds+'초 이상 생존하면 정산 시 충전돼요. 전원 차단과 승리로 더 얻어요. 새 구역에서만 전투가 빨라지고 분당 수입은 그대로예요.')+'</small></div>'+
  '<div class="eco-item"><div class="eco-label"><b>남는 재료 정리</b><strong>'+(q.gold?'+'+amountLabel(q.gold)+' G':'보호 중')+'</strong></div>'+
  '<small>모든 부위와 대원의 마지막 강화까지 필요한 양을 남겨 둡니다.</small>'+
  (q.minutes?'<button class="eco-wide" data-recycle>교환 내역 보기 ›</button>':'')+'</div>'
 }
-export function supplyRoom(s:Profile,save:()=>boolean,changed:()=>void,initial=0){
+export function supplyRoom(s:Profile,save:()=>boolean,changed:()=>void,initial=0,gear?:()=>void){
  const view=openEconomy('성장 보상','earn')
- let tab=initial===4?3:initial,busy=false
+ let tab=initial===4?3:initial,busy=false,awayOnly=false
+ let logSnapshot:ClaimLog[]=[]
  const city=restorationReady(s)
  const draw=(message='',order='')=>{
   const c=calendar(s)
+  // Reopening a receipt keeps the displayed payout even if a new one is logged in the background.
+  logSnapshot=s.growth.history.slice()
   const names=city?['수입','출석'+(c.count?' '+c.count:''),'기록','복구']:['수입·사냥','출석·주간'+(c.count?' '+c.count:''),'수령 기록']
   const tabs='<div class="eco-tabs">'+names.map((t,i)=>'<button data-eco="'+i+'" aria-pressed="'+(tab===i)+'">'+t+'</button>').join('')+'</div>'
   if(tab===3&&city)return restoration(s,save,changed,view.body,(note,html)=>view.draw(tabs+html,note))
-  view.draw(tabs+(order||(tab===0?earnings(s):tab===1?daily(s):receipts(s))),message||(!c.ok?'서버 시각을 확인하면 보상을 받을 수 있어요.':''))
+  view.draw(tabs+(order||(tab===0?earnings(s):tab===1?daily(s):receipts(s,awayOnly))),message||(!c.ok?'서버 시각을 확인하면 보상을 받을 수 있어요.':''))
  }
  const done=(rows?:ClaimLog[],error='')=>{
   if(!view.dialog.open)return
@@ -103,6 +115,12 @@ export function supplyRoom(s:Profile,save:()=>boolean,changed:()=>void,initial=0
  view.body.addEventListener('click',e=>{
   const button=(e.target as Element).closest<HTMLButtonElement>('button')
   if(!button||button.disabled||busy)return
+  if(button.hasAttribute('data-filter-away')){awayOnly=!awayOnly;draw();return}
+  if(button.dataset.cacheRow!==undefined){
+   const log=logSnapshot[Number(button.dataset.cacheRow)]
+   if(log?.away)showCache(log,gear?()=>{view.dialog.close();gear()}:undefined)
+   return
+  }
   if(button.dataset.eco!==undefined){tab=Number(button.dataset.eco);draw();return}
   if(button.dataset.hunt)review(button.dataset.hunt as Hunt)
   if(button.hasAttribute('data-recycle'))review('recycle')
