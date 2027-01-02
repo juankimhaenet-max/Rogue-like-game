@@ -88,10 +88,62 @@ for(const d of [0,4])for(const zone of [5,30])for(const help of [false,true]){
   assert(!f.tick(dt));assert.equal(f.retry,0)
  }
  f.tick(dt)
- if(!f.retry)f.tick(dt)
  assert.equal(f.lastFailure,'time')
  assert(s.run.stuck&&f.retry===3)
 }
+// Use the production scheduler here. A raw tick alone does not exercise
+// bonus combat steps, the replay multiplier or a partial charge.
+for(const help of [false,true])for(const mode of ['normal','boost','switch','replay']){
+ const s=story(29),r=s.run
+ if(help)assert(m.recordChapter(s,m.chapterIndex(s),3,true))
+ if(mode==='replay'){r.best=30;r.cycles=12}
+ if(mode==='boost'||mode==='replay')r.rush=200
+ const f=m.encounter(s),limit=help?51:45,ends=[]
+ f.g.circuit.hurt=()=>{}
+ f.g.enemies[0].hp=f.g.enemies[0].max=1e16
+ const step=delta=>m.advance(s,delta,end=>ends.push(end))
+ const near=(a,b)=>assert(Math.abs(a-b)<1e-7,mode+' '+a+' != '+b)
+ const speed=mode==='replay'?8:mode==='boost'?3:1
+ // A subframe, a normal frame and a slower frame total exactly 0.1 s.
+ for(let i=0;i<limit*10-1;i++){
+  if(mode==='switch'&&i===30)r.rush=7.25
+  step(1/120);step(dt);step(.075)
+  near(r.attempt,(i+1)/10)
+  assert.equal(f.secondsLeft,Math.ceil(limit-(i+1)/10))
+  assert.equal(f.retry,0)
+ }
+ assert.deepEqual(ends,[])
+ step(.15) // Only the last 100 ms may run or consume charge.
+ near(f.g.t,limit*speed+(mode==='switch'?7.25:0))
+ near(r.rush,mode==='replay'?200:mode==='boost'?200-limit*2:0)
+ near(r.attempt,limit)
+ assert.equal(f.secondsLeft,0)
+ assert.deepEqual(ends,['time'])
+ const remaining=r.rush
+ for(let i=0;i<180;i++)step(dt)
+ const next=m.encounter(s)
+ assert.notEqual(next,f)
+ assert.equal(next.secondsLeft,limit)
+ assert.equal(r.attempt,0)
+ assert.equal(r.rush,remaining)
+ assert.deepEqual(ends,['time'])
+}
+// The last allowed combat frame must be played before timeout. A longer
+// frame cannot let an otherwise late hit through or pay two rewards.
+for(const late of [false,true]){
+ const s=story(4),f=m.encounter(s),ends=[]
+ s.run.rush=200;f.g.circuit.hurt=()=>{}
+ f.g.enemies[0].hp=f.g.enemies[0].max=1e16
+ let frames=0
+ f.g.circuit.update=()=>{
+  if(++frames===45*60*3+Number(late))f.g.enemies[0].hp=0
+ }
+ for(let i=0;i<450;i++)m.advance(s,.1,end=>ends.push(end))
+ assert.equal(frames,45*60*3)
+ assert.deepEqual(ends,[late?'time':'clear'])
+ assert.equal(s.run.best,late?4:5)
+}
+console.log('Boss deadline passed at 45/51 real seconds, including boosts, replay, last hits and retries')
 // Earning a checkpoint must not depend on completing a full five-minute run.
 {
  const s=story(14),f=m.encounter(s),g=run(s)

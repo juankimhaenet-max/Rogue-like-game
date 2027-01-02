@@ -210,7 +210,7 @@ export function simulate(code,{style='idle',days=7,seed=1,stats='balanced',polic
          builds[b].push(m.status(s).power,m.wornLevels(s),sum(s.up),s.gold,m.level(s.run),
           cost(),s.crew[0].lv,s.up[0],a?.attack,a?.hp,a?.armor,mean(m.wornPieces(s).filter(Boolean).map(g=>g.rank)),
           m.quote(s.up[0],1,0).price,m.goldPerMinute?.(s),s.run.seconds,
-          battle?.g.t,battle?.cuts,battle?.g.kills,s.armory.levels[s.run.pilot],s.up[1],s.up[9]??0,entry.length,battle?.timeLimit,intel,idleIntel)
+          battle?.elapsed??battle?.g.t,battle?.cuts,battle?.g.kills,s.armory.levels[s.run.pilot],s.up[1],s.up[9]??0,entry.length,battle?.timeLimit,intel,idleIntel)
          if(seed<=4&&style==='mixed'&&[29,149,299,599,899,1199,1499].includes(b))profiles.push(m.encode(s))
         }
        }else{

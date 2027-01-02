@@ -15,11 +15,11 @@ try{
  const city=p.locator('.city-run'),actor=city.locator('.pilot-unit')
  const label=city.locator('.pilot-skill')
  const advance=ms=>p.clock.runFor(ms)
- const stage=async(pilot,cleared=4,weapon=-1,xp=0)=>{
+ const stage=async(pilot,cleared=4,weapon=-1,xp=0,rush=0)=>{
   await p.locator('.launch').waitFor()
-  await p.evaluate(({pilot,cleared,weapon,xp})=>{
-   localStorage.ag1=JSON.stringify({characters:['키온','틴트','리프'],run:{pilot,cleared,best:cleared,weapon,xp}})
-  },{pilot,cleared,weapon,xp})
+  await p.evaluate(({pilot,cleared,weapon,xp,rush})=>{
+   localStorage.ag1=JSON.stringify({characters:['키온','틴트','리프'],run:{pilot,cleared,best:cleared,weapon,xp,rush}})
+  },{pilot,cleared,weapon,xp,rush})
   await p.reload()
   await p.locator('.launch').waitFor()
   await p.evaluate(()=>document.fonts.ready)
@@ -118,6 +118,21 @@ try{
  assert(await ink('.battle-layer')>50,'reduced motion should retain hit feedback')
  await advance(1400)
  assert(!await label.isVisible())
+ // A charged boss advances attacks at 3x, while the player's countdown
+ // advances once per active second and pauses with the settings screen.
+ await stage(0,29,-1,0,120)
+ const clock=()=>p.locator('.home .route>div:first-child span').innerText()
+ assert.match(await clock(),/보스 45초/)
+ assert.match(await p.locator('.supply-open').textContent(),/가속 ×3/)
+ await advance(2050)
+ assert.match(await clock(),/보스 43초/)
+ await p.getByRole('button',{name:'설정',exact:true}).tap()
+ await advance(2100)
+ await p.getByRole('button',{name:'돌아가기',exact:true}).tap()
+ await advance(70)
+ assert.match(await clock(),/보스 43초/)
+ await advance(1000)
+ assert.match(await clock(),/보스 42초/)
  assert.deepEqual(errors,[])
  console.log('Lane motion, effect layers, burst labels, quick kills and reduced motion passed')
 }finally{await browser.close()}

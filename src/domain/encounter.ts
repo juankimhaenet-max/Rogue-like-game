@@ -19,6 +19,8 @@ export const bossMaxHp=({part,hpScale,bossScale}:ReturnType<typeof sector>)=>Mat
 // Only a different battlefield, pilot or fighting style needs a fresh encounter.
 export const loadoutKey=(s:Profile)=>[s.run.difficulty,s.run.cleared,s.run.cycles,activeCuts(s.run),Number(chapterTask(s).ready),s.run.pilot].join('/')
 type DamageText={x:number,value:number,life:number,ongoing?:boolean}
+const combatStep=1/60
+const clockEpsilon=1e-8
 export const windupTime=.14
 export class Encounter{
  readonly g:Game
@@ -46,7 +48,9 @@ export class Encounter{
  lastFailure?:'hp'|'time'
  failures=0
  lowestHp=100
- bank=0
+ private bank=0
+ elapsed=0
+ get secondsLeft(){return Math.max(0,Math.ceil(this.timeLimit-this.elapsed-clockEpsilon))}
  constructor(s:Profile){
   const r=s.run
   this.key=loadoutKey(s)
@@ -101,10 +105,40 @@ export class Encounter{
   this.g.enemies.push(e);this.spawned++
   this.nextSpawn=this.g.t+1.5
  }
- tick(dt:number){
+ // A boost buys extra combat steps, never extra time on the boss clock.
+ // Check the deadline after the final permitted step so a last hit can win.
+ tick(dt:number,mode:'normal'|'frontier'|'replay'='normal'){
+  if(this.retry>0||dt<=0)return false
+  const g=this.g,r=g.circuit.profile.run
+  // Clamp before spending charge so a long frame cannot buy hits past zero.
+  const active=this.stage.boss?Math.min(dt,this.timeLimit-this.elapsed):dt
+  this.elapsed+=active
+  if(this.stage.boss){
+   if(this.timeLimit-this.elapsed<clockEpsilon)this.elapsed=this.timeLimit
+   r.attempt=this.elapsed
+  }
+  const extra=mode==='frontier'?Math.min(r.rush,active*(income.rush.speed-1)):0
+  const speed=mode==='replay'?Math.min(8,2+Math.floor(r.cycles/2)):1
+  r.rush-=extra
+  this.bank+=active*speed+extra
+  while(this.bank+clockEpsilon>=combatStep){
+   this.bank=Math.max(0,this.bank-combatStep)
+   this.combatTick(combatStep)
+   if(g.hp<=0)break
+   if(g.kills===this.goal)return true
+  }
+  if(g.hp<=0||this.stage.boss&&this.elapsed>=this.timeLimit){
+   this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'
+   if(this.stage.boss){
+    this.failures++
+    this.lowestHp=Math.min(this.lowestHp,Math.max(0,Math.ceil(100*(1-r.progress))))
+   }
+  }
+  return false
+ }
+ private combatTick(dt:number){
   const g=this.g,r=g.circuit.profile.run
   g.t+=dt;g.inv=Math.max(0,g.inv-dt)
-  if(this.stage.boss)r.attempt=g.t
   if(g.t>=this.nextSpawn&&this.spawned<this.goal)this.spawn()
   const nearest=g.enemies.reduce((x,e)=>Math.min(x,e.x),Infinity)
   const step=Number.isFinite(nearest)?Math.min(215*dt*(1+(g.circuit.v.speed||0)/100),Math.max(0,nearest-g.x-this.reach)):0
@@ -186,15 +220,6 @@ export class Encounter{
    }
   }
   r.progress=this.stage.boss&&g.enemies.length?1-g.enemies[0].hp/g.enemies[0].max:g.kills/this.goal
-  if(g.hp>0&&g.kills===this.goal)return true
-  if(g.hp<=0||this.stage.boss&&g.t>=this.timeLimit){
-   this.retry=3;r.stuck=true;this.lastFailure=g.hp<=0?'hp':'time'
-   if(this.stage.boss){
-    this.failures++
-    this.lowestHp=Math.min(this.lowestHp,Math.max(0,Math.ceil(100*(1-r.progress))))
-   }
-  }
-  return false
  }
 }
 const fights=new WeakMap<Profile,Encounter>()
@@ -230,7 +255,7 @@ export function stepEncounter(s:Profile,dt:number):RoundEnd|undefined{
  if(!f)return
  if(f.retry>0){
   f.retry-=dt
-  if(f.retry<=0){
+  if(f.retry<=clockEpsilon){
    const next=new Encounter(s)
    next.lastFailure=f.lastFailure
    next.failures=f.failures;next.lowestHp=f.lowestHp
@@ -238,24 +263,17 @@ export function stepEncounter(s:Profile,dt:number):RoundEnd|undefined{
   }
   return
  }
- const replay=position(r)<r.best
- const extra=replay?0:Math.min(r.rush,dt*(income.rush.speed-1))
- f.bank+=dt*(replay?Math.min(8,2+Math.floor(r.cycles/2)):1)+extra
- r.rush=Math.max(0,r.rush-extra)
- while(f.bank>=1/60){
-  f.bank-=1/60
-  if(f.tick(1/60)){
-   if(f.cuts)r.outage=null
-   const previousBest=r.best
-   r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
-   if(previousBest!==r.best){unlockTraining(s.up,r.best);s.growth.failures=0;s.growth.scoutSeconds=0}
-   recruit(s,previousBest)
-   resetFight(s);return 'clear'
-  }
-  if(f.retry){
-   if(f.stage.boss&&position(r)===r.best)s.growth.failures=Math.min(100000,s.growth.failures+1)
-   return f.lastFailure
-  }
+ if(f.tick(dt,position(r)<r.best?'replay':'frontier')){
+  if(f.cuts)r.outage=null
+  const previousBest=r.best
+  r.sinceRebirth=climbed(r)+1;r.cleared++;r.best=Math.max(r.best,position(r));r.progress=r.attempt=0
+  if(previousBest!==r.best){unlockTraining(s.up,r.best);s.growth.failures=0;s.growth.scoutSeconds=0}
+  recruit(s,previousBest)
+  resetFight(s);return 'clear'
+ }
+ if(f.retry){
+  if(f.stage.boss&&position(r)===r.best)s.growth.failures=Math.min(100000,s.growth.failures+1)
+  return f.lastFailure
  }
 }
 export const simulate=(s:Profile,dt:number)=>stepEncounter(s,dt)==='clear'

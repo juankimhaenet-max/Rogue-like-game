@@ -102,7 +102,7 @@ export function update(root:HTMLElement,s:Profile,message:string){
  }
  const cuts=fight?.cuts||0
  const left=Math.max(0,(1-r.progress)*(100-cuts*perCut))
- const counter=fight?(t.boss?'보스 '+Math.ceil(fight.timeLimit-r.attempt)+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
+ const counter=fight?(t.boss?'보스 '+fight.secondsLeft+'초 · HP '+Math.ceil(left)+'%':weapons[weaponOf(s)].name+' · 처치 '+fight.g.kills+'/'+fight.goal):''
  const retry=(fight?.lastFailure==='hp'?'체력 소진':'시간 초과')+' · '+Math.ceil(fight?.retry||0)+'초 후 재도전'
  setText(find('.route>div:first-child span'),done?'지도에서 '+(difficulties[r.difficulty+1]?'다음 난이도 선택':'다시 등반'):r.stuck?retry:counter)
  syncLaunch(s)
